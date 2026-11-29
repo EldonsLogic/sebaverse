@@ -1,6 +1,6 @@
 # Local demo lesson content and provenance
 
-25 November 2026 · U27/AUTH-017 · R010/R011/R019/R054/R055/R067/R097. This is one original Egyptian Arabic micro-lesson for the isolated browser demonstration. The goal is to try adding two fractions with the same denominator, using the idea that the size of each piece stays the same. All numerical choices, Arabic explanations, hint and feedback were authored for this demo. The fixture uses no textbook, production curriculum, learner record, external source text or Athar asset. [Founder authorization](../../sources/local-teaching-demo-instruction.md) · [Authored content](../../web/src/demo/lesson.ts)
+25 November 2026 · U27/AUTH-017 · R010/R011/R019/R054/R055/R067/R097. This is one original Egyptian Arabic micro-lesson for the isolated browser demonstration. The goal is to try adding two fractions with the same denominator, using the idea that the size of each piece stays the same. All numerical choices, Arabic explanations, hint and feedback were authored for this demo. The fixture uses no textbook, production curriculum, learner record, external source text or External design reference asset. [Founder authorization](../../sources/local-teaching-demo-instruction.md) · [Authored content](../../web/src/demo/lesson.ts)
 
 | Step | Authored example and intention |
 | --- | --- |

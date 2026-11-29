@@ -2,7 +2,7 @@
 
 This log records milestones, not a transcript. CURRENT-STATE.md is the short current entry; ACTIVE-HANDOFF.md contains exact restart details; evidence files and Git retain historical test/review records.
 
-- 26 November 2026 — Recovery audit found the current-state file stale after AUTH-017, Athar review and demo/Node work. U29 makes proactive durable handover first priority. Recorded all pending source, actual prior results, changes invalidating browser evidence, missing final review, local-only artifacts and exact next operations. No phase/runtime status was advanced.
+- 26 November 2026 — Recovery audit found the current-state file stale after AUTH-017, External design reference review and demo/Node work. U29 makes proactive durable handover first priority. Recorded all pending source, actual prior results, changes invalidating browser evidence, missing final review, local-only artifacts and exact next operations. No phase/runtime status was advanced.
 
 - 26 November 2026 — Pushed recovery checkpoint `3b0f801`. Reconciled only the reviewed Node/demo-script live dependency hashes; final foundation179 and full dependency/import/render smoke passed. User requested wrap at 1% weekly limit. Stopped new work; final demo/browser verification and independent acceptance remain pending. Main not advanced.
 
@@ -16,7 +16,7 @@ This log records milestones, not a transcript. CURRENT-STATE.md is the short cur
 
 - 26 November 2026 — Traced main's failing `skeleton` CI to the AUTH-014 hold. One read-only supplier check: postgres:17-alpine rebuilt but amd64 still has OpenSSL 3.5.9-r0, so the hold stays. No other eligible work within current authority.
 
-- 26 November 2026 — PR 5 merged into main (`6257945`) on founder approval: local teaching demo, Node 24.22.3 pin, Athar reference review and handover records. Post-merge records on `claude/post-merge-records-2026-11-26`.
+- 26 November 2026 — PR 5 merged into main (`6257945`) on founder approval: local teaching demo, Node 24.22.3 pin, External design reference reference review and handover records. Post-merge records on `claude/post-merge-records-2026-11-26`.
 
 - 26 November 2026 — Demo correction round 2 (final under AUTH-017): screen-reader pause after outcome, font tokens, outcome-aware side panel. Model 10/10, typecheck/build/isolation, bundle 76,138, strict browser 29/29; independent re-review ACCEPTED WITH NOTES.
 - 26 November 2026 — Founder approved merging PR 7 (demo correction round 2) into main.
@@ -35,3 +35,5 @@ This log records milestones, not a transcript. CURRENT-STATE.md is the short cur
 - 29 November 2026 — U35 standing efficient parallel-agent rule saved without rewriting U22. Three actual subagents reviewed the authority design, authored an isolated deadline helper and independently authored its tests. Corrected the key-bearing fixture/native process boundary in ADR-014; architecture-only disposition adopted, runtime disabled. Focused/independent 39 pass; ingestion 375; backend 827 with 1 PostgreSQL deselected, Django clean. Supplier metadata still lacks the target OpenSSL fix; no image executed. Independent source review accepted without blockers. Closing foundation checks/checkpoint follow; no F3 transition.
 
 - 29 November 2026 — Closing foundation 184/184 and artifact/arithmetic/structure checks passed, diff clean. No dependency or security bindings changed. Reviewed deadline code/tests unchanged; preparing verified branch push.
+
+- 29 November 2026 — Reconciled saved worker-deadline development branch with public-reference cleanup and owned engine architecture. Shared handover conflicts resolved without changing product source; U35/U36 retained. Merge checks pending.

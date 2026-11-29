@@ -37,3 +37,5 @@ Before further implementation, reconcile CURRENT-STATE.md with actual Git and up
 ## Standing parallel work — U35
 
 Use real concurrent agents for independent work on suitable efficient models with explicit disjoint file ownership; orchestrate integration and independent review. Respect environment slot limits and dependent sequencing; do not create duplicate busywork or claim nonexistent workers. Source: sources/standing-parallel-agent-instruction.md. This changes no execution, spending, safety or phase gate.
+
+U36: Do not name or link the private external design reference in public repository files or website copy. Preserve required license notices; private provenance remains outside Git. Selected learning-evidence features are owned Sebaverse architecture, not claims of installed third-party components.

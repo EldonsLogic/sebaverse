@@ -90,8 +90,8 @@ Exact research files/bytes/checksums: [manifest](research-manifest.json). Suppor
 
 - U27: [Local teaching-demo authorization](local-teaching-demo-instruction.md), 24 November 2026. AUTH-017 permits only the reviewed isolated mock and eligible local verification ahead of sequence; full production task/phase/runtime gates remain.
 
-- U28: [Athar feature/architecture review instruction](athar-review-instruction.md), 25 November 2026. Founder permits fitting conceptual architecture additions, not upstream execution or adoption.
-- ATHAR-001: [Pinned selective source review](../research/athar-review/README.md), commit `a2e52a22fcc9e639a08c2e2040ac58479676ee24`; 43 source files verified as data. [Manifest](../research/athar-review/source-snapshot.json) and [architecture dispositions](../architecture/athar-derived-refinements.md) distinguish observed code, reports, decisions and unknowns.
+- U28: [External design reference feature/architecture review instruction](external-design-review-instruction.md), 25 November 2026. Founder permits fitting conceptual architecture additions, not upstream execution or adoption.
+- EXT-001: [Pinned selective source review](../research/external-design-review/README.md), commit `private-provenance-EXT-001`; 43 source files verified as data. [Manifest](../research/external-design-review/source-snapshot.json) and [architecture dispositions](../architecture/evidence-workflow-refinements.md) distinguish observed code, reports, decisions and unknowns.
 
 - U29: [Handover-first instruction](handover-priority-instruction.md), 26 November 2026. Proactive durable checkpoints and cross-agent continuity take priority; no execution gate changes.
 
@@ -106,3 +106,5 @@ Exact research files/bytes/checksums: [manifest](research-manifest.json). Suppor
 - U34: [Synthetic-CI policy alignment and DEV-010 PostgreSQL verification authorization](synthetic-ci-policy-alignment-instruction.md), 26 November 2026. Founder aligns `synthetic-ci` loopback fake-data gate with QUALITY-BAR §2 (keeping full strict `standard` gate unchanged for real data/deployment) and authorizes running DEV-010's 37 PostgreSQL tests.
 
 - U35: [Standing parallel-agent instruction](standing-parallel-agent-instruction.md), 29 November 2026. Concurrent independent tasks on suitable efficient models, bounded by available slots and explicit file ownership; no new product/runtime permission.
+
+- U36: [Public reference removal and owned engine placement](public-reference-removal-instruction.md), 29 November 2026. Public current files neutralized; original provenance private, history preserved.
