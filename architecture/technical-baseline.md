@@ -128,4 +128,8 @@ No performance, safety, efficacy or cost benchmark result is claimed in this bas
 
 AUTH-013 / ADR-014, 19 November: founder selected the direct same-engine adapter for the initial authored text-only PDF PoC. This reduces the proposed Python package closure but grants no native/scanner/runtime/phase clearance. Advanced OCR/layout, all R039 capabilities and independent fidelity evaluation remain required; the direct PoC does not pass F3.
 
-25 November 2026 · U28: [Athar-derived refinements](athar-derived-refinements.md) add scoped evidence-gap hypotheses/requests, reviewed curriculum/import workflows and deterministic recipient reporting to existing module contracts. These are conceptual acceptance refinements within current requirements and phases, not a stack change, dependency adoption or implementation permission.
+25 November 2026 · U28: [Evidence-workflow refinements](evidence-workflow-refinements.md) add scoped evidence-gap hypotheses/requests, reviewed curriculum/import workflows and deterministic recipient reporting to existing module contracts. These are conceptual acceptance refinements within current requirements and phases, not a stack change, dependency adoption or implementation permission.
+
+### Owned learning-evidence engine
+
+The [Sebaverse learning-evidence engine](evidence-workflow-refinements.md) is part of the core architecture: scoped prerequisite hypotheses and diagnostic probes, bounded requests for missing evidence, reviewed curriculum overlays, import preview/correction lineage, typed recipient views and deterministic Arabic summaries. Learning/curriculum/reporting/operations own these contracts within the existing stack. LE-F01–LE-F12 track selection, deferred scope and acceptance; architecture selection does not mean implemented capability. No external engine or framework is installed.

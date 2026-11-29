@@ -2,7 +2,7 @@
 
 This log records milestones, not a transcript. CURRENT-STATE.md is the short current entry; ACTIVE-HANDOFF.md contains exact restart details; evidence files and Git retain historical test/review records.
 
-- 26 November 2026 — Recovery audit found the current-state file stale after AUTH-017, Athar review and demo/Node work. U29 makes proactive durable handover first priority. Recorded all pending source, actual prior results, changes invalidating browser evidence, missing final review, local-only artifacts and exact next operations. No phase/runtime status was advanced.
+- 26 November 2026 — Recovery audit found the current-state file stale after AUTH-017, External design reference review and demo/Node work. U29 makes proactive durable handover first priority. Recorded all pending source, actual prior results, changes invalidating browser evidence, missing final review, local-only artifacts and exact next operations. No phase/runtime status was advanced.
 
 - 26 November 2026 — Pushed recovery checkpoint `3b0f801`. Reconciled only the reviewed Node/demo-script live dependency hashes; final foundation179 and full dependency/import/render smoke passed. User requested wrap at 1% weekly limit. Stopped new work; final demo/browser verification and independent acceptance remain pending. Main not advanced.
 
@@ -16,7 +16,7 @@ This log records milestones, not a transcript. CURRENT-STATE.md is the short cur
 
 - 26 November 2026 — Traced main's failing `skeleton` CI to the AUTH-014 hold. One read-only supplier check: postgres:17-alpine rebuilt but amd64 still has OpenSSL 3.5.9-r0, so the hold stays. No other eligible work within current authority.
 
-- 26 November 2026 — PR 5 merged into main (`6257945`) on founder approval: local teaching demo, Node 24.22.3 pin, Athar reference review and handover records. Post-merge records on `claude/post-merge-records-2026-11-26`.
+- 26 November 2026 — PR 5 merged into main (`6257945`) on founder approval: local teaching demo, Node 24.22.3 pin, External design reference reference review and handover records. Post-merge records on `claude/post-merge-records-2026-11-26`.
 
 - 26 November 2026 — Demo correction round 2 (final under AUTH-017): screen-reader pause after outcome, font tokens, outcome-aware side panel. Model 10/10, typecheck/build/isolation, bundle 76,138, strict browser 29/29; independent re-review ACCEPTED WITH NOTES.
 - 26 November 2026 — Founder approved merging PR 7 (demo correction round 2) into main.
@@ -27,3 +27,5 @@ This log records milestones, not a transcript. CURRENT-STATE.md is the short cur
 - 26 November 2026 — Founder authorized Option #2 (`U32`/`AUTH-020`: bounded DB-free DEV-013 deterministic tutoring state machine). Antigravity implemented `backend/modules/tutoring/state_machine.py` wired into access, retrieval, grading, and learning-ledger modules plus 7 test suites; after correction round 1 resolving all 4 initial blockers, independent review verdict is ACCEPTED WITH NOTES (7/7 tutoring, 770/770 DB-free backend, 179/179 foundation, dependency check PASS). Founder approved merging PR 11 into `main` (merge commit, no force).
 - 26 November 2026 — Founder authorized Option 1 (`U33`/`AUTH-021`: bounded DB-free DEV-015/016 parent progress summary and privacy/redaction/deletion-tombstone slice). Antigravity implemented `backend/modules/learning/parent_summary.py`, `backend/modules/operations/privacy.py`, and 18 tests; after correction round 1 resolving both initial blockers and all 4 should-fix items, independent review verdict is ACCEPTED WITH NOTES (18/18 parent-privacy, 788/788 DB-free backend, 179/179 foundation, dependency check PASS). Founder approved merging PR 12 into `main` (merge commit, no force).
 - 26 November 2026 — Founder authorized `U34`/`AUTH-022` aligning `synthetic-ci` pre-use policy with QUALITY-BAR §2 (keeping strict `standard` gate unchanged). PR 13 (`93bd359`) passed ALL 7/7 hosted CI checks including `Local skeleton phase checks` (run `45864202204` + round-1 rerun) and DEV-010's 37 PostgreSQL integration cases; 184/184 foundation tests PASS; independent review verdict is ACCEPTED WITH NOTES (0 blockers, 0 should-fix). Founder approved merging PR 13 into `main` (merge commit, no force) and stopping work cleanly for the day.
+
+- 29 November 2026 — U36 public reference cleanup: original provenance archived privately outside Git, current public names/links neutralized, unrelated license notices retained. Founder reaffirmed selected capabilities as Sebaverse-owned engine architecture; LE-F01–LE-F12 preserve acceptance and future/deferred scope. No upstream code adopted, phase advanced or history rewritten.

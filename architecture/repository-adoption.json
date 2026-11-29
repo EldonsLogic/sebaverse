@@ -409,14 +409,14 @@
       "release_gate": "Exact release/closure/security/license/model rights and contract tests before adoption"
     },
     {
-      "name": "Athar",
-      "url": "https://github.com/OmarAxis/Athar",
-      "audited_commit": "a2e52a22fcc9e639a08c2e2040ac58479676ee24",
+      "name": "External design reference",
+      "url": "private-source-reference:EXT-001",
+      "audited_commit": "private-provenance-EXT-001",
       "audited_license": "Apache-2.0 root code license observed; content/dependency/model/provider rights not cleared",
-      "evidence": "ATHAR-001; research/athar-review/README.md and source-snapshot.json",
+      "evidence": "EXT-001; research/external-design-review/README.md and source-snapshot.json",
       "disposition": "reference_only",
       "phase": "A3–A7 within existing gates",
-      "boundary": "Conceptual adaptations in architecture/athar-derived-refinements.md; no upstream source, packs, weights, runtime or new framework selected. Keep owned deterministic authority and live scope.",
+      "boundary": "Conceptual adaptations in architecture/evidence-workflow-refinements.md; no upstream source, packs, weights, runtime or new framework selected. Keep owned deterministic authority and live scope.",
       "requirements": [
         "R025",
         "R026",
@@ -490,10 +490,10 @@
   ],
   "later_reviews": [
     {
-      "id": "ATHAR-001",
+      "id": "EXT-001",
       "source": "U28",
       "date": "2026-11-25",
-      "evidence": "research/athar-review/README.md"
+      "evidence": "research/external-design-review/README.md"
     }
   ]
 }
