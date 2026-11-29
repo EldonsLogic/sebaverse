@@ -108,3 +108,5 @@ Exact research files/bytes/checksums: [manifest](research-manifest.json). Suppor
 - U35: [Standing parallel-agent instruction](standing-parallel-agent-instruction.md), 29 November 2026. Concurrent independent tasks on suitable efficient models, bounded by available slots and explicit file ownership; no new product/runtime permission.
 
 - U36: [Public reference removal and owned engine placement](public-reference-removal-instruction.md), 29 November 2026. Public current files neutralized; original provenance private, history preserved.
+
+- U37: [Connected local teaching alpha authorization](connected-alpha-instruction.md), 29 November 2026. Founder approves Option A of the reviewed local-only authored journey; full phases and production/data/runtime restrictions unchanged.
