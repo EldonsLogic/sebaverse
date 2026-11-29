@@ -592,7 +592,8 @@
         "development/evidence/f3-next-work-decision-2026-11-24.md",
         "development/evidence/hosted-cleanup-command-6a72add.md",
         "development/evidence/worker-authority-disposition-2026-11-29.md",
-        "development/evidence/keyless-core-2026-11-29.md"
+        "development/evidence/keyless-core-2026-11-29.md",
+        "development/evidence/launcher-preflight-2026-11-29.md"
       ],
       "files": [
         "backend/modules/ingestion/",

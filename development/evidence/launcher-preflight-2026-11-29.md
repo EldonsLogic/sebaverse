@@ -1,0 +1,17 @@
+# DEV-010 trusted preflight and keyless authored transport
+
+29 November 2026 · R039/R040/R041/R046 · AUTH-013 ADR-014. Threat: forged or temporally stale input and signing material reaching native parsing; current exposure synthetic envelopes/bytes and a fixed fake child only. Budget one bounded seam with independent tests/review and at most two corrections.
+
+Starting pushed verified checkpoint 7b267ff. Actual independent gpt-6.2-sol medium agents own two new modules, new tests/fixed fake child and review receipt separately; root owns contract/integration/continuity. Contract independently accepted by launcher_review after exact primitive snapshot and sampled-time clarifications. No source signing roles redistributed in production: fixture parent models trusted launcher and broker only.
+
+The parent authenticates job and independent clean-scan envelopes against a trusted expected snapshot and issuance-fixed deadline. It emits a bounded keyless frame containing only expected provenance and authored source bytes. Sampled timing does not prove freshness at return or release, and preparation is repeatable, not a one-use claim. Real permissions, registry/scan qualification, immutable sealed-source measurement, actual release fence, source/descendant cleanup and final acceptance are all separate outstanding gates. No live broker integration or runtime activation.
+
+The new authored child exercises keyless framing/extraction and existing guarded process/result paths. It receives no signatures/signing credentials in metadata and has no native SDK factory. Fixture process tests cannot establish native process confinement, actual scanner quality, immutable descriptors, live revocation or R039 real PDF fidelity. Source bytes are not a secret-scrubber. No paid/provider/real-data/deployment use.
+
+Released source hashes and independent acceptance are in [launcher review](launcher-preflight-review-2026-11-29.md). Tester passed 71 focused cases, including an actual guarded fake-child Arabic/German/notation round trip and mismatched output denial. Author compatibility check passed 188 cases. Reviewer independently passed 322 focused/legacy cases and 16 additional probes, verdict accepted for authored fake seam only.
+
+Root on 7b267ff plus these exact additions: `make test-ingestion` 501 passed; `make backend-check` 953 passed, 1 PostgreSQL deselected, Django no issues; `make foundation-check` 184 tests plus artifact/arithmetic/structure validation PASS; diff check clean. Logs are ignored work/launcher-{ingestion,backend,foundation}-2026-11-29.log. Mocked npm-timeout JSON in the helper suite is a passing negative fixture. No dependency changes or new hosted result for these additions yet. No source changes after review.
+
+Separate read-only attempt to retrieve the existing supplier advisory at ubuntu.com stalled without producing an artifact; root stopped only that exact curl process. Current scanner fix status is therefore unknown; prior hold remains, no package assessment/installation or new candidate method was started. No background request left running.
+
+Prior-checkpoint hosted verification observed during this unit: `gh run list` reports success on exact 7b267ff for Foundation checks (run 46298720287), Dependency readiness (46298720344), and Local skeleton phase checks (46298720139). These runs predate launcher additions and do not cover this new unit. They do not qualify native parser/scanner or advance F3.

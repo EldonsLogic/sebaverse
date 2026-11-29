@@ -21,3 +21,7 @@ The offline [reference comparator](../../evals/extraction_fidelity.py) detects p
 ## Keyless extraction seam
 
 The separately reviewed [keyless core contract](keyless-core-contract.md) defines `keyless_pdf.extract_source` as a bounded extraction-only interface: source bytes plus validated provenance, no keys or signed envelopes. It reuses existing extraction/resource checks and has no default factory or SDK import. Actual source-capability release, immutable handles, external job/scan verification, process isolation, absolute dispatch cutoff and native qualification remain separate gates. A positive extraction result remains `needs_review`, never publication authority. Fake-engine checks do not qualify actual PDFs or the real launcher. Implementation/review status is in development/CURRENT-STATE.md.
+
+## Trusted preflight and keyless transport fixture
+
+The [launcher contract](launcher-preflight-contract.md) keeps job and scan verification in a trusted fixture parent. Its keyless frame carries only bounded provenance and source bytes to the authored fake child. This tests the interface split, not real source-capability release, scanner execution or OS confinement. Active broker integration and native factories remain disabled; same-host fencing, immutable read-only handles, live permissions and once-only claims still require separate implementation and qualification.

@@ -43,3 +43,9 @@ This log records milestones, not a transcript. CURRENT-STATE.md is the short cur
 - 29 November 2026 — Three efficient agents delivered/reviewed the isolated keyless extraction seam. Focused55 and signed64 passed; root ingestion430, backend882 (1 PostgreSQL deselected), Django clean and foundation184 PASS. Native extraction/transport/scanner remain disabled. Final independent review receipt and verified push follow; no phase transition.
 
 - 29 November 2026 — Independent keyless review accepted the exact hashes after 149 regression tests and eight additional probes. All owners released source; root prepares closing validation and branch push. No native/public runtime or phase gate changed.
+
+- 29 November 2026 — Started the independently accepted trusted-parent preflight plus SKP1 keyless authored transport contract at 7b267ff. Three efficient agents own implementation/tests/review separately. Fixed fake subprocess only; no existing guard changes, native activation or source-release authority. Results pending.
+
+- 29 November 2026 — Trusted parent verification → keyless SKP1 → guarded authored child → result validation completed in fake-only scope. Focused71, independent322+16 probes, root ingestion501/backend953 (1 PostgreSQL deselected)/foundation184 all pass, Django clean. No source changes after review. Prior7b hosted workflows green; current additions await hosted run. Supplier advisory fetch stalled and exact process stopped, no new fix claim. Preparing verified checkpoint.
+
+- 29 November 2026 — Prepared and independently assessed a founder choice for a distinct connected local teaching alpha. Actual backend and UI reviewers identified reusable command flow and safety/test boundaries; no alpha code or exception activated. AUTH-017 and existing offline authorizations do not cover connected HTTP/UI work. Plan: evidence/connected-alpha-decision-2026-11-29.md.
