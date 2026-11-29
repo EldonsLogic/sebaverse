@@ -1,5 +1,7 @@
 # Direct digital-PDF adapter contract v1 — implementation brief
 
+29 November 2026 status clarification: this v1 signed interface is retained for authored fake-engine fixtures only. ADR-014 now requires signing verification outside native engine address spaces. Do not provide a native factory to the signed run_job path. The [separate keyless contract](keyless-core-contract.md) supersedes the future-native-composition wording below; no native runtime is enabled. Historical v1 API and tests remain unchanged.
+
 19 November 2026 · AUTH-013 / ADR-014 · DEV-010 · R039/R040/R041/R046. Root owns this brief. This is an internal worker core, not a public endpoint, SDK install, cleared runtime or live broker route. Existing RuntimeAssets remains unchanged/default-deny. No real native call in tests.
 
 ## Owned interface

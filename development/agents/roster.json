@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "run": "worker-deadline-2026-11-29",
+  "run": "keyless-core-2026-11-29",
   "max_concurrent_including_orchestrator": 4,
   "paid_provider_budget_usd": 0,
   "token_budget": null,
@@ -14,49 +14,49 @@
       ],
       "status": "completed",
       "files": [
-        "development shared records",
-        "architecture/adr/ADR-014-minimal-digital-pdf-poc.md",
-        "AGENTS.md",
-        "sources/"
+        "workers/parser/keyless-core-contract.md",
+        "development shared docs/tasks/roster"
       ],
-      "evidence": "development/evidence/worker-authority-disposition-2026-11-29.md; development/evidence/dispatch-deadline-review-2026-11-29.md"
+      "evidence": "development/evidence/keyless-core-2026-11-29.md; development/evidence/keyless-core-review-2026-11-29.md"
     },
     {
-      "agent": "/root/authority_disposition",
-      "roles": [
-        "Reviewer"
-      ],
-      "status": "completed",
-      "files": [
-        "read-only architecture disposition"
-      ],
-      "evidence": "development/evidence/worker-authority-disposition-2026-11-29.md; development/evidence/dispatch-deadline-review-2026-11-29.md"
-    },
-    {
-      "agent": "/root/deadline_contract",
+      "agent": "/root/keyless_core",
       "roles": [
         "Backend"
       ],
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "medium",
       "status": "completed",
       "files": [
-        "workers/parser/dispatch_deadline.py"
+        "workers/parser/keyless_pdf.py"
       ],
-      "evidence": "development/evidence/worker-authority-disposition-2026-11-29.md; development/evidence/dispatch-deadline-review-2026-11-29.md",
-      "model": "gpt-6.2-sol",
-      "reasoning_effort": "medium"
+      "evidence": "development/evidence/keyless-core-2026-11-29.md; development/evidence/keyless-core-review-2026-11-29.md"
     },
     {
-      "agent": "/root/deadline_tests",
+      "agent": "/root/keyless_tests",
       "roles": [
         "Testing"
       ],
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "medium",
       "status": "completed",
       "files": [
-        "backend/tests/ingestion/test_dispatch_deadline.py"
+        "backend/tests/ingestion/test_keyless_pdf.py"
       ],
-      "evidence": "development/evidence/worker-authority-disposition-2026-11-29.md; development/evidence/dispatch-deadline-review-2026-11-29.md",
+      "evidence": "development/evidence/keyless-core-2026-11-29.md; development/evidence/keyless-core-review-2026-11-29.md"
+    },
+    {
+      "agent": "/root/keyless_review",
+      "roles": [
+        "Reviewer"
+      ],
       "model": "gpt-6.2-sol",
-      "reasoning_effort": "medium"
+      "reasoning_effort": "medium",
+      "status": "completed",
+      "files": [
+        "development/evidence/keyless-core-review-2026-11-29.md"
+      ],
+      "evidence": "development/evidence/keyless-core-2026-11-29.md; development/evidence/keyless-core-review-2026-11-29.md"
     }
   ],
   "run_status": "wrapped_at_user_limit",
@@ -139,6 +139,58 @@
         "development/evidence/handoff-audit-2026-11-26.md"
       ],
       "evidence": "Independent handover audit released; observed 178/179 helper passes with exact snapshot drift, no final demo/phase acceptance."
+    },
+    {
+      "agent": "/root",
+      "roles": [
+        "Orchestrator",
+        "Integration"
+      ],
+      "status": "completed",
+      "files": [
+        "development shared records",
+        "architecture/adr/ADR-014-minimal-digital-pdf-poc.md",
+        "AGENTS.md",
+        "sources/"
+      ],
+      "evidence": "development/evidence/worker-authority-disposition-2026-11-29.md; development/evidence/dispatch-deadline-review-2026-11-29.md"
+    },
+    {
+      "agent": "/root/authority_disposition",
+      "roles": [
+        "Reviewer"
+      ],
+      "status": "completed",
+      "files": [
+        "read-only architecture disposition"
+      ],
+      "evidence": "development/evidence/worker-authority-disposition-2026-11-29.md; development/evidence/dispatch-deadline-review-2026-11-29.md"
+    },
+    {
+      "agent": "/root/deadline_contract",
+      "roles": [
+        "Backend"
+      ],
+      "status": "completed",
+      "files": [
+        "workers/parser/dispatch_deadline.py"
+      ],
+      "evidence": "development/evidence/worker-authority-disposition-2026-11-29.md; development/evidence/dispatch-deadline-review-2026-11-29.md",
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "medium"
+    },
+    {
+      "agent": "/root/deadline_tests",
+      "roles": [
+        "Testing"
+      ],
+      "status": "completed",
+      "files": [
+        "backend/tests/ingestion/test_dispatch_deadline.py"
+      ],
+      "evidence": "development/evidence/worker-authority-disposition-2026-11-29.md; development/evidence/dispatch-deadline-review-2026-11-29.md",
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "medium"
     }
   ],
   "status": "completed_bounded_unit"

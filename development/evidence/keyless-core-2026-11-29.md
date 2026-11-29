@@ -1,0 +1,13 @@
+# DEV-010 keyless extraction seam
+
+29 November 2026 · R039/R040/R041/R046 · AUTH-013 / ADR-014. Threat: signing credentials in an untrusted native parser address space. Present exposure is authored fake engines; budget one narrow seam and at most two correction cycles. Root owns contract/docs/integration. Actual parallel gpt-6.2-sol medium workers own new core, new independent tests and independent review separately. No new dependency or native activation.
+
+Contract reviewed by `/root/keyless_review` before implementation. Applied precision fixes: trusted provenance snapshot precedes every injected callback; finite bounded clocks and elapsed-time expiry avoid overflow/renewed budgets; cleanup runs even after clock failure. The existing signed run_job/SDP1 fixture remains unchanged. Root updates parser README to distinguish that historical signed fixture from the new keyless production seam candidate.
+
+No active broker/runtime integration, keys, envelopes, native factory, filesystem path or plugin in the new interface. Bounded bytes are a future trusted launcher input, not proof of authorized descriptor release. A separately qualified keyless process entry point, immutable handles, real scanner, live revocation fence, fixed dispatch expiry at actual readability/visible commit and process-tree teardown are all still required. No F3 exit or RISK-F3-004 closure.
+
+Implementation released unchanged at core SHA-256 `4387eb9b80309ee44ff678cca2010c5e0b30728cb2aa13b6899c38a8918ad202`, test SHA-256 `83b992b03fc254c6e3db2e9f640216ee572f8fbc49fccdfa452910bdab8209cf`. Tester focused suite: 55 passed. Existing signed core compatibility: 64 passed. Author fake-core smoke additionally checked callback mutation, notation and clock-denial cleanup; no native SDK loaded.
+
+Root on base c99294b plus these exact working-tree additions: `make test-ingestion` exited 0, 430 passed; `make backend-check` exited 0, 882 passed / 1 PostgreSQL deselected, Django no issues; `make foundation-check` exited 0, 184 helper tests plus artifact/arithmetic/structure checks PASS. `git diff --check` clean. Logs remain ignored work/keyless-{ingestion,backend,foundation}-2026-11-29.log. Mocked npm-timeout JSON is the passing negative fixture, not a live dependency failure. No dependency changes, live database, UI/native/scanner run or new hosted CI result claimed.
+
+Final independent source review receipt is `keyless-core-review-2026-11-29.md`; accepted for disabled fake-only scope; reviewer independently passed 149 keyless/signed/transport tests and eight additional probes. No source changes are planned after reviewed hashes. Documentation result/checkpoint updates follow checks; they do not claim product readiness.
