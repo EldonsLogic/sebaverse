@@ -1,3 +1,15 @@
+# Active work unit — 29 November 2026
+
+Branch `codex/resume-delivery-2026-11-29`, starting pushed checkpoint `5f48128143034e6442763f162d64b054a4f8da91`. U35 records standing parallel-agent work. Root owns docs/ADR/tasks/roster/source records; `authority_disposition` independently reviewed architecture only; `deadline_contract` owns only workers/parser/dispatch_deadline.py; `deadline_tests` owns only backend/tests/ingestion/test_dispatch_deadline.py. Last two use gpt-6.2-sol medium. At most four concurrent including root. No worker may commit/push shared work.
+
+Bounded DEV-010 unit (R039/R040/R041/R046): adopt architecture-only disposition with keyless native-process boundary; implement and test an isolated issuance-fixed deadline contract. This contract is NOT imported into production and grants no source release or runtime authority. Threat: delayed/replayed work outliving consent; current exposure authored test clocks only. Budget: one implementation pass and at most two correction cycles, plus independent review. Acceptance: immutable issuance cutoff <=120 seconds, earliest authority cutoff, strict deadline equality rejection, monotonic exhaustion/rollback rejection, bounded invalid inputs/errors; existing application behavior unchanged. Authors released source/tests. Focused 39 tests and independent repeat 39 passed; ingestion 375 passed; backend 827 passed, 1 PostgreSQL deselected; Django clean. Independent review accepted, no blockers. Closing foundation checks passed: 184/184, artifact/arithmetic/structure validation PASS; diff check clean.
+
+Read-only supplier SBOM on 29 November still reports linux/amd64 libcrypto3/libssl3 3.5.9-r0, not the expected r1 fix. No image pulled/executed, no policy/pin changed. AUTH-014 standard hold remains; AUTH-022 synthetic-only scope unchanged. Scanner routes remain exhausted. All actual release/expiry/teardown/fidelity runtime cases remain unqualified.
+
+Next: verify published checkpoint against actual Git. After that, `python3 tools/brief.py DEV-010`, then specify/review the distinct keyless extraction interface before implementing that seam. Source/test hashes in evidence/dispatch-deadline-review-2026-11-29.md are final; no application integration. Do not claim F3 exit or native qualification.
+
+## Previous checkpoint context
+
 # Active cross-agent handoff
 
 29 November 2026 reconciliation supersedes the historical checkpoints below. Actual fetched `main` / `origin/main` at start: `4087f0c85cc7f239d1145c304d34ce1a1e0bd3f4`, clean. PRs through 13 are merged. The old recovery branch, pending-demo and NOT RUN PostgreSQL statements below are historical, not current instructions.
