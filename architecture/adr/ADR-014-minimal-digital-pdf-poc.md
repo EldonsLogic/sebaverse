@@ -24,3 +24,19 @@ The founder selected option 1 on 19 November. Implementation and synthetic unit 
 ## Reviewable next increment
 
 Pin the one exact wheel in a separate worker boundary after its review qualifies; implement the minimal adapter with synthetic tests for limits, provenance, unavailable scanner and stale jobs. Obtain independent review. Run an authored-fixture process only after runtime/scanner/isolation gates clear, record actual fidelity and resource use, then compare whether Docling is needed for the next extraction capability. Do not advance to F4 while F3 remains held.
+
+## Proposed authority amendment — 29 November 2026
+
+**Disposition: proposed for independent review; not adopted or enabled.** This appendix resolves the next design question only. AUTH-013 selects the direct adapter; no new runtime or phase permission is inferred. Requirements R039/R040/R041/R046; DEV-010; RISK-F3-004 remains open.
+
+This amendment condenses the [production authority proposal](../../workers/parser/production-authority-proposal.md) and its [independent revision review](../../development/evidence/worker-authority-revision-review.md); their runtime limitations remain binding.
+
+Use a trusted same-host supervisor and source-release gate for the bounded PoC. The trusted issuer, scan controller and launcher verify bounded signed envelopes outside the native engines. Scanner and parser receive neither signing keys nor learner database credentials. They receive separate read-only views of the same verified immutable source. Only an independently bound complete clean scan may permit parser release; worker claims cannot authorize themselves.
+
+The endpoint delivering a readable capability must hold the shared authority fence through first recipient reachability. Every authorization-invalidating writer, including administrative routes, must participate. A database preflight, committed ticket or lock released before descriptor delivery is insufficient. Durable one-use stage claims are consumed on ambiguous delivery or owner loss; retry requires a new dispatch and scan. Regrant cannot revive an old claim.
+
+Both signed envelopes remain within the issuance-fixed deadline and earliest authority cutoff. Enforce expiry at actual readability and visible acceptance, not just before a potentially delayed handoff; a monotonic stage budget prevents clock rollback extending work. If the selected transport cannot enforce these edges, it remains disabled. Supervisor loss fences stale work and triggers bounded process-tree termination, descriptor closure and staging cleanup; unresolved cleanup stays held and accounted.
+
+The broker rechecks live authority and provenance at final acceptance, and output stays `needs_review` until separate rights/extraction review. Do not treat accepted transport as accepted educational content. No HTTP/UI/native integration is enabled by this proposal.
+
+Adoption requires independent architecture review and an explicit disposition recorded here. Runtime qualification then requires the existing [acceptance plan](../../development/evidence/worker-authority-acceptance-plan.md), including both revocation race orders, actual descriptor reads, stale/replayed claims, boundary expiry delays, lost acknowledgments, descendant teardown and retained-byte accounting. All those runtime cases remain NOT RUN for this amendment. Existing fixture tests and hosted PostgreSQL tests cannot substitute for them.

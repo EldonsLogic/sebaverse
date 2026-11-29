@@ -1,5 +1,16 @@
 # Active cross-agent handoff
 
+29 November 2026 reconciliation supersedes the historical checkpoints below. Actual fetched `main` / `origin/main` at start: `4087f0c85cc7f239d1145c304d34ce1a1e0bd3f4`, clean. PRs through 13 are merged. The old recovery branch, pending-demo and NOT RUN PostgreSQL statements below are historical, not current instructions.
+
+Owner: root, documentation only: CURRENT-STATE, ACTIVE-HANDOFF, NEXT-AGENT-PROMPT, WORK-LOG, DELIVERY-MILESTONES and proposed ADR-014 appendix. Independent read-only blocker audit: `f3_path_review`. No application source or gate edits. AUTH-017 is accepted and exhausted; AUTH-018–022 are merged. Recorded hosted 37-case PostgreSQL evidence is in `evidence/dev-010-postgres-probe-2026-11-26.md`; it is not scanner/fidelity or F3 clearance.
+
+Local demo launched with the qualified `work/demo-toolchain/24.22.3/node` and existing Vite demo config; process session 40197, HTTP 200 observed. No fresh browser test. Failed restricted listen (EPERM) succeeded with host permission. No dependency install or global toolchain change. Fresh agents must check actual process availability.
+
+Next bounded unit: review the ADR-014 proposed authority amendment, not full worker implementation. Scanner routes remain exhausted; do not transfer AUTH-022 or begin another candidate hunt. All actual release/expiry/teardown/fidelity acceptance cases remain unqualified. Independent read-only review accepted the inactive proposal with two documentation notes, both corrected. Foundation 184/184 and backend 788 passed / 1 PostgreSQL deselected; Django clean. Closing documentation verification before commit. Evidence: `evidence/resume-2026-11-29.md`. No phase advanced.
+
+## Historical checkpoint archive (superseded where contradicted above)
+
+
 26 November 2026 · integrator `/root` · canonical `/Users/eldon/Documents/Sebaverse` · origin `https://github.com/EldonsLogic/sebaverse`. **Read this with actual Git.** Last main baseline `df12e3150c545c3558799af485d44464ce747d0b`. Recovery branch: `codex/handoff-recovery-2026-11-26`. Its checkpoint is pending verification, not an accepted main release. Use actual Git/remote SHA.
 
 ## Resume without losing work
