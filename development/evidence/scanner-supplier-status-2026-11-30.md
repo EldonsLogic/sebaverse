@@ -1,0 +1,5 @@
+# Existing scanner supplier status — 30 November 2026
+
+Actual read-only agent launcher_review inspected the same official Canonical advisory endpoint. It reports Noble Security openssl status needs-triage, Medium vendor priority and public CVSS7.5, no USN; updated_at2026-11-18T09:55:27.403442+00:00 unchanged from the earlier recorded review. Source: [Canonical JSON record](https://ubuntu.com/security/cves/CVE-2026-107496.json). This is observed supplier metadata, not independent applicability analysis or exact artifact remediation evidence. No new package/index/archive was acquired, installed or executed.
+
+A released fix or authoritative maintainer applicability decision can trigger review of the exact signed artifact and workload. Existing scanner asset candidates/allowances are exhausted; no new candidate method, exception, scan definitions or runtime is authorized by this status check. Approved assets remain empty. Root's previous stalled read attempt did not establish any status; this successful metadata observation supersedes that unknown only.
