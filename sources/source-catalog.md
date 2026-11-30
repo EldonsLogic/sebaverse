@@ -105,4 +105,6 @@ Exact research files/bytes/checksums: [manifest](research-manifest.json). Suppor
 
 - U34: [Synthetic-CI policy alignment and DEV-010 PostgreSQL verification authorization](synthetic-ci-policy-alignment-instruction.md), 26 November 2026. Founder aligns `synthetic-ci` loopback fake-data gate with QUALITY-BAR §2 (keeping full strict `standard` gate unchanged for real data/deployment) and authorizes running DEV-010's 37 PostgreSQL tests.
 
-- U36: [Public reference removal](public-reference-removal-instruction.md), 29 November 2026. Original source-specific provenance retained privately; public current files use neutral feature terminology. No history rewrite.
+- U35: [Standing parallel-agent instruction](standing-parallel-agent-instruction.md), 29 November 2026. Concurrent independent tasks on suitable efficient models, bounded by available slots and explicit file ownership; no new product/runtime permission.
+
+- U36: [Public reference removal and owned engine placement](public-reference-removal-instruction.md), 29 November 2026. Public current files neutralized; original provenance private, history preserved.

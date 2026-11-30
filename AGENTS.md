@@ -34,4 +34,8 @@ Root rules are live. outputs/ contains frozen deliverables, including historical
 
 Before further implementation, reconcile CURRENT-STATE.md with actual Git and update development/ACTIVE-HANDOFF.md. Checkpoint after each bounded work unit, before long tests/tool calls, when the user changes scope, and before interruption or an agent switch. Do not wait for a session-limit warning; remaining allowance may be unknown. Record source ownership, exact tested snapshot, failures/not-run checks, changed-after-test files and the next command. Preserve unfinished work on an explicitly named checkpoint branch when it cannot yet be promoted to main; never label that branch reviewed or phase-passed. Verify push and remote SHA. Maintain the reusable development/NEXT-AGENT-PROMPT.md and append meaningful milestones to development/WORK-LOG.md. A chat response is not the handover. Unexpected termination cannot be guaranteed against; frequent recoverable checkpoints are mandatory.
 
-U36: Do not name or link the private external design reference in public repository files or website copy. Original provenance remains outside Git; preserve applicable third-party license notices and do not misrepresent copied work as original.
+## Standing parallel work — U35
+
+Use real concurrent agents for independent work on suitable efficient models with explicit disjoint file ownership; orchestrate integration and independent review. Respect environment slot limits and dependent sequencing; do not create duplicate busywork or claim nonexistent workers. Source: sources/standing-parallel-agent-instruction.md. This changes no execution, spending, safety or phase gate.
+
+U36: Do not name or link the private external design reference in public repository files or website copy. Preserve required license notices; private provenance remains outside Git. Selected learning-evidence features are owned Sebaverse architecture, not claims of installed third-party components.

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "run": "handoff-recovery-2026-11-26",
+  "run": "launcher-preflight-2026-11-29",
   "max_concurrent_including_orchestrator": 4,
   "paid_provider_budget_usd": 0,
   "token_budget": null,
@@ -10,21 +10,45 @@
       "agent": "/root",
       "roles": [
         "Orchestrator",
-        "Integration",
-        "Testing"
+        "Integration"
       ],
       "status": "completed",
       "files": [
-        "web/vite.demo.config.mjs",
-        "web/package.json",
-        "tools/demo/",
-        "tools/browser/demo-smoke.mjs",
-        "development shared approval/task/evidence/continuity"
+        "workers/parser/launcher-preflight-contract.md",
+        "development shared records"
       ],
-      "evidence": "Recovery3b0f801 pushed; final snapshot reconciliation foundation179 and full local dependency smoke PASS. User requested immediate wrap. No final demo acceptance or main merge."
+      "evidence": "development/evidence/launcher-preflight-2026-11-29.md; development/evidence/launcher-preflight-review-2026-11-29.md"
     },
     {
-      "agent": "/root/handoff_audit",
+      "agent": "/root/launcher_core",
+      "roles": [
+        "Backend"
+      ],
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "medium",
+      "status": "completed",
+      "files": [
+        "workers/parser/launcher_preflight.py",
+        "workers/parser/keyless_transport.py"
+      ],
+      "evidence": "development/evidence/launcher-preflight-2026-11-29.md; development/evidence/launcher-preflight-review-2026-11-29.md"
+    },
+    {
+      "agent": "/root/launcher_tests",
+      "roles": [
+        "Testing"
+      ],
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "medium",
+      "status": "completed",
+      "files": [
+        "backend/tests/ingestion/test_launcher_preflight.py",
+        "backend/tests/ingestion/fixtures/keyless_worker_fixture.py"
+      ],
+      "evidence": "development/evidence/launcher-preflight-2026-11-29.md; development/evidence/launcher-preflight-review-2026-11-29.md"
+    },
+    {
+      "agent": "/root/launcher_review",
       "roles": [
         "Reviewer"
       ],
@@ -32,9 +56,9 @@
       "reasoning_effort": "medium",
       "status": "completed",
       "files": [
-        "development/evidence/handoff-audit-2026-11-26.md"
+        "development/evidence/launcher-preflight-review-2026-11-29.md"
       ],
-      "evidence": "Independent handover audit released; observed 178/179 helper passes with exact snapshot drift, no final demo/phase acceptance."
+      "evidence": "development/evidence/launcher-preflight-2026-11-29.md; development/evidence/launcher-preflight-review-2026-11-29.md"
     }
   ],
   "run_status": "wrapped_at_user_limit",
@@ -87,6 +111,141 @@
         "development/evidence/local-teaching-demo-review.md"
       ],
       "evidence": "Prior reviewer stopped at usage limit; partial observations and separate receipts exist, final demo review file absent. Not a running background agent."
+    },
+    {
+      "agent": "/root",
+      "roles": [
+        "Orchestrator",
+        "Integration",
+        "Testing"
+      ],
+      "status": "completed",
+      "files": [
+        "web/vite.demo.config.mjs",
+        "web/package.json",
+        "tools/demo/",
+        "tools/browser/demo-smoke.mjs",
+        "development shared approval/task/evidence/continuity"
+      ],
+      "evidence": "Recovery3b0f801 pushed; final snapshot reconciliation foundation179 and full local dependency smoke PASS. User requested immediate wrap. No final demo acceptance or main merge."
+    },
+    {
+      "agent": "/root/handoff_audit",
+      "roles": [
+        "Reviewer"
+      ],
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "medium",
+      "status": "completed",
+      "files": [
+        "development/evidence/handoff-audit-2026-11-26.md"
+      ],
+      "evidence": "Independent handover audit released; observed 178/179 helper passes with exact snapshot drift, no final demo/phase acceptance."
+    },
+    {
+      "agent": "/root",
+      "roles": [
+        "Orchestrator",
+        "Integration"
+      ],
+      "status": "completed",
+      "files": [
+        "development shared records",
+        "architecture/adr/ADR-014-minimal-digital-pdf-poc.md",
+        "AGENTS.md",
+        "sources/"
+      ],
+      "evidence": "development/evidence/worker-authority-disposition-2026-11-29.md; development/evidence/dispatch-deadline-review-2026-11-29.md"
+    },
+    {
+      "agent": "/root/authority_disposition",
+      "roles": [
+        "Reviewer"
+      ],
+      "status": "completed",
+      "files": [
+        "read-only architecture disposition"
+      ],
+      "evidence": "development/evidence/worker-authority-disposition-2026-11-29.md; development/evidence/dispatch-deadline-review-2026-11-29.md"
+    },
+    {
+      "agent": "/root/deadline_contract",
+      "roles": [
+        "Backend"
+      ],
+      "status": "completed",
+      "files": [
+        "workers/parser/dispatch_deadline.py"
+      ],
+      "evidence": "development/evidence/worker-authority-disposition-2026-11-29.md; development/evidence/dispatch-deadline-review-2026-11-29.md",
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "medium"
+    },
+    {
+      "agent": "/root/deadline_tests",
+      "roles": [
+        "Testing"
+      ],
+      "status": "completed",
+      "files": [
+        "backend/tests/ingestion/test_dispatch_deadline.py"
+      ],
+      "evidence": "development/evidence/worker-authority-disposition-2026-11-29.md; development/evidence/dispatch-deadline-review-2026-11-29.md",
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "medium"
+    },
+    {
+      "agent": "/root",
+      "roles": [
+        "Orchestrator",
+        "Integration"
+      ],
+      "status": "completed",
+      "files": [
+        "workers/parser/keyless-core-contract.md",
+        "development shared docs/tasks/roster"
+      ],
+      "evidence": "development/evidence/keyless-core-2026-11-29.md; development/evidence/keyless-core-review-2026-11-29.md"
+    },
+    {
+      "agent": "/root/keyless_core",
+      "roles": [
+        "Backend"
+      ],
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "medium",
+      "status": "completed",
+      "files": [
+        "workers/parser/keyless_pdf.py"
+      ],
+      "evidence": "development/evidence/keyless-core-2026-11-29.md; development/evidence/keyless-core-review-2026-11-29.md"
+    },
+    {
+      "agent": "/root/keyless_tests",
+      "roles": [
+        "Testing"
+      ],
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "medium",
+      "status": "completed",
+      "files": [
+        "backend/tests/ingestion/test_keyless_pdf.py"
+      ],
+      "evidence": "development/evidence/keyless-core-2026-11-29.md; development/evidence/keyless-core-review-2026-11-29.md"
+    },
+    {
+      "agent": "/root/keyless_review",
+      "roles": [
+        "Reviewer"
+      ],
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "medium",
+      "status": "completed",
+      "files": [
+        "development/evidence/keyless-core-review-2026-11-29.md"
+      ],
+      "evidence": "development/evidence/keyless-core-2026-11-29.md; development/evidence/keyless-core-review-2026-11-29.md"
     }
-  ]
+  ],
+  "status": "completed_bounded_unit"
 }
