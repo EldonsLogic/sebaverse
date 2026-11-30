@@ -1,0 +1,39 @@
+# Manifest settlement contract — DEV-010
+
+30 November 2026 · R040/R041/R046 · RISK-F3-006 · existing AUTH-004 implementation and AUTH-022 synthetic runtime policy. Threat: retained derived bytes without a committed quota/reference after transaction failure; current exposure authored fixtures only. One engineering day, at most two correction cycles. No asset/scanner/parser activation, alpha edits, new dependency or relaxed gate. The numbered 37-case prior receipt is historical coverage, not an explicit test-count ceiling; directly relevant new synthetic cases use the same unchanged pre-use/runtime controls.
+
+## Ownership and fields
+
+Broker agent owns service.py, models.py and additive migration0008 only. Storage agent owns storage.py, cleanup.py and new test_manifest_storage.py only. Root owns other tests (dispatch_fence, postgres_probe and integration wrapper), contract/records. Independent reviewer owns evidence/manifest-settlement-review-2026-11-30.md only. No worker commits/pushes. Contract reviewed before edits.
+
+Add Upload.manifest_reserved_bytes (nonnegative), manifest_binding (nullable JSON), manifest_writer_active (bool). Binding is server-only, versioned protocol/object/generation/dispatch/local namespace/root/stripe identity; deterministic immutable filename <object>.<generation>.<dispatch>.manifest, never a client path. Constraints: binding absent implies zero reserved/inactive; active implies non-null binding and positive reserve; purge_confirmed terminal state requires all source/output reservations, bytes, bindings and active flags cleared. Settled binding may remain with reserve0/inactive and manifest_bytes>0. Source writer/manifest obligations cannot overlap in legitimate flow; refuse corrupt combinations. Keep old null-binding rows readable/purgeable via canonical paths. Reverse migration refuses any non-null binding or nonzero output reservation/active flag before removing fields, including settled bindings. No silent discard of accounting.
+
+## Storage APIs and ownership
+
+manifest_writer(object_id) yields shared object-stripe guard. writer.binding(generation,dispatch) returns exact bound facts; writer.put(output) writes once to immutable bound name, O_EXCL/NOFOLLOW through pinned directory fd; fsync file and directory before returning. Validate UUIDs, exact integer-not-bool generation, exact schema/protocol and local identity facts. Partial/errors retain exact staged name; reservation remains until proven removed. No canonical overwrite or rename step.
+
+closed_manifest_writer(object,binding) obtains exclusive same object stripe, validates exact persisted binding, yields closure.purge_confirmed() which removes exact bound output plus canonical source/legacy manifest, fsyncs directory and confirms absence. Missing file alone gives no refund: require closure and durable receipt. read_bound_manifest(binding,maximum) uses shared guard/pinned root, checks exact local identities and non-followed bounded regular file. Never fall back to canonical on malformed/stale non-null binding.
+
+Reuse existing stable local-flock namespace/stripes, independent of source writer_recovery opt-in. Manifest writer may initialize namespace lazily only when explicitly processing; constructing a plain adapter and cleanup/closed/read paths must not provision missing namespaces. Missing/drifted namespace or busy closure fails closed. Source writer opt-in behavior unchanged. Writer guard remains held from before reservation through write closure and final commit; lock order storage guard before lifecycle DB locks. No waiting/acquiring storage lock while holding quota/upload DB locks. This is cooperating owned local-storage closure, not native worker isolation or general OS/hardware erasure proof.
+
+## Broker protocol
+
+process rejects an outer atomic/non-autocommit boundary before dispatch mutation. Scanner/parser fixture flow unchanged/default registry empty. After validated bounded canonical result, acquire manifest shared guard; under quota→upload→learner locks recheck dispatch/live scope and no prior manifest binding/reserve/active. Enforce quota availability; persist exact output reservation and binding with active=True, commit before any output byte write. No reservation commit means zero write. Exit transaction, write output while guard remains held.
+
+In new transaction recheck current scope/generation/dispatch/exact binding/reservation. Settle reserved→used and manifest_bytes/hash/parser/scanner/status=needs_review atomically, reserve0/active=False, keep immutable binding for reads and deletion. Hold shared guard until transaction commit. No source rights approval or publication beyond needs_review.
+
+Any write or final-commit failure after reservation leaves its committed conservative obligation and no reviewable output. Record bounded failure where transaction remains usable, but never clear binding/reserve merely because file absent. Keep active=True until settled or closure/purge reconciled; flag is unreconciled ownership, not proof a live process exists. Block another dispatch/retry over any retained binding. Before-reservation failure may quarantine normally. After failure caller may use existing withdrawal/consent cleanup; manifest-only automatic retry is outside this increment.
+
+_read_manifest uses exact committed binding when present and legacy canonical when null. Snapshot full binding before I/O and compare fresh scope/provenance/binding after read. Existing hash/result validation remains. Corrupt binding denies, never alternate path.
+
+## Withdrawal and cleanup
+
+Any non-null manifest binding, settled or active, requires exclusive manifest closure before purge/credit. First fence withdrawal under DB locks (one generation bump), release DB, acquire closure, recheck DB, purge outside DB, settle under DB while closure held. Export service.matches_manifest_obligation(upload,generation,binding): exact withdrawn generation=bound generation+1, dispatch and persisted binding; bind settlement to same snapshot. Cleanup charge checks include source held_bytes plus output reserve. settle_withdrawal refunds used source+manifest and both reservations exactly once, clears binding/active. No refund or purge_confirmed if closure/durable removal or recheck fails. Deleted legacy rows remain supported. Source-active+manifest-binding inconsistency is an integrity hold; do not nested-acquire competing exclusive guards.
+
+## Verification
+
+Existing negatives, scan/parser/default denial and 30 injection fixtures retained. Storage tests: immutable naming/exclusive write, pinned root/symlink/namespace drift, busy writer denies cleanup, read binding validation, fsync failure, exact purge and no collateral objects. Source/API tests updated to actual bound paths and conservative reserved failures, not weakened to pass.
+
+Actual PostgreSQL new regression: after successful output file write and original target Upload.save(needs_review), trigger SELECT1/0 on same connection; fault must execute once and escape final atomic. Refresh rows: no review/resolve/retry; retained file has committed exact binding/output reserve and quota hold, no settled used output. Then closed withdrawal/consent purge returns only that charge exactly once, unrelated source intact. Add reservation rollback with zero output creation, stale dispatch/withdrawal during write, partial/failed unlink holds, reverse-migration refusal/empty roundtrip and outer atomic rejection. No crash/power-loss durability claim from SQL rollback. Expanded case count must match actual checks; historical37/injection30/native=False receipts remain historical/accurate. All runtime checks run only after unchanged synthetic-ci pre-use gate.
+
+Run targeted DB-free tests, schema/migration consistency, backend/foundation, then exact hosted PostgreSQL checks and independent review. Missing/failing checks stay blocked. No full F3 pass or real-upload enablement.

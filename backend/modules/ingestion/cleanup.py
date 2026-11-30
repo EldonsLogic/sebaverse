@@ -13,7 +13,7 @@ from modules.operations.models import (
 )
 
 from .models import Upload
-from .service import locked, matches_protected_writer, settle_withdrawal
+from .service import locked, matches_protected_writer, matches_manifest_obligation, settle_withdrawal
 from .storage import WriterClosureUnavailable
 
 
@@ -115,13 +115,18 @@ def _matches_target(intent, quota, upload):
 
 def _charges_match(quota, upload):
     used = upload.stored_bytes + upload.manifest_bytes
+    reserved = getattr(upload, 'manifest_reserved_bytes', 0)
+    binding = getattr(upload, 'manifest_binding', None)
+    if (binding is None and (reserved or getattr(upload, 'manifest_writer_active', False))
+            or binding is not None and (upload.writer_active or getattr(upload, 'writer_binding', None))):
+        return False
     if upload.status == 'deleted':
-        return used == upload.held_bytes == 0
+        return used == upload.held_bytes == reserved == 0 and binding is None
     return (
         upload.stored_bytes <= upload.declared_bytes
         and upload.held_bytes <= upload.declared_bytes
         and quota.used_bytes >= used
-        and quota.reserved_bytes >= upload.held_bytes
+        and quota.reserved_bytes >= upload.held_bytes + reserved
     )
 
 
@@ -140,6 +145,11 @@ def _prepare_target(intent, upload_id):
             upload.status = 'withdrawn'
             upload.generation += 1
             upload.save(update_fields=['status', 'generation'])
+        manifest = getattr(upload, 'manifest_binding', None)
+        if manifest is not None:
+            if not matches_manifest_obligation(upload, upload.generation, manifest):
+                return 'integrity_error', None, None
+            return '', upload.generation, manifest
         if upload.writer_active:
             binding = getattr(upload, 'writer_binding', None)
             if not matches_protected_writer(upload, upload.generation, binding):
@@ -155,9 +165,12 @@ def _recheck_target(intent, quota, upload, generation, binding):
             or upload.status not in ('withdrawn', 'deleted') or upload.generation != generation):
         return 'integrity_error'
     if binding is not None:
-        if not matches_protected_writer(upload, generation, binding):
+        if getattr(upload, 'manifest_binding', None) is not None:
+            if not matches_manifest_obligation(upload, generation, binding):
+                return 'integrity_error'
+        elif not matches_protected_writer(upload, generation, binding):
             return 'writer_active'
-    elif upload.writer_active:
+    elif upload.writer_active or getattr(upload, 'manifest_binding', None) is not None:
         return 'writer_active'
     return ''
 
@@ -179,11 +192,12 @@ def _settle_target(intent, upload_id, generation, binding=None):
     return ''
 
 
-def _recover_writer(intent, upload_id, generation, binding, store):
-    if getattr(store, 'writer_recovery', False) is not True:
+def _recover_writer(intent, upload_id, generation, binding, store, *, manifest=False):
+    if not manifest and getattr(store, 'writer_recovery', False) is not True:
         return 'writer_active'
     try:
-        with store.closed_writer(str(upload_id), binding) as closure:
+        close = store.closed_manifest_writer if manifest else store.closed_writer
+        with close(str(upload_id), binding) as closure:
             with transaction.atomic():
                 quota, upload = locked(upload_id)
                 outcome = _recheck_target(intent, quota, upload, generation, binding)
@@ -208,7 +222,10 @@ def _process_target(intent, upload_id, store):
         if not _has_lease(intent):
             return None
         if binding is not None:
-            return _recover_writer(intent, upload_id, generation, binding, store)
+            # The binding kind comes from the server's committed upload, not
+            # from a caller-selected storage path. Rechecks bind every credit.
+            manifest = binding.get('protocol') == 'local-manifest-flock-v1'
+            return _recover_writer(intent, upload_id, generation, binding, store, manifest=manifest)
         try:
             confirmed = store.purge_confirmed(str(upload_id))
         except OSError:

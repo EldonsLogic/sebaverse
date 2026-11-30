@@ -57,3 +57,7 @@ This log records milestones, not a transcript. CURRENT-STATE.md is the short cur
 30 November 2026 — Integrated reviewed green PR 14/15 into main ae568ac, no runtime/phase gate changed. Isolated sealed-source passed Darwin negatives/compatibility; 14 Linux positives skipped and explicitly pending hosted proof. Corrected F3 command availability/blockers without changing results/thresholds; logged unconfirmed manifest staging risk. Next publish pending-proof checkpoint and inspect actual Linux execution.
 
 - 30 November 2026 — Actual Linux CI 46424436102 on 7fb15b0 passed 993 backend/1 PG deselected/no skips; fresh independent gpt-6.1-sol verifier accepted scoped sealed-source property after original reviewer usage stop. Source unchanged; final proof/continuity recorded. Two parallel read-only planners prepared manifest rollback/settlement plan, no reproduction/fix claimed. Full phases and scanner holds remain.
+
+- 30 November 2026 — Started manifest settlement under reviewed contract/continuing synthetic DEV-010 scope. Disjoint broker, storage/cleanup and independent-review agents; root actual rollback/migration/legacy tests. No source/results accepted or runtime activation.
+
+- 30 November 2026 — Manifest implementation and updated real rollback/concurrency/migration/legacy probes ready for hosted verification. Local targeted51 and fullbackend1006 pass,14 existing Linux skips/1 PG deselected; migration consistency clean. No actual PostgreSQL result yet. First source checkpoint is explicitly pending proof.

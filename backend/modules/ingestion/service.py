@@ -2,7 +2,7 @@
 from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import datetime
-import hashlib,json,re,uuid
+import copy,hashlib,json,re,uuid
 from django.db import connection,transaction
 from django.utils import timezone
 from modules.access.service import authorized_resource
@@ -175,14 +175,22 @@ def _continue_dispatch(upload, generation, dispatch):
 
 
 def process(upload_id,store,scanner,parser,assets=DEFAULT_ASSETS):
+    _require_autocommit_io()
     with transaction.atomic():
         quota,upload=locked(upload_id)
-        if upload.status!='quarantined' or upload.attempts>=3 or live(upload) is None:raise Conflict('Upload cannot be processed')
+        if (upload.status!='quarantined' or upload.attempts>=3 or live(upload) is None
+                or getattr(upload, 'manifest_binding', None) is not None
+                or getattr(upload, 'manifest_reserved_bytes', 0)
+                or getattr(upload, 'manifest_writer_active', False)
+                or upload.writer_active or getattr(upload, 'writer_binding', None) is not None):
+            raise Conflict('Upload cannot be processed')
         scanner_id = scanner.asset_id
         if not assets.permits('scanner',scanner_id,upload.source_sha256):
             upload.failure_code='scanner_unavailable';upload.save();return upload
         upload.status='processing';upload.attempts+=1;upload.dispatch_id=uuid.uuid4();upload.save()
         generation,dispatch=upload.generation,upload.dispatch_id
+        dispatch_scope = _manifest_scope(upload)
+        dispatch_quota = getattr(upload, 'quota_id', None)
     try:
         data=store.read(str(upload.id))
         if hashlib.sha256(data).hexdigest()!=upload.source_sha256:raise ValueError('Original hash drift')
@@ -206,26 +214,67 @@ def process(upload_id,store,scanner,parser,assets=DEFAULT_ASSETS):
             if _continue_dispatch(current, generation, dispatch):
                 current.status='quarantined';current.failure_code='scan_or_parse_failed';current.save()
             return current
-    with transaction.atomic():
-        quota,current=locked(upload_id)
-        if not _continue_dispatch(current, generation, dispatch):
-            return current
-        # Charge source + derived bytes under the same quota lock; no amplification bypass.
-        output_bytes=len(output)
-        if quota.limit_bytes-quota.used_bytes-quota.reserved_bytes<output_bytes:
-            current.status='quarantined';current.failure_code='output_quota_exceeded';current.save();return current
+    # Storage ownership precedes lifecycle locks and survives both commits.
+    # No output write is permitted until the reservation transaction has committed.
+    with store.manifest_writer(str(upload_id)) as writer:
+        binding = writer.binding(generation, dispatch)
+        with transaction.atomic():
+            quota,current=locked(upload_id)
+            if not _continue_dispatch(current, generation, dispatch):
+                return current
+            if (getattr(current, 'manifest_binding', None) is not None
+                    or getattr(current, 'manifest_reserved_bytes', 0)
+                    or getattr(current, 'manifest_writer_active', False)
+                    or current.writer_active or getattr(current, 'writer_binding', None) is not None):
+                raise Conflict('Manifest obligation already exists')
+            if (_manifest_scope(current) != dispatch_scope
+                    or getattr(current, 'quota_id', None) != dispatch_quota
+                    or current.source_sha256 != expected['source_sha256']
+                    or current.media_type != expected['media_type']):
+                raise Conflict('Source binding changed')
+            output_bytes=len(output)
+            if quota.limit_bytes-quota.used_bytes-quota.reserved_bytes<output_bytes:
+                current.status='quarantined';current.failure_code='output_quota_exceeded';current.save();return current
+            current.manifest_binding = copy.deepcopy(binding)
+            current.manifest_reserved_bytes = output_bytes
+            current.manifest_writer_active = True
+            quota.reserved_bytes += output_bytes
+            quota.save()
+            current.save()
         try:
-            store.put_manifest(str(upload.id),output)
+            writer.put(output)
         except Exception:
-            # A retained partial file stays charged and cannot be retried over blindly.
-            retained=store.path(str(upload.id),'manifest').exists()
-            if retained:
-                current.manifest_bytes=output_bytes;quota.used_bytes+=output_bytes;quota.save()
-            current.status='failed' if retained else 'quarantined'
-            current.failure_code='manifest_write_failed';current.save();return current
-        current.manifest_bytes=output_bytes;quota.used_bytes+=output_bytes;quota.save()
-        current.scan_id=scanner_id;current.parser_id=parser_id;current.manifest_sha256=hashlib.sha256(output).hexdigest()
-        current.status='needs_review';current.failure_code='';current.save();return current
+            # Even absence is not a durable removal receipt. Keep the committed
+            # obligation and deny retries until exclusive closure and purge.
+            with transaction.atomic():
+                _,current=locked(upload_id)
+                if (current.manifest_binding == binding and current.manifest_reserved_bytes == output_bytes
+                        and _continue_dispatch(current, generation, dispatch)):
+                    current.status='failed';current.failure_code='manifest_write_failed';current.save()
+                return current
+        with transaction.atomic():
+            quota,current=locked(upload_id)
+            if not _continue_dispatch(current, generation, dispatch):
+                return current
+            if (current.manifest_binding != binding or current.manifest_reserved_bytes != output_bytes
+                    or not current.manifest_writer_active or current.writer_active
+                    or getattr(current, 'writer_binding', None) is not None
+                    or current.source_sha256 != expected['source_sha256']
+                    or current.media_type != expected['media_type']
+                    or _manifest_scope(current) != dispatch_scope
+                    or getattr(current, 'quota_id', None) != dispatch_quota):
+                raise Conflict('Manifest obligation changed')
+            quota.reserved_bytes -= output_bytes
+            quota.used_bytes += output_bytes
+            current.manifest_reserved_bytes = 0
+            current.manifest_writer_active = False
+            current.manifest_bytes=output_bytes
+            current.scan_id=scanner_id;current.parser_id=parser_id
+            current.manifest_sha256=hashlib.sha256(output).hexdigest()
+            current.status='needs_review';current.failure_code=''
+            quota.save()
+            current.save()
+            return current
 
 
 def _review_grant(actor,quota):
@@ -259,14 +308,17 @@ def _read_manifest(actor,upload_id,store,get_authorized_upload):
     saved_scope=_manifest_scope(upload)
     manifest_hash=upload.manifest_sha256
     expected=_manifest_provenance(upload)
-    data=store.read(expected['object_id'],'manifest',MAX_OUTPUT)
+    binding=copy.deepcopy(getattr(upload, 'manifest_binding', None))
+    data=(store.read(expected['object_id'],'manifest',MAX_OUTPUT) if binding is None
+          else store.read_bound_manifest(binding, maximum=MAX_OUTPUT))
     if hashlib.sha256(data).hexdigest()!=manifest_hash:raise ValueError('Manifest hash drift')
     result=validate_result(json.loads(data),expected)
 
     # Refresh authority and the saved binding after I/O before releasing bytes.
     current=get_authorized_upload(actor,upload_id)
     if (_manifest_scope(current) != saved_scope or current.manifest_sha256 != manifest_hash
-            or _manifest_provenance(current) != expected):
+            or _manifest_provenance(current) != expected
+            or getattr(current, 'manifest_binding', None) != binding):
         raise Conflict('Extraction changed during read')
     return result
 
@@ -321,15 +373,51 @@ def matches_protected_writer(upload, generation, binding):
 
 def settle_withdrawal(quota, upload):
     quota.used_bytes -= upload.stored_bytes + upload.manifest_bytes
-    quota.reserved_bytes -= upload.held_bytes
+    quota.reserved_bytes -= upload.held_bytes + getattr(upload, 'manifest_reserved_bytes', 0)
     quota.save(update_fields=['used_bytes', 'reserved_bytes'])
     upload.stored_bytes = upload.manifest_bytes = upload.held_bytes = 0
     upload.writer_active = False
     upload.writer_binding = None
+    upload.manifest_reserved_bytes = 0
+    upload.manifest_binding = None
+    upload.manifest_writer_active = False
     upload.status = 'deleted'
     upload.purge_confirmed = True
     upload.save(update_fields=['stored_bytes', 'manifest_bytes', 'held_bytes', 'writer_active',
-                               'writer_binding', 'status', 'purge_confirmed'])
+                               'writer_binding', 'manifest_reserved_bytes', 'manifest_binding',
+                               'manifest_writer_active', 'status', 'purge_confirmed'])
+
+
+def matches_manifest_obligation(upload, generation, binding):
+    """Match the exact output obligation across the withdrawal generation bump."""
+    return (
+        isinstance(binding, dict) and type(binding.get('generation')) is int
+        and binding['generation'] >= 1 and upload.status == 'withdrawn'
+        and upload.generation == generation == binding['generation'] + 1
+        and binding.get('object') == str(upload.id)
+        and binding.get('dispatch') == str(upload.dispatch_id)
+        and getattr(upload, 'manifest_binding', None) == binding
+        and not upload.writer_active and getattr(upload, 'writer_binding', None) is None
+    )
+
+
+def _withdraw_manifest(actor, upload, generation, binding, store):
+    if not matches_manifest_obligation(upload, generation, binding):
+        raise Conflict('Manifest obligation cannot be reconciled')
+    try:
+        with store.closed_manifest_writer(str(upload.id), binding) as closure:
+            with transaction.atomic():
+                _, current = locked(upload.id)
+                if not _owns_upload(actor, current) or not matches_manifest_obligation(current, generation, binding):
+                    return current
+            _confirm_purge(store, upload.id, closure)
+            with transaction.atomic():
+                quota, current = locked(upload.id)
+                if _owns_upload(actor, current) and matches_manifest_obligation(current, generation, binding):
+                    settle_withdrawal(quota, current)
+                return current
+    except WriterClosureUnavailable:
+        return upload
 
 
 def _owns_upload(actor, upload):
@@ -368,6 +456,14 @@ def withdraw(actor,upload_id,store):
         active = upload.writer_active
         generation = upload.generation
         binding = getattr(upload, 'writer_binding', None)
+        manifest_binding = copy.deepcopy(getattr(upload, 'manifest_binding', None))
+        if manifest_binding is not None and (active or binding is not None):
+            raise Conflict('Overlapping source and manifest obligations')
+        if manifest_binding is None and (getattr(upload, 'manifest_reserved_bytes', 0)
+                                         or getattr(upload, 'manifest_writer_active', False)):
+            raise Conflict('Unbound manifest obligation')
+    if manifest_binding is not None:
+        return _withdraw_manifest(actor, upload, generation, manifest_binding, store)
     if active:
         return _withdraw_protected_writer(actor, upload, generation, binding, store)
     # Access is denied before I/O. Failed purge retains charged bytes until retry.
@@ -375,6 +471,10 @@ def withdraw(actor,upload_id,store):
     with transaction.atomic():
         quota,current=locked(upload_id)
         if current.status in ['withdrawn','deleted']:
-            if current.writer_active:raise Conflict('Writer closure not confirmed')
+            if (current.writer_active or getattr(current, 'writer_binding', None) is not None
+                    or getattr(current, 'manifest_binding', None) is not None
+                    or getattr(current, 'manifest_reserved_bytes', 0)
+                    or getattr(current, 'manifest_writer_active', False)):
+                raise Conflict('Writer closure not confirmed')
             settle_withdrawal(quota, current)
         return current

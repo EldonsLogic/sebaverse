@@ -27,7 +27,8 @@ def broker(tmp_path, monkeypatch):
         scope=service.scope(resource), authorization_generation=1,
         source_sha256=hashlib.sha256(data).hexdigest(), media_type="application/pdf",
         status="quarantined", generation=1, dispatch_id=None, attempts=0,
-        writer_active=False, stored_bytes=len(data), manifest_bytes=0, held_bytes=0,
+        writer_active=False, writer_binding=None, stored_bytes=len(data), manifest_bytes=0, held_bytes=0,
+        manifest_reserved_bytes=0, manifest_binding=None, manifest_writer_active=False, purge_confirmed=False,
     )
     quota = SimpleNamespace(limit_bytes=10000, used_bytes=len(data), reserved_bytes=0, save=Mock())
 
@@ -147,7 +148,8 @@ def test_unchanged_authorized_dispatch_stores_scoped_result_for_review(broker):
     broker.scanner.scan.assert_called_once()
     broker.parser.parse.assert_called_once()
     assert current.status == "needs_review"
-    output = json.loads(broker.manifest.read_bytes())
+    assert not broker.manifest.exists()
+    output = json.loads(broker.store.read_bound_manifest(current.manifest_binding))
     assert output["dispatch_id"] == str(current.dispatch_id)
     assert output["generation"] == current.generation
     assert output["quality"] == "needs_review"
@@ -170,7 +172,8 @@ def test_recorded_asset_ids_match_reviewed_dispatch_after_callback_mutation(brok
     current = broker.run()
     assert current.status == "needs_review"
     assert (current.scan_id, current.parser_id) == (scanner_id, parser_id)
-    assert json.loads(broker.manifest.read_bytes())["parser_id"] == parser_id
+    assert not broker.manifest.exists()
+    assert json.loads(broker.store.read_bound_manifest(current.manifest_binding))["parser_id"] == parser_id
 
 
 @pytest.mark.parametrize("parser_failed", [False, True])
@@ -187,3 +190,84 @@ def test_parser_already_running_when_access_is_revoked_cannot_advance(broker, pa
     assert current.status == "withdrawn"
     assert current.generation == 2
     assert not broker.manifest.exists()
+
+
+def test_process_refuses_outer_transaction_before_dispatch(broker, monkeypatch):
+    monkeypatch.setattr(service.transaction, "get_autocommit", lambda: False)
+    with pytest.raises(service.Conflict):
+        broker.run()
+    assert broker.row.status == "quarantined" and broker.row.attempts == 0
+    broker.scanner.scan.assert_not_called()
+    broker.parser.parse.assert_not_called()
+    assert not list(broker.store.root.glob(str(broker.row.id) + ".*manifest"))
+
+
+def test_output_reservation_precedes_outside_transaction_write(broker, monkeypatch):
+    from contextlib import contextmanager
+    active = 0
+    wrote = []
+    original_writer = broker.store.manifest_writer
+
+    @contextmanager
+    def atomic():
+        nonlocal active
+        active += 1
+        try:
+            yield
+        finally:
+            active -= 1
+
+    @contextmanager
+    def writer(object_id):
+        with original_writer(object_id) as guard:
+            class Proxy:
+                binding = guard.binding
+
+                def put(self, data):
+                    assert active == 0
+                    assert broker.row.manifest_binding is not None
+                    assert broker.row.manifest_writer_active is True
+                    assert broker.row.manifest_reserved_bytes == len(data)
+                    assert broker.quota.reserved_bytes == len(data)
+                    wrote.append(len(data))
+                    return guard.put(data)
+            yield Proxy()
+
+    monkeypatch.setattr(service.transaction, "atomic", atomic)
+    monkeypatch.setattr(broker.store, "manifest_writer", writer)
+    current = broker.run()
+    assert wrote == [current.manifest_bytes]
+    assert current.status == "needs_review"
+    assert current.manifest_reserved_bytes == broker.quota.reserved_bytes == 0
+    assert current.manifest_writer_active is False
+
+
+def test_failed_manifest_keeps_obligation_until_closed_durable_withdrawal(broker, monkeypatch):
+    from contextlib import contextmanager
+    original_writer = broker.store.manifest_writer
+
+    @contextmanager
+    def writer(object_id):
+        with original_writer(object_id) as guard:
+            class Proxy:
+                binding = guard.binding
+
+                def put(self, _data):
+                    raise OSError("authored failure: no output was created")
+            yield Proxy()
+
+    monkeypatch.setattr(broker.store, "manifest_writer", writer)
+    failed = broker.run()
+    assert failed.status == "failed"
+    assert failed.manifest_reserved_bytes > 0 and failed.manifest_writer_active is True
+    assert failed.manifest_binding is not None
+    assert broker.quota.used_bytes == failed.stored_bytes
+    assert broker.quota.reserved_bytes == failed.manifest_reserved_bytes
+    with pytest.raises(service.Conflict):
+        broker.run()
+    broker.parser.parse.assert_called_once()
+    assert service.withdraw(broker.actor, broker.row.id, broker.store).status == "deleted"
+    assert broker.quota.used_bytes == broker.quota.reserved_bytes == 0
+    assert broker.row.manifest_binding is None and broker.row.purge_confirmed
+    service.withdraw(broker.actor, broker.row.id, broker.store)
+    assert broker.quota.used_bytes == broker.quota.reserved_bytes == 0

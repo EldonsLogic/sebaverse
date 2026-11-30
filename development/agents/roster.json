@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "run": "sealed-linux-proof-and-storage-plan-2026-11-30",
+  "run": "manifest-settlement-2026-11-30",
   "max_concurrent_including_orchestrator": 4,
   "paid_provider_budget_usd": 0,
   "token_budget": null,
@@ -10,52 +10,58 @@
       "agent": "/root",
       "roles": [
         "Orchestrator",
-        "Integration"
+        "Integration",
+        "Testing"
       ],
-      "status": "completed",
+      "status": "in_progress",
       "files": [
-        "development shared evidence/continuity/roster"
+        "existing dispatch/PG integration tests",
+        "development shared contract/evidence/task/continuity"
       ],
-      "evidence": "development/evidence/sealed-source-linux-verification-2026-11-30.md; development/evidence/manifest-settlement-plan-2026-11-30.md"
+      "evidence": "Contract accepted, no implementation acceptance"
     },
     {
-      "agent": "/root/linux_verification",
+      "agent": "/root/manifest_broker",
+      "roles": [
+        "Backend"
+      ],
+      "model": "gpt-6.1-sol",
+      "reasoning_effort": "medium",
+      "status": "in_progress",
+      "files": [
+        "service.py",
+        "models.py",
+        "migrations/0008*"
+      ],
+      "evidence": "Actual launched owner; results pending"
+    },
+    {
+      "agent": "/root/manifest_storage",
+      "roles": [
+        "Storage"
+      ],
+      "model": "gpt-6.1-sol",
+      "reasoning_effort": "medium",
+      "status": "in_progress",
+      "files": [
+        "storage.py",
+        "cleanup.py",
+        "test_manifest_storage.py"
+      ],
+      "evidence": "Actual launched owner; results pending"
+    },
+    {
+      "agent": "/root/manifest_review",
       "roles": [
         "Reviewer"
       ],
       "model": "gpt-6.1-sol",
       "reasoning_effort": "medium",
-      "status": "completed",
+      "status": "in_progress",
       "files": [
-        "development/evidence/sealed-source-linux-verification-2026-11-30.md"
+        "development/evidence/manifest-settlement-review-2026-11-30.md"
       ],
-      "evidence": "development/evidence/sealed-source-linux-verification-2026-11-30.md; development/evidence/manifest-settlement-plan-2026-11-30.md"
-    },
-    {
-      "agent": "/root/manifest_settlement_plan",
-      "roles": [
-        "Architect"
-      ],
-      "model": "gpt-6.1-sol",
-      "reasoning_effort": "medium",
-      "status": "completed",
-      "files": [
-        "read-only manifest staging design"
-      ],
-      "evidence": "development/evidence/sealed-source-linux-verification-2026-11-30.md; development/evidence/manifest-settlement-plan-2026-11-30.md"
-    },
-    {
-      "agent": "/root/manifest_failure_plan",
-      "roles": [
-        "Testing"
-      ],
-      "model": "gpt-6.1-sol",
-      "reasoning_effort": "medium",
-      "status": "completed",
-      "files": [
-        "read-only manifest rollback scenario"
-      ],
-      "evidence": "development/evidence/sealed-source-linux-verification-2026-11-30.md; development/evidence/manifest-settlement-plan-2026-11-30.md"
+      "evidence": "Actual launched owner; results pending"
     }
   ],
   "run_status": "wrapped_at_user_limit",
@@ -406,7 +412,58 @@
         "development/evidence/sealed-source-review-2026-11-30.md"
       ],
       "evidence": "Source/local review complete; final Linux verification interrupted by usage limit, not claimed done"
+    },
+    {
+      "agent": "/root",
+      "roles": [
+        "Orchestrator",
+        "Integration"
+      ],
+      "status": "completed",
+      "files": [
+        "development shared evidence/continuity/roster"
+      ],
+      "evidence": "development/evidence/sealed-source-linux-verification-2026-11-30.md; development/evidence/manifest-settlement-plan-2026-11-30.md"
+    },
+    {
+      "agent": "/root/linux_verification",
+      "roles": [
+        "Reviewer"
+      ],
+      "model": "gpt-6.1-sol",
+      "reasoning_effort": "medium",
+      "status": "completed",
+      "files": [
+        "development/evidence/sealed-source-linux-verification-2026-11-30.md"
+      ],
+      "evidence": "development/evidence/sealed-source-linux-verification-2026-11-30.md; development/evidence/manifest-settlement-plan-2026-11-30.md"
+    },
+    {
+      "agent": "/root/manifest_settlement_plan",
+      "roles": [
+        "Architect"
+      ],
+      "model": "gpt-6.1-sol",
+      "reasoning_effort": "medium",
+      "status": "completed",
+      "files": [
+        "read-only manifest staging design"
+      ],
+      "evidence": "development/evidence/sealed-source-linux-verification-2026-11-30.md; development/evidence/manifest-settlement-plan-2026-11-30.md"
+    },
+    {
+      "agent": "/root/manifest_failure_plan",
+      "roles": [
+        "Testing"
+      ],
+      "model": "gpt-6.1-sol",
+      "reasoning_effort": "medium",
+      "status": "completed",
+      "files": [
+        "read-only manifest rollback scenario"
+      ],
+      "evidence": "development/evidence/sealed-source-linux-verification-2026-11-30.md; development/evidence/manifest-settlement-plan-2026-11-30.md"
     }
   ],
-  "status": "completed_bounded_unit"
+  "status": "in_progress"
 }

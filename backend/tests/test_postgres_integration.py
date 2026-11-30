@@ -82,10 +82,27 @@ print(json.dumps({"migrations": "applied", "postgres_family": 17, "psycopg_impl"
         capture_output=True, text=True, timeout=60,
     )
     if ingestion.returncode:
-        pytest.fail(f"Synthetic PostgreSQL ingestion broker probe failed with exit {ingestion.returncode}; connection details withheld.")
+        allowed_stages = {'migration-roundtrip', 'read-fences', 'write-recovery', 'partial-output',
+                          'final-sql-rollback', 'reservation-sql-rollback', 'withdraw-during-write',
+                          'outer-atomic', 'reverse-guard', 'competing-reservations', 'legacy-canonical',
+                          'injection', 'consent-cleanup', 'cleanup-interrupted', 'cleanup-takeover',
+                          'protected-source-writer'}
+        stages = [line.removeprefix('ingestion_probe_case:') for line in ingestion.stderr.splitlines()
+                  if line.startswith('ingestion_probe_case:')
+                  and line.removeprefix('ingestion_probe_case:') in allowed_stages]
+        stage = stages[-1] if stages else 'unknown'
+        pytest.fail(f"Synthetic PostgreSQL ingestion broker probe failed with exit {ingestion.returncode}; stage {stage}; connection details withheld.")
     ingestion_result = json.loads(ingestion.stdout)
-    assert ingestion_result['count'] == 37 and ingestion_result['injection_fixtures'] == 30
+    assert ingestion_result['count'] == 45 and ingestion_result['injection_fixtures'] == 30
     assert {
+        'manifest-obligation-migration-roundtrip-preserves-legacy',
+        'manifest-final-sql-rollback-retains-reserved-obligation-and-single-refund',
+        'manifest-reservation-sql-rollback-writes-no-output',
+        'manifest-write-outside-transaction-withdrawal-fences-publication',
+        'manifest-processing-refuses-outer-atomic',
+        'manifest-migration-reverse-refuses-active-and-settled-binding',
+        'legacy-null-binding-canonical-review-resolution-and-purge',
+        'competing-manifest-reservations-conserve-quota',
         'protected-receiver-before-open-blocks-then-reconciles-once',
         'retained-partial-manifest-failed-purge-and-single-refund',
         'clean-scan-after-withdrawal-does-not-dispatch-parser',
