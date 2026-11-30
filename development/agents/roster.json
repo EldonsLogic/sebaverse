@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "run": "connected-alpha-2026-11-29",
+  "run": "sealed-source-2026-11-30",
   "max_concurrent_including_orchestrator": 4,
   "paid_provider_budget_usd": 0,
   "token_budget": null,
@@ -12,14 +12,12 @@
         "Orchestrator",
         "Integration"
       ],
-      "status": "completed",
+      "status": "in_progress",
       "files": [
-        "tools/run_teaching_alpha.py",
-        "Makefile",
-        ".gitignore",
-        "development shared approval/contract/task/evidence/continuity"
+        "workers/parser/sealed-source-contract.md",
+        "development shared metadata/continuity/evidence"
       ],
-      "evidence": "development/evidence/connected-alpha-2026-11-29.md; development/evidence/connected-alpha-review-2026-11-29.md"
+      "evidence": "Reviewed bounded Linux fixture contract"
     },
     {
       "agent": "/root/launcher_core",
@@ -28,27 +26,24 @@
       ],
       "model": "gpt-6.2-sol",
       "reasoning_effort": "medium",
-      "status": "completed",
+      "status": "in_progress",
       "files": [
-        "backend/teaching_alpha/",
-        "backend/tests/teaching_alpha/"
+        "workers/parser/sealed_source.py"
       ],
-      "evidence": "development/evidence/connected-alpha-2026-11-29.md; development/evidence/connected-alpha-review-2026-11-29.md"
+      "evidence": "Actual assigned agent, results pending"
     },
     {
       "agent": "/root/launcher_tests",
       "roles": [
-        "Frontend"
+        "Testing"
       ],
       "model": "gpt-6.2-sol",
       "reasoning_effort": "medium",
-      "status": "completed",
+      "status": "in_progress",
       "files": [
-        "web/alpha/",
-        "web/src/teaching_alpha/",
-        "web/vite.alpha.config.mjs"
+        "backend/tests/ingestion/test_sealed_source.py"
       ],
-      "evidence": "development/evidence/connected-alpha-2026-11-29.md; development/evidence/connected-alpha-review-2026-11-29.md"
+      "evidence": "Actual assigned agent, results pending"
     },
     {
       "agent": "/root/launcher_review",
@@ -57,12 +52,11 @@
       ],
       "model": "gpt-6.2-sol",
       "reasoning_effort": "medium",
-      "status": "completed",
+      "status": "in_progress",
       "files": [
-        "tools/browser/alpha-smoke.mjs",
-        "development/evidence/connected-alpha-review-2026-11-29.md"
+        "development/evidence/sealed-source-review-2026-11-30.md"
       ],
-      "evidence": "development/evidence/connected-alpha-2026-11-29.md; development/evidence/connected-alpha-review-2026-11-29.md"
+      "evidence": "Actual assigned agent, results pending"
     }
   ],
   "run_status": "wrapped_at_user_limit",
@@ -303,7 +297,65 @@
         "development/evidence/launcher-preflight-review-2026-11-29.md"
       ],
       "evidence": "development/evidence/launcher-preflight-2026-11-29.md; development/evidence/launcher-preflight-review-2026-11-29.md"
+    },
+    {
+      "agent": "/root",
+      "roles": [
+        "Orchestrator",
+        "Integration"
+      ],
+      "status": "completed",
+      "files": [
+        "tools/run_teaching_alpha.py",
+        "Makefile",
+        ".gitignore",
+        "development shared approval/contract/task/evidence/continuity"
+      ],
+      "evidence": "development/evidence/connected-alpha-2026-11-29.md; development/evidence/connected-alpha-review-2026-11-29.md"
+    },
+    {
+      "agent": "/root/launcher_core",
+      "roles": [
+        "Backend"
+      ],
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "medium",
+      "status": "completed",
+      "files": [
+        "backend/teaching_alpha/",
+        "backend/tests/teaching_alpha/"
+      ],
+      "evidence": "development/evidence/connected-alpha-2026-11-29.md; development/evidence/connected-alpha-review-2026-11-29.md"
+    },
+    {
+      "agent": "/root/launcher_tests",
+      "roles": [
+        "Frontend"
+      ],
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "medium",
+      "status": "completed",
+      "files": [
+        "web/alpha/",
+        "web/src/teaching_alpha/",
+        "web/vite.alpha.config.mjs"
+      ],
+      "evidence": "development/evidence/connected-alpha-2026-11-29.md; development/evidence/connected-alpha-review-2026-11-29.md"
+    },
+    {
+      "agent": "/root/launcher_review",
+      "roles": [
+        "Reviewer"
+      ],
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "medium",
+      "status": "completed",
+      "files": [
+        "tools/browser/alpha-smoke.mjs",
+        "development/evidence/connected-alpha-review-2026-11-29.md"
+      ],
+      "evidence": "development/evidence/connected-alpha-2026-11-29.md; development/evidence/connected-alpha-review-2026-11-29.md"
     }
   ],
-  "status": "completed_bounded_unit"
+  "status": "in_progress"
 }

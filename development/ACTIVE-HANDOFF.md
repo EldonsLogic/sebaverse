@@ -1,3 +1,15 @@
+# Active handoff — sealed-source unit, 30 November 2026
+
+Actual clean starting alpha branch at pushed f94b7f0; accepted AUTH-023 alpha unchanged, both correction budgets used. PR15 Foundation/Dependency passed, hosted skeleton pending at initial check; PR14 all6 hosted checks passed. Three actual parallel read-only audits reviewed source/gates/supplier budgets. Canonical Noble advisory still needs-triage; no new scanner asset/runtime qualification and no new hunt authorized.
+
+Next bounded DEV-010 R039/R040/R041/R046 unit: Linux stdlib sealed-source primitive inside one trusted test process only (no worker launch/descriptor transfer/native/scanner/DB). AUTH-004/013 owned synthetic code/test scope and ADR-014 permit testing this prerequisite; positive proof requires actualLinux CI, not Darwin skips. Existing default asset registry/alpha/app remain disabled/unchanged. Root will write contract before authors, independent review required. One engineering day / two correction cycles. Threat future mutable source drift; current exposure original synthetic bytes only.
+
+Root owns contract/evidence/task/gate-availability/continuity; next assign disjoint module/tests/review ownership. New source must never import into active broker or enable assets. Full release/revocation/one-use/OS-isolation/expiry/fidelity/retention remain unqualified. Reconcile F3 test command availability/blocker list only; do not mark task-level test success as phase exit.
+
+Next: reviewed contract, source/test authors, local unsupported-platform denial, hostedLinux positive tests then independent acceptance and checkpoint.
+
+## Prior accepted alpha
+
 # Active handoff — accepted local alpha, 30 November 2026
 
 Branch codex/connected-teaching-alpha-2026-11-29; initial approval b0f0b37, pushed WIP recovery 825752f. Independent acceptance now complete for AUTH-023/U37 only. Exact tested source hashes and rebuilt assets are in evidence/connected-alpha-review-2026-11-29.md, based on recovery working tree; reviewed source unchanged, final documentation/QA receipts follow tests. Two correction allowances used. No alpha review or phase pass was invented after the earlier usage failures.
@@ -9,3 +21,7 @@ Actual final checks: focused 15 and independent 15 API pass, alpha browser 34 (2
 Local server session 30163 listens 127.0.0.1:5175 only; use make alpha-build/alpha-serve from CONNECTED-ALPHA.md when absent. No actual process availability guarantee across an agent switch. Sessions RAM-only with 30-minute expiry and reset, no provider/upload/DB/real actors. Normal app and AUTH-017 demo unchanged. Worker draft PR 14 not merged; scanner/fidelity/real release/retention and all phase gates remain open. Default production refuses alpha startup.
 
 Next commands: git status --short; read the independent receipt, publish accepted files and verify remote SHA. New agent must inspect actual branch/HEAD/remote, never reset to main or reintroduce private external source names/links. Following work needs current eligibility checks; no another scanner method/new model spend/deployment/real users under this exception. Founder may now exercise the connected authored journey, but no additional alpha correction budget is silently available.
+
+Contract independently accepted with creator identity and real independent read checks. Actual ownership: launcher_core only workers/parser/sealed_source.py; launcher_tests only backend/tests/ingestion/test_sealed_source.py; launcher_review only evidence/sealed-source-review-2026-11-30.md; all efficient sol medium. Root owns all shared records. No other source edits.
+
+Local source frozen b2dd3cbe... / tests 2d98623f...; focused 11 pass / 14 Linux skipped, independent 231/14, root 979/14 and 1 PG deselected; Django/foundation 184 pass. Actual Linux property proof pending. PR 14 and 15 merged after independent acceptance and all six checks; shared main ae568ac tree verified identical to prior f94. Publish pending-proof unit before Linux CI. RISK-F3-006 is unconfirmed source-inspection inference, not implemented or confirmed data loss.
