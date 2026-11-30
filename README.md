@@ -2,7 +2,7 @@
 
 ## Continue development here
 
-The live development entry is [CURRENT-STATE.md](development/CURRENT-STATE.md), followed by [ACTIVE-HANDOFF.md](development/ACTIVE-HANDOFF.md) and the [next-agent prompt](development/NEXT-AGENT-PROMPT.md). The original planning narrative below is historical; current Git, recorded approvals and phase evidence govern. Foundation code and an isolated local demo exist, but the demo's final verification and full F3 runtime remain incomplete. The canonical GitHub repository is public under U24. Preserve the named recovery checkpoint and do not reset unfinished work to main.
+The live development entry is [CURRENT-STATE.md](development/CURRENT-STATE.md), followed by [ACTIVE-HANDOFF.md](development/ACTIVE-HANDOFF.md) and the [next-agent prompt](development/NEXT-AGENT-PROMPT.md). The original planning narrative below is historical; current Git, recorded approvals and phase evidence govern. Foundation code, an accepted isolated demo and a separately authorized connected local teaching alpha exist. The alpha runs the existing backend contracts on authored fixtures; full F3 runtime and public release remain incomplete. See [local alpha instructions](development/CONNECTED-ALPHA.md). The canonical GitHub repository is public under U24. Preserve the named recovery checkpoint and do not reset unfinished work to main.
 
 
 Version 1.1 • 11 November 2026 • development foundation; product runtime not implemented.

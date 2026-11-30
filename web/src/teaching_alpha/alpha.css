@@ -147,6 +147,12 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
 }
 .alpha-card h1:focus { outline: none; }
 .alpha-lede { color: var(--muted); font-size: var(--size-lede); }
+.alpha-math {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
 .alpha-flow { display: grid; gap: var(--space-4); inline-size: 100%; }
 .alpha-primary, .alpha-secondary {
   display: inline-flex;

@@ -3,7 +3,7 @@
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timezone
 import re
-from secrets import token_hex
+from secrets import randbits, token_hex
 from threading import Lock
 from time import monotonic
 
@@ -17,6 +17,9 @@ from . import content
 _SESSION_LIMIT = 20
 _SESSION_TTL = 30 * 60
 MAX_ACTIONS = 32
+MAX_REVISION = 2**53 - 1
+_REVISION_STRIDE = 64
+_next_revision = randbits(46) * _REVISION_STRIDE
 _COOKIE = re.compile(r'[0-9a-f]{64}')
 _lock = Lock()
 
@@ -42,7 +45,7 @@ class _Receipt:
 class _Session:
     core: TutorSession
     expires_at: float
-    revision: int = 0
+    revision: int
     last_choice: str | None = None
     receipts: dict[str, _Receipt] = field(default_factory=dict)
 
@@ -164,7 +167,8 @@ def _summary(core, scope):
 def _view(session, scope, now):
     core = session.core
     show_source = _source_allowed(core)
-    source = _source(core, scope, now) if show_source else None
+    # Recheck the lesson's backing rights even when the current item hides the citation.
+    source = _source(core, scope, now)
     view = {'revision': session.revision, 'lesson_title': content.LESSON_TITLE, 'body': None,
             'source_available': show_source, 'question': None, 'feedback': None, 'summary': None}
     if core.state == 'explain':
@@ -191,12 +195,15 @@ def _view(session, scope, now):
 
 
 def start(old_cookie):
+    global _next_revision
     with _lock:
         started = monotonic()
         _prune(started)
         previous = _find(old_cookie)
         if previous is None and len(_sessions) >= _SESSION_LIMIT:
             raise AlphaError('session_limit', 429)
+        if _next_revision + MAX_ACTIONS > MAX_REVISION:
+            raise AlphaError('service_unavailable', 503)
         if previous is not None:
             _checked_scope(previous.core)
         now = _utc_now()
@@ -206,12 +213,14 @@ def start(old_cookie):
         scope = _checked_scope(core)
         core = _step(core, _command(core, scope, now, 'check_access'), scope).session
         core = _step(core, _command(core, scope, now, 'select_explain', query=content.QUERY), scope).session
-        session = _Session(core, started + _SESSION_TTL)
+        session = _Session(core, started + _SESSION_TTL, _next_revision)
         view = _view(session, scope, now)
         cookie = token_hex(32)
         if previous is not None:
             del _sessions[old_cookie]
         _sessions[cookie] = session
+        # A held request from another tab must not fit the replacement session.
+        _next_revision += _REVISION_STRIDE
         return cookie, view
 
 
@@ -290,7 +299,7 @@ def act(cookie, revision, command_id, action, choice):
             return _view(session, scope, now)
         if revision != session.revision:
             raise AlphaError('stale_revision', 409)
-        if session.revision >= MAX_ACTIONS:
+        if len(session.receipts) >= MAX_ACTIONS:
             raise AlphaError('action_limit', 429)
         core, last_choice, commands = _advance(session, scope, now, action, choice)
         receipt = _Receipt(revision, action, choice, commands)

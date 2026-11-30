@@ -9,11 +9,11 @@ OBJECTIVE_ID = 'objective.alpha-fractions'
 LESSON_TITLE = 'نجمع كسور ليها نفس المقام'
 SOURCE_TITLE = 'بطاقة القاعدة الأصلية'
 SOURCE_TEXT = (
-    'لما الأجزاء تكون قدّ بعض، بنجمع عدد القطع ونسيب حجم القطعة زي ما هو. '
-    'المقام بيقول حجم القطعة. في المثال ١/٥ + ٢/٥ = ٣/٥، جمعنا ١ و٢ وسبنا المقام ٥.'
+    'لما الكل في الكسرين يكون بنفس الحجم، والمقام يكون واحد، بنجمع عدد القطع ونسيب المقام زي ما هو. '
+    'المقام بيوضح إن الكل متقسم لكام جزء متساوي. في المثال ١/٥ + ٢/٥ = ٣/٥، جمعنا ١ و٢ وسبنا المقام ٥.'
 )
 QUERY = 'المقام الأجزاء عدد القطع'
-HINT = 'عدّ القطع في المجموعتين. المقام بيقول حجم القطعة، والحجم ما اتغيّرش.'
+HINT = 'عدّ القطع في المجموعتين. نفس الكل متقسم لنفس عدد الأجزاء، فحجم القطعة ما اتغيّرش.'
 SUMMARY_NOTE = 'ده ملخّص المحاولتين في التجربة. المحاولات دي ما تقيسش الإتقان ولا بتتحفظ بعد انتهاء الجلسة.'
 
 _AUDIENCE = {'type': 'shared_fixture', 'tenant_id': None, 'learner_id': None}
@@ -79,7 +79,7 @@ BUNDLE = {
         _record('rights', _RIGHTS_ID, source_ref='urn:sebaverse:authored-fixture:alpha-fractions:1',
                 owner_ref='project.authored-fixtures', artifact_sha256=_DIGEST, acquisition_date='2026-11-29',
                 permission_basis='Original project-authored fixture for the local teaching alpha under U37.',
-                permissions={'process': True, 'display': True, 'derivatives': False, 'redistribute': False, 'train': False},
+                permissions={'process': True, 'display': True, 'derivatives': True, 'redistribute': False, 'train': False},
                 expires_at='2028-11-29T00:00:00Z', territory=['synthetic-loopback-only'],
                 restrictions='Scope is the AUTH-023 local demonstration. No official curriculum or real learner data.'),
         _record('material', _MATERIAL_ID, rights=_ref(_RIGHTS_ID), content=SOURCE_TEXT, sha256=_DIGEST,

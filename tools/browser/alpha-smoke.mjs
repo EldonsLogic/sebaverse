@@ -84,24 +84,30 @@ async function openBrowser(width, height) {
 }
 
 async function finishBrowser({ context, page, unexpected, pageErrors }) {
-  assert.deepEqual(await page.evaluate(() => ({ writes: window.alphaStorageWrites, local: localStorage.length, session: sessionStorage.length })), {
-    writes: [], local: 0, session: 0,
-  });
+  await assertNoBrowserStorage(page);
   const cookies = await context.cookies();
   for (const cookie of cookies) {
-    assert(['csrftoken', 'alpha_session'].includes(cookie.name), 'Only fixture CSRF/session cookies are used');
+    assert(['alpha_csrf', 'alpha_session'].includes(cookie.name), 'Only fixture CSRF/session cookies are used');
     assert.equal(cookie.httpOnly, true);
     assert.equal(cookie.sameSite, 'Strict');
+    assert.equal(cookie.path, '/api/alpha');
+    assert.equal(cookie.expires, -1);
   }
   assert.deepEqual(unexpected, [], 'No requests outside approved local routes');
   assert.deepEqual(pageErrors, [], 'No script exception');
   await context.close();
 }
 
+async function assertNoBrowserStorage(page) {
+  assert.deepEqual(await page.evaluate(() => ({ writes: window.alphaStorageWrites, local: localStorage.length, session: sessionStorage.length })), {
+    writes: [], local: 0, session: 0,
+  });
+}
+
 async function stage(page, expected, phase) {
-  const main = page.locator(`main[data-alpha-stage="${expected}"]`);
+  const suffix = phase ? `[data-alpha-phase="${phase}"]` : '';
+  const main = page.locator(`main[data-alpha-stage="${expected}"]${suffix}`);
   await main.waitFor();
-  if (phase) assert.equal(await main.getAttribute('data-alpha-phase'), phase);
   return main;
 }
 
@@ -126,6 +132,17 @@ async function scan(page, label) {
       if (!visible(target) || target.getBoundingClientRect().bottom < 0) continue;
       const { width, height } = target.getBoundingClientRect();
       if (width < 43.99 || height < 43.99) problems.push(`small target (${target.tagName})`);
+    }
+    let checkedMath = 0;
+    for (const expression of document.querySelectorAll('.alpha-math')) {
+      if (!visible(expression)) continue;
+      const terms = Array.from(expression.querySelectorAll(':scope > bdi[dir=ltr]'));
+      const positions = terms.map(term => term.getBoundingClientRect());
+      checkedMath++;
+      if (positions.length < 3 || positions.some((position, index) =>
+        index > 0 && (position.left >= positions[index - 1].left || Math.abs(position.bottom - positions[0].bottom) > 1))) {
+        problems.push('RTL expression order or wrapping');
+      }
     }
 
     function rgb(value) {
@@ -171,11 +188,13 @@ async function scan(page, label) {
       checkedText++;
       if (ratio < (large ? 3 : 4.5)) problems.push(`contrast (${element.tagName}, ${ratio.toFixed(2)})`);
     }
-    return { problems: [...new Set(problems)], checkedText };
+    return { problems: [...new Set(problems)], checkedText, checkedMath };
   });
   assert(result.checkedText > 0, `${label} text contrast was evaluated`);
+  if (label.endsWith('-source')) assert.equal(result.checkedMath, 2, 'Worked equations in both cards are checked');
+  if (label.endsWith('-guided-hint') || label.endsWith('-practice')) assert.equal(result.checkedMath, 1, 'Active question equation is checked');
   assert.deepEqual(result.problems, [], label);
-  results.push({ label, checkedText: result.checkedText });
+  results.push({ label, checkedText: result.checkedText, checkedMath: result.checkedMath });
 }
 
 async function screenshot(page, width, label) {
@@ -196,6 +215,14 @@ function questionView(view, { phase, hinted }) {
   assert.equal(view.feedback, null);
   assert.equal(view.summary, null);
   if (!hinted) assert.equal(view.question.hint, null);
+}
+
+async function accessibleChoices(page, choices) {
+  for (const choice of choices) {
+    const name = choice.label.replace('/', ' على ');
+    const radio = page.getByRole('radio', { name, exact: true });
+    assert.equal(await radio.getAttribute('value'), choice.id, 'Fraction radio has a meaningful accessible name');
+  }
 }
 
 async function tabTo(page, selector) {
@@ -230,11 +257,21 @@ async function journey(width, height) {
   const keyboard = width === 390;
   const practiceCorrect = width !== 360;
   const primary = () => activate(page, '[data-alpha-primary]', keyboard);
+  const expectStage = async (expected, phase) => {
+    await stage(page, expected, phase);
+    if (keyboard && expected !== 'intro') await page.waitForFunction(() => document.activeElement?.id === 'alpha-heading');
+  };
 
-  await stage(page, 'intro');
+  await expectStage('intro');
   await screenshot(page, width, 'intro');
+  if (keyboard) {
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('href')), '#alpha-main');
+    await page.keyboard.press('Enter');
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'alpha-main');
+  }
   await primary();
-  await stage(page, 'explanation');
+  await expectStage('explanation');
   const initial = await state(page);
   assert.equal(initial.stage, 'explanation');
   assert.equal(initial.source_available, true);
@@ -243,18 +280,21 @@ async function journey(width, height) {
   const source = await payload(await sourceRead);
   assert.equal(typeof source.title, 'string');
   assert(source.text.length > 0);
+  assert(Number.isSafeInteger(source.version) && source.version > 0);
+  assert.equal(source.provenance, 'original-authored');
   assert.equal(await page.locator('[data-alpha-source]').getAttribute('aria-expanded'), 'true');
   assert((await page.locator('#alpha-source-panel').innerText()).includes(source.title));
   await screenshot(page, width, 'source');
 
   await primary();
-  await stage(page, 'question', 'guided');
+  await expectStage('question', 'guided');
   const guided = await state(page);
   assert(guided.revision > initial.revision);
   questionView(guided, { phase: 'guided', hinted: false });
-  assert.equal(await page.locator('#alpha-hint-text').isVisible(), false);
+  await accessibleChoices(page, guided.question.choices);
+  assert.equal(await page.locator('#alpha-hint-text p').count(), 0);
   await activate(page, '[data-alpha-hint]', keyboard);
-  await page.locator('#alpha-hint-text').waitFor();
+  await page.locator('#alpha-hint-text p').waitFor();
   assert.equal(await page.locator('#alpha-hint-text').getAttribute('role'), 'status');
   const helped = await state(page);
   assert(helped.revision > guided.revision);
@@ -262,14 +302,15 @@ async function journey(width, height) {
   await screenshot(page, width, 'guided-hint');
   await answer(page, 'b', keyboard);
   await primary();
-  await stage(page, 'feedback', 'guided');
+  await expectStage('feedback', 'guided');
   assert.equal((await state(page)).feedback.correct, true);
   await screenshot(page, width, 'guided-feedback');
 
   await primary();
-  await stage(page, 'question', 'practice');
+  await expectStage('question', 'practice');
   const practice = await state(page);
   questionView(practice, { phase: 'practice', hinted: false });
+  await accessibleChoices(page, practice.question.choices);
   assert.equal(practice.question.hint_allowed, false);
   assert.equal(practice.source_available, false);
   assert.equal(await page.locator('[data-alpha-source], [data-alpha-hint]').count(), 0);
@@ -277,12 +318,12 @@ async function journey(width, height) {
   await screenshot(page, width, 'practice');
   await answer(page, practiceCorrect ? 'c' : 'a', keyboard);
   await primary();
-  await stage(page, 'feedback', 'practice');
+  await expectStage('feedback', 'practice');
   assert.equal((await state(page)).feedback.correct, practiceCorrect);
   await screenshot(page, width, 'practice-feedback');
 
   await primary();
-  await stage(page, 'summary');
+  await expectStage('summary');
   const final = await state(page);
   assert.deepEqual(final.summary.first, { correct: true, assisted: true });
   assert.deepEqual(final.summary.practice, { correct: practiceCorrect, assisted: false });
@@ -290,11 +331,12 @@ async function journey(width, height) {
   assert.equal(await page.locator('[data-alpha-practice]').getAttribute('data-assisted'), 'false');
   assert.equal(await page.locator('[data-alpha-practice]').getAttribute('data-correct'), String(practiceCorrect));
   await screenshot(page, width, 'summary');
+  await assertNoBrowserStorage(page);
   await page.reload();
   await stage(page, 'summary');
   assert.deepEqual(await state(page), final, 'Reload preserves only the active ephemeral session');
   await primary();
-  await stage(page, 'intro');
+  await expectStage('intro');
   await denial(await page.request.get(endpoint('state')), [403, 410]);
   assert.equal(await page.locator('input:checked').count(), 0);
   results.push({ label: `${width}-journey`, practiceCorrect, keyboard });
@@ -350,9 +392,14 @@ async function apiBoundary() {
   try {
     const headers = await bootstrap(owner.request);
     const others = await bootstrap(other.request);
-    const initial = await payload(await owner.request.post(endpoint('start'), { headers, data: {} }));
-    const startCookies = await owner.cookies(base);
+    const replaced = await payload(await owner.request.post(endpoint('start'), { headers, data: {} }));
+    const startCookies = await owner.cookies();
     assert(startCookies.some(cookie => cookie.name === 'alpha_session' && cookie.httpOnly && cookie.sameSite === 'Strict' && cookie.expires === -1));
+    const oldAction = { revision: replaced.revision, command_id: 'review-replaced-1', action: 'continue' };
+    const initial = await payload(await owner.request.post(endpoint('start'), { headers, data: {} }));
+    assert(Number.isSafeInteger(initial.revision) && initial.revision > replaced.revision + 32);
+    await denial(await owner.request.post(endpoint('action'), { headers, data: oldAction }), [409]);
+    assert.deepEqual(await payload(await owner.request.get(endpoint('state'))), initial, 'Old action did not mutate the replacement session in the same browser');
     const command = { revision: initial.revision, command_id: 'review-fixed-1', action: 'continue' };
 
     await denial(await owner.request.post(endpoint('action'), { headers: { Origin: base }, data: command }), [403]);

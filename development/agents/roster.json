@@ -12,14 +12,14 @@
         "Orchestrator",
         "Integration"
       ],
-      "status": "in_progress",
+      "status": "completed",
       "files": [
         "tools/run_teaching_alpha.py",
         "Makefile",
         ".gitignore",
         "development shared approval/contract/task/evidence/continuity"
       ],
-      "evidence": "U37/AUTH023 recorded, contract independently accepted"
+      "evidence": "development/evidence/connected-alpha-2026-11-29.md; development/evidence/connected-alpha-review-2026-11-29.md"
     },
     {
       "agent": "/root/launcher_core",
@@ -28,12 +28,12 @@
       ],
       "model": "gpt-6.2-sol",
       "reasoning_effort": "medium",
-      "status": "in_progress",
+      "status": "completed",
       "files": [
         "backend/teaching_alpha/",
         "backend/tests/teaching_alpha/"
       ],
-      "evidence": "Approved contract; implementation/results pending"
+      "evidence": "development/evidence/connected-alpha-2026-11-29.md; development/evidence/connected-alpha-review-2026-11-29.md"
     },
     {
       "agent": "/root/launcher_tests",
@@ -42,13 +42,13 @@
       ],
       "model": "gpt-6.2-sol",
       "reasoning_effort": "medium",
-      "status": "in_progress",
+      "status": "completed",
       "files": [
         "web/alpha/",
         "web/src/teaching_alpha/",
         "web/vite.alpha.config.mjs"
       ],
-      "evidence": "Approved contract; implementation/results pending"
+      "evidence": "development/evidence/connected-alpha-2026-11-29.md; development/evidence/connected-alpha-review-2026-11-29.md"
     },
     {
       "agent": "/root/launcher_review",
@@ -57,12 +57,12 @@
       ],
       "model": "gpt-6.2-sol",
       "reasoning_effort": "medium",
-      "status": "in_progress",
+      "status": "completed",
       "files": [
         "tools/browser/alpha-smoke.mjs",
         "development/evidence/connected-alpha-review-2026-11-29.md"
       ],
-      "evidence": "Approved contract; implementation/results pending"
+      "evidence": "development/evidence/connected-alpha-2026-11-29.md; development/evidence/connected-alpha-review-2026-11-29.md"
     }
   ],
   "run_status": "wrapped_at_user_limit",
@@ -305,5 +305,5 @@
       "evidence": "development/evidence/launcher-preflight-2026-11-29.md; development/evidence/launcher-preflight-review-2026-11-29.md"
     }
   ],
-  "status": "in_progress"
+  "status": "completed_bounded_unit"
 }

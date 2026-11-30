@@ -1,17 +1,9 @@
-# Recovery checkpoint — 30 November 2026
-
-Actual branch codex/connected-teaching-alpha-2026-11-29 at b0f0b37, matching saved approval checkpoint. Alpha source, tests, browser harness, launcher and Makefile/ignore changes are unfinished working-tree work; all preserved. Three previous agents hit usage limits before acceptance. No alpha tests/review are claimed passed. U37/AUTH-023 remains approved; no new permission needed.
-
-Root resumes integration and continuity; original file ownership remains backend launcher_core, frontend launcher_tests, independent harness/review launcher_review. Reassign through actual follow-up tasks before edits. Critical pending contract clarification: revisions must use server-issued random process seed + non-overlapping JS-safe per-session ranges (not reset 0..32); action limit is separate. Held old action with a replacement cookie must reject. Preserve default app/demo, no DB/providers/uploads/real users/deployment.
-
-Next: recover authors, run focused server/type/build checks, then real HTTP/browser tests and independent review. Checkpoint unfinished files before long operations. This is WIP, not reviewed or phase-passed.
-
-## Previous authorized checkpoint
-
 # Current development checkpoint
 
-29 November 2026. New branch codex/connected-teaching-alpha-2026-11-29 from pushed worker checkpoint a34d56c. Draft worker PR14 remains open and hosted validation ongoing. Worker source independently accepted, local ingestion501/backend953/foundation184 PASS; no new native activation.
+30 November 2026 · branch codex/connected-teaching-alpha-2026-11-29. AUTH-023/U37 connected local authored teaching alpha independently ACCEPTED; full F3/F4 remain unpassed. Starting recovery checkpoint 825752f preserved unfinished work; final source hashes are in evidence/connected-alpha-review-2026-11-29.md. No source changes after review, closing docs only.
 
-Founder explicitly authorized U37/AUTH-023 connected local alpha, Option A in evidence/connected-alpha-decision-2026-11-29.md. This is a bounded sequence exception, not F3/F4 advancement. Separate loopback UI/HTTP, fixed original lesson, server-derived synthetic scope and bounded in-memory state; no upload/model/real user/DB persistence/deployment. Existing demo unchanged.
+Try http://127.0.0.1:5175/ on this computer (owned server session 30163). One Arabic fractions lesson, real Python state/grading/citation/ledger, optional hint and fresh unhinted item, honest learner summary. No model/upload/DB/persistent progress/real user/deployment; default app and original demo unchanged. Restart: make alpha-build then make alpha-serve; instructions in CONNECTED-ALPHA.md.
 
-Root records approval/contract and coordinates three efficient agents for backend, frontend and independent tests/review. No alpha implementation accepted yet. Read ACTIVE-HANDOFF for file ownership. Next: API contract, disjoint implementation, relevant tests, screenshots and independent review before publication.
+Final focused 15 and independent 15 API cases, browser 34 across 4 widths including keyboard/math/failure/replay, backend 968 passed with 1 PostgreSQL deselected, Django clean, foundation 184 and original demo 29 pass. JS+CSS 75,393 gzip bytes, no font download. Root inspected final phone/tablet/desktop captures. Two allowed corrections used (equation grouping and heading focus); no further source edits without a fresh scoped decision if a blocker arises. Earlier API fixture and keyboard failures preserved.
+
+F0–F2 passed; F3 still open on real scanner, actual immutable source/revocation/one-use worker composition, Arabic/bilingual extraction fidelity and remaining retention/runtime checks. Worker draft PR 14 is separate; no full task or phase advanced by alpha. Next: commit/push final accepted slice and verify remote, then founder can exercise local journey; continue qualified F3 work within existing allowances, never restart exhausted supplier routes or activate paid/data/deployment scope implicitly.

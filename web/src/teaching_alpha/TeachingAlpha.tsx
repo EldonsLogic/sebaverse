@@ -13,11 +13,24 @@ type Phase = 'guided' | 'practice';
 
 const digits = new Intl.NumberFormat('ar-EG', { useGrouping: false });
 const notation = /([0-9٠-٩]+(?:\s*[+−=÷×/٫]\s*[0-9٠-٩]+)+)/g;
+const fraction = /^([0-9٠-٩]+)\/([0-9٠-٩]+)$/;
 
 function MathText({ value }: { value: string }) {
-  return value.split(notation).map((part, index) =>
-    index % 2 === 1 ? <bdi dir="ltr" key={index}>{part}</bdi> : part,
-  );
+  return value.split(notation).map((part, index) => {
+    if (index % 2 === 0) return part;
+    const terms = part.split(/\s*([+−=÷×])\s*/);
+    if (terms.length === 1) return <bdi dir="ltr" key={index}>{part}</bdi>;
+    return (
+      <bdi dir="rtl" className="alpha-math" key={index}>
+        {terms.map((term, position) => <bdi dir="ltr" key={position}>{term}</bdi>)}
+      </bdi>
+    );
+  });
+}
+
+function choiceName(label: string) {
+  const match = fraction.exec(label);
+  return match ? copy.fraction(match[1], match[2]) : label;
 }
 
 function FractionIllustration() {
@@ -33,8 +46,8 @@ function FractionIllustration() {
   );
 }
 
-function Outcome({ correct }: { correct: boolean }) {
-  return <span className="alpha-outcome" data-correct={correct}>{correct ? copy.correct : copy.incorrect}</span>;
+function Outcome({ correct, id }: { correct: boolean; id?: string }) {
+  return <span className="alpha-outcome" id={id} data-correct={correct}>{correct ? copy.correct : copy.incorrect}</span>;
 }
 
 function stageLabel(view: View | null) {
@@ -55,6 +68,7 @@ function failureFor(error: unknown, operation: Operation): Failure {
     case 'invalid_action':
       return { message: copy.stale, retry: { type: 'sync' } };
     case 'csrf_denied':
+      return { message: copy.retrySession, retry: operation };
     case 'service_unavailable':
     case 'transport_failed':
       return { message: copy.offline, retry: operation };
@@ -102,10 +116,10 @@ export function TeachingAlpha() {
     setSourceFailed(false);
   }
 
-  function commit(next: View) {
+  function commit(next: View, refreshed = false) {
     const nextPhase = next.stage === 'question' ? next.question.phase
       : next.stage === 'feedback' ? phase ?? (next.source_available ? 'guided' : null) : null;
-    if (next.stage !== view?.stage || nextPhase !== phase) {
+    if (refreshed || next.stage !== view?.stage || nextPhase !== phase) {
       setSelected('');
       clearSource();
     }
@@ -130,7 +144,7 @@ export function TeachingAlpha() {
       }
       switch (operation.type) {
         case 'sync':
-          commit(await api.state());
+          commit(await api.state(), true);
           break;
         case 'start':
           commit(await api.start(csrf.current));
@@ -226,19 +240,21 @@ export function TeachingAlpha() {
           </div>
 
           <article className="alpha-card" aria-labelledby="alpha-heading">
-            {feedback && <Outcome correct={feedback.correct} />}
-            <h1 id="alpha-heading" tabIndex={-1}>{view?.title ?? copy.introTitle}</h1>
+            {feedback && <Outcome id="alpha-outcome" correct={feedback.correct} />}
+            <h1 id="alpha-heading" ref={heading} tabIndex={-1} aria-describedby={feedback ? 'alpha-outcome' : undefined}>
+              {view?.title ?? copy.introTitle}
+            </h1>
             {(view ? view.body : copy.introBody) && (
               <p className="alpha-lede"><MathText value={view ? view.body ?? '' : copy.introBody} /></p>
             )}
             {question ? (
               <form className="alpha-flow" onSubmit={primary}>
                 <fieldset className="alpha-choices" disabled={controlsLocked}>
-                  <legend><MathText value={question.prompt || copy.choose} /></legend>
+                  <legend><MathText value={question.prompt} /></legend>
                   <div className="alpha-options">
                     {question.choices.map(({ id, label }) => (
                       <label className="alpha-choice" key={id}>
-                        <input type="radio" name="alpha-choice" value={id} checked={selected === id}
+                        <input type="radio" name="alpha-choice" value={id} aria-label={choiceName(label)} checked={selected === id}
                           onChange={() => setSelected(id)} />
                         <span><MathText value={label} /></span>
                       </label>

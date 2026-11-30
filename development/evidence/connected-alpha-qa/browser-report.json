@@ -1,0 +1,172 @@
+{
+  "status": "pass",
+  "results": [
+    {
+      "label": "http-authority-isolation-and-bounds"
+    },
+    {
+      "label": "360-intro",
+      "checkedText": 8,
+      "checkedMath": 0
+    },
+    {
+      "label": "360-source",
+      "checkedText": 28,
+      "checkedMath": 2
+    },
+    {
+      "label": "360-guided-hint",
+      "checkedText": 17,
+      "checkedMath": 1
+    },
+    {
+      "label": "360-guided-feedback",
+      "checkedText": 11,
+      "checkedMath": 0
+    },
+    {
+      "label": "360-practice",
+      "checkedText": 14,
+      "checkedMath": 1
+    },
+    {
+      "label": "360-practice-feedback",
+      "checkedText": 10,
+      "checkedMath": 0
+    },
+    {
+      "label": "360-summary",
+      "checkedText": 14,
+      "checkedMath": 0
+    },
+    {
+      "label": "360-journey",
+      "practiceCorrect": false,
+      "keyboard": false
+    },
+    {
+      "label": "390-intro",
+      "checkedText": 8,
+      "checkedMath": 0
+    },
+    {
+      "label": "390-source",
+      "checkedText": 28,
+      "checkedMath": 2
+    },
+    {
+      "label": "390-guided-hint",
+      "checkedText": 17,
+      "checkedMath": 1
+    },
+    {
+      "label": "390-guided-feedback",
+      "checkedText": 11,
+      "checkedMath": 0
+    },
+    {
+      "label": "390-practice",
+      "checkedText": 14,
+      "checkedMath": 1
+    },
+    {
+      "label": "390-practice-feedback",
+      "checkedText": 10,
+      "checkedMath": 0
+    },
+    {
+      "label": "390-summary",
+      "checkedText": 14,
+      "checkedMath": 0
+    },
+    {
+      "label": "390-journey",
+      "practiceCorrect": true,
+      "keyboard": true
+    },
+    {
+      "label": "768-intro",
+      "checkedText": 8,
+      "checkedMath": 0
+    },
+    {
+      "label": "768-source",
+      "checkedText": 28,
+      "checkedMath": 2
+    },
+    {
+      "label": "768-guided-hint",
+      "checkedText": 17,
+      "checkedMath": 1
+    },
+    {
+      "label": "768-guided-feedback",
+      "checkedText": 11,
+      "checkedMath": 0
+    },
+    {
+      "label": "768-practice",
+      "checkedText": 14,
+      "checkedMath": 1
+    },
+    {
+      "label": "768-practice-feedback",
+      "checkedText": 10,
+      "checkedMath": 0
+    },
+    {
+      "label": "768-summary",
+      "checkedText": 14,
+      "checkedMath": 0
+    },
+    {
+      "label": "768-journey",
+      "practiceCorrect": true,
+      "keyboard": false
+    },
+    {
+      "label": "1440-intro",
+      "checkedText": 8,
+      "checkedMath": 0
+    },
+    {
+      "label": "1440-source",
+      "checkedText": 28,
+      "checkedMath": 2
+    },
+    {
+      "label": "1440-guided-hint",
+      "checkedText": 17,
+      "checkedMath": 1
+    },
+    {
+      "label": "1440-guided-feedback",
+      "checkedText": 11,
+      "checkedMath": 0
+    },
+    {
+      "label": "1440-practice",
+      "checkedText": 14,
+      "checkedMath": 1
+    },
+    {
+      "label": "1440-practice-feedback",
+      "checkedText": 10,
+      "checkedMath": 0
+    },
+    {
+      "label": "1440-summary",
+      "checkedText": 14,
+      "checkedMath": 0
+    },
+    {
+      "label": "1440-journey",
+      "practiceCorrect": true,
+      "keyboard": false
+    },
+    {
+      "label": "backend-failure-and-exact-retry"
+    }
+  ],
+  "scope": "Authored loopback HTTP and targeted browser accessibility checks."
+}

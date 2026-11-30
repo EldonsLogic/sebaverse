@@ -155,7 +155,7 @@ def _action_body(request):
     revision, command_id, choice = value.get('revision'), value.get('command_id'), value.get('choice')
     if (
         value.keys() != keys or type(action) is not str or action not in ('continue', 'hint', 'answer')
-        or type(revision) is not int or not 0 <= revision < 2**53
+        or type(revision) is not int or not 0 <= revision <= service.MAX_REVISION
         or type(command_id) is not str or not _COMMAND_ID.fullmatch(command_id)
         or (action == 'answer' and (type(choice) is not str or choice not in ('a', 'b', 'c')))
     ):
