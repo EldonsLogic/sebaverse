@@ -1,0 +1,19 @@
+{
+  "date": "2026-11-30",
+  "source": "https://mirrors.fedoraproject.org/metalink?repo=updates-released-f45&arch=x86_64",
+  "repomd_source": "https://fedora.mirror.wearetriple.com/linux/updates/45/Everything/x86_64/repodata/repomd.xml",
+  "primary_source": "https://ftp.uni-stuttgart.de/fedora/updates/45/Everything/x86_64/repodata/853fcebfcb6820110bd7e7284a2ef689f22ee332d2a98917fd02e7f78c920ccb-primary.xml.zst",
+  "primary_sha256": "853fcebfcb6820110bd7e7284a2ef689f22ee332d2a98917fd02e7f78c920ccb",
+  "primary_open_sha256": "24069fde984d2816b811f7b845b1e0a445dfdc9ddb480acdf51e1f060d5add17",
+  "primary_open_bytes": 56342325,
+  "linkage_verified": true,
+  "package_signatures_verified": false,
+  "binary_packages_acquired": false,
+  "candidate_executed": false,
+  "limits": "HTTPS metalink-to-repomd and primary compressed/open checksum linkage only. Not signed package trust, full dependency resolution or vulnerability qualification. First primary mirror transfer timed out; second listed mirror succeeded.",
+  "retained_files": {
+    "repomd.xml": "a3fed7d3edecd86e6a45299cc4747b752363fdcd6c3e42c839615a86ec695427",
+    "candidate-packages.json": "41a0d31bbe25e42e7dbf10b41afe72e24d7c8d1ec1335f0def5165720d840bc6",
+    "metalink.xml": "ffdfaab13c0b6739cab906d9dc16761b1f71ee82deaefd98bd90ef0155d248a6"
+  }
+}

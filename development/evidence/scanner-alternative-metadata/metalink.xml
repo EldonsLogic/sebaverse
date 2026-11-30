@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<metalink version="3.0" xmlns="http://www.metalinker.org/" type="dynamic" pubdate="Mon, 30 Nov 2026 18:34:28 GMT" generator="mirrormanager" xmlns:mm0="http://fedorahosted.org/mirrormanager">
+ <files>
+  <file name="repomd.xml">
+   <mm0:timestamp>1796002979</mm0:timestamp>
+   <size>7051</size>
+   <verification>
+    <hash type="md5">58b6e314a17435f8ca99e01edfacd49e</hash>
+    <hash type="sha1">2a5a330770d42efa0beb126425ee7627fc0deedf</hash>
+    <hash type="sha256">a3fed7d3edecd86e6a45299cc4747b752363fdcd6c3e42c839615a86ec695427</hash>
+    <hash type="sha512">1b8b5e3c5bdddd271d16857a4877ebb1fde09b1d06dc8eccb2e7107943dc4a93bc53146b0f6536cda92ed4bda4f9729142dade0b0c446b2ee469afef0d755c53</hash>
+   </verification>
+   <mm0:alternates>
+    <mm0:alternate>
+      <mm0:timestamp>1795830525</mm0:timestamp>
+      <size>7051</size>
+      <verification>
+       <hash type="md5">7b21447805ca7d60b4185eeeb8f76055</hash>
+       <hash type="sha1">3b1d59aee27bc18f915c8da47edccdc773c99eda</hash>
+       <hash type="sha256">19ea12ed4276b48af7cc0d1a9cfa5d8d9374141d755ef1a6a46f29ba35f945da</hash>
+       <hash type="sha512">257685c21e6d1b47dacdb8c59fef5fb3913e02664632566efeb42c0d89b8360b6c511954b8b712e620e6b902845950bcc391820b1dadfa9ec1f1aaa29d596cfc</hash>
+      </verification>
+    </mm0:alternate>
+   </mm0:alternates>
+   <resources maxconnections="1">
+    <url protocol="http" type="http" location="NL" preference="100">http://fedora.mirror.wearetriple.com/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="NL" preference="100">https://fedora.mirror.wearetriple.com/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="rsync" type="rsync" location="DE" preference="99">rsync://ftp.uni-stuttgart.de/fedora/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="DE" preference="99">https://ftp.uni-stuttgart.de/fedora/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="http" type="http" location="DE" preference="99">http://ftp.uni-stuttgart.de/fedora/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="CH" preference="98">https://mirror.init7.net/fedora/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="http" type="http" location="CH" preference="98">http://mirror.init7.net/fedora/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="http" type="http" location="DE" preference="97">http://mirror.23m.com/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="DE" preference="97">https://mirror.23m.com/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="rsync" type="rsync" location="DE" preference="97">rsync://mirror.23m.com/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="http" type="http" location="IT" preference="96">http://fedora.mirror.garr.it/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="IT" preference="96">https://fedora.mirror.garr.it/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="RO" preference="95">https://mirrors.nxthost.com/fedora/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="http" type="http" location="RO" preference="95">http://mirrors.nxthost.com/fedora/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="rsync" type="rsync" location="RO" preference="95">rsync://mirrors.nxthost.com/fedora/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="http" type="http" location="SE" preference="94">http://mirror.bahnhof.net/pub/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="SE" preference="94">https://mirror.bahnhof.net/pub/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="http" type="http" location="DE" preference="93">http://mirror.dogado.de/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="DE" preference="93">https://mirror.dogado.de/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="rsync" type="rsync" location="DE" preference="93">rsync://mirror.dogado.de/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="http" type="http" location="SE" preference="92">http://mirror.zyner.org/fedora/enchilada/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="rsync" type="rsync" location="SE" preference="92">rsync://mirror.zyner.org/fedora/enchilada/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="SE" preference="92">https://mirror.zyner.org/fedora/enchilada/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="NL" preference="91">https://eu.edge.kernel.org/fedora/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="rsync" type="rsync" location="MD" preference="90">rsync://repo.fedora.md/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="MD" preference="90">https://repo.fedora.md/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="http" type="http" location="DE" preference="89">http://mirror.netzwerge.de/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="DE" preference="89">https://mirror.netzwerge.de/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="rsync" type="rsync" location="DE" preference="89">rsync://mirror.netzwerge.de/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="DE" preference="88">https://mirror.plusline.net/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="rsync" type="rsync" location="DE" preference="88">rsync://mirror.plusline.net/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="http" type="http" location="DE" preference="88">http://mirror.plusline.net/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="http" type="http" location="BG" preference="87">http://fedora.ipacct.com/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="BG" preference="87">https://fedora.ipacct.com/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="rsync" type="rsync" location="BG" preference="87">rsync://fedora.ipacct.com/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="rsync" type="rsync" location="FI" preference="86">rsync://rsync.nic.funet.fi/ftp/pub/mirrors/fedora.redhat.com/pub/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="http" type="http" location="FI" preference="86">http://www.nic.funet.fi/pub/mirrors/fedora.redhat.com/pub/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="DE" preference="85">https://ftp-stud.hs-esslingen.de/pub/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="rsync" type="rsync" location="DE" preference="85">rsync://ftp-stud.hs-esslingen.de/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="http" type="http" location="DE" preference="85">http://ftp-stud.hs-esslingen.de/pub/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="rsync" type="rsync" location="CZ" preference="84">rsync://mirror.karneval.cz/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="CZ" preference="84">https://mirror.karneval.cz/pub/linux/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="http" type="http" location="SE" preference="83">http://mirror.accum.se/mirror/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="SE" preference="83">https://mirror.accum.se/mirror/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="rsync" type="rsync" location="SE" preference="83">rsync://mirror.accum.se/mirror/fedora/enchilada/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="DE" preference="82">https://mirrors.xtom.de/fedora/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="http" type="http" location="DE" preference="82">http://mirrors.xtom.de/fedora/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="rsync" type="rsync" location="DE" preference="82">rsync://mirrors.xtom.de/fedora/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="DE" preference="81">https://mirror.stadtwerke-soest.de/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="http" type="http" location="DE" preference="81">http://mirror.stadtwerke-soest.de/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="rsync" type="rsync" location="DE" preference="81">rsync://mirror.stadtwerke-soest.de/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="rsync" type="rsync" location="DK" preference="80">rsync://mirror.netsite.dk/fedora/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="DK" preference="80">https://mirror.netsite.dk/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="http" type="http" location="DK" preference="80">http://mirror.netsite.dk/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="http" type="http" location="NL" preference="79">http://fedora.mirror.liteserver.nl/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="rsync" type="rsync" location="NL" preference="79">rsync://mirror.liteserver.nl/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="NL" preference="79">https://fedora.mirror.liteserver.nl/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="FR" preference="78">https://fr2.rpmfind.net/linux/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="http" type="http" location="FR" preference="78">http://fr2.rpmfind.net/linux/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="rsync" type="rsync" location="FR" preference="78">rsync://fr2.rpmfind.net/linux/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="EE" preference="77">https://mirrors.xtom.ee/fedora/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="rsync" type="rsync" location="EE" preference="77">rsync://mirrors.xtom.ee/fedora/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="http" type="http" location="EE" preference="77">http://mirrors.xtom.ee/fedora/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="http" type="http" location="FR" preference="76">http://mirror.in2p3.fr/pub/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="rsync" type="rsync" location="FR" preference="76">rsync://mirror.in2p3.fr/pub/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="FR" preference="76">https://mirror.in2p3.fr/pub/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="rsync" type="rsync" location="NL" preference="75">rsync://mirror.i3d.net/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="NL" preference="75">https://mirror.i3d.net/pub/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="http" type="http" location="NL" preference="75">http://mirror.i3d.net/pub/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="http" type="http" location="DE" preference="74">http://ftp.fau.de/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="DE" preference="74">https://ftp.fau.de/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="rsync" type="rsync" location="DE" preference="74">rsync://ftp.fau.de/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="GB" preference="73">https://b4sh.mm.fcix.net/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="http" type="http" location="GB" preference="73">http://b4sh.mm.fcix.net/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="rsync" type="rsync" location="GB" preference="73">rsync://b4sh.mm.fcix.net/fedora-enchilada/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="http" type="http" location="RO" preference="72">http://mirrors.chroot.ro/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="http" type="http" location="ES" preference="71">http://ftp.cica.es/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="rsync" type="rsync" location="ES" preference="71">rsync://rsync.cica.es/fedora-linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="rsync" type="rsync" location="DE" preference="70">rsync://fedora.tu-chemnitz.de/ftp/pub/linux/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="http" type="http" location="DE" preference="70">http://fedora.tu-chemnitz.de/pub/linux/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="rsync" type="rsync" location="FR" preference="69">rsync://prism.viarezo.fr/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="FR" preference="69">https://prism.viarezo.fr/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="http" type="http" location="FR" preference="69">http://prism.viarezo.fr/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="UA" preference="68">https://distrohub.kyiv.ua/fedora/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="rsync" type="rsync" location="UA" preference="68">rsync://distrohub.kyiv.ua/fedora/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="http" type="http" location="UA" preference="68">http://distrohub.kyiv.ua/fedora/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="GB" preference="67">https://divergentnetworks.mm.fcix.net/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="http" type="http" location="GB" preference="67">http://divergentnetworks.mm.fcix.net/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="rsync" type="rsync" location="GB" preference="67">rsync://divergentnetworks.mm.fcix.net/fedora-enchilada/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="DE" preference="66">https://mirror.imt-systems.com/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="rsync" type="rsync" location="DE" preference="66">rsync://mirror.imt-systems.com/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="http" type="http" location="DE" preference="66">http://mirror.imt-systems.com/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+   </resources>
+  </file>
+ </files>
+</metalink>

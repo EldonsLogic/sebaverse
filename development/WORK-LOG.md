@@ -63,3 +63,7 @@ This log records milestones, not a transcript. CURRENT-STATE.md is the short cur
 - 30 November 2026 — Manifest implementation and updated real rollback/concurrency/migration/legacy probes ready for hosted verification. Local targeted51 and full backend 1006 pass,14 existing Linux skips/1 PG deselected; migration consistency clean. No actual PostgreSQL result yet. First source checkpoint is explicitly pending proof.
 
 - 30 November 2026 — Manifest settlement source 555d1a9 independently accepted after actual hosted runtime 46481625055: pre-use pass, Linux 1020/no skips and PostgreSQL 45 ingestion cases/teardown pass. Conservative reservation, rollback/cleanup/quota/migration/legacy invariants verified; no source repair after initial hosted snapshot. RISK-F3-006 bounded code window addressed, broader runtime/phase holds retained. Final receipts/checkpoint follow.
+
+## 30 November 2026 — Proactive scanner alternative, U38
+
+Founder directed finding an alternative. Root and one real independent research agent compared stable distribution packages, official static installers and managed/private alternatives. Recommended first static assessment: stable Fedora 45 ClamAV, exact signed metadata required because web versions disagree. Evidence records licensing, cost and qualification unknowns. No binaries/definitions installed or executed; no scanner/security/phase clearance. Manifest checkpoint 7877341 and PR #17 verified on remote before this scope change.
