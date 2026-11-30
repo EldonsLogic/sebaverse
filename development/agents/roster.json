@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "run": "launcher-preflight-2026-11-29",
+  "run": "connected-alpha-2026-11-29",
   "max_concurrent_including_orchestrator": 4,
   "paid_provider_budget_usd": 0,
   "token_budget": null,
@@ -14,10 +14,12 @@
       ],
       "status": "completed",
       "files": [
-        "workers/parser/launcher-preflight-contract.md",
-        "development shared records"
+        "tools/run_teaching_alpha.py",
+        "Makefile",
+        ".gitignore",
+        "development shared approval/contract/task/evidence/continuity"
       ],
-      "evidence": "development/evidence/launcher-preflight-2026-11-29.md; development/evidence/launcher-preflight-review-2026-11-29.md"
+      "evidence": "development/evidence/connected-alpha-2026-11-29.md; development/evidence/connected-alpha-review-2026-11-29.md"
     },
     {
       "agent": "/root/launcher_core",
@@ -28,24 +30,25 @@
       "reasoning_effort": "medium",
       "status": "completed",
       "files": [
-        "workers/parser/launcher_preflight.py",
-        "workers/parser/keyless_transport.py"
+        "backend/teaching_alpha/",
+        "backend/tests/teaching_alpha/"
       ],
-      "evidence": "development/evidence/launcher-preflight-2026-11-29.md; development/evidence/launcher-preflight-review-2026-11-29.md"
+      "evidence": "development/evidence/connected-alpha-2026-11-29.md; development/evidence/connected-alpha-review-2026-11-29.md"
     },
     {
       "agent": "/root/launcher_tests",
       "roles": [
-        "Testing"
+        "Frontend"
       ],
       "model": "gpt-6.2-sol",
       "reasoning_effort": "medium",
       "status": "completed",
       "files": [
-        "backend/tests/ingestion/test_launcher_preflight.py",
-        "backend/tests/ingestion/fixtures/keyless_worker_fixture.py"
+        "web/alpha/",
+        "web/src/teaching_alpha/",
+        "web/vite.alpha.config.mjs"
       ],
-      "evidence": "development/evidence/launcher-preflight-2026-11-29.md; development/evidence/launcher-preflight-review-2026-11-29.md"
+      "evidence": "development/evidence/connected-alpha-2026-11-29.md; development/evidence/connected-alpha-review-2026-11-29.md"
     },
     {
       "agent": "/root/launcher_review",
@@ -56,9 +59,10 @@
       "reasoning_effort": "medium",
       "status": "completed",
       "files": [
-        "development/evidence/launcher-preflight-review-2026-11-29.md"
+        "tools/browser/alpha-smoke.mjs",
+        "development/evidence/connected-alpha-review-2026-11-29.md"
       ],
-      "evidence": "development/evidence/launcher-preflight-2026-11-29.md; development/evidence/launcher-preflight-review-2026-11-29.md"
+      "evidence": "development/evidence/connected-alpha-2026-11-29.md; development/evidence/connected-alpha-review-2026-11-29.md"
     }
   ],
   "run_status": "wrapped_at_user_limit",
@@ -245,6 +249,60 @@
         "development/evidence/keyless-core-review-2026-11-29.md"
       ],
       "evidence": "development/evidence/keyless-core-2026-11-29.md; development/evidence/keyless-core-review-2026-11-29.md"
+    },
+    {
+      "agent": "/root",
+      "roles": [
+        "Orchestrator",
+        "Integration"
+      ],
+      "status": "completed",
+      "files": [
+        "workers/parser/launcher-preflight-contract.md",
+        "development shared records"
+      ],
+      "evidence": "development/evidence/launcher-preflight-2026-11-29.md; development/evidence/launcher-preflight-review-2026-11-29.md"
+    },
+    {
+      "agent": "/root/launcher_core",
+      "roles": [
+        "Backend"
+      ],
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "medium",
+      "status": "completed",
+      "files": [
+        "workers/parser/launcher_preflight.py",
+        "workers/parser/keyless_transport.py"
+      ],
+      "evidence": "development/evidence/launcher-preflight-2026-11-29.md; development/evidence/launcher-preflight-review-2026-11-29.md"
+    },
+    {
+      "agent": "/root/launcher_tests",
+      "roles": [
+        "Testing"
+      ],
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "medium",
+      "status": "completed",
+      "files": [
+        "backend/tests/ingestion/test_launcher_preflight.py",
+        "backend/tests/ingestion/fixtures/keyless_worker_fixture.py"
+      ],
+      "evidence": "development/evidence/launcher-preflight-2026-11-29.md; development/evidence/launcher-preflight-review-2026-11-29.md"
+    },
+    {
+      "agent": "/root/launcher_review",
+      "roles": [
+        "Reviewer"
+      ],
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "medium",
+      "status": "completed",
+      "files": [
+        "development/evidence/launcher-preflight-review-2026-11-29.md"
+      ],
+      "evidence": "development/evidence/launcher-preflight-2026-11-29.md; development/evidence/launcher-preflight-review-2026-11-29.md"
     }
   ],
   "status": "completed_bounded_unit"

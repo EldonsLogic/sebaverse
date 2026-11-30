@@ -794,6 +794,21 @@
           ],
           "evidence": "development/evidence/local-teaching-demo.md",
           "handoff": "development/ACTIVE-HANDOFF.md"
+        },
+        {
+          "id": "connected-local-alpha-v1",
+          "authority": "U37/AUTH-023",
+          "status": "done",
+          "scope": "Separate loopback authored UI-to-Python journey, ephemeral synthetic state only; no phase pass or production integration",
+          "evidence": "development/evidence/connected-alpha-2026-11-29.md",
+          "review": "development/evidence/connected-alpha-review-2026-11-29.md",
+          "verification": [
+            "make test-alpha:15 passed",
+            "make backend-check:968 passed,1 PostgreSQL deselected",
+            "make foundation-check:184 passed",
+            "alpha browser:34 checks passed",
+            "original demo browser:29 checks passed"
+          ]
         }
       ]
     },

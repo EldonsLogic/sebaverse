@@ -1,0 +1,55 @@
+{
+  "status": "fail",
+  "results": [
+    {
+      "label": "http-authority-isolation-and-bounds"
+    },
+    {
+      "label": "360-intro",
+      "checkedText": 8,
+      "checkedMath": 0
+    },
+    {
+      "label": "360-source",
+      "checkedText": 28,
+      "checkedMath": 2
+    },
+    {
+      "label": "360-guided-hint",
+      "checkedText": 17,
+      "checkedMath": 1
+    },
+    {
+      "label": "360-guided-feedback",
+      "checkedText": 11,
+      "checkedMath": 0
+    },
+    {
+      "label": "360-practice",
+      "checkedText": 14,
+      "checkedMath": 1
+    },
+    {
+      "label": "360-practice-feedback",
+      "checkedText": 10,
+      "checkedMath": 0
+    },
+    {
+      "label": "360-summary",
+      "checkedText": 14,
+      "checkedMath": 0
+    },
+    {
+      "label": "360-journey",
+      "practiceCorrect": false,
+      "keyboard": false
+    },
+    {
+      "label": "390-intro",
+      "checkedText": 8,
+      "checkedMath": 0
+    }
+  ],
+  "failure": "page.waitForFunction: Timeout 7000ms exceeded.",
+  "scope": "Authored loopback HTTP and targeted browser accessibility checks."
+}

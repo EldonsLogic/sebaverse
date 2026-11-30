@@ -52,3 +52,16 @@ test-tutor-state-preflight:
 
 test-parent-privacy-preflight:
 	SEBAVERSE_ENV=local DJANGO_DEBUG=1 backend/.venv/bin/python -m pytest backend/tests/operations/test_parent_privacy_preflight.py -q
+
+# Dedicated AUTH-023 local surface; normal app/demo entry points unchanged.
+ALPHA_NODE ?= $(CURDIR)/work/demo-toolchain/24.22.3/node
+.PHONY: alpha-build alpha-serve test-alpha
+alpha-build:
+	"$(ALPHA_NODE)" -e 'if (process.version !== "v24.22.3") process.exit(2)'
+	cd web && "$(ALPHA_NODE)" node_modules/vite/bin/vite.js build --config vite.alpha.config.mjs --mode teaching-alpha
+
+alpha-serve:
+	SEBAVERSE_ENV=local SEBAVERSE_ENABLE_TEACHING_ALPHA=1 backend/.venv/bin/python tools/run_teaching_alpha.py
+
+test-alpha:
+	SEBAVERSE_ENV=local DJANGO_DEBUG=1 backend/.venv/bin/python -m pytest backend/tests/teaching_alpha -q
