@@ -1,0 +1,335 @@
+import { useEffect, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
+import logo from '../../public/brand/sebaverse-primary-color.svg';
+import { AlphaError, api } from './api';
+import type { Command, Source, View } from './api';
+import { copy } from './messages';
+
+type Operation =
+  | { type: 'sync' | 'start' | 'source' | 'reset' }
+  | { type: 'action'; command: Command };
+type Failure = { message: string; retry?: Operation };
+type Phase = 'guided' | 'practice';
+
+const digits = new Intl.NumberFormat('ar-EG', { useGrouping: false });
+const notation = /([0-9٠-٩]+(?:\s*[+−=÷×/٫]\s*[0-9٠-٩]+)+)/g;
+
+function MathText({ value }: { value: string }) {
+  return value.split(notation).map((part, index) =>
+    index % 2 === 1 ? <bdi dir="ltr" key={index}>{part}</bdi> : part,
+  );
+}
+
+function FractionIllustration() {
+  return (
+    <aside className="alpha-art">
+      <div className="alpha-art__strips" aria-hidden="true">
+        <div className="alpha-strip" data-band="blue"><span /><span /><span /><span /><span /></div>
+        <div className="alpha-strip" data-band="orange"><span /><span /><span /><span /><span /></div>
+      </div>
+      <h2>{copy.fractionTitle}</h2>
+      <p>{copy.fractionBody}</p>
+    </aside>
+  );
+}
+
+function Outcome({ correct }: { correct: boolean }) {
+  return <span className="alpha-outcome" data-correct={correct}>{correct ? copy.correct : copy.incorrect}</span>;
+}
+
+function stageLabel(view: View | null) {
+  if (!view) return copy.introStage;
+  if (view.stage === 'explanation') return copy.explanationStage;
+  if (view.stage === 'question') return view.question.phase === 'guided' ? copy.guidedStage : copy.practiceStage;
+  if (view.stage === 'feedback') return copy.feedbackStage;
+  return copy.summaryStage;
+}
+
+function failureFor(error: unknown, operation: Operation): Failure {
+  const code = error instanceof AlphaError ? error.code : 'transport_failed';
+  switch (code) {
+    case 'session_expired':
+      return { message: copy.noSession };
+    case 'stale_revision':
+    case 'conflicting_command':
+    case 'invalid_action':
+      return { message: copy.stale, retry: { type: 'sync' } };
+    case 'csrf_denied':
+    case 'service_unavailable':
+    case 'transport_failed':
+      return { message: copy.offline, retry: operation };
+    case 'session_limit':
+    case 'action_limit':
+      return { message: copy.capacity };
+    case 'invalid_origin':
+    case 'invalid_host':
+    case 'scope_denied':
+      return { message: copy.denied };
+    default:
+      return { message: copy.genericError };
+  }
+}
+
+export function TeachingAlpha() {
+  const [view, setView] = useState<View | null>(null);
+  const [phase, setPhase] = useState<Phase | null>(null);
+  const [pending, setPending] = useState<Operation['type'] | null>(null);
+  const [selected, setSelected] = useState('');
+  const [failure, setFailure] = useState<Failure | null>(null);
+  const [sourceOpen, setSourceOpen] = useState(false);
+  const [source, setSource] = useState<Source | null>(null);
+  const [sourceFailed, setSourceFailed] = useState(false);
+  const occupied = useRef(false);
+  const csrf = useRef<string | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const stage = view?.stage ?? 'intro';
+  const priorStage = useRef(stage);
+
+  useEffect(() => {
+    if (priorStage.current !== stage) {
+      heading.current?.focus();
+      priorStage.current = stage;
+    }
+  }, [stage]);
+
+  useEffect(() => {
+    void run({ type: 'sync' });
+  }, []);
+
+  function clearSource() {
+    setSourceOpen(false);
+    setSource(null);
+    setSourceFailed(false);
+  }
+
+  function commit(next: View) {
+    const nextPhase = next.stage === 'question' ? next.question.phase
+      : next.stage === 'feedback' ? phase ?? (next.source_available ? 'guided' : null) : null;
+    if (next.stage !== view?.stage || nextPhase !== phase) {
+      setSelected('');
+      clearSource();
+    }
+    setPhase(nextPhase);
+    setView(next);
+  }
+
+  async function run(operation: Operation) {
+    if (occupied.current) return;
+    occupied.current = true;
+    setPending(operation.type);
+    setFailure(null);
+    try {
+      if (operation.type === 'source') {
+        setSourceOpen(true);
+        setSourceFailed(false);
+        setSource(await api.source());
+        return;
+      }
+      if (!csrf.current || operation.type === 'sync') {
+        csrf.current = (await api.bootstrap()).csrf_token;
+      }
+      switch (operation.type) {
+        case 'sync':
+          commit(await api.state());
+          break;
+        case 'start':
+          commit(await api.start(csrf.current));
+          break;
+        case 'action': {
+          const response = await api.action(csrf.current, operation.command);
+          if (response.revision <= operation.command.revision) throw new AlphaError('transport_failed');
+          commit(response);
+          break;
+        }
+        case 'reset':
+          await api.reset(csrf.current);
+          setView(null);
+          setPhase(null);
+          setSelected('');
+          clearSource();
+          break;
+      }
+    } catch (error) {
+      if (operation.type === 'source') {
+        setSource(null);
+        setSourceFailed(true);
+      } else if (error instanceof AlphaError && error.code === 'session_expired') {
+        setView(null);
+        setSelected('');
+        setPhase(null);
+        clearSource();
+        if (view || operation.type !== 'sync') setFailure(failureFor(error, operation));
+      } else {
+        if (error instanceof AlphaError && error.code === 'csrf_denied') csrf.current = null;
+        setFailure(failureFor(error, operation));
+      }
+    } finally {
+      occupied.current = false;
+      setPending(null);
+    }
+  }
+
+  function action(intent: { action: 'continue' | 'hint' } | { action: 'answer'; choice: string }) {
+    if (!view || pending || failure?.retry) return;
+    void run({
+      type: 'action',
+      command: { ...intent, revision: view.revision, command_id: crypto.randomUUID() },
+    });
+  }
+
+  function primary(event?: FormEvent<HTMLFormElement>) {
+    event?.preventDefault();
+    switch (view?.stage) {
+      case undefined:
+        void run({ type: 'start' });
+        break;
+      case 'summary':
+        void run({ type: 'reset' });
+        break;
+      case 'question':
+        if (selected) action({ action: 'answer', choice: selected });
+        break;
+      default:
+        action({ action: 'continue' });
+    }
+  }
+
+  const question = view?.stage === 'question' ? view.question : null;
+  const feedback = view?.stage === 'feedback' ? view.feedback : null;
+  const summary = view?.stage === 'summary' ? view.summary : null;
+  const showFigure = !view || view.stage === 'explanation';
+  const primaryLabel = !view ? copy.start
+    : view.stage === 'explanation' ? copy.startPractice
+    : view.stage === 'question' ? copy.answer
+    : view.stage === 'feedback' ? phase === 'guided' ? copy.nextQuestion : copy.viewSummary
+    : copy.reset;
+  const controlsLocked = pending !== null || !!failure?.retry;
+  const primaryDisabled = controlsLocked || (question !== null && !selected);
+  const sourceAvailable = view?.source_available === true;
+
+  return (
+    <>
+      <a className="alpha-skip" href="#alpha-main">{copy.skip}</a>
+      <header className="alpha-header">
+        <div className="alpha-container alpha-header__inner">
+          <img width="610" height="95" src={logo} alt={copy.brand} />
+          <span className="alpha-mode">{copy.mode}</span>
+        </div>
+      </header>
+
+      <main className="alpha-container alpha-main" id="alpha-main" tabIndex={-1}
+        data-alpha-stage={stage} data-alpha-phase={phase ?? undefined}>
+        <div className="alpha-lesson">
+          <div className="alpha-context">
+            <span aria-label={copy.stageLabel + '، ' + stageLabel(view)}>{stageLabel(view)}</span>
+            {view && <span>{view.lesson_title}</span>}
+          </div>
+
+          <article className="alpha-card" aria-labelledby="alpha-heading">
+            {feedback && <Outcome correct={feedback.correct} />}
+            <h1 id="alpha-heading" tabIndex={-1}>{view?.title ?? copy.introTitle}</h1>
+            {(view ? view.body : copy.introBody) && (
+              <p className="alpha-lede"><MathText value={view ? view.body ?? '' : copy.introBody} /></p>
+            )}
+            {question ? (
+              <form className="alpha-flow" onSubmit={primary}>
+                <fieldset className="alpha-choices" disabled={controlsLocked}>
+                  <legend><MathText value={question.prompt || copy.choose} /></legend>
+                  <div className="alpha-options">
+                    {question.choices.map(({ id, label }) => (
+                      <label className="alpha-choice" key={id}>
+                        <input type="radio" name="alpha-choice" value={id} checked={selected === id}
+                          onChange={() => setSelected(id)} />
+                        <span><MathText value={label} /></span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+                {(question.hint_allowed || question.hint_used) && (
+                  <div className="alpha-hint">
+                    <button type="button" className="alpha-secondary" data-alpha-hint
+                      aria-controls="alpha-hint-text" aria-expanded={question.hint_used}
+                      aria-disabled={question.hint_used || controlsLocked}
+                      onClick={() => { if (!controlsLocked && !question.hint_used) action({ action: 'hint' }); }}>
+                      {question.hint_used ? copy.hintShown : copy.hint}
+                    </button>
+                    <div id="alpha-hint-text" role="status">
+                      {question.hint && <p><MathText value={question.hint} /></p>}
+                    </div>
+                  </div>
+                )}
+                <button type="submit" className="alpha-primary" data-alpha-primary disabled={primaryDisabled}>
+                  {primaryLabel}
+                </button>
+              </form>
+            ) : (
+              <div className="alpha-flow">
+                {feedback && (
+                  <>
+                    <p className="alpha-chosen">{copy.chosen} <MathText value={feedback.chosen_label} /></p>
+                    <p className="alpha-feedback" data-alpha-feedback><MathText value={feedback.text} /></p>
+                  </>
+                )}
+                {summary && (
+                  <>
+                    <dl className="alpha-recap">
+                      <div data-alpha-first data-assisted={summary.first.assisted} data-correct={summary.first.correct}>
+                        <dt>{copy.firstAttempt}</dt>
+                        <dd><Outcome correct={summary.first.correct} /><span>{summary.first.assisted ? copy.assisted : copy.independent}</span></dd>
+                      </div>
+                      <div data-alpha-practice data-assisted={summary.practice.assisted} data-correct={summary.practice.correct}>
+                        <dt>{copy.practiceAttempt}</dt>
+                        <dd><Outcome correct={summary.practice.correct} /><span>{summary.practice.assisted ? copy.assisted : copy.independent}</span></dd>
+                      </div>
+                    </dl>
+                    <p className="alpha-note">{summary.note}</p>
+                  </>
+                )}
+                <button type="button" className="alpha-primary" data-alpha-primary
+                  disabled={primaryDisabled} onClick={() => primary()}>{primaryLabel}</button>
+              </div>
+            )}
+            {pending && pending !== 'source' && <p className="alpha-status" role="status">{copy.working}</p>}
+            {failure && (
+              <div className="alpha-error">
+                <p role="alert" data-alpha-error>{failure.message}</p>
+                {failure.retry && (
+                  <button type="button" className="alpha-secondary" data-alpha-retry
+                    disabled={pending !== null} onClick={() => { if (failure.retry) void run(failure.retry); }}>
+                    {failure.retry.type === 'sync' && view ? copy.refresh : copy.retry}
+                  </button>
+                )}
+              </div>
+            )}
+          </article>
+        </div>
+        {(showFigure || sourceAvailable) && (
+          <div className="alpha-aside">
+            {showFigure && <FractionIllustration />}
+            {sourceAvailable && (
+              <section className="alpha-source" aria-label={copy.sourceTitle}>
+                <button type="button" className="alpha-secondary alpha-source__toggle" data-alpha-source
+                  aria-expanded={sourceOpen} aria-controls="alpha-source-panel" disabled={controlsLocked}
+                  onClick={() => { if (sourceOpen) clearSource(); else void run({ type: 'source' }); }}>
+                  {sourceOpen ? copy.sourceClose : copy.sourceOpen}
+                </button>
+                <div id="alpha-source-panel" hidden={!sourceOpen}>
+                  {pending === 'source' && <p role="status">{copy.working}</p>}
+                  {source && (
+                    <>
+                      <h2>{source.title}</h2>
+                      <p className="alpha-source__meta">{copy.sourceProvenance} · {copy.sourceVersion} <bdi>{digits.format(source.version)}</bdi></p>
+                      <p><MathText value={source.text} /></p>
+                    </>
+                  )}
+                  {sourceFailed && <p role="alert" data-alpha-source-error>{copy.sourceError} {copy.partialSource}</p>}
+                </div>
+              </section>
+            )}
+          </div>
+        )}
+        <footer className="alpha-foot">{copy.privacy}</footer>
+      </main>
+    </>
+  );
+}

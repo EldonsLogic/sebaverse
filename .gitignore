@@ -16,3 +16,6 @@ coverage/
 
 # Generated web build; source and handoff previews stay tracked
 web/dist/
+
+# Isolated AUTH-023 local build output
+web/alpha-dist/
