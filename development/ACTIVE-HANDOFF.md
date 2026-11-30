@@ -1,6 +1,6 @@
 # Active handoff — sealed-source unit, 30 November 2026
 
-Actual clean starting alpha branch at pushed f94b7f0; accepted AUTH-023 alpha unchanged, both correction budgets used. PR15 Foundation/Dependency passed, hosted skeleton pending at initial check; PR14 all6 hosted checks passed. Three actual parallel read-only audits reviewed source/gates/supplier budgets. Canonical Noble advisory still needs-triage; no new scanner asset/runtime qualification and no new hunt authorized.
+Actual clean starting alpha branch at pushed f94b7f0; accepted AUTH-023 alpha unchanged, both correction budgets used. PR 15 Foundation/Dependency passed, hosted skeleton pending at initial check; PR 14 all six hosted checks passed. Three actual parallel read-only audits reviewed source/gates/supplier budgets. Canonical Noble advisory still needs-triage; no new scanner asset/runtime qualification and no new hunt authorized.
 
 Next bounded DEV-010 R039/R040/R041/R046 unit: Linux stdlib sealed-source primitive inside one trusted test process only (no worker launch/descriptor transfer/native/scanner/DB). AUTH-004/013 owned synthetic code/test scope and ADR-014 permit testing this prerequisite; positive proof requires actualLinux CI, not Darwin skips. Existing default asset registry/alpha/app remain disabled/unchanged. Root will write contract before authors, independent review required. One engineering day / two correction cycles. Threat future mutable source drift; current exposure original synthetic bytes only.
 
@@ -25,3 +25,13 @@ Next commands: git status --short; read the independent receipt, publish accepte
 Contract independently accepted with creator identity and real independent read checks. Actual ownership: launcher_core only workers/parser/sealed_source.py; launcher_tests only backend/tests/ingestion/test_sealed_source.py; launcher_review only evidence/sealed-source-review-2026-11-30.md; all efficient sol medium. Root owns all shared records. No other source edits.
 
 Local source frozen b2dd3cbe... / tests 2d98623f...; focused 11 pass / 14 Linux skipped, independent 231/14, root 979/14 and 1 PG deselected; Django/foundation 184 pass. Actual Linux property proof pending. PR 14 and 15 merged after independent acceptance and all six checks; shared main ae568ac tree verified identical to prior f94. Publish pending-proof unit before Linux CI. RISK-F3-006 is unconfirmed source-inspection inference, not implemented or confirmed data loss.
+
+HostedLinuxrun 46424436102 for7fb15b0 nowcompleted success. Original reviewer hit the usage limit before finalLinuxverdict; do not claim theycompleted it. Fresh efficient gpt-6.1-sol medium linux_verification owns ONLY new Linux verification receipt. Two disjoint read-only planners manifest_settlement_plan/manifest_failure_plan inspect next storage risk; no broker/staging source changes authorized by their notes. Root updating exact logs and continuity before final acceptance.
+
+## Final sealed-source acceptance — 30 November 2026
+
+Actual source 7fb15b0 Linux run 46424436102 success,993 passed/1 PG deselected/no skips. Fresh independent linux_verification fetched log and verified frozen hashes; original reviewer source/local work preserved but Linux stage interrupted by usage limit. See separate evidence/sealed-source-linux-verification-2026-11-30.md. All source/test owners released; reviewed source unchanged. Final docs/receipts only after tested snapshot.
+
+Root and three efficient gpt-6.1-sol medium agents completed Linux proof and separate read-only storage planning. No unimplemented broker source added. Next design/acceptance file: evidence/manifest-settlement-plan-2026-11-30.md. Do not claim hypothetical rollback reproduced or run a new supplier asset. Existing same-runtime synthetic regression coverage may grow under AUTH-004/022; no explicit 37-case ceiling was found, but every pre-use/security/data restriction remains. Need independent staging contract before source changes.
+
+Publish final records, verify remote and leave source digest/CI pointers. Accepted alpha/worker now canonical main ae568ac; no full phase passed. Local alpha process availability must still be checked on resume. No another alpha correction or scanner method inferred.
