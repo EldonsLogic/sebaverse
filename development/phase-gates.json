@@ -316,8 +316,7 @@
         "R040: real scanner asset/definitions/rights/security/isolation qualification remains held; approved registry empty and candidate budgets exhausted.",
         "RISK-F3-004: actual live source-release/revocation fence, one-use claims, key provisioning and complete worker isolation/teardown remain unqualified.",
         "R039: actual Arabic/bilingual PDF corpus mapping, native extraction fidelity and retained OCR/layout/math/table/diagram capabilities remain unqualified.",
-        "RISK-F3-005: remaining storage/retention/scheduling/cleanup runtime acceptance remains open.",
-        "RISK-F3-006: manifest filesystem write/final DB rollback settlement remains unconfirmed and unqualified; reproduce and resolve conservative accounting/cleanup before real uploads."
+        "RISK-F3-005: remaining storage/retention/scheduling/cleanup runtime acceptance remains open."
       ],
       "transition_rule": "All required checks pass with real evidence, independent review passes, required blockers cleared; no next phase until then",
       "external_conditions": "Applicable real-data/provider/spend/deployment/pilot conditions remain separate; no blanket approval"

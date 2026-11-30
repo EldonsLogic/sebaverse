@@ -13,12 +13,12 @@
         "Integration",
         "Testing"
       ],
-      "status": "in_progress",
+      "status": "completed",
       "files": [
         "existing dispatch/PG integration tests",
         "development shared contract/evidence/task/continuity"
       ],
-      "evidence": "Contract accepted, no implementation acceptance"
+      "evidence": "development/evidence/manifest-settlement-review-2026-11-30.md; development/evidence/manifest-settlement-2026-11-30.md"
     },
     {
       "agent": "/root/manifest_broker",
@@ -27,13 +27,13 @@
       ],
       "model": "gpt-6.1-sol",
       "reasoning_effort": "medium",
-      "status": "in_progress",
+      "status": "completed",
       "files": [
         "service.py",
         "models.py",
         "migrations/0008*"
       ],
-      "evidence": "Actual launched owner; results pending"
+      "evidence": "development/evidence/manifest-settlement-review-2026-11-30.md; development/evidence/manifest-settlement-2026-11-30.md"
     },
     {
       "agent": "/root/manifest_storage",
@@ -42,13 +42,13 @@
       ],
       "model": "gpt-6.1-sol",
       "reasoning_effort": "medium",
-      "status": "in_progress",
+      "status": "completed",
       "files": [
         "storage.py",
         "cleanup.py",
         "test_manifest_storage.py"
       ],
-      "evidence": "Actual launched owner; results pending"
+      "evidence": "development/evidence/manifest-settlement-review-2026-11-30.md; development/evidence/manifest-settlement-2026-11-30.md"
     },
     {
       "agent": "/root/manifest_review",
@@ -57,11 +57,11 @@
       ],
       "model": "gpt-6.1-sol",
       "reasoning_effort": "medium",
-      "status": "in_progress",
+      "status": "completed",
       "files": [
         "development/evidence/manifest-settlement-review-2026-11-30.md"
       ],
-      "evidence": "Actual launched owner; results pending"
+      "evidence": "development/evidence/manifest-settlement-review-2026-11-30.md; development/evidence/manifest-settlement-2026-11-30.md"
     }
   ],
   "run_status": "wrapped_at_user_limit",
@@ -465,5 +465,5 @@
       "evidence": "development/evidence/sealed-source-linux-verification-2026-11-30.md; development/evidence/manifest-settlement-plan-2026-11-30.md"
     }
   ],
-  "status": "in_progress"
+  "status": "completed_bounded_unit"
 }
