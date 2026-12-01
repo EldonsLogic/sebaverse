@@ -71,3 +71,7 @@ Founder directed finding an alternative. Root and one real independent research 
 ## 1 December 2026 — Fedora static authenticity checkpoint
 
 Verified main ClamAV RPM signature against official Fedora45 fingerprint, authenticated header/payload hash, header/payload tamper negatives. Real parallel trust/helper and advisory research agents used; root reviewed helper/invoked existing gpgv. Fresh repository still lists OpenSSL3 3.5.9, so no scanner clearance. Evidence distinguishes main package authenticity from unresolved full runtime safety. PR17 merged bc5ab700 after all six final hosted checks passed. No new learner-visible capability this checkpoint.
+
+## 1 December 2026 — U39 and exact native boundary
+
+Founder reaffirmed open-source-only, compatible commercial rights and no-spend rule; recorded U39 and root instruction, excluded paid/proprietary fallbacks. Root authenticated library RPM and captured actual nonexecuted ELF imports; source/build mapping remains incomplete. Fedora default strips restricted UnRAR, exact bundled license closure still open. One real reviewer supplied prerequisite/licensing checklist; source mapping agent failed and no work attributed to it. All five advisory findings remain unresolved; no runtime or learner-visible capability enabled.

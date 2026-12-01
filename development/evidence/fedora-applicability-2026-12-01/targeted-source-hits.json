@@ -1,0 +1,66 @@
+[
+  {
+    "file": "Cisco-Talos-clamav-664452a/clamav-config.h.cmake.in",
+    "sha256": "6d38f967a1ca65f361b7bdf3af929e89d6df6c3a706fffad17203a67680e604f",
+    "hits": [
+      {
+        "line": 414,
+        "text": "/* Define if dlsym() requires a leading underscore in symbol names. */"
+      }
+    ]
+  },
+  {
+    "file": "Cisco-Talos-clamav-664452a/libclamav/others.c",
+    "sha256": "ff9cb0cd2bfd3d4c891787364cf5e59860d3bf1e3164207bdb3b161bd859dce7",
+    "hits": [
+      {
+        "line": 189,
+        "text": "                rhandle = dlopen(modulename, RTLD_NOW);"
+      },
+      {
+        "line": 208,
+        "text": "        rhandle = dlopen(modulename, RTLD_NOW);"
+      },
+      {
+        "line": 267,
+        "text": "    procAddress       = dlsym(handle, name);"
+      }
+    ]
+  },
+  {
+    "file": "Cisco-Talos-clamav-664452a/libclamunrar/unpack.cpp",
+    "sha256": "f0deadc0585c0ccdce2f38b10189f4da2ce5f4e807f18385d26f396166ccfe79",
+    "hits": [
+      {
+        "line": 315,
+        "text": "      Dec->QuickBits=MAX_QUICK_DECODE_BITS;"
+      },
+      {
+        "line": 318,
+        "text": "      Dec->QuickBits=MAX_QUICK_DECODE_BITS>3 ? MAX_QUICK_DECODE_BITS-3 : 0;"
+      }
+    ]
+  },
+  {
+    "file": "Cisco-Talos-clamav-664452a/libclamunrar/unpack.hpp",
+    "sha256": "9cf0c2da7253f8d3059e47bd9325ef35060141bef9fc40044cc7c43027720dff",
+    "hits": [
+      {
+        "line": 5,
+        "text": "#define MAX_QUICK_DECODE_BITS      10"
+      },
+      {
+        "line": 48,
+        "text": "  // Must not exceed MAX_QUICK_DECODE_BITS."
+      },
+      {
+        "line": 53,
+        "text": "  byte QuickLen[1<<MAX_QUICK_DECODE_BITS];"
+      },
+      {
+        "line": 59,
+        "text": "  ushort QuickNum[1<<MAX_QUICK_DECODE_BITS];"
+      }
+    ]
+  }
+]

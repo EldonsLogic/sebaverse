@@ -112,3 +112,5 @@ Exact research files/bytes/checksums: [manifest](research-manifest.json). Suppor
 - U37: [Connected local teaching alpha authorization](connected-alpha-instruction.md), 29 November 2026. Founder approves Option A of the reviewed local-only authored journey; full phases and production/data/runtime restrictions unchanged.
 
 - U38: [Find a viable scanner alternative](scanner-alternative-instruction.md), 30 November 2026. Founder directs proactive alternative research; no particular runtime, spend or security waiver approved.
+
+- U39: [Open-source, compatible-rights and no-spend rule](open-source-no-spend-instruction.md), 1 December 2026. All third-party tooling/components require compatible open-source terms; paid/proprietary alternatives excluded, no spend authorized.

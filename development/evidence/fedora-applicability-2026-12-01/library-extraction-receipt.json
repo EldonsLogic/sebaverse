@@ -1,0 +1,16 @@
+{
+  "status": "EXTRACTED_ONLY_SIGNATURE_NOT_YET_VERIFIED",
+  "package": "/Users/eldon/Documents/Sebaverse/work/clamav-lib-1.4.7-1.fc45.x86_64.rpm",
+  "package_bytes": 4041356,
+  "package_sha256": "c79669d5026944d6f58207cc55d48c46c2d5407c87b28ec02329992b0493e510",
+  "main_header_offset": 4504,
+  "main_header_bytes": 8221,
+  "main_header_sha256": "1059a0bbdb94f54785012097f25f0464b9dcfea83ab1b8adaea725eca42df29c",
+  "signature_tag": 268,
+  "payload_offset": 12725,
+  "payload_bytes": 4028631,
+  "payload_digest_algorithm": "SHA256",
+  "payload_digest_declared": "80d17fd82f16831874b4435b7036849aa8b26cd8f097cbd7ae94f371520eb0a2",
+  "payload_digest_observed": "80d17fd82f16831874b4435b7036849aa8b26cd8f097cbd7ae94f371520eb0a2",
+  "required_next_step": "gpgv verify signature.bin over header.bin; require exact expected VALIDSIG fingerprint and exit 0"
+}
