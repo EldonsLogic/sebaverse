@@ -67,3 +67,7 @@ This log records milestones, not a transcript. CURRENT-STATE.md is the short cur
 ## 30 November 2026 — Proactive scanner alternative, U38
 
 Founder directed finding an alternative. Root and one real independent research agent compared stable distribution packages, official static installers and managed/private alternatives. Recommended first static assessment: stable Fedora 45 ClamAV, exact signed metadata required because web versions disagree. Evidence records licensing, cost and qualification unknowns. No binaries/definitions installed or executed; no scanner/security/phase clearance. Manifest checkpoint 7877341 and PR #17 verified on remote before this scope change.
+
+## 1 December 2026 — Fedora static authenticity checkpoint
+
+Verified main ClamAV RPM signature against official Fedora45 fingerprint, authenticated header/payload hash, header/payload tamper negatives. Real parallel trust/helper and advisory research agents used; root reviewed helper/invoked existing gpgv. Fresh repository still lists OpenSSL3 3.5.9, so no scanner clearance. Evidence distinguishes main package authenticity from unresolved full runtime safety. PR17 merged bc5ab700 after all six final hosted checks passed. No new learner-visible capability this checkpoint.

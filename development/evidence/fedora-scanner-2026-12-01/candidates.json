@@ -1,0 +1,38 @@
+[
+  {
+    "name": "clamav",
+    "version": {
+      "epoch": "0",
+      "ver": "1.4.7",
+      "rel": "1.fc45"
+    },
+    "checksum": "c67bb70145ade405f50b32f72f1e6d4319348637dcc914701456b0d9b11f6e88",
+    "location": {
+      "href": "Packages/c/clamav-1.4.7-1.fc45.x86_64.rpm"
+    }
+  },
+  {
+    "name": "clamav-lib",
+    "version": {
+      "epoch": "0",
+      "ver": "1.4.7",
+      "rel": "1.fc45"
+    },
+    "checksum": "c79669d5026944d6f58207cc55d48c46c2d5407c87b28ec02329992b0493e510",
+    "location": {
+      "href": "Packages/c/clamav-lib-1.4.7-1.fc45.x86_64.rpm"
+    }
+  },
+  {
+    "name": "openssl3-libs",
+    "version": {
+      "epoch": "1",
+      "ver": "3.5.9",
+      "rel": "1.fc45"
+    },
+    "checksum": "60fdefdada231053ca4da86e69ecd2706fd09bab7690cf978c7f0b24d41c17fc",
+    "location": {
+      "href": "Packages/o/openssl3-libs-3.5.9-1.fc45.x86_64.rpm"
+    }
+  }
+]
