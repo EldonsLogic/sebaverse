@@ -31,17 +31,17 @@ def manifest(broker, monkeypatch):
     monkeypatch.setattr(service.ReviewGrant.objects, "filter", lambda **_: grant_query)
     monkeypatch.setattr(service.Membership.objects, "filter", lambda **_: member_query)
 
-    read = broker.store.read
+    read = broker.store.read_bound_manifest
 
     def change_during_read(change):
-        def read_then_change(object_id, suffix, maximum):
-            assert (object_id, suffix, maximum) == (str(broker.row.id), "manifest", service.MAX_OUTPUT)
-            data = read(object_id, suffix, maximum)
+        def read_then_change(binding, maximum=service.MAX_OUTPUT):
+            assert binding == broker.row.manifest_binding and maximum == service.MAX_OUTPUT
+            data = read(binding, maximum=maximum)
             change()
             return data
 
         controlled_read = Mock(side_effect=read_then_change)
-        monkeypatch.setattr(broker.store, "read", controlled_read)
+        monkeypatch.setattr(broker.store, "read_bound_manifest", controlled_read)
         return controlled_read
 
     def publish(expires=None):
@@ -146,3 +146,18 @@ def test_manifest_returns_for_unchanged_current_binding(manifest, operation):
     assert result["generation"] == broker.row.generation
     assert result["dispatch_id"] == str(broker.row.dispatch_id)
     assert hashlib.sha256(service.canonical(result)).hexdigest() == broker.row.manifest_sha256
+
+
+@pytest.mark.parametrize("operation", ["resolve", "review_manifest"])
+def test_manifest_drops_bytes_if_storage_binding_mutates_during_read(manifest, operation):
+    broker = manifest.broker
+    if operation == "resolve":
+        manifest.publish()
+
+    def replace_root():
+        broker.row.manifest_binding["root"][1] += 1
+
+    read = manifest.change_during_read(replace_root)
+    with pytest.raises(service.Conflict):
+        getattr(service, operation)(manifest.requester, broker.row.id, broker.store)
+    read.assert_called_once()

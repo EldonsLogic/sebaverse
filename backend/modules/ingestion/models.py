@@ -43,6 +43,9 @@ class Upload(models.Model):
     attempts=models.PositiveIntegerField(default=0)
     stored_bytes=models.PositiveIntegerField(default=0)
     manifest_bytes=models.PositiveIntegerField(default=0)
+    manifest_reserved_bytes=models.PositiveIntegerField(default=0)
+    manifest_binding=models.JSONField(null=True)
+    manifest_writer_active=models.BooleanField(default=False)
     purge_confirmed=models.BooleanField(default=False)
     media_type=models.CharField(max_length=32)
     rights_claim=models.CharField(max_length=2000)
@@ -69,8 +72,22 @@ class Upload(models.Model):
                          name='ingestion_writer_binding_active',
                      ),
                      models.CheckConstraint(
+                         condition=Q(manifest_binding__isnull=False) | Q(
+                             manifest_reserved_bytes=0, manifest_writer_active=False,
+                         ),
+                         name='ingestion_manifest_binding_required',
+                     ),
+                     models.CheckConstraint(
+                         condition=Q(manifest_writer_active=False) | Q(
+                             manifest_binding__isnull=False, manifest_reserved_bytes__gt=0,
+                         ),
+                         name='ingestion_manifest_active_reserved',
+                     ),
+                     models.CheckConstraint(
                          condition=Q(purge_confirmed=False) | Q(
-                             status='deleted', writer_active=False, held_bytes=0, stored_bytes=0, manifest_bytes=0,
+                             status='deleted', writer_active=False, writer_binding__isnull=True, held_bytes=0,
+                             stored_bytes=0, manifest_bytes=0, manifest_reserved_bytes=0,
+                             manifest_binding__isnull=True, manifest_writer_active=False,
                          ),
                          name='ingestion_confirmed_purge_terminal',
                      )]
