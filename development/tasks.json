@@ -595,7 +595,10 @@
         "development/evidence/keyless-core-2026-11-29.md",
         "development/evidence/launcher-preflight-2026-11-29.md",
         "development/evidence/sealed-source-2026-11-30.md",
-        "development/evidence/manifest-settlement-2026-11-30.md"
+        "development/evidence/manifest-settlement-2026-11-30.md",
+        "development/evidence/fedora-source-rights-disposition-2026-12-01.md",
+        "development/evidence/fedora-source-rights-receipt-2026-12-01.json",
+        "development/evidence/scanner-fixture-review-2026-12-01.json"
       ],
       "files": [
         "backend/modules/ingestion/",

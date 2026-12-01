@@ -1,0 +1,22 @@
+{
+  "task": "DEV-010",
+  "requirements": [
+    "R040",
+    "R041",
+    "R046"
+  ],
+  "date": "2026-12-01",
+  "reviewer": "/root/scanner_review_checkpoint",
+  "model": "gpt-6.1-sol",
+  "effort": "medium",
+  "verdict": "PASS_FOR_AUTHORED_FIXTURE_PREPARATION_ONLY",
+  "source_sha256": {
+    "infra/scanner/synthetic_fixtures.py": "1b849afee62fc48fb6f1a897212c5de8acaa70618c46bfb281851e03ecf5f72a",
+    "tools/tests/test_scanner_fixtures.py": "57c066cca1823f372ad9df4ec7b97c8ed9df21aaa434f387746f334971ad2973"
+  },
+  "independent_checks": "4 unittest cases plus separate PDF reference/font/text checks passed; no PDF renderer or real scanner ran",
+  "total_bundle_bytes": 1949,
+  "runtime_integration": false,
+  "scanner_executed": false,
+  "phase_pass": false
+}

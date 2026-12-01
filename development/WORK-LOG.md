@@ -75,3 +75,7 @@ Verified main ClamAV RPM signature against official Fedora45 fingerprint, authen
 ## 1 December 2026 — U39 and exact native boundary
 
 Founder reaffirmed open-source-only, compatible commercial rights and no-spend rule; recorded U39 and root instruction, excluded paid/proprietary fallbacks. Root authenticated library RPM and captured actual nonexecuted ELF imports; source/build mapping remains incomplete. Fedora default strips restricted UnRAR, exact bundled license closure still open. One real reviewer supplied prerequisite/licensing checklist; source mapping agent failed and no work attributed to it. All five advisory findings remain unresolved; no runtime or learner-visible capability enabled.
+
+## 1 December 2026 — Source/rights disposition and authored scanner inputs
+
+Closed bounded source/rights inspection as HOLD; patch receipts retained, source download incomplete, no licensing/security clearance invented. Parallel license_closure and scanner_review_checkpoint completed real read-only reviews. Fixture agent implemented only original stdlib in-memory bundle/test files; independent review passed four tests and PDF reference checks. No vendor assets executed, real inputs, network submission, paid tool or spending. Native scanner still disabled; test readiness improves, learner-visible uploads not enabled.
