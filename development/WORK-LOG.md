@@ -79,3 +79,7 @@ Founder reaffirmed open-source-only, compatible commercial rights and no-spend r
 ## 1 December 2026 — Source/rights disposition and authored scanner inputs
 
 Closed bounded source/rights inspection as HOLD; patch receipts retained, source download incomplete, no licensing/security clearance invented. Parallel license_closure and scanner_review_checkpoint completed real read-only reviews. Fixture agent implemented only original stdlib in-memory bundle/test files; independent review passed four tests and PDF reference checks. No vendor assets executed, real inputs, network submission, paid tool or spending. Native scanner still disabled; test readiness improves, learner-visible uploads not enabled.
+
+## 1 December 2026 — Transfer to another coding agent
+
+Founder requested cross-agent continuation and later Codex return. Verified clean 42ff82c and matching remote/PR18 head. Replaced accumulated stale NEXT-AGENT instructions with one current prompt, refreshed ACTIVE-HANDOFF and current checkpoint. Follow-up is records only; source/test acceptance unchanged, scanner HOLD preserved.
