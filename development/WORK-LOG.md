@@ -63,3 +63,23 @@ This log records milestones, not a transcript. CURRENT-STATE.md is the short cur
 - 30 November 2026 — Manifest implementation and updated real rollback/concurrency/migration/legacy probes ready for hosted verification. Local targeted51 and full backend 1006 pass,14 existing Linux skips/1 PG deselected; migration consistency clean. No actual PostgreSQL result yet. First source checkpoint is explicitly pending proof.
 
 - 30 November 2026 — Manifest settlement source 555d1a9 independently accepted after actual hosted runtime 46481625055: pre-use pass, Linux 1020/no skips and PostgreSQL 45 ingestion cases/teardown pass. Conservative reservation, rollback/cleanup/quota/migration/legacy invariants verified; no source repair after initial hosted snapshot. RISK-F3-006 bounded code window addressed, broader runtime/phase holds retained. Final receipts/checkpoint follow.
+
+## 30 November 2026 — Proactive scanner alternative, U38
+
+Founder directed finding an alternative. Root and one real independent research agent compared stable distribution packages, official static installers and managed/private alternatives. Recommended first static assessment: stable Fedora 45 ClamAV, exact signed metadata required because web versions disagree. Evidence records licensing, cost and qualification unknowns. No binaries/definitions installed or executed; no scanner/security/phase clearance. Manifest checkpoint 7877341 and PR #17 verified on remote before this scope change.
+
+## 1 December 2026 — Fedora static authenticity checkpoint
+
+Verified main ClamAV RPM signature against official Fedora45 fingerprint, authenticated header/payload hash, header/payload tamper negatives. Real parallel trust/helper and advisory research agents used; root reviewed helper/invoked existing gpgv. Fresh repository still lists OpenSSL3 3.5.9, so no scanner clearance. Evidence distinguishes main package authenticity from unresolved full runtime safety. PR17 merged bc5ab700 after all six final hosted checks passed. No new learner-visible capability this checkpoint.
+
+## 1 December 2026 — U39 and exact native boundary
+
+Founder reaffirmed open-source-only, compatible commercial rights and no-spend rule; recorded U39 and root instruction, excluded paid/proprietary fallbacks. Root authenticated library RPM and captured actual nonexecuted ELF imports; source/build mapping remains incomplete. Fedora default strips restricted UnRAR, exact bundled license closure still open. One real reviewer supplied prerequisite/licensing checklist; source mapping agent failed and no work attributed to it. All five advisory findings remain unresolved; no runtime or learner-visible capability enabled.
+
+## 1 December 2026 — Source/rights disposition and authored scanner inputs
+
+Closed bounded source/rights inspection as HOLD; patch receipts retained, source download incomplete, no licensing/security clearance invented. Parallel license_closure and scanner_review_checkpoint completed real read-only reviews. Fixture agent implemented only original stdlib in-memory bundle/test files; independent review passed four tests and PDF reference checks. No vendor assets executed, real inputs, network submission, paid tool or spending. Native scanner still disabled; test readiness improves, learner-visible uploads not enabled.
+
+## 1 December 2026 — Transfer to another coding agent
+
+Founder requested cross-agent continuation and later Codex return. Verified clean 42ff82c and matching remote/PR18 head. Replaced accumulated stale NEXT-AGENT instructions with one current prompt, refreshed ACTIVE-HANDOFF and current checkpoint. Follow-up is records only; source/test acceptance unchanged, scanner HOLD preserved.

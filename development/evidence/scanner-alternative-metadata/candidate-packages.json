@@ -1,0 +1,77 @@
+[
+  {
+    "name": "clamav",
+    "arch": "x86_64",
+    "version": {
+      "epoch": "0",
+      "ver": "1.4.7",
+      "rel": "1.fc45"
+    },
+    "checksum": "c67bb70145ade405f50b32f72f1e6d4319348637dcc914701456b0d9b11f6e88",
+    "location": {
+      "href": "Packages/c/clamav-1.4.7-1.fc45.x86_64.rpm"
+    },
+    "license": "GPL-2.0-only",
+    "source": "clamav-1.4.7-1.fc45.src.rpm"
+  },
+  {
+    "name": "clamav-data",
+    "arch": "noarch",
+    "version": {
+      "epoch": "0",
+      "ver": "1.4.7",
+      "rel": "1.fc45"
+    },
+    "checksum": "99eef14744f9352f28342af70e2f2babdaed2a67cf890c3dc24a10e240ba3b4c",
+    "location": {
+      "href": "Packages/c/clamav-data-1.4.7-1.fc45.noarch.rpm"
+    },
+    "license": "GPL-2.0-only",
+    "source": "clamav-1.4.7-1.fc45.src.rpm"
+  },
+  {
+    "name": "clamav-filesystem",
+    "arch": "noarch",
+    "version": {
+      "epoch": "0",
+      "ver": "1.4.7",
+      "rel": "1.fc45"
+    },
+    "checksum": "133f092ecc28732718229ce26271a0c9b7906dba83d1402d26b1d8f783660ecb",
+    "location": {
+      "href": "Packages/c/clamav-filesystem-1.4.7-1.fc45.noarch.rpm"
+    },
+    "license": "GPL-2.0-only",
+    "source": "clamav-1.4.7-1.fc45.src.rpm"
+  },
+  {
+    "name": "clamav-freshclam",
+    "arch": "x86_64",
+    "version": {
+      "epoch": "0",
+      "ver": "1.4.7",
+      "rel": "1.fc45"
+    },
+    "checksum": "211086a82ce34e1deb9fb69f0a577c6e4f7d89df10174a51db23ecb9c097e211",
+    "location": {
+      "href": "Packages/c/clamav-freshclam-1.4.7-1.fc45.x86_64.rpm"
+    },
+    "license": "GPL-2.0-only",
+    "source": "clamav-1.4.7-1.fc45.src.rpm"
+  },
+  {
+    "name": "clamav-lib",
+    "arch": "x86_64",
+    "version": {
+      "epoch": "0",
+      "ver": "1.4.7",
+      "rel": "1.fc45"
+    },
+    "checksum": "c79669d5026944d6f58207cc55d48c46c2d5407c87b28ec02329992b0493e510",
+    "location": {
+      "href": "Packages/c/clamav-lib-1.4.7-1.fc45.x86_64.rpm"
+    },
+    "license": "GPL-2.0-only AND (0BSD OR MIT OR Apache-2.0) AND Apache-2.0 AND (Apache-2.0 OR MIT) AND (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT) AND BSD-2-Clause AND BSD-3-Clause AND ISC AND MIT AND (MIT OR Zlib OR Apache-2.0) AND (Unlicense OR MIT) AND Zlib",
+    "source": "clamav-1.4.7-1.fc45.src.rpm"
+  }
+]

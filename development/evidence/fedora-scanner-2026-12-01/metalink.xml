@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<metalink version="3.0" xmlns="http://www.metalinker.org/" type="dynamic" pubdate="Tue, 01 Dec 2026 11:04:22 GMT" generator="mirrormanager" xmlns:mm0="http://fedorahosted.org/mirrormanager">
+ <files>
+  <file name="repomd.xml">
+   <mm0:timestamp>1796086722</mm0:timestamp>
+   <size>7051</size>
+   <verification>
+    <hash type="md5">8b3f16510895c941ac0b248146c0df4b</hash>
+    <hash type="sha1">6ce3598979afba46d437eb59d46f8a7e81e656d1</hash>
+    <hash type="sha256">b6dbb5c50755de45b4739b50fd4f5ab72fed4321bd0deaf605f21a2df28f82a8</hash>
+    <hash type="sha512">11a0c27562d933ba220d7410887656cdc32ea5770b4980fddd09ab7e39d6dcd450d16082e8d8dd6edd861dc02b79fd7f95d4adc3e68c42fe132bacaa43b03ab8</hash>
+   </verification>
+   <mm0:alternates>
+    <mm0:alternate>
+      <mm0:timestamp>1796002979</mm0:timestamp>
+      <size>7051</size>
+      <verification>
+       <hash type="md5">58b6e314a17435f8ca99e01edfacd49e</hash>
+       <hash type="sha1">2a5a330770d42efa0beb126425ee7627fc0deedf</hash>
+       <hash type="sha256">a3fed7d3edecd86e6a45299cc4747b752363fdcd6c3e42c839615a86ec695427</hash>
+       <hash type="sha512">1b8b5e3c5bdddd271d16857a4877ebb1fde09b1d06dc8eccb2e7107943dc4a93bc53146b0f6536cda92ed4bda4f9729142dade0b0c446b2ee469afef0d755c53</hash>
+      </verification>
+    </mm0:alternate>
+   </mm0:alternates>
+   <resources maxconnections="1">
+    <url protocol="http" type="http" location="BG" preference="100">http://fedora.ipacct.com/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="BG" preference="100">https://fedora.ipacct.com/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="rsync" type="rsync" location="BG" preference="100">rsync://fedora.ipacct.com/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="DE" preference="99">https://ftp-stud.hs-esslingen.de/pub/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="rsync" type="rsync" location="DE" preference="99">rsync://ftp-stud.hs-esslingen.de/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="http" type="http" location="DE" preference="99">http://ftp-stud.hs-esslingen.de/pub/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="http" type="http" location="CZ" preference="98">http://mirror.slu.cz/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="rsync" type="rsync" location="CZ" preference="98">rsync://mirror.slu.cz/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="CZ" preference="98">https://mirror.slu.cz/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="http" type="http" location="FR" preference="97">http://mirror.in2p3.fr/pub/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="rsync" type="rsync" location="FR" preference="97">rsync://mirror.in2p3.fr/pub/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="FR" preference="97">https://mirror.in2p3.fr/pub/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="rsync" type="rsync" location="DE" preference="96">rsync://ftp.uni-stuttgart.de/fedora/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="DE" preference="96">https://ftp.uni-stuttgart.de/fedora/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="http" type="http" location="DE" preference="96">http://ftp.uni-stuttgart.de/fedora/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="FR" preference="95">https://fr2.rpmfind.net/linux/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="http" type="http" location="FR" preference="95">http://fr2.rpmfind.net/linux/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="rsync" type="rsync" location="FR" preference="95">rsync://fr2.rpmfind.net/linux/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="http" type="http" location="DE" preference="94">http://mirror.23m.com/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="DE" preference="94">https://mirror.23m.com/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="rsync" type="rsync" location="DE" preference="94">rsync://mirror.23m.com/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="DE" preference="93">https://mirror.plusline.net/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="rsync" type="rsync" location="DE" preference="93">rsync://mirror.plusline.net/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="http" type="http" location="DE" preference="93">http://mirror.plusline.net/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="rsync" type="rsync" location="CZ" preference="92">rsync://mirror.karneval.cz/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="CZ" preference="92">https://mirror.karneval.cz/pub/linux/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="http" type="http" location="DE" preference="91">http://ftp.fau.de/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="https" type="https" location="DE" preference="91">https://ftp.fau.de/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+    <url protocol="rsync" type="rsync" location="DE" preference="91">rsync://ftp.fau.de/fedora/linux/updates/45/Everything/x86_64/repodata/repomd.xml</url>
+   </resources>
+  </file>
+ </files>
+</metalink>

@@ -1,0 +1,15 @@
+{
+  "fedora-pinned-sources": "ed5ddc7301b1ded0712913e8303091393e15831fca49c8f8ee63fa1b4555591b",
+  "clamav-pinned.spec": "aa23cf75320172ee5da0819d4712deb3fd8298028ad5f293454a2a0ffa180998",
+  "library-signature.txt": "b0d6b9a244ec3892595b51ff3bf92d6eefa3ef5fbe8cd12a4e2ca355b6e18f11",
+  "LICENSES.dependencies": "f7a7bce85342ea93a1aa0e0f028facbfb647cb4cfca3ac3afce48dfd266c7ff1",
+  "clamscan.symbols.txt": "1fcc81fedaa59983d8a1d742304ea7377f0d22535260e2c76a5a873dbb852c07",
+  "libclammspack.so.0.8.0.symbols.txt": "71f9380e34c45ef608efa3ad720bf75287c2d91288a89106d50f76c2d8b89f74",
+  "libclamav.so.12.0.3.symbols.txt": "a23d5de317f98eaf5f7cb1310c56da54512d315f89a8629e4f9b22d45cd68ac5",
+  "libclammspack.so.0.8.0.dynamic.txt": "ed8f52d28a1232a0103f0b2b2041f7a444efd26026c622c685e40f679e09031b",
+  "library-extraction-receipt.json": "6bb2d88fb6d350e5fddb84aba4e7a930881c9bac4f0ab69266883ef67aa68aab",
+  "libclamav.so.12.0.3.dynamic.txt": "fa58e757051eb45d6c095ad9b349f36a7cffc89922b5b2432b0776cefff9b21b",
+  "clamscan.dynamic.txt": "98a8a030d1206ca37442a5231b45dc3abb55adb4b81b8cd5fe5289f908c8975d",
+  "targeted-source-hits.json": "24410a65dceea265398883f584c21103aaaa82329736f3860fe88c7480bc7fbc",
+  "binary-observations.json": "0f941d1409918627683d0f12cef7c1f96b7b129c9fd4065e34c19e8ded40a452"
+}

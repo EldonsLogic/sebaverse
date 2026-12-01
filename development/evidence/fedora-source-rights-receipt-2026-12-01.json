@@ -1,0 +1,56 @@
+{
+  "date": "2026-12-01",
+  "status": "HOLD",
+  "fedora_source_download": {
+    "expected_bytes": 30316532,
+    "received_bytes": 4144075,
+    "exit": 28,
+    "checksum_verified": false
+  },
+  "patches": [
+    {
+      "file": "clamav-default_confs.patch",
+      "sha256": "2dcc7ecc3fac207a1b9b47da4f0f040dcf843799405ddc5fecd43a298ee8384b",
+      "bytes": 4363
+    },
+    {
+      "file": "clamav-private.patch",
+      "sha256": "97c17dd735792d224a934429519472ba2f8b4026f496d381155a367cadb9d159",
+      "bytes": 952
+    },
+    {
+      "file": "clamav-clamonacc-service.patch",
+      "sha256": "c9e0668724f6196b496d2b3252d2c215cf0057268d1042608c512889847b1efb",
+      "bytes": 958
+    },
+    {
+      "file": "clamav-freshclam.service.patch",
+      "sha256": "f8b8d7b7941ffa491c9ebb2c8cda6492d69b052b89ef1e82a2e90408d0760e36",
+      "bytes": 698
+    },
+    {
+      "file": "libclamav-pe-Use-endian-wrapper-in-more-places.patch",
+      "sha256": "5c14c0bd29d900b71d3f6509808d5c6b2dc0eb0203d167f67d02398b599531af",
+      "bytes": 3466
+    },
+    {
+      "file": "clamav-rust-dependency-versions.patch",
+      "sha256": "759cff6ff8e96d74247851e4213a4bf7ab8e037f3e4cc76975db65664e4004dd",
+      "bytes": 356
+    }
+  ],
+  "rust_license_observations": [
+    {
+      "path": "Cisco-Talos-clamav-664452a/libclamav_rust/Cargo.toml",
+      "sha256": "dd771b6a168e9ef49a45b55dbc224d6dad668cd8e4f6fcd552ddee91abc25f0a",
+      "GPL2_notice": false,
+      "cargo_license_field": false
+    },
+    {
+      "path": "Cisco-Talos-clamav-664452a/libclamav_rust/src/lib.rs",
+      "sha256": "45899294e11c858e84cc4089c5ae98b0ccb1f8e02c4fe48be98f42a03d6420a5",
+      "GPL2_notice": true,
+      "cargo_license_field": false
+    }
+  ]
+}

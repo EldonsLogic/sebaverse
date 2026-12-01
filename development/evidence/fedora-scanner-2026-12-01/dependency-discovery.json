@@ -1,0 +1,245 @@
+[
+  {
+    "name": "clamav",
+    "version": {
+      "epoch": "0",
+      "ver": "1.4.7",
+      "rel": "1.fc45"
+    },
+    "checksum": "c67bb70145ade405f50b32f72f1e6d4319348637dcc914701456b0d9b11f6e88",
+    "location": {
+      "href": "Packages/c/clamav-1.4.7-1.fc45.x86_64.rpm"
+    },
+    "requires": [
+      {
+        "name": "/bin/sh",
+        "pre": "1"
+      },
+      {
+        "name": "/bin/sh"
+      },
+      {
+        "name": "clamav-filesystem",
+        "flags": "EQ",
+        "epoch": "0",
+        "ver": "1.4.7",
+        "rel": "1.fc45"
+      },
+      {
+        "name": "clamav-lib",
+        "flags": "EQ",
+        "epoch": "0",
+        "ver": "1.4.7",
+        "rel": "1.fc45"
+      },
+      {
+        "name": "data(clamav)"
+      },
+      {
+        "name": "filesystem(unmerged-sbin-symlinks)"
+      },
+      {
+        "name": "ld-linux-x86-64.so.2()(64bit)"
+      },
+      {
+        "name": "ld-linux-x86-64.so.2(GLIBC_2.3)(64bit)"
+      },
+      {
+        "name": "libclamav.so.12()(64bit)"
+      },
+      {
+        "name": "libclamav.so.12(CLAMAV_0.104.0)(64bit)"
+      },
+      {
+        "name": "libclamav.so.12(CLAMAV_1.0.0)(64bit)"
+      },
+      {
+        "name": "libclamav.so.12(CLAMAV_1.1.0)(64bit)"
+      },
+      {
+        "name": "libclamav.so.12(CLAMAV_PRIVATE)(64bit)"
+      },
+      {
+        "name": "libclamav.so.12(CLAMAV_PUBLIC)(64bit)"
+      },
+      {
+        "name": "libcurl.so.4()(64bit)"
+      },
+      {
+        "name": "libgcc_s.so.1()(64bit)"
+      },
+      {
+        "name": "libgcc_s.so.1(GCC_3.0)(64bit)"
+      },
+      {
+        "name": "libgcc_s.so.1(GCC_3.3)(64bit)"
+      },
+      {
+        "name": "libgcc_s.so.1(GCC_4.2.0)(64bit)"
+      },
+      {
+        "name": "libjson-c.so.5()(64bit)"
+      },
+      {
+        "name": "libjson-c.so.5(JSONC_0.14)(64bit)"
+      },
+      {
+        "name": "libm.so.6()(64bit)"
+      },
+      {
+        "name": "libm.so.6(GLIBC_2.2.5)(64bit)"
+      },
+      {
+        "name": "libm.so.6(GLIBC_2.27)(64bit)"
+      },
+      {
+        "name": "libm.so.6(GLIBC_2.29)(64bit)"
+      },
+      {
+        "name": "libncurses.so.6()(64bit)"
+      },
+      {
+        "name": "libtinfo.so.6()(64bit)"
+      },
+      {
+        "name": "libz.so.1()(64bit)"
+      },
+      {
+        "name": "libz.so.1(ZLIB_1.2.0.2)(64bit)"
+      },
+      {
+        "name": "rtld(GNU_HASH)"
+      },
+      {
+        "name": "systemd",
+        "pre": "1"
+      },
+      {
+        "name": "systemd"
+      },
+      {
+        "name": "libc.so.6(GLIBC_2.39)(64bit)"
+      }
+    ]
+  },
+  {
+    "name": "clamav-lib",
+    "version": {
+      "epoch": "0",
+      "ver": "1.4.7",
+      "rel": "1.fc45"
+    },
+    "checksum": "c79669d5026944d6f58207cc55d48c46c2d5407c87b28ec02329992b0493e510",
+    "location": {
+      "href": "Packages/c/clamav-lib-1.4.7-1.fc45.x86_64.rpm"
+    },
+    "requires": [
+      {
+        "name": "ld-linux-x86-64.so.2()(64bit)"
+      },
+      {
+        "name": "ld-linux-x86-64.so.2(GLIBC_2.3)(64bit)"
+      },
+      {
+        "name": "libbz2.so.1()(64bit)"
+      },
+      {
+        "name": "libcrypto.so.3()(64bit)"
+      },
+      {
+        "name": "libcrypto.so.3(OPENSSL_3.0.0)(64bit)"
+      },
+      {
+        "name": "libcrypto.so.3(OPENSSL_3.4.0)(64bit)"
+      },
+      {
+        "name": "libgcc_s.so.1()(64bit)"
+      },
+      {
+        "name": "libgcc_s.so.1(GCC_3.0)(64bit)"
+      },
+      {
+        "name": "libgcc_s.so.1(GCC_3.3)(64bit)"
+      },
+      {
+        "name": "libgcc_s.so.1(GCC_4.2.0)(64bit)"
+      },
+      {
+        "name": "libjson-c.so.5()(64bit)"
+      },
+      {
+        "name": "libjson-c.so.5(JSONC_0.14)(64bit)"
+      },
+      {
+        "name": "libm.so.6()(64bit)"
+      },
+      {
+        "name": "libm.so.6(GLIBC_2.2.5)(64bit)"
+      },
+      {
+        "name": "libm.so.6(GLIBC_2.27)(64bit)"
+      },
+      {
+        "name": "libm.so.6(GLIBC_2.29)(64bit)"
+      },
+      {
+        "name": "libpcre2-8.so.0()(64bit)"
+      },
+      {
+        "name": "libpcre2-8.so.0(PCRE2_10.47)(64bit)"
+      },
+      {
+        "name": "libxml2.so.16()(64bit)"
+      },
+      {
+        "name": "libz.so.1()(64bit)"
+      },
+      {
+        "name": "rtld(GNU_HASH)"
+      },
+      {
+        "name": "libc.so.6(GLIBC_2.39)(64bit)"
+      }
+    ]
+  },
+  {
+    "name": "openssl3-libs",
+    "version": {
+      "epoch": "1",
+      "ver": "3.5.9",
+      "rel": "1.fc45"
+    },
+    "checksum": "60fdefdada231053ca4da86e69ecd2706fd09bab7690cf978c7f0b24d41c17fc",
+    "location": {
+      "href": "Packages/o/openssl3-libs-3.5.9-1.fc45.x86_64.rpm"
+    },
+    "requires": [
+      {
+        "name": "ca-certificates",
+        "flags": "GE",
+        "epoch": "0",
+        "ver": "2008",
+        "rel": "5"
+      },
+      {
+        "name": "crypto-policies",
+        "flags": "GE",
+        "epoch": "0",
+        "ver": "20180730"
+      },
+      {
+        "name": "libz.so.1()(64bit)"
+      },
+      {
+        "name": "rtld(GNU_HASH)"
+      },
+      {
+        "name": "sed",
+        "pre": "1"
+      },
+      {
+        "name": "libc.so.6(GLIBC_2.38)(64bit)"
+      }
+    ]
+  }
+]

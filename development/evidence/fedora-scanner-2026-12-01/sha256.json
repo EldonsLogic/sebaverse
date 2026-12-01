@@ -1,0 +1,11 @@
+{
+  "candidates.json": "f74d85a11f937c21b30171315b815ced5893500f430d86bce08effb26b09c5bb",
+  "extraction-receipt.json": "49cfcf21a39712c144ae6c634c5eea2e5eeacc01cc5b2a1022c4188367ea2bd0",
+  "fedora45-public-key.gpg": "ecf2e6d384554b1ddd2b221d90dc1d5c96b351c2e16204c798f63d1213bdb414",
+  "repomd.xml": "b6dbb5c50755de45b4739b50fd4f5ab72fed4321bd0deaf605f21a2df28f82a8",
+  "dependency-discovery.json": "83243cd408dfe59042227a460405de43215754fbfbce5d66b37e992c9891c388",
+  "static-extraction-helper.py": "135f5bee4990864f4059ef77cfe31aa3463e87af7971cc728e0e21d5ff4f1e3e",
+  "verification.json": "4e474d8d44ca6f49ffcaaf23b7fb6618c5d97d2ae1768359a1aa9514f8ae4e3f",
+  "gpgv-status.txt": "f453244e4e89803e504a2745825640c343f1876eb1f89a0f7cf03cef4a87fb82",
+  "metalink.xml": "3435fc27f2d19725ef292a7d39544f50d2d4767552be56bc15281f038cb97ee1"
+}
