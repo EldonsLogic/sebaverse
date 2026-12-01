@@ -25,3 +25,7 @@ The separately reviewed [keyless core contract](keyless-core-contract.md) define
 ## Trusted preflight and keyless transport fixture
 
 The [launcher contract](launcher-preflight-contract.md) keeps job and scan verification in a trusted fixture parent. Its keyless frame carries only bounded provenance and source bytes to the authored fake child. This tests the interface split, not real source-capability release, scanner execution or OS confinement. Active broker integration and native factories remain disabled; same-host fencing, immutable read-only handles, live permissions and once-only claims still require separate implementation and qualification.
+
+## Once-only release gate and invalidation fence
+
+The [release-gate contract](release-gate-contract.md) defines `release_gate.ReleaseGate`, a pure-stdlib same-host coordinator enforcing serialized coarse locking, one-use `(dispatch_id, stage)` claims burned before transfer, scan-before-parse exact 8-field and `SourceIdentity` binding, issuance-fixed `DispatchDeadline` and gate-wide monotonic clock checks, irreversible invalidation with mandatory teardown obligations, and fail-closed `reconciliation_required` after uncertain invalidation commits. Independent review: [release-gate-review-2026-12-01.md](../../development/evidence/release-gate-review-2026-12-01.md) (`ACCEPTED_FOR_BOUNDED_RELEASE_GATE_SEAM_ONLY`). This seam has zero new dependencies, no OS `SCM_RIGHTS` descriptor transfer, no cgroup v2 teardown, no live broker/DB wiring, and no scanner/PDFium execution.
