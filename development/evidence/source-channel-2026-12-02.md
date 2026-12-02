@@ -19,3 +19,15 @@ Capability exposure occurs at sendmsg, not acknowledgment. Monotonic checks do n
 Next: actual existing Ubuntu CI kernel tests before separately held database gate; no acceptance by replacing skipped tests with mocks or weakening workflow thresholds. Any failures/corrections must be preserved, and final independent acceptance must bind exact hosted source.
 
 Task-specific local make test-ingestion:737 passed,56 Linux-only skips. Source/test hashes unchanged after focused/broad verification.
+
+## Actual Linux proof and final independent acceptance
+
+[Run46932320252](https://github.com/EldonsLogic/sebaverse/actions/runs/46932320252), push head 1a85283d68beee28c5f24df70a6cdeb1ebf9f2a6: Ubuntu 24.04.5/CPython 3.12.13, full DB-free backend 1260 passed,1 PostgreSQL deselected, zero skips, 12.13 seconds. The75 source-channel cases (33 portable+42 Linux-only) are included by reviewed discovery/source and aggregate delta/no skips; the quiet log does not name individual cases. No invented per-case raw result. Actual direct-child kernel credentials/FD behavior thus covered by the frozen test suite. Source/tests/child unchanged after this proof.
+
+Independent descriptor_contract_review freshly retrieved GitHub metadata/logs and checked git-show source/test/child hashes against reviewed files. Final verdict ACCEPTED_FOR_BOUNDED_SYNTHETIC_LINUX_SOURCE_CHANNEL_ONLY. [Review](source-channel-review-2026-12-02.json), [bounded receipt](source-channel-linux-receipt-2026-12-02.json) and [original log excerpt](source-channel-linux-excerpt-2026-12-02.txt) preserve the exact result and limitations. Full logs/artifact remain in ignored work/source-channel-ci* and hosted run; no new raw dump committed.
+
+Overall skeleton still FAILURE at unchanged native/image pre-use policy: same five blocking matches (two Unknown OpenSSL, three unlisted High BusyBox-family). Later PostgreSQL, browser and phase steps skipped. Separate Foundation 46932320215 and Dependency 46932320203 checks SUCCESS. This is not full hosted/phase acceptance. No runtime/security source binding, exception, date, threshold, dependency or workflow ordering changed.
+
+Next bounded seam is actual owned worker containment/descendant teardown and live authority integration, preceded by contract/scope review. First-readability expiry remains open; this protocol/ack cannot prove it. No actual scanner/PDFium or real uploads enabled. Parent PR #20 and stacked PR21 remain draft/held rather than auto-merged.
+
+Closing record checks: final make foundation-check passed188 tests, artifact/link/arithmetic/structure checks and diff whitespace checks clean. No source/test changes after1a85283; final follow-up is evidence/risk/handover only. This does not replace the failed hosted runtime gate.

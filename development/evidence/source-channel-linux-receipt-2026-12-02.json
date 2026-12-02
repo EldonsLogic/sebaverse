@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-02",
+  "run": 46932320252,
+  "url": "https://github.com/EldonsLogic/sebaverse/actions/runs/46932320252",
+  "source_head": "1a85283d68beee28c5f24df70a6cdeb1ebf9f2a6",
+  "event": "push",
+  "overall": "failure",
+  "environment": {
+    "os": "Ubuntu24.04.5",
+    "python": "CPython3.12.13"
+  },
+  "backend": {
+    "passed": 1260,
+    "postgres_deselected": 1,
+    "skipped": 0,
+    "seconds": 12.13
+  },
+  "source_channel_cases": {
+    "total": 75,
+    "portable": 33,
+    "linux_only": 42,
+    "coverage_evidence": "Reviewed pytest discovery and source; aggregate pass/no skips and75increase from parent, not individual named CI log lines."
+  },
+  "preuse": {
+    "status": "fail",
+    "matches": 5,
+    "preuse_sha256": "e64818dc3633d31533dd6fa2af45bd26725ad4f41f6fe5418b2424220da41eee",
+    "image_report_sha256": "59dd929b3e3128927b515ae63627c9ed93d83b2b2d52ff21c61effff697f0193",
+    "blocked": [
+      "CVE-2026-120666 Unknown on libcrypto3/libssl3",
+      "CVE-2026-140044 High on busybox/busybox-binsh/ssl_client"
+    ]
+  },
+  "raw_ci_log_sha256": "48d1372f79d8f24a89870670d7b0dc36d847034c180462d152cf4d61dacf3adb",
+  "raw_ci_metadata_sha256": "ea59821646d70eb0f74017ceca281655835d6c2f878b183451bf895525865b63",
+  "excerpt_sha256": "15c1743b34880be8a66d0665160d76672438cca482276f0d7cf594c492c3dcb2",
+  "later_not_run": [
+    "PostgreSQL migration/readiness/teardown",
+    "browser checks",
+    "post-runtime phase regressions"
+  ],
+  "companion_success": [
+    46932320203,
+    46932320215
+  ],
+  "independent_verifier": "/root/descriptor_contract_review",
+  "limits": "Actual direct-child synthetic descriptor channel only; no full CI/phase pass, cgroups/confinement or native engine qualification. Large logs/artifacts remain in work/ and hosted CI."
+}

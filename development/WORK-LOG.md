@@ -107,3 +107,7 @@ Source918a2f0 Linux backend 1185 pass/1 PG deselected/no skips; foundation/depen
 ## 2 December 2026 — Direct-child source channel before Linux proof
 
 Added original stdlib source channel and independent authored child/tests on stacked branch; credentials-ready handshake, strict ancillary cleanup, sealed-reader validation and once-only gate composition. Actual source/test authors disjoint, independent reviewer no blockers; Mac 33 focused pass/42 Linux skip, full backend 1204 pass/56 skip/1 PG deselected, foundation 188 pass. No kernel proof yet, no scanner/OS confinement or phase claim. Parent database security hold unchanged.
+
+## 2 December 2026 — Linux direct-child source channel accepted
+
+Source 1a85283/run 46932320252 actual Linux 1260 backend pass/1 PG deselected/no skips; independent live metadata/log and git-show hash check accepted bounded descriptor/credential seam. Aggregate coverage explicitly distinguished from per-case logs. Full job still failed unchanged pre-use: 5 findings; later DB/browser/phase skipped, no waiver or asset activation. Parent PR #20/stacked PR #21 draft/held. Source/test files unchanged after proof; next worker containment/live-authority contract remains.
