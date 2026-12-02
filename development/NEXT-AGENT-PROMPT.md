@@ -11,4 +11,3 @@ Do not confuse Python -I or a direct child with OS isolation. Actual first-reada
 U39: open-source tools/components with reviewed commercial rights, zero spend, no paid/proprietary fallback or restricted UnRAR. Fedora HOLD; no source-transfer retries, per-symbol exploration, supplier hunts or unqualified PDFium execution. Preserve U36/private-source restrictions, consent/rights and all safety gates; no real child data, external upload or deployment.
 
 Use actual efficient concurrent agents on disjoint files. Contract and source/test authors are recorded in ACTIVE-HANDOFF; respect ownership and release. Capture failures/not-run checks, exact tested snapshot and changed-after-test files; run relevant checks and independent review. Update state/handoff/prompt/log before long operations/interruption, commit/push verified increments or a named unreviewed checkpoint, and verify remote SHA. Never fabricate results, force push or overwrite others.
-

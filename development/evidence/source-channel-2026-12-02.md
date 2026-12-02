@@ -30,4 +30,6 @@ Overall skeleton still FAILURE at unchanged native/image pre-use policy: same fi
 
 Next bounded seam is actual owned worker containment/descendant teardown and live authority integration, preceded by contract/scope review. First-readability expiry remains open; this protocol/ack cannot prove it. No actual scanner/PDFium or real uploads enabled. Parent PR #20 and stacked PR21 remain draft/held rather than auto-merged.
 
-Closing record checks: final make foundation-check passed188 tests, artifact/link/arithmetic/structure checks and diff whitespace checks clean. No source/test changes after1a85283; final follow-up is evidence/risk/handover only. This does not replace the failed hosted runtime gate.
+Closing record checks: final make foundation-check passed 188 tests, artifact/link/arithmetic/structure checks and diff whitespace checks clean. No source/test changes after 1a85283; final follow-up is evidence/risk/handover only. This does not replace the failed hosted runtime gate.
+
+Final whitespace check caught a trailing blank line in NEXT-AGENT-PROMPT; corrected in a records-only follow-up. Source/test hashes and Linux acceptance unchanged.
