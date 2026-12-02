@@ -1,0 +1,122 @@
+{
+  "run": 46929469056,
+  "head_sha": "918a2f006a9144c640951c24a06425307793ce5a",
+  "event": "pull_request",
+  "url": "https://github.com/EldonsLogic/sebaverse/actions/runs/46929469056",
+  "overall": "failure",
+  "linux_backend": {
+    "passed": 1185,
+    "postgres_deselected": 1,
+    "skipped": 0
+  },
+  "preuse_status": "fail",
+  "preuse_sha256": "5e8461713463faec1f66ca2974f1850ea58b629352e6e7b0e8df579efce50bf1",
+  "image_report_sha256": "3584d93b8a1683bb54b7ef697f051ffc8fdd940555f3a3354994b6251457e6f4",
+  "candidate_blocking_matches": [
+    {
+      "artifact": "busybox",
+      "version": "1.37.0-r31",
+      "vulnerability": "CVE-2026-140044",
+      "severity": "High",
+      "fix": {
+        "versions": [
+          "1.37.0-r32"
+        ],
+        "state": "fixed",
+        "available": [
+          {
+            "version": "1.37.0-r32",
+            "date": "2026-12-02",
+            "kind": "first-observed"
+          }
+        ]
+      }
+    },
+    {
+      "artifact": "busybox-binsh",
+      "version": "1.37.0-r31",
+      "vulnerability": "CVE-2026-140044",
+      "severity": "High",
+      "fix": {
+        "versions": [
+          "1.37.0-r32"
+        ],
+        "state": "fixed",
+        "available": [
+          {
+            "version": "1.37.0-r32",
+            "date": "2026-12-02",
+            "kind": "first-observed"
+          }
+        ]
+      }
+    },
+    {
+      "artifact": "ssl_client",
+      "version": "1.37.0-r31",
+      "vulnerability": "CVE-2026-140044",
+      "severity": "High",
+      "fix": {
+        "versions": [
+          "1.37.0-r32"
+        ],
+        "state": "fixed",
+        "available": [
+          {
+            "version": "1.37.0-r32",
+            "date": "2026-12-02",
+            "kind": "first-observed"
+          }
+        ]
+      }
+    },
+    {
+      "artifact": "libcrypto3",
+      "version": "3.5.9-r0",
+      "vulnerability": "CVE-2026-120666",
+      "severity": "Unknown",
+      "fix": {
+        "versions": [
+          "3.5.10-r0"
+        ],
+        "state": "fixed",
+        "available": [
+          {
+            "version": "3.5.10-r0",
+            "date": "2026-12-02",
+            "kind": "first-observed"
+          }
+        ]
+      }
+    },
+    {
+      "artifact": "libssl3",
+      "version": "3.5.9-r0",
+      "vulnerability": "CVE-2026-120666",
+      "severity": "Unknown",
+      "fix": {
+        "versions": [
+          "3.5.10-r0"
+        ],
+        "state": "fixed",
+        "available": [
+          {
+            "version": "3.5.10-r0",
+            "date": "2026-12-02",
+            "kind": "first-observed"
+          }
+        ]
+      }
+    }
+  ],
+  "not_run": [
+    "actual PostgreSQL migration/readiness/integration/teardown",
+    "later browser/runtime/phase regressions"
+  ],
+  "limits": "Rows are selected against recorded policy; full scan reports remain in original CI artifact f2-evidence id15634175662. No security finding disposition or gate changed.",
+  "independent_audit": {
+    "reviewer": "/root/handoff_authority_review",
+    "verdict": "CONFIRMED_UNCHANGED_GATE_CORRECTLY_BLOCKS_FIVE_MATCHES",
+    "limits": "Read-only audit; no new finding disposition or runtime approval."
+  }
+}

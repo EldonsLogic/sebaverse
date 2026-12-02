@@ -26,3 +26,11 @@ Root changes only three callback finally blocks in release_gate.py. Authority fa
 - git diff --check clean. Hosted proof still pending at this source checkpoint. No real scanner/PDFium, OS IPC/cgroup, full F3 exit or real data test run locally.
 
 Next: verify hosted exact-source Linux checks after publication, then bounded Linux descriptor handoff plan before implementation. Preserve all remaining phase and native gates.
+
+## Actual hosted outcome — source 918a2f0
+
+PR20 run [46929469056](https://github.com/EldonsLogic/sebaverse/actions/runs/46929469056) ran exact source 918a2f006a9144c640951c24a06425307793ce5a. Linux backend 1185 passed,1 PostgreSQL deselected, zero skips; build/API boundaries passed. Foundation46929468985 and dependency 46929469122 checks SUCCESS. Skeleton overall FAILURE at unchanged native/image pre-use policy; PostgreSQL and later runtime/browser/phase checks did not run. Do not call this a successful full Linux/phase run.
+
+[Unmodified failure result and bounded receipt](release-cancellation-ci-2026-12-02/receipt.json) preserve the exact failed policy/hash. Five blocking matches: CVE-2026-120666 Unknown on libcrypto3/libssl3 3.5.9-r0 (reported fix 3.5.10-r0); CVE-2026-140044 High on busybox/busybox-binsh/ssl_client 1.37.0-r31 (reported fix 1.37.0-r32). This scanner report is evidence, not independent advisory/package qualification. No exception covers Unknown findings, and the latter packages are outside AUTH-022's listed unused-feature High scope. No re-date, rebind, threshold change, image acquisition or rerun attempted.
+
+Cancellation source acceptance remains independently bounded; entire PR/runtime gate remains held. Preserve PR20 as draft. Next work must distinguish stdlib Linux descriptor proof from database/native qualification, and prepare a scoped exact-runtime recovery decision without weakening the unchanged gate or reusing a prior allowance for new packages. A fixed version reported by a scanner is not proof of an available qualified supplier image.

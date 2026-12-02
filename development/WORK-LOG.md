@@ -46,7 +46,7 @@ This log records milestones, not a transcript. CURRENT-STATE.md is the short cur
 
 - 29 November 2026 — Started the independently accepted trusted-parent preflight plus SKP1 keyless authored transport contract at 7b267ff. Three efficient agents own implementation/tests/review separately. Fixed fake subprocess only; no existing guard changes, native activation or source-release authority. Results pending.
 
-- 29 November 2026 — Trusted parent verification → keyless SKP1 → guarded authored child → result validation completed in fake-only scope. Focused71, independent322+16 probes, root ingestion501/backend953 (1 PostgreSQL deselected)/foundation 184 all pass, Django clean. No source changes after review. Prior7b hosted workflows green; current additions await hosted run. Supplier advisory fetch stalled and exact process stopped, no new fix claim. Preparing verified checkpoint.
+- 29 November 2026 — Trusted parent verification → keyless SKP1 → guarded authored child → result validation completed in fake-only scope. Focused71, independent322+16 probes, root ingestion 501/backend953 (1 PostgreSQL deselected)/foundation 184 all pass, Django clean. No source changes after review. Prior7b hosted workflows green; current additions await hosted run. Supplier advisory fetch stalled and exact process stopped, no new fix claim. Preparing verified checkpoint.
 
 - 29 November 2026 — Prepared and independently assessed a founder choice for a distinct connected local teaching alpha. Actual backend and UI reviewers identified reusable command flow and safety/test boundaries; no alpha code or exception activated. AUTH-017 and existing offline authorizations do not cover connected HTTP/UI work. Plan: evidence/connected-alpha-decision-2026-11-29.md.
 
@@ -99,3 +99,7 @@ Verified all 3 GitHub Actions Linux CI workflows passed on `agent/dispatch-provi
 ## 2 December 2026 — Verified incoming changes and cancellation repair
 
 Main eaf7a88/PR18+19 merges and six PR19 checks verified. Actual parallel authority/controller source reviews matched prior hashes and tests; reproduced callback BaseException gap before Linux IPC composition. New 24 regressions failed old source and passed root finally-based correction; independent 236 relevant checks plus 4 probes accepted bounded bookkeeping. Local backend 1171 pass/14 Linux skips/1 PG deselected, foundation 188 pass; no new deps or native activation. Hosted exact-source proof pending publication. Records corrected from stale incoming branch/PR state.
+
+## 2 December 2026 — Exact-source Linux outcome and pre-use hold
+
+Source918a2f0 Linux backend 1185 pass/1 PG deselected/no skips; foundation/dependency SUCCESS. Skeleton46929469056 stopped at unchanged pre-use with 2 Unknown OpenSSL and 3 unlisted High busybox-family matches. Database/later runtime/browser checks not run. Preserved unmodified failure receipt, PR20 draft and source/test acceptance limits. No finding waiver, rebind, threshold change, image acquisition or repeated run.
