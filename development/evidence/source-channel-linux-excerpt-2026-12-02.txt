@@ -1,0 +1,4 @@
+skeleton	Compile web and test DB-free API/config boundaries	2026-12-02T17:12:38.5291251Z 1260 passed, 1 deselected in 12.13s
+skeleton	Enforce native/image pre-use policy	2026-12-02T17:14:38.0928747Z   "status": "fail",
+skeleton	Enforce native/image pre-use policy	2026-12-02T17:14:38.0929321Z     "image-cves.json: unresolved high/critical/unknown advisories=5",
+skeleton	Enforce native/image pre-use policy	2026-12-02T17:14:38.0929795Z     "image-cves.json: findings require explicit review=5"

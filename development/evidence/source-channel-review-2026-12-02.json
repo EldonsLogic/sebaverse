@@ -1,0 +1,41 @@
+{
+  "date": "2026-12-02",
+  "task": "DEV-010",
+  "requirements": [
+    "R040",
+    "R041",
+    "R046"
+  ],
+  "reviewer": "/root/descriptor_contract_review",
+  "model": "gpt-6.1-sol",
+  "reasoning_effort": "medium",
+  "recorded_by": "root from actual reviewer messages",
+  "verdict": "ACCEPTED_FOR_BOUNDED_SYNTHETIC_LINUX_SOURCE_CHANNEL_ONLY",
+  "hashes": {
+    "workers/parser/source_channel.py": "395f9f1ac7814c67a2215abbeee38220554e92de5329aea0349863927f2b0285",
+    "backend/tests/ingestion/test_source_channel.py": "7912ba5b8582f3bc70dc48cd926dbb5ea14e7eff719880388419b02c09726a78",
+    "backend/tests/ingestion/fixtures/source_channel_child.py": "3d9ce85f3d8eb38d57b330a5c6adc3958f3438af5d36b91a0341f0a734216231",
+    "workers/parser/source-channel-contract.md": "d189636c422cbb79566d14b401ff8064e31fe48af245b429e39b09ef763f967d"
+  },
+  "portable_review": {
+    "passed": 33,
+    "linux_skipped": 42,
+    "exit": 0
+  },
+  "linux_proof": {
+    "run": 46932320252,
+    "source_head": "1a85283d68beee28c5f24df70a6cdeb1ebf9f2a6",
+    "backend_passed": 1260,
+    "postgres_deselected": 1,
+    "skipped": 0,
+    "independent_live_metadata_log_verified": true,
+    "tested_commit_source_hashes_match": true,
+    "overall_run": "failure at unchanged native/image pre-use",
+    "receipt": "source-channel-linux-receipt-2026-12-02.json"
+  },
+  "limitations": [
+    "Ambiguous close originating inside os.close may report cleanup_failed; no descriptor-number retry. Existing operation cancellation is preserved.",
+    "SCM_RIGHTS aliases scanner OFD, not independent offset.",
+    "Actual first-readability deadline, process confinement/cgroups, live DB authority and scanner qualification remain open."
+  ]
+}

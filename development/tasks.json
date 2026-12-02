@@ -600,7 +600,10 @@
         "development/evidence/fedora-source-rights-receipt-2026-12-01.json",
         "development/evidence/scanner-fixture-review-2026-12-01.json",
         "development/evidence/return-review-cancellation-2026-12-02.md",
-        "development/evidence/release-cancellation-review-2026-12-02.json"
+        "development/evidence/release-cancellation-review-2026-12-02.json",
+        "development/evidence/source-channel-2026-12-02.md",
+        "development/evidence/source-channel-review-2026-12-02.json",
+        "development/evidence/source-channel-linux-receipt-2026-12-02.json"
       ],
       "files": [
         "backend/modules/ingestion/",
