@@ -103,3 +103,7 @@ Main eaf7a88/PR18+19 merges and six PR19 checks verified. Actual parallel author
 ## 2 December 2026 — Exact-source Linux outcome and pre-use hold
 
 Source918a2f0 Linux backend 1185 pass/1 PG deselected/no skips; foundation/dependency SUCCESS. Skeleton46929469056 stopped at unchanged pre-use with 2 Unknown OpenSSL and 3 unlisted High busybox-family matches. Database/later runtime/browser checks not run. Preserved unmodified failure receipt, PR20 draft and source/test acceptance limits. No finding waiver, rebind, threshold change, image acquisition or repeated run.
+
+## 2 December 2026 — Direct-child source channel before Linux proof
+
+Added original stdlib source channel and independent authored child/tests on stacked branch; credentials-ready handshake, strict ancillary cleanup, sealed-reader validation and once-only gate composition. Actual source/test authors disjoint, independent reviewer no blockers; Mac 33 focused pass/42 Linux skip, full backend 1204 pass/56 skip/1 PG deselected, foundation 188 pass. No kernel proof yet, no scanner/OS confinement or phase claim. Parent database security hold unchanged.
