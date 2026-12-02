@@ -114,3 +114,5 @@ Exact research files/bytes/checksums: [manifest](research-manifest.json). Suppor
 - U38: [Find a viable scanner alternative](scanner-alternative-instruction.md), 30 November 2026. Founder directs proactive alternative research; no particular runtime, spend or security waiver approved.
 
 - U39: [Open-source, compatible-rights and no-spend rule](open-source-no-spend-instruction.md), 1 December 2026. All third-party tooling/components require compatible open-source terms; paid/proprietary alternatives excluded, no spend authorized.
+
+- C2: [Supplied cross-agent return report](agent-return-handoff-2026-12-02.txt), received 2 December 2026. Agent-reported history and proposed work sequence; verify against Git/source/CI. Not independent evidence that native packages are qualified or new phase gates approved.
