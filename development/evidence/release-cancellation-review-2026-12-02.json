@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-02",
+  "task": "DEV-010",
+  "requirements": [
+    "R040",
+    "R041",
+    "R046"
+  ],
+  "risk": "RISK-F3-004",
+  "reviewer": "/root/handoff_scanner_review",
+  "reviewer_model": "gpt-6.1-sol",
+  "reasoning_effort": "medium",
+  "recorded_by": "root from actual independent reviewer messages",
+  "verdict": "ACCEPTED_FOR_BOUNDED_CALLBACK_CANCELLATION_FENCING_ONLY",
+  "blocking_findings": 0,
+  "sha256": {
+    "workers/parser/release_gate.py": "e6fabe7b34c48bc19ebe85046d1568f12345f89747074a1c53fa273b1fc73508",
+    "workers/parser/release-gate-contract.md": "b86430a0770d494995ef7b29bf6acf8f6c233c2565d7a9c743c60a87769f8008",
+    "backend/tests/ingestion/test_release_gate_cancellation.py": "cb4d6f8d5b869a7797c3e1cd0998b3bbb73766b6416ff8749a05bd04ad7864b3"
+  },
+  "reviewer_tests": {
+    "five_relevant_suites": 236,
+    "additional_independent_probes": 4,
+    "exit": 0
+  },
+  "limits": "Callback unwind bookkeeping only; no OS isolation, actual teardown, live authority, scanner asset or phase acceptance."
+}

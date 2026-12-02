@@ -1,0 +1,55 @@
+Ran check open PRs and CI status
+Ran mark PR 18 ready, merge to main, and inspect CI run
+Ran inspect CI run and open consolidated RISK-F3-004 PR
+Ran check PR 19 checks and mergeability · Exited with code 8
+Ran watch PR 19 CI checks until completion
+
+Merged PR #18 (`0bc32ce`) into `main`, confirmed all 3 push workflows on `agent/scanner-controller-2026-12-01` (`cc8b1de`) passed on Linux CI, and opened consolidated PR #19 (`https://github.com/EldonsLogic/sebaverse/pull/19`) into `main`.
+
+Waiting for PR #19's remaining 2 PR-event CI checks to finish so I can merge PR #19 cleanly, sync `main`, and give you the exact handover prompt for Codex.
+
+Ran merge PR 19, sync local main, and verify clean state
+
+All open work is merged into `main`, all PRs are closed, and local `main` is clean and synced with `origin/main`.
+
+### 1. Merged & Verified State
+- **PR #18** (`codex/scanner-alternative-2026-11-30`) → merged into `main` at `26b2311` (6/6 checks green).
+- **PR #19** (`agent/scanner-controller-2026-12-01`, consolidating `release_gate.py`, `dispatch_provisioner.py`, `scanner_controller.py`, 141 tests, and 3 independent `pro` reviews) → merged into `main` at `eaf7a88` (6/6 checks green).
+- **Open PRs:** `0`
+- **Local `main` == `origin/main`:** `eaf7a88` (clean working tree).
+
+---
+
+### 2. What Is Actually Blocking F3 Right Now (4 Real Blockers)
+Every pure-stdlib authority seam (`dispatch_deadline`, `keyless_pdf`, `keyless_transport`, `launcher_preflight`, `sealed_source`, `release_gate`, `dispatch_provisioner`, `scanner_controller`) is now built, tested, and merged. The **4 remaining F3 blockers** are:
+
+1. **`R040` (Open-source malware scanner qualification — currently HELD):**
+   - Fedora ClamAV is on HOLD (source tarball timed out + bundled Rust/license/OpenSSL 3.5.9 issues), and `U39` forbids paid/proprietary scanners or UnRAR.
+   - **How to unblock:** Authorize Codex to qualify **one clean open-source alternative or path** — either **(a)** an official **Debian/Ubuntu/Alpine-free or upstream ClamAV source/LTS build** with zero UnRAR and a verified patched OpenSSL, **or (b)** **YARA-X / YARA (BSD-3-Clause, pure Rust/C, zero OpenSSL/UnRAR)** + open-source signature ruleset for synthetic/alpha upload screening while keeping full ClamAV as a separate later gate, **or (c)** explicitly **decouple F3/F4 synthetic PoC progress from live upload scanning** (keep uploads hard-disabled in runtime while advancing `DEV-011`, `DEV-012`, `DEV-013`, `DEV-014` on authored/reviewed content).
+2. **`RISK-F3-004` (Live Linux OS-level worker isolation & `SCM_RIGHTS` / cgroup v2 teardown):**
+   - All pure-Python seams are done; the remaining gap is the **actual Linux OS-level harness** (Unix domain socket `SCM_RIGHTS` descriptor handoff + isolated non-root process / no-egress / cgroup v2 or namespace teardown proof in Linux CI).
+3. **`R039` (Arabic & bilingual PDF extraction fidelity):**
+   - The offline comparator (`evals/extraction_fidelity.py`) exists, but we still need **authored original Arabic + bilingual (Arabic/English/German + math/table) synthetic PDF fixtures** and an actual **open-source PDF engine qualification run** (e.g., `pypdfium2` under `AUTH-013`) in Linux CI against those fixtures.
+4. **`RISK-F3-005` (Storage retention, scheduling, and cleanup runtime acceptance):**
+   - The manual `run_consent_cleanup` command and manifest settlement exist; remaining work is the **bounded retention/expiry cleanup policy & Linux PostgreSQL runtime test** (no paid scheduler/cloud storage needed).
+
+---
+
+### 3. Copy-Paste Prompt for Codex
+
+Send this directly to Codex:
+
+> Continue Sebaverse at `/Users/eldon/Documents/Sebaverse`.
+>
+> First verify actual Git state: `main` (`origin/main`) is now at `eaf7a88` with PR #18 (`26b2311`) and PR #19 (`eaf7a88`) both merged and 0 open PRs. Sync `CURRENT-STATE.md`, `ACTIVE-HANDOFF.md`, and `NEXT-AGENT-PROMPT.md` to reflect `main` at `eaf7a88` as part of your next PR.
+>
+> Preserve all standing rules: `U29` (handover first), `U35` (parallel agents with disjoint ownership), `U36` (no public naming/linking of private external reference), `U39` (open-source with commercial-compatible rights only, zero spend, no paid/proprietary fallbacks, no UnRAR), and never weaken security thresholds or merge without approval.
+>
+> To unblock F3 without wasting cycles on the Fedora ClamAV HOLD, execute in this order on clean feature branches off `main`:
+>
+> 1. **Unblock `RISK-F3-004` (Linux OS-level isolation & `SCM_RIGHTS` proof):** Implement and test the Linux-only `SCM_RIGHTS` read-only sealed-descriptor handoff + isolated worker teardown harness in GitHub Actions Ubuntu CI, composing our merged `sealed_source`, `release_gate`, `dispatch_provisioner`, `scanner_controller`, and `launcher_preflight` seams (synthetic fixtures only, zero new paid/third-party deps).
+> 2. **Unblock `R039` (Arabic/bilingual PDF fidelity):** Create original authored synthetic Arabic, bilingual (Arabic/English/German), and math/table PDF fixtures and run the qualified open-source `pypdfium2` (`AUTH-013`) offline extraction fidelity check in Linux CI against `evals/extraction_fidelity.py`.
+> 3. **Unblock `RISK-F3-005` (Storage retention & cleanup runtime acceptance):** Complete the bounded synthetic retention/expiry cleanup policy and verify it in Linux PostgreSQL CI (`AUTH-022` synthetic-ci scope).
+> 4. **Unblock `R040` (Scanner strategy decision under `U39`):** Do NOT retry Fedora ClamAV source transfers or do per-symbol exploration. Instead, write one short reviewed decision note comparing two zero-spend open-source options: (A) qualifying a clean BSD/MIT/Apache open-source engine (e.g., YARA / YARA-X with open-source rules) vs (B) keeping live uploads hard-disabled so `DEV-011`/`DEV-012` and F4 authored-content work can proceed without waiting on ClamAV, and ask me to pick A or B before doing any scanner packaging work.
+>
+> Before stopping, update handover/work-log files, run all checks + independent review, push your branch, and verify the remote SHA.

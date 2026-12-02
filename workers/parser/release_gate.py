@@ -452,8 +452,11 @@ class ReleaseGate:
                 auth_ok = authority_check() is True
             except Exception:
                 auth_ok = False
+            finally:
+                # Preserve cancellation/control flow, but fence before it escapes.
+                if not auth_ok:
+                    self._invalidate_record(record)
             if not auth_ok:
-                self._invalidate_record(record)
                 raise ReleaseGateError("authority_denied")
 
             # Burn the one-use claim before invoking transfer() so no retry
@@ -465,9 +468,13 @@ class ReleaseGate:
                 transfer_ok = transfer() is True
             except Exception:
                 transfer_ok = False
+            finally:
+                if not transfer_ok:
+                    # A cancelled handoff may already have transferred a resource,
+                    # even though no released/active stage has been recorded yet.
+                    record.invalidated = True
+                    record.teardown_pending = True
             if not transfer_ok:
-                record.invalidated = True
-                record.teardown_pending = True
                 raise ReleaseGateError("transfer_failed")
 
             record.released_stages.add(stage)
@@ -528,10 +535,12 @@ class ReleaseGate:
                     commit_ok = commit_check() is True
                 except Exception:
                     commit_ok = False
+                finally:
+                    if not commit_ok:
+                        self._reconciliation_required = True
+                        for record in matching:
+                            self._invalidate_record(record)
                 if not commit_ok:
-                    self._reconciliation_required = True
-                    for record in matching:
-                        self._invalidate_record(record)
                     raise ReleaseGateError("reconciliation_required")
 
             invalidated_ids: list[str] = []
