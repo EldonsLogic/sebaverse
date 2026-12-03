@@ -1,0 +1,41 @@
+{
+  "task": "DEV-010",
+  "requirements": [
+    "R040",
+    "R046"
+  ],
+  "date": "2026-12-03",
+  "preparation_branch": "antigravity/worker-cleanup-recovery-2026-12-03",
+  "source_commit": "7693448de4dd5456699411c6cdf0911779dcac3a",
+  "reserved_trigger_branch": "codex/worker-proof-authorized-20261203-r2",
+  "reviewer": "Independent Cleanup Recovery Reviewer (Antigravity read-only subagent)",
+  "verdict": "ACCEPTED_FOR_SYNTHETIC_EXPERIMENT_PREPARATION_ONLY",
+  "source_sha256": {
+    "tools/proofs/restricted_worker.py": "7e8263e51ea75e7b8c8a6ae6c6cbe9990b9b5309fb3d4c6a4c2711a8cfe21aa4",
+    "tools/proofs/restricted_worker_child.py": "ad03a65cc2a5096fca727d67206cb5ba76b7b1e8b79ec53d53611b0c27281e10",
+    "tools/tests/test_restricted_worker.py": "7f5c22c2ec47452976b43a1487f448622614a36388d7837e205438d5678011eb",
+    ".github/workflows/restricted-worker-proof.yml": "44b5dcbefc51ff1651d77ec7ec2074919f69ee055eff6396fd9e090669b1c5fa"
+  },
+  "unchanged_controller_and_child_vs_6fc338b": true,
+  "independent_checks": {
+    "portable_tests": {
+      "command": "python3 -B -m unittest discover -s tools/tests -p test_restricted_worker.py -v",
+      "passed": 36,
+      "exit_code": 0
+    },
+    "bash_syntax": "pass",
+    "git_diff_check": "pass"
+  },
+  "remote_refs_verified": {
+    "codex/worker-proof-authorized-20261203-r2": "absent",
+    "codex/worker-proof-authorized-20261203": "6fc338ba1eeac3e07d21fdab54ff6ec5356fcdec",
+    "codex/cgroup-proof-authorized-20261202": "21a532977b6a1347e5e9d3474adfda53c6fc27c3"
+  },
+  "privileged_execution": "not_run_not_authorized",
+  "limits": [
+    "Preparation review only; no Linux execution performed under this commit",
+    "Requires new explicit single-attempt founder approval (proposed AUTH-026) before pushing exact 7693448de4dd5456699411c6cdf0911779dcac3a once to codex/worker-proof-authorized-20261203-r2",
+    "No hostile parser qualification, live revocation/readability cutoff, controller-loss recovery, scanner/PDF qualification, or F3 exit claim",
+    "Database pre-use hold and held PRs #20-23 remain unchanged"
+  ]
+}
