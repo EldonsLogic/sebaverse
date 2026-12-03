@@ -7,3 +7,5 @@ New owned-cgroup teardown experiment PREPARATION accepted by independent contain
 Proposed one-run action is concrete in evidence/cgroup-teardown-run-decision-2026-12-03.md: one disposable non-root payload inside a bounded temporary service, owned groups only, recursive emptiness/reap proof and sibling control. New sudo service setup/cleanup awaits explicit founder run decision. Reserved branch codex/cgroup-proof-authorized-20261202 absent at verification; DO NOT create/push it before approval. Normal preparation branch cannot trigger privileged workflow.
 
 Next: publish reviewed preparation/decision/handover, verify remote, ask only whether to run that exact one-off experiment. Same-UID fixture is not hostile containment; full isolation/readability/live authority/scanner/fidelity/retention/F3 holds unchanged. No paid/proprietary tools, installs, spending, real data or deployment.
+
+Run checkpoint: U40/AUTH024 now approves the exact reviewed 21a5329 one-off experiment. Root verified all 4 git-show hashes match. Next: persist approval/hand-off, ensure reserved ref absent, push only 21a5329 once. No kernel result yet, no rerun permitted.
