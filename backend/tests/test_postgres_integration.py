@@ -86,14 +86,14 @@ print(json.dumps({"migrations": "applied", "postgres_family": 17, "psycopg_impl"
                           'final-sql-rollback', 'reservation-sql-rollback', 'withdraw-during-write',
                           'outer-atomic', 'reverse-guard', 'competing-reservations', 'legacy-canonical',
                           'injection', 'consent-cleanup', 'cleanup-interrupted', 'cleanup-takeover',
-                          'protected-source-writer'}
+                          'protected-source-writer', 'cleanup-command'}
         stages = [line.removeprefix('ingestion_probe_case:') for line in ingestion.stderr.splitlines()
                   if line.startswith('ingestion_probe_case:')
                   and line.removeprefix('ingestion_probe_case:') in allowed_stages]
         stage = stages[-1] if stages else 'unknown'
         pytest.fail(f"Synthetic PostgreSQL ingestion broker probe failed with exit {ingestion.returncode}; stage {stage}; connection details withheld.")
     ingestion_result = json.loads(ingestion.stdout)
-    assert ingestion_result['count'] == 45 and ingestion_result['injection_fixtures'] == 30
+    assert ingestion_result['count'] == 49 and ingestion_result['injection_fixtures'] == 30
     assert {
         'manifest-obligation-migration-roundtrip-preserves-legacy',
         'manifest-final-sql-rollback-retains-reserved-obligation-and-single-refund',
@@ -126,6 +126,10 @@ print(json.dumps({"migrations": "applied", "postgres_family": 17, "psycopg_impl"
         'cleanup-consumer-partial-and-interrupted-purge-replay',
         'cleanup-consumer-stale-lease-loses-settlement-after-takeover',
         'cleanup-consumer-settlement-lock-excludes-expired-lease-claim',
+        'cleanup-command-disabled-preserves-committed-intent-files-and-quota',
+        'cleanup-command-legacy-purge-preserves-post-regrant-files-and-charge',
+        'cleanup-command-replay-preserves-survivor-and-does-not-refund-twice',
+        'cleanup-command-rejects-current-protected-manifest-namespace',
     } <= set(ingestion_result['checks'])
     assert ingestion_result['actual_parser_scanner_or_sandbox'] is False
     result = json.loads(verified.stdout)
