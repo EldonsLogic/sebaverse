@@ -1,0 +1,39 @@
+{
+  "index_digest": "sha256:138b889a03f7c9512ce34ba9f5cc66867a41490a31cdd2d87323e8cdc623ec13",
+  "platform_manifest_digest": "sha256:afd405642a3b9178deae47054b32379b4ea0dfb3dc5a080d0df9d53a5bdb1e14",
+  "config_digest": "sha256:03ec78034a7f15b8bb6a5e484f38965465660bfefc7bdffc698a213772b8746e",
+  "archive_sha256": "cfcf731a2b6702d918d688aaa7cd6900049a2a60b5189f67c8aa0637c034760f",
+  "platform": {
+    "os": "linux",
+    "architecture": "amd64"
+  },
+  "user": "postgres",
+  "layer_count": 11,
+  "parent_layer_prefix_verified": true,
+  "inherited_config_verified": true,
+  "gosu_layer_verified": true,
+  "apk_layer_verified": true,
+  "apk_log_verified": true,
+  "apk_layer_non_dir_count": 27,
+  "installed_target_packages": {
+    "libcrypto3": "3.5.10-r0",
+    "libssl3": "3.5.10-r0",
+    "busybox": "1.37.0-r32",
+    "busybox-binsh": "1.37.0-r32",
+    "ssl_client": "1.37.0-r32",
+    "libxml2": "2.13.9-r5"
+  },
+  "total_packages": 45,
+  "non_target_packages": 39,
+  "merged_permissions_verified": true,
+  "verified_symlinks": {
+    "bin/sh": "/bin/busybox",
+    "bin/ls": "/bin/busybox",
+    "bin/cat": "/bin/busybox",
+    "bin/mkdir": "/bin/busybox",
+    "bin/rm": "/bin/busybox",
+    "bin/chmod": "/bin/busybox",
+    "bin/chown": "/bin/busybox",
+    "usr/bin/env": "/bin/busybox"
+  }
+}

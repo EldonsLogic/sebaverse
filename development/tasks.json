@@ -626,7 +626,11 @@
         "development/evidence/postgres-option-c-run-47113432449.md",
         "development/evidence/postgres-option-c-r3-prep-review-2026-12-03.json",
         "development/evidence/postgres-option-c-run-47118909310.md",
-        "development/evidence/postgres-option-c-review-47118909310.json"
+        "development/evidence/postgres-option-c-review-47118909310.json",
+        "development/evidence/postgres-option-c-r4-prep-review-2026-12-03.json",
+        "development/evidence/postgres-option-c-run-47133102989.md",
+        "development/evidence/postgres-option-c-review-47133102989.json",
+        "development/evidence/skeleton-integration-and-auth-007-retirement-proposal-2026-12-03.md"
       ],
       "files": [
         "backend/modules/ingestion/",

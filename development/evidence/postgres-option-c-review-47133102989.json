@@ -1,0 +1,93 @@
+{
+  "task": "DEV-010",
+  "authority": "AUTH-032",
+  "founder_source": "U48",
+  "date": "2026-12-03",
+  "reviewer": "Independent Option C R4 Run 47133102989 Reviewer (Antigravity read-only subagent, conversation 6c0ed588-404b-4c02-b09c-e2fd19a0659f)",
+  "verdict": "ACCEPTED_FOR_OPTION_C_ZERO_HIGH_CRITICAL_UNKNOWN_KEV_CANDIDATE_SCAN",
+  "run": {
+    "id": 47133102989,
+    "attempt": 1,
+    "workflow": "Approved-branch Option C PostgreSQL build and scan",
+    "url": "https://github.com/EldonsLogic/sebaverse/actions/runs/47133102989",
+    "head_branch": "codex/postgres-option-c-authorized-20261203-r4",
+    "head_sha": "da0cc0a05244867d98aeb536e4f3b46fcdb22697",
+    "status": "completed",
+    "conclusion": "success",
+    "job_id": 144347869422,
+    "postgresql_started": false
+  },
+  "artifact": {
+    "id": 15738686286,
+    "name": "postgres-option-c-evidence",
+    "size_bytes": 140638,
+    "digest": "sha256:e1b1140c3c10feeae7c0c877ac518ac7c297bb13d8eab7f9b74f0a97c4eed8cf",
+    "file_sha256": {
+      "apk-verification.json": "954192214bbe6aa39dbe95d57643439d043275d7eafa2776d77d9df4e0cad95f",
+      "build-receipt.json": "bc147de2567aabf6045c8059af551721764b07556f63b0905cd80e3bd616f9f5",
+      "inspection.json": "0a0931cbc2f56fb88b33e0cf52babdd02e66d560d7e65715e0205ced592d79d7",
+      "scan-summary.json": "29a1c2701b4e8d11e72ad771ef2ab667bd0ba6690a7a63cb13e9bfe1d53ac727",
+      "image-sbom.json": "64326567a843700d86f18d8822591c1892cb85cc7af0375f601cce7a9d0ce212",
+      "image-cves.json": "37849b56ee750a527730316e4245e22e9ba8c9c9d5b9995c652cbb3c8b21a516"
+    }
+  },
+  "candidate_oci": {
+    "oci_archive_sha256": "cfcf731a2b6702d918d688aaa7cd6900049a2a60b5189f67c8aa0637c034760f",
+    "index_digest": "sha256:138b889a03f7c9512ce34ba9f5cc66867a41490a31cdd2d87323e8cdc623ec13",
+    "platform_manifest_digest": "sha256:afd405642a3b9178deae47054b32379b4ea0dfb3dc5a080d0df9d53a5bdb1e14",
+    "config_digest": "sha256:03ec78034a7f15b8bb6a5e484f38965465660bfefc7bdffc698a213772b8746e",
+    "layer_count": 11,
+    "total_packages": 45,
+    "apk_log_verified": true
+  },
+  "scan_findings": {
+    "sbom_artifact_count": 46,
+    "total_matches": 3,
+    "by_severity": {
+      "critical": 0,
+      "high": 0,
+      "medium": 3,
+      "low": 0,
+      "negligible": 0,
+      "unknown": 0
+    },
+    "kev_matches": 0,
+    "previous_5_blocking_cleared": true,
+    "auth_007_openssl_cleared": true,
+    "remaining_medium_matches": [
+      {
+        "id": "CVE-2025-60876",
+        "severity": "Medium",
+        "package": "busybox",
+        "version": "1.37.0-r32",
+        "fix_state": ""
+      },
+      {
+        "id": "CVE-2025-60876",
+        "severity": "Medium",
+        "package": "busybox-binsh",
+        "version": "1.37.0-r32",
+        "fix_state": ""
+      },
+      {
+        "id": "CVE-2025-60876",
+        "severity": "Medium",
+        "package": "ssl_client",
+        "version": "1.37.0-r32",
+        "fix_state": ""
+      }
+    ]
+  },
+  "consumed_refs_verified": {
+    "codex/postgres-option-c-authorized-20261203-r4": "da0cc0a05244867d98aeb536e4f3b46fcdb22697",
+    "codex/postgres-option-c-authorized-20261203-r3": "5b93d5f9a5d6f2a0d342701dcaf6956282ce42f7",
+    "codex/postgres-option-c-authorized-20261203-r2": "46437022299fca3505564c8fc4dcfc1e62d87aef",
+    "codex/postgres-option-c-authorized-20261203": "255dc0722ebf167a93195092b00e9d96f528eec6",
+    "codex/worker-proof-authorized-20261203-r2": "7693448de4dd5456699411c6cdf0911779dcac3a",
+    "codex/worker-proof-authorized-20261203": "6fc338ba1eeac3e07d21fdab54ff6ec5356fcdec",
+    "codex/cgroup-proof-authorized-20261202": "21a532977b6a1347e5e9d3474adfda53c6fc27c3"
+  },
+  "limits": [
+    "Verifies candidate build, static inspection, and vulnerability scan only; runtime activation, skeleton.yml integration, and AUTH-007 retirement require separate explicit founder approval"
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "created_at_utc": "2026-12-03T15:01:07.086839+00:00",
+  "sbom_path": "work/option-c/image-sbom.json",
+  "cves_path": "work/option-c/image-cves.json",
+  "sbom_artifact_count": 46,
+  "total_matches": 3,
+  "by_severity": {
+    "critical": 0,
+    "high": 0,
+    "medium": 3,
+    "low": 0,
+    "negligible": 0,
+    "unknown": 0
+  },
+  "kev_matches": 0,
+  "previous_5_blocking_cleared": true,
+  "auth_007_openssl_cleared": true,
+  "remaining_actionable": []
+}

@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "authority": "AUTH-029",
+  "founder_source": "U45",
+  "created_at_utc": "2026-12-03T15:00:08.401239+00:00",
+  "dockerfile_sha256": "6e648a539cc314ddcddd7184fd1e1890127a544dbf5863216f000de4bb92fd0b",
+  "gosu_sha256": "3db9af363830ea981c2d589316ed85e9fb796ba401edb183c8ecf20e4e0af47a",
+  "parent_platform_manifest_digest": "sha256:e80acae3f1109e8e4533618b594918936f2858c63afc7204c4773148a673add8",
+  "parent_config_digest": "sha256:fa7e2700e906190f900a3c9d47e87f9032cfa38b60d9ac25129a357f85c2da8c",
+  "apk_hashes": {
+    "libcrypto3-3.5.10-r0.apk": "4d83ddbbfb98473a7a203abcef0388a1ded210d9e08d9605cc3efb1f5904c817",
+    "libssl3-3.5.10-r0.apk": "f854b75592662f5cf4057386deda2af70b88cf24c688ab516c45bb08039534a4",
+    "busybox-1.37.0-r32.apk": "5aa726009dd00e4b0f07cc78b8ed7310c02dd628e2cc093cd8d2af577538b88b",
+    "busybox-binsh-1.37.0-r32.apk": "d07c503fd58968b3246c37a03084f053e58aaa81e7317a89983e603e93c30b8b",
+    "ssl_client-1.37.0-r32.apk": "4e3079af6bfb7ff406283fca446100744543defdbae4baa61b1787028e4d7739",
+    "libxml2-2.13.9-r5.apk": "b7d56295eab909875e724992b53ccc242fa792b40d682f303595f958a97b0224"
+  },
+  "buildx_version": "github.com/docker/buildx v0.39.1 334b63fe2bb0f0e89a8fd067704a0d113f57ec25",
+  "command": [
+    "docker",
+    "buildx",
+    "build",
+    "--platform",
+    "linux/amd64",
+    "--network",
+    "none",
+    "--provenance=false",
+    "--sbom=false",
+    "--output",
+    "type=oci,dest=work/option-c/postgres-option-c.oci.tar",
+    "--file",
+    "work/option-c/context/Dockerfile",
+    "work/option-c/context"
+  ],
+  "oci_archive": "work/option-c/postgres-option-c.oci.tar",
+  "oci_archive_sha256": "cfcf731a2b6702d918d688aaa7cd6900049a2a60b5189f67c8aa0637c034760f",
+  "platform_manifest_digest": "sha256:afd405642a3b9178deae47054b32379b4ea0dfb3dc5a080d0df9d53a5bdb1e14",
+  "config_digest": "sha256:03ec78034a7f15b8bb6a5e484f38965465660bfefc7bdffc698a213772b8746e",
+  "inspection_path": "work/option-c/inspection.json"
+}
