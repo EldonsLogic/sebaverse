@@ -1,7 +1,7 @@
 """Actual broker/database/filesystem fixtures; NOT a scanner/OCR/isolation test."""
-import hashlib,json,os,sys,tempfile
+import hashlib,importlib,json,os,sys,tempfile
 from io import StringIO
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event, Barrier
 from unittest.mock import patch
@@ -87,7 +87,7 @@ def main():
     trace_case('migration-roundtrip')
     # Actual additive migration roundtrip, using an old-schema authored row.
     old_target = [('ingestion', '0007_upload_writer_binding')]
-    new_target = [('ingestion', '0008_manifest_obligation')]
+    new_target = [('ingestion', '0009_dispatch_stage_claim')]
     assert not Upload.objects.exists()
     executor = MigrationExecutor(connection)
     executor.migrate(old_target)
@@ -104,7 +104,21 @@ def main():
     assert migrated.manifest_binding is None and migrated.manifest_reserved_bytes == 0
     assert migrated.manifest_writer_active is False
     migrated.delete()
+    MigrationExecutor(connection).migrate([('ingestion', '0008_manifest_obligation')])
+    MigrationExecutor(connection).migrate(new_target)
+    from modules.ingestion.models import DispatchStageClaim
+    assert not DispatchStageClaim.objects.exists()
+    checks.append('durable-claims-empty-migration-roundtrip')
     checks.append('manifest-obligation-migration-roundtrip-preserves-legacy')
+
+    def assert_manifest_reverse_guard():
+        # Exercise the original guard directly: a later claim-history guard must
+        # not silently replace the active/settled manifest obligation check.
+        guard = importlib.import_module('modules.ingestion.migrations.0008_manifest_obligation')
+        from django.apps import apps
+        with connection.schema_editor() as editor:
+            expect(RuntimeError, lambda: guard.refuse_unsettled_reverse(apps, editor))
+        expect(RuntimeError, lambda: MigrationExecutor(connection).migrate(old_target))
 
     with tempfile.TemporaryDirectory() as directory:
         store=PrivateObjects(Path(directory)/'private')
@@ -148,6 +162,199 @@ def main():
         scanner,parser=FixtureScanner(),FixtureParser()
         assert process(upload.pk,store,scanner,parser).status=='quarantined' and scanner.calls==parser.calls==0
         checks.append('default-unreviewed-assets-disabled')
+        trace_case('durable-claims-lifecycle')
+        from copy import copy
+        from django.db import IntegrityError
+        from modules.ingestion.models import DispatchStageClaim
+        from modules.ingestion.stage_claims import record_scanner_claim, record_parser_claim, ClaimDenied
+
+        def claim_rows(candidate):
+            return list(DispatchStageClaim.objects.filter(upload=candidate).order_by('pk').values())
+
+        def claim_upload(key):
+            candidate = allocate(actor, resource.pk, 'claims-' + key, decl)
+            accept_bytes(actor, candidate.pk, [data], store)
+            return candidate
+
+        # Adapter callbacks inspect committed rows using a separate connection.
+        # This proves the real claim transaction completed before external I/O.
+        def committed_stages(candidate):
+            def observe():
+                try:
+                    return sorted(DispatchStageClaim.objects.filter(upload=candidate).values_list('stage', flat=True))
+                finally:
+                    connection.close()
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                return pool.submit(observe).result(timeout=10)
+
+        clean_claims = claim_upload('clean')
+        class ClaimScanner(FixtureScanner):
+            def scan(self, source):
+                assert not connection.in_atomic_block
+                assert committed_stages(clean_claims) == ['scanner']
+                return super().scan(source)
+        class ClaimParser(FixtureParser):
+            def parse(self, source, expected):
+                assert not connection.in_atomic_block
+                assert committed_stages(clean_claims) == ['parser', 'scanner']
+                return super().parse(source, expected)
+        assert process(clean_claims.pk, store, ClaimScanner(), ClaimParser(), assets(data)).status == 'needs_review'
+        durable_clean = claim_rows(clean_claims)
+        assert len(durable_clean) == 2
+        assert {row['actor_id'] for row in durable_clean} == {actor.pk}
+        assert len({row['owner_id'] for row in durable_clean}) == 1
+        assert len({row['dispatch_id'] for row in durable_clean}) == 1
+        assert {row['asset_id'] for row in durable_clean} == {FixtureScanner.asset_id, FixtureParser.asset_id}
+        checks.append('durable-claims-commit-before-source-scan-and-parser')
+
+        trace_case('durable-claims-failures')
+        failed_claims = []
+        for failure in ['source', 'size', 'scan', 'parser', 'cancel']:
+            candidate = claim_upload(failure)
+            scanner, parser = FixtureScanner(), FixtureParser()
+            original_read = store.read
+            approved_payload = data
+            if failure == 'size':
+                # Digest matches returned bytes: only the committed size fence
+                # can prevent scanner invocation in this authored corruption.
+                approved_payload = data + b'x'
+                Upload.objects.filter(pk=candidate.pk).update(
+                    source_sha256=hashlib.sha256(approved_payload).hexdigest())
+            if failure == 'scan':
+                scanner.status = 'timeout'
+            elif failure == 'parser':
+                def parser_failure(source, expected):
+                    raise ValueError('authored parser failure')
+                parser.parse = parser_failure
+            elif failure == 'cancel':
+                def parser_cancel(source, expected):
+                    raise KeyboardInterrupt
+                parser.parse = parser_cancel
+            def source_failure(*args, **kwargs):
+                assert committed_stages(candidate) == ['scanner']
+                raise OSError('authored source failure')
+            def wrong_size(*args, **kwargs):
+                assert committed_stages(candidate) == ['scanner']
+                return original_read(*args, **kwargs) + b'x'
+            with (patch.object(store, 'read', source_failure if failure == 'source' else wrong_size)
+                  if failure in {'source', 'size'} else nullcontext()):
+                if failure == 'cancel':
+                    expect(KeyboardInterrupt, lambda: process(candidate.pk, store, scanner, parser, assets(approved_payload)))
+                else:
+                    assert process(candidate.pk, store, scanner, parser, assets(approved_payload)).status == 'quarantined'
+            rows = claim_rows(candidate)
+            assert sorted(row['stage'] for row in rows) == (
+                ['parser', 'scanner'] if failure in {'parser', 'cancel'} else ['scanner'])
+            if failure in {'source', 'size'}:
+                assert scanner.calls == parser.calls == 0
+            withdraw(actor, candidate.pk, store)
+            assert claim_rows(candidate) == rows
+            failed_claims.append(candidate)
+        checks.append('durable-claims-survive-source-size-scan-parser-and-controlflow-failures')
+
+        trace_case('durable-claims-binding')
+        scanner_row = DispatchStageClaim.objects.get(upload=failed_claims[0], stage='scanner')
+        candidate = Upload.objects.get(pk=failed_claims[0].pk)
+        # Use a current same-dispatch snapshot for the helper's binding checks.
+        # Withdrawal bumped the upload generation; it must itself be denied.
+        with transaction.atomic():
+            expect(ClaimDenied, lambda: record_parser_claim(candidate, scanner_row, FixtureParser.asset_id))
+        clean_claims.refresh_from_db()
+        clean_scanner = DispatchStageClaim.objects.get(upload=clean_claims, stage='scanner')
+        for field, value in [('owner_id', uuid4()), ('source_sha256', 'f' * 64),
+                             ('asset_id', 'fixture-other-scanner.v1'), ('resource_id', uuid4()),
+                             ('scope', {'purpose': 'different'})]:
+            forged = copy(clean_scanner)
+            setattr(forged, field, value)
+            with transaction.atomic():
+                expect(ClaimDenied, lambda: record_parser_claim(clean_claims, forged, FixtureParser.asset_id))
+            assert claim_rows(clean_claims) == durable_clean
+        with transaction.atomic():
+            expect(IntegrityError, lambda: record_scanner_claim(clean_claims, clean_scanner.owner_id, FixtureScanner.asset_id))
+        with transaction.atomic():
+            expect(IntegrityError, lambda: record_parser_claim(clean_claims, clean_scanner, FixtureParser.asset_id))
+        assert claim_rows(clean_claims) == durable_clean
+        for mismatch in ['owner', 'binding', 'actor']:
+            mismatched = claim_upload('persisted-' + mismatch)
+            def change_ancestry():
+                if mismatch == 'actor':
+                    assert Upload.objects.filter(pk=mismatched.pk).update(actor_id=guardian.pk) == 1
+                    changed = Upload.objects.select_related('actor').get(pk=mismatched.pk)
+                    assert service_module.live(changed) is not None
+                    return
+                changes = ({'owner_id': uuid4()} if mismatch == 'owner' else {'scope': {'purpose': 'drift'}})
+                assert DispatchStageClaim.objects.filter(upload=mismatched, stage='scanner').update(**changes) == 1
+            scanner, parser = FixtureScanner(before_return=change_ancestry), FixtureParser()
+            assert process(mismatched.pk, store, scanner, parser, assets(data)).status == 'quarantined'
+            assert scanner.calls == 1 and parser.calls == 0
+            assert list(DispatchStageClaim.objects.filter(upload=mismatched).values_list('stage', flat=True)) == ['scanner']
+            assert DispatchStageClaim.objects.get(upload=mismatched, stage='scanner').actor_id == actor.pk
+            withdraw(guardian if mismatch == 'actor' else actor, mismatched.pk, store)
+        retry = claim_upload('new-dispatch')
+        assert process(retry.pk, store, FixtureScanner('timeout'), FixtureParser(), assets(data)).status == 'quarantined'
+        previous = claim_rows(retry)
+        assert process(retry.pk, store, FixtureScanner(), FixtureParser(), assets(data)).status == 'needs_review'
+        retried = claim_rows(retry)
+        assert len(retried) == 3 and retried[:1] == previous
+        assert len({row['dispatch_id'] for row in retried}) == 2
+        assert len({row['owner_id'] for row in retried}) == 2
+        withdraw(actor, retry.pk, store)
+        assert claim_rows(retry) == retried
+        checks.append('durable-claims-deny-stale-owner-binding-replay-and-retain-prior-dispatch')
+
+        trace_case('durable-claims-constraints')
+        values = {field.attname: getattr(clean_scanner, field.attname)
+                  for field in DispatchStageClaim._meta.fields if field.name not in {'id', 'created_at'}}
+        for invalid in [{'stage': 'unknown'}, {'generation': 0}, {'asset_id': ''},
+                        {'source_sha256': 'Z' * 64}, {'media_type': 'text/plain'},
+                        {'stored_bytes': 0}, {'stored_bytes': len(data) + 1}]:
+            with transaction.atomic():
+                expect(IntegrityError, lambda: DispatchStageClaim.objects.create(
+                    **{**values, 'dispatch_id': uuid4(), **invalid}))
+        concurrent_values = {**values, 'dispatch_id': uuid4()}
+        together_claims = Barrier(2)
+        def compete_claim():
+            try:
+                together_claims.wait(timeout=10)
+                try:
+                    with transaction.atomic():
+                        DispatchStageClaim.objects.create(**{**concurrent_values, 'owner_id': uuid4()})
+                    return 'created'
+                except IntegrityError:
+                    return 'duplicate'
+            finally:
+                connection.close()
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            outcomes = [future.result(timeout=15) for future in [pool.submit(compete_claim), pool.submit(compete_claim)]]
+        assert sorted(outcomes) == ['created', 'duplicate']
+        assert DispatchStageClaim.objects.filter(dispatch_id=concurrent_values['dispatch_id']).count() == 1
+        checks.append('durable-claims-real-constraints-and-concurrent-single-winner')
+
+        trace_case('durable-claims-rollback')
+        rollback_claim = claim_upload('claim-rollback')
+        original_claim_upload = Upload.objects.filter(pk=rollback_claim.pk).values().get()
+        def rollback_insert():
+            with transaction.atomic():
+                _, current = service_module.locked(rollback_claim.pk)
+                current.status = 'processing'
+                current.dispatch_id = uuid4()
+                current.attempts += 1
+                current.save()
+                record_scanner_claim(current, uuid4(), FixtureScanner.asset_id)
+                with connection.cursor() as cursor:
+                    cursor.execute('SELECT 1 / 0')
+        expect(DataError, rollback_insert)
+        assert claim_rows(rollback_claim) == []
+        assert Upload.objects.filter(pk=rollback_claim.pk).values().get() == original_claim_upload
+        with transaction.atomic():
+            expect(Conflict, lambda: process(rollback_claim.pk, store, FixtureScanner(), FixtureParser(), assets(data)))
+        assert claim_rows(rollback_claim) == []
+        expect(RuntimeError, lambda: MigrationExecutor(connection).migrate([('ingestion', '0008_manifest_obligation')]))
+        assert claim_rows(clean_claims) == durable_clean
+        withdraw(actor, rollback_claim.pk, store)
+        withdraw(actor, clean_claims.pk, store)
+        checks.append('durable-claims-sql-rollback-outer-atomic-and-nonempty-reverse-guard')
+
         for status in ['infected','unavailable','timeout']:
             candidate=allocate(actor,resource.pk,'scan-'+status,decl)
             accept_bytes(actor,candidate.pk,[data],store)
@@ -236,6 +443,7 @@ def main():
         parser = FixtureParser()
         assert process(scan_cancel.pk, store, scanner, parser, assets(data)).status == 'deleted'
         assert scanner.calls == 1 and parser.calls == 0
+        assert list(DispatchStageClaim.objects.filter(upload=scan_cancel).values_list('stage', flat=True)) == ['scanner']
         assert not store.path(str(scan_cancel.pk)).exists() and not store.path(str(scan_cancel.pk), 'manifest').exists()
         checks.append('clean-scan-after-withdrawal-does-not-dispatch-parser')
 
@@ -260,6 +468,7 @@ def main():
             parser = FixtureParser()
             blocked = process(scan_revoked.pk, store, scanner, parser, assets(data))
             assert blocked.status == 'withdrawn' and blocked.generation == scan_revoked.generation + 1
+            assert list(DispatchStageClaim.objects.filter(upload=scan_revoked).values_list('stage', flat=True)) == ['scanner']
             assert (service_module.authorized_resource(actor, resource.pk) is not None) == regrant
             assert scanner.calls == 1 and parser.calls == 0 and not store.path(str(scan_revoked.pk), 'manifest').exists()
             withdraw(actor, scan_revoked.pk, store)
@@ -551,7 +760,7 @@ def main():
         expect(Denied, lambda: resolve(actor, rollback.pk, store))
         expect(Conflict, lambda: review_manifest(reviewer, rollback.pk, store))
         expect(Conflict, lambda: process(rollback.pk, store, FixtureScanner(), FixtureParser(), assets(data)))
-        expect(RuntimeError, lambda: MigrationExecutor(connection).migrate(old_target))
+        assert_manifest_reverse_guard()
         assert Upload.objects.get(pk=rollback.pk).manifest_reserved_bytes == quota.reserved_bytes
 
         def deny_rollback_output(path, *args, **kwargs):
@@ -645,7 +854,7 @@ def main():
         settled.refresh_from_db()
         assert settled.manifest_binding is not None and not settled.manifest_writer_active
         assert settled.manifest_reserved_bytes == 0
-        expect(RuntimeError, lambda: MigrationExecutor(connection).migrate(old_target))
+        assert_manifest_reverse_guard()
         assert review_manifest(reviewer, settled.pk, store)['page_count'] == 1
         withdraw(actor, settled.pk, store)
         checks.append('manifest-migration-reverse-refuses-active-and-settled-binding')

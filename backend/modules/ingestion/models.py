@@ -3,6 +3,8 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Q,F
 
+from .contracts import MAX_BYTES, MIMES
+
 
 class UploadQuota(models.Model):
     learner=models.ForeignKey('identity.Learner',on_delete=models.PROTECT)
@@ -91,3 +93,47 @@ class Upload(models.Model):
                          ),
                          name='ingestion_confirmed_purge_terminal',
                      )]
+
+
+class DispatchStageClaim(models.Model):
+    """Spent broker attempt record for an authored scanner or parser invocation."""
+
+    class Stage(models.TextChoices):
+        SCANNER = 'scanner'
+        PARSER = 'parser'
+
+    dispatch_id = models.UUIDField()
+    stage = models.CharField(max_length=7, choices=Stage.choices)
+    owner_id = models.UUIDField(editable=False)
+    upload = models.ForeignKey(Upload, on_delete=models.PROTECT, related_name='stage_claims')
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='+')
+    resource_id = models.UUIDField()
+    quota_id = models.PositiveBigIntegerField()
+    generation = models.PositiveIntegerField()
+    authorization_generation = models.PositiveIntegerField()
+    source_sha256 = models.CharField(max_length=64)
+    media_type = models.CharField(max_length=32)
+    declared_bytes = models.PositiveIntegerField()
+    stored_bytes = models.PositiveIntegerField()
+    scope = models.JSONField()
+    asset_id = models.CharField(max_length=96)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['dispatch_id', 'stage'], name='ingestion_dispatch_stage_once'),
+            models.CheckConstraint(
+                condition=Q(stage__in=['scanner', 'parser']), name='ingestion_dispatch_stage_known',
+            ),
+            models.CheckConstraint(
+                condition=Q(generation__gte=1), name='ingestion_dispatch_claim_generation',
+            ),
+            models.CheckConstraint(
+                condition=Q(stored_bytes__range=(1, MAX_BYTES), declared_bytes=F('stored_bytes')),
+                name='ingestion_dispatch_claim_size',
+            ),
+            models.CheckConstraint(
+                condition=Q(media_type__in=tuple(sorted(MIMES)), source_sha256__regex=r'^[0-9a-f]{64}$')
+                & ~Q(asset_id=''),
+                name='ingestion_dispatch_claim_source',
+            ),
+        ]
