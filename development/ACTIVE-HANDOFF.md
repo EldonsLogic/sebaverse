@@ -1,19 +1,21 @@
-# Handover checkpoint — AUTH-026 run 47100323047 accepted (bounded mechanics only) — 3 December 2026
+# Handover checkpoint — AUTH-026 correction note & AUTH-027 DB-hold proposal complete — 3 December 2026
 
-Working branch: `antigravity/worker-cleanup-recovery-2026-12-03`. No active writers remain. Exact executed source `7693448de4dd5456699411c6cdf0911779dcac3a` was not modified after review or execution; only evidence and continuity records follow it.
+Working branch: `antigravity/worker-cleanup-recovery-2026-12-03`. No active writers remain. No runtime files, digests, Dockerfiles, security scripts, review JSONs, thresholds, or held PRs #20–23 were modified.
 
-## Completed in this session
+## Completed in this unit
 
-1. **PR #23 CI audit & AUTH-023 connected local alpha verification (`6860438`):** Confirmed PR #23 (`5eb3858`) had zero new regressions (only existing 5-match DB hold); re-verified connected alpha (`make test-alpha` 15 pass, `make alpha-build`, `alpha-smoke.mjs` 34/34 pass) and updated `development/CONNECTED-ALPHA.md`.
-2. **AUTH-025 run `47097980350` (`6465dec` -> `c20c772`):** Executed `6fc338b` once on `codex/worker-proof-authorized-20261203`; failed in Step 3 `cleanup()` (systemd 255 implicitly loaded queried `.slice` units without `busctl GetUnit`), independently rejected (`FAILED_WORKFLOW_CLEANUP_NOT_ACCEPTED`).
-3. **Recovery preparation (`7693448` -> `c7277a6`):** Added `busctl GetUnit` guard + non-secret stderr reason codes to `.github/workflows/restricted-worker-proof.yml` `cleanup()`, switched trigger to `codex/worker-proof-authorized-20261203-r2`, and added 4 portable tests (`36/36` pass; `restricted_worker.py` and `restricted_worker_child.py` unchanged).
-4. **AUTH-026 run `47100323047` (`43775a1` -> this commit):** Recorded `U42`/`AUTH-026`, pushed exact `7693448` once to `codex/worker-proof-authorized-20261203-r2`. Run `47100323047` (attempt 1, 28 s) completed with **`success`** and zero `cleanup:` errors. Fresh independent read-only review (`Independent Run 47100323047 Reviewer`) verified live metadata, artifact `15715722379` (zip SHA-256 `7aec9363637dd54290830f9eaa999f91f6eeefed44687d7247b376c641340c8f`, `receipt.json` SHA-256 `73047912de2cab757cbdded651b0521fcda4a7f39ff81dfa0a0a8e689ed00549`), all 15 source/staged SHA-256 hashes, and remote refs, issuing verdict **`ACCEPTED_FOR_BOUNDED_AUTHORED_WORKER_COMPOSITION_MECHANICS_ONLY`**. Evidence preserved in `development/evidence/restricted-worker-recovery-2026-12-03.md`, `development/evidence/restricted-worker-recovery-kernel-review-2026-12-03.json`, and `development/evidence/restricted-worker-recovery-2026-12-03/`.
+1. **AUTH-026 evidence correction note (preserving original evidence untouched):**
+   - Created `development/evidence/restricted-worker-recovery-correction-2026-12-03.md` clarifying against `tools/proofs/restricted_worker_child.py` (SHA-256 `ad03a65c...`) that the `setsid` descendant repeats `_post_transfer` only (line 181) and `F_SETFL` (lines 109–111) proves `O_RDONLY` retention without requiring `F_SETFL` itself to fail. Original `restricted-worker-recovery-2026-12-03.md` preserved byte-for-byte.
+2. **U43 / AUTH-027 bounded assessment of the 5-match database pre-use hold (assessment only):**
+   - Recorded `U43` (`sources/db-hold-assessment-instruction.md`) and `AUTH-027` (`development/APPROVALS.md`).
+   - Parallel independent forensic (`DB Hold Forensic Investigator`) and live upstream (`Upstream Postgres 17 & CVE Investigator`) investigations verified:
+     - Exact 5 blocking matches in run `47096720911`: `CVE-2026-140044` (High) on `busybox`/`busybox-binsh`/`ssl_client` `1.37.0-r31` -> fixed `1.37.0-r32` (`2026-12-01T09:54:04Z`); `CVE-2026-120666` (Unknown) on `libcrypto3`/`libssl3` `3.5.9-r0` -> fixed `3.5.10-r0` (`2026-12-01T15:27:55Z`).
+     - Latest official `postgres:17.12-alpine3.24` (`index sha256:f9cf3e1f...`, `amd64 sha256:e80acae3...`) was built `2026-11-18` (pre-fix); `17.12-trixie` (`sha256:97fb5337...`) and `17.12-bookworm` (`sha256:1eff563f...`) remain exhausted (`AUTH-006`) with 15 and 6 open OpenSSL CVEs respectively.
+   - Produced single concrete remediation proposal in `development/evidence/db-hold-remediation-proposal-2026-12-03.md` (pin `17.12-alpine3.24@sha256:e80acae3...` + one exact-version `RUN apk add --no-cache --upgrade` layer for the 5 fixed Alpine `v3.24/main` packages + retire `AUTH-007` OpenSSL exception + update `tools/security/*` contracts/tests + 1 CI `skeleton.yml` verification run).
+   - Fresh independent review (`Independent DB Proposal & Correction Reviewer`) verified both documents and issued **`ACCEPTED_FOR_ASSESSMENT_PROPOSAL_ONLY`**.
 
 ## Preserved refs & next action
 
-- **Do NOT touch any consumed execution ref:**
-  - `codex/worker-proof-authorized-20261203-r2` @ `7693448de4dd5456699411c6cdf0911779dcac3a` (AUTH-026 consumed)
-  - `codex/worker-proof-authorized-20261203` @ `6fc338ba1eeac3e07d21fdab54ff6ec5356fcdec` (AUTH-025 consumed)
-  - `codex/cgroup-proof-authorized-20261202` @ `21a532977b6a1347e5e9d3474adfda53c6fc27c3` (AUTH-024 consumed)
-- **Open F3 blockers awaiting founder direction:** (1) 5-match synthetic-CI database pre-use hold (blocks `Local skeleton phase checks`, held PRs #20–23, and `RISK-F3-005` PG acceptance); (2) scanner qualification (`R040`); (3) native Arabic/bilingual PDF/OCR fidelity (`R039`); (4) live authorization/revocation/readability cutoff and controller-loss recovery (`RISK-F3-004`).
+- **All three consumed execution refs remain frozen and untouched:** `codex/worker-proof-authorized-20261203-r2` (`7693448`), `codex/worker-proof-authorized-20261203` (`6fc338b`), `codex/cgroup-proof-authorized-20261202` (`21a5329`).
+- **Next action:** Present `development/evidence/db-hold-remediation-proposal-2026-12-03.md` for explicit founder approval (`AUTH-028`) before editing any digest, Dockerfile, security script, or review binding.
 - **Next command:** `git status -sb && git log -4 --oneline && python3 tools/brief.py DEV-010`.

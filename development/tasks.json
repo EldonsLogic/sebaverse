@@ -616,7 +616,9 @@
         "development/evidence/restricted-worker-recovery-review-2026-12-03.json",
         "development/evidence/restricted-worker-recovery-run-decision-2026-12-03.md",
         "development/evidence/restricted-worker-recovery-2026-12-03.md",
-        "development/evidence/restricted-worker-recovery-kernel-review-2026-12-03.json"
+        "development/evidence/restricted-worker-recovery-kernel-review-2026-12-03.json",
+        "development/evidence/restricted-worker-recovery-correction-2026-12-03.md",
+        "development/evidence/db-hold-remediation-proposal-2026-12-03.md"
       ],
       "files": [
         "backend/modules/ingestion/",
