@@ -119,3 +119,9 @@ Original stdlib helper/test/workflow prepared with actual independent gpt-6.1-so
 ## 3 December 2026 — One approved real cgroup teardown experiment
 
 Recorded contextual U40/AUTH-024 approval before root activation. Verified 4 hashes and absent trigger ref, pushed exact  21a5329 once. Actual 47076023115 SUCCESS/attempt 1 with 4 cases recursive emptiness/direct reap/removal/sibling control, no rerun. Independent live metadata/receipt review accepted bounded authored same-UID mechanics only; no full isolation/F3/asset claim. Reservedref preserved, allowance consumed, code unchanged; final records next.
+
+## 3 December 2026 — restricted worker design checkpoint
+
+Root opened codex/worker-identity-preparation-2026-12-03 from verified 7f17981. Read-only gpt-6.1-sol medium agents identity_cleanup_design and identity_contract_review assessed disjoint lifecycle and identity/source questions. Observed upstream v255 pruning invalidates RemainAfterExit retention assumption; proposed active parent-slice observation remains untested. Contract records trusted MainPID/process binding, distinct identities, original channel/seals, negative controls and run boundaries. No code/runtime/phase pass claimed. AUTH-024 consumed and reserved ref verified unchanged. No learner-visible feature changed in this unit.
+
+Final contract review accepted design checkpoint only, adding protected staging ancestors and bounded partial-start/handoff cleanup requirements. `make foundation-check` exited 0: economics, document and foundation validators pass, 216 tests pass. Kernel/product execution not run. Final handoff wording changed after first checks; repeat closing checks before commit.
