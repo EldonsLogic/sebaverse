@@ -1,4 +1,4 @@
-# Restricted worker and sealed-source composition — design checkpoint
+# Restricted worker and sealed-source composition — preparation contract
 
 3 December 2026. DEV-010; R040 and R046, supporting R037/R038/R041. This is a proposed synthetic experiment, not a qualified runtime or permission to execute it. Prior AUTH-024 is consumed. Existing source-channel and cgroup proof results remain scoped to their recorded sources.
 
@@ -29,6 +29,12 @@ Manager stop/kill may target only the exact exclusively created units. Proposed 
 Candidate resolution from the lifecycle review: explicitly start a unique manager-owned parent slice for each worker, containing only that exact service, with the supervisor outside it. Stop the service with KillMode=control-group, SendSIGKILL and bounded TimeoutStopSec; observe recursive populated=0 on the still-active parent slice, then stop that exact slice and verify removal. Missing/unreadable events before observed zero fails. Never manually remove systemd-owned directories. This is a proposal requiring implementation review and actual qualification; adding slices expands the future run scope and grants no current privilege.
 
 Primary evidence: [systemd v255 service.c pruning](https://github.com/systemd/systemd/blob/v255/src/core/service.c#L1147-L1150), [v255 slice lifecycle](https://github.com/systemd/systemd/blob/v255/src/core/slice.c#L208-L234), [v255 unchanged standard descriptors](https://www.freedesktop.org/software/systemd/man/255/systemd-run.html#--pipe), [recursive populated semantics](https://www.kernel.org/doc/html/latest/admin-guide/cgroup-v2.html#un-populated-notification). These are upstream implementation/documentation evidence, not local test results.
+
+## Implemented preparation scope
+
+Original controller and child are in `tools/proofs/restricted_worker.py` and `restricted_worker_child.py`; portable tests are in `tools/tests/test_restricted_worker.py`. The separate workflow is `.github/workflows/restricted-worker-proof.yml`. Preparation uses the proposed active parent slices and explicitly requested systemd controls, keeping Python nonroot and staging only the ten listed original import files plus the child. Parent manager calls are bounded and use exact run-bound names. A failed identity check cannot release a source; both concurrent identities are compared before initial release.
+
+Worker probes require only standard descriptors before transfer, deny own/parent/sibling control write opens without writing anything, and exercise manager/socket/IP/namespace/mount/source upgrade denials. These are checks by an original authored fixture plus trusted manager/process observations; they are not a malicious-parser proof. The cancellation case injects an explicit fixture cancellation while the worker holds its source; arbitrary controller death is not exercised. Interrupted cleanup attempts remaining resources but fails the experiment. Active-slice events, FD0 passage and DynamicUser behavior are still NOT RUN.
 
 ## Next bounded action
 

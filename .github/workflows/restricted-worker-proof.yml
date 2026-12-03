@@ -1,0 +1,109 @@
+name: Approved-branch restricted worker composition proof
+on:
+  push:
+    branches:
+      - codex/worker-proof-authorized-20261203
+permissions:
+  contents: read
+concurrency:
+  group: restricted-worker-proof-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      # PREPARATION: creating/pushing this reserved branch requires separate approval.
+      - name: Stage original fixture and run bounded nonroot controller
+        shell: bash
+        run: |
+          set -euo pipefail
+          proof_id="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          [[ "$proof_id" =~ ^[1-9][0-9]{0,19}-[1-9][0-9]{0,5}$ ]]
+          stage="/run/sebaverse-worker-proof-$proof_id"
+          runner_uid="$(id -u)"
+          runner_gid="$(id -g)"
+          test "$runner_uid" -ne 0
+          mkdir -p work/restricted-worker-proof
+          # Explicit original import closure; no research code, packages or native engine.
+          closure=(
+            workers/parser/source_channel.py
+            workers/parser/sealed_source.py
+            workers/parser/release_gate.py
+            workers/parser/keyless_transport.py
+            workers/parser/digital_pdf.py
+            workers/parser/input_transport.py
+            workers/parser/dispatch_deadline.py
+            backend/modules/__init__.py
+            backend/modules/ingestion/__init__.py
+            backend/modules/ingestion/contracts.py
+          )
+          # Exclusive root-owned parent beneath root-owned /run; fail on collision.
+          sudo -n /usr/bin/mkdir --mode=0755 -- "$stage"
+          cleanup() {
+            result=$?
+            trap - EXIT
+            for role in s n d c t; do
+              stem="sbw${GITHUB_RUN_ID}x${GITHUB_RUN_ATTEMPT}${role}"
+              for suffix in service slice; do
+                unit="$stem.$suffix"
+                if ! state="$(timeout 5s systemctl show "$unit" --property=LoadState --value 2>/dev/null)"; then
+                  result=1
+                  continue
+                fi
+                if [[ "$state" == "not-found" ]]; then continue; fi
+                if ! marker="$(timeout 5s systemctl show "$unit" --property=Description --value 2>/dev/null)"; then
+                  result=1
+                  continue
+                fi
+                if [[ "$marker" == "Sebaverse restricted worker fixture $stem" ]]; then
+                  timeout 10s sudo -n /usr/bin/systemctl stop "$unit" || result=1
+                  if ! active="$(timeout 5s systemctl show "$unit" --property=ActiveState --value)"; then
+                    result=1
+                  elif [[ "$active" != "inactive" && "$active" != "failed" ]]; then
+                    result=1
+                  fi
+                  timeout 5s sudo -n /usr/bin/systemctl reset-failed "$unit" >/dev/null 2>&1 || true
+                else
+                  # A collision is never authority to stop somebody else's unit.
+                  result=1
+                fi
+              done
+            done
+            # No recursive deletion or broad glob; remove only enumerated owned data.
+            for file in "${closure[@]}"; do
+              sudo -n /usr/bin/rm -f -- "$stage/$file" || result=1
+            done
+            sudo -n /usr/bin/rm -f -- "$stage/restricted_worker_child.py" "$stage/canary" || result=1
+            for dir in backend/modules/ingestion backend/modules backend workers/parser workers; do
+              if test -d "$stage/$dir"; then sudo -n /usr/bin/rmdir -- "$stage/$dir" || result=1; fi
+            done
+            sudo -n /usr/bin/rmdir -- "$stage" || result=1
+            exit "$result"
+          }
+          trap cleanup EXIT
+          for dir in workers workers/parser backend backend/modules backend/modules/ingestion; do
+            sudo -n /usr/bin/mkdir --mode=0755 -- "$stage/$dir"
+          done
+          for file in "${closure[@]}"; do
+            sudo -n /usr/bin/install --owner=root --group=root --mode=0444 -- "$file" "$stage/$file"
+          done
+          sudo -n /usr/bin/install --owner=root --group=root --mode=0444 -- \
+            tools/proofs/restricted_worker_child.py "$stage/restricted_worker_child.py"
+          printf 'original synthetic supervisor canary\n' > work/restricted-worker-proof/canary-input
+          sudo -n /usr/bin/install --owner="$runner_uid" --group="$runner_gid" --mode=0400 -- \
+            work/restricted-worker-proof/canary-input "$stage/canary"
+          rm -- work/restricted-worker-proof/canary-input
+          /usr/bin/python3 -I -S -B tools/proofs/restricted_worker.py \
+            --run-id "$proof_id" --stage "$stage" > work/restricted-worker-proof/receipt.json
+      - name: Preserve bounded proof receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: restricted-worker-composition-proof
+          path: work/restricted-worker-proof/
+          if-no-files-found: warn
+          retention-days: 14
