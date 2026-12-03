@@ -2,7 +2,7 @@ name: Approved-branch restricted worker composition proof
 on:
   push:
     branches:
-      - codex/worker-proof-authorized-20261203
+      - codex/worker-proof-authorized-20261203-r2
 permissions:
   contents: read
 concurrency:
@@ -50,38 +50,72 @@ jobs:
               stem="sbw${GITHUB_RUN_ID}x${GITHUB_RUN_ATTEMPT}${role}"
               for suffix in service slice; do
                 unit="$stem.$suffix"
+                bus_rc=0
+                bus_err="$(timeout 5s /usr/bin/busctl --system --timeout=3s call \
+                  org.freedesktop.systemd1 /org/freedesktop/systemd1 \
+                  org.freedesktop.systemd1.Manager GetUnit s "$unit" 2>&1 >/dev/null)" || bus_rc=$?
+                if [[ "$bus_rc" -ne 0 ]]; then
+                  if [[ "$bus_rc" -eq 1 && "$bus_err" == "Call failed: Unit $unit not loaded." ]]; then
+                    continue
+                  fi
+                  echo "cleanup: unit_lookup_uncertain $unit rc=$bus_rc" >&2
+                  result=1
+                  continue
+                fi
                 if ! state="$(timeout 5s systemctl show "$unit" --property=LoadState --value 2>/dev/null)"; then
+                  echo "cleanup: load_state_failed $unit" >&2
                   result=1
                   continue
                 fi
                 if [[ "$state" == "not-found" ]]; then continue; fi
                 if ! marker="$(timeout 5s systemctl show "$unit" --property=Description --value 2>/dev/null)"; then
+                  echo "cleanup: description_failed $unit" >&2
                   result=1
                   continue
                 fi
                 if [[ "$marker" == "Sebaverse restricted worker fixture $stem" ]]; then
-                  timeout 10s sudo -n /usr/bin/systemctl stop "$unit" || result=1
+                  if ! timeout 10s sudo -n /usr/bin/systemctl stop "$unit"; then
+                    echo "cleanup: stop_failed $unit" >&2
+                    result=1
+                  fi
                   if ! active="$(timeout 5s systemctl show "$unit" --property=ActiveState --value)"; then
+                    echo "cleanup: active_state_failed $unit" >&2
                     result=1
                   elif [[ "$active" != "inactive" && "$active" != "failed" ]]; then
+                    echo "cleanup: still_active $unit state=$active" >&2
                     result=1
                   fi
                   timeout 5s sudo -n /usr/bin/systemctl reset-failed "$unit" >/dev/null 2>&1 || true
                 else
                   # A collision is never authority to stop somebody else's unit.
+                  echo "cleanup: unit_not_owned $unit" >&2
                   result=1
                 fi
               done
             done
             # No recursive deletion or broad glob; remove only enumerated owned data.
             for file in "${closure[@]}"; do
-              sudo -n /usr/bin/rm -f -- "$stage/$file" || result=1
+              if ! sudo -n /usr/bin/rm -f -- "$stage/$file"; then
+                echo "cleanup: rm_failed $file" >&2
+                result=1
+              fi
             done
-            sudo -n /usr/bin/rm -f -- "$stage/restricted_worker_child.py" "$stage/canary" || result=1
+            if ! sudo -n /usr/bin/rm -f -- "$stage/restricted_worker_child.py" "$stage/canary"; then
+              echo "cleanup: rm_failed child_or_canary" >&2
+              result=1
+            fi
             for dir in backend/modules/ingestion backend/modules backend workers/parser workers; do
-              if test -d "$stage/$dir"; then sudo -n /usr/bin/rmdir -- "$stage/$dir" || result=1; fi
+              if test -d "$stage/$dir"; then
+                if ! sudo -n /usr/bin/rmdir -- "$stage/$dir"; then
+                  echo "cleanup: rmdir_failed $dir" >&2
+                  result=1
+                fi
+              fi
             done
-            sudo -n /usr/bin/rmdir -- "$stage" || result=1
+            if ! sudo -n /usr/bin/rmdir -- "$stage"; then
+              echo "cleanup: rmdir_failed stage" >&2
+              result=1
+            fi
             exit "$result"
           }
           trap cleanup EXIT

@@ -8,12 +8,15 @@ import ctypes
 import errno
 import os
 from pathlib import Path
+import re
+import shutil
 import subprocess
 import stat
 import signal
 import socket
 import sys
 import tempfile
+import textwrap
 import types
 import unittest
 from unittest import mock
@@ -21,6 +24,7 @@ from unittest import mock
 
 HELPER = Path(__file__).parents[1] / "proofs" / "restricted_worker.py"
 CHILD = HELPER.with_name("restricted_worker_child.py")
+WORKFLOW = Path(__file__).parents[2] / ".github" / "workflows" / "restricted-worker-proof.yml"
 RUN_ID = "123456-2"
 
 
@@ -516,6 +520,87 @@ class ChildDenialTests(unittest.TestCase):
                 child._pre_transfer(Path("/unused/stage"), "sbw123456x2n", "n", 123, 987, identity)
         for boundary in (opened, namespaces, network):
             boundary.assert_not_called()
+
+
+class WorkflowCleanupContractTests(unittest.TestCase):
+    """Portable contract checks for the authorized-branch proof workflow."""
+
+    @classmethod
+    def _workflow_text(cls):
+        return WORKFLOW.read_text(encoding="utf-8")
+
+    @classmethod
+    def _extract_run_script(cls, text):
+        lines = text.splitlines()
+        for index, line in enumerate(lines):
+            if re.match(r"^(\s*)run:\s*\|\s*$", line):
+                base_indent = len(line) - len(line.lstrip(" "))
+                body = []
+                for item in lines[index + 1:]:
+                    if item.strip() == "":
+                        body.append("")
+                    elif (len(item) - len(item.lstrip(" "))) > base_indent:
+                        body.append(item)
+                    else:
+                        break
+                return textwrap.dedent("\n".join(body)) + "\n"
+        raise AssertionError("run: | block not found in workflow")
+
+    @classmethod
+    def _extract_cleanup_fn(cls, script):
+        match = re.search(r"^cleanup\(\) \{\n.*?\n\}\n", script, re.MULTILINE | re.DOTALL)
+        if not match:
+            raise AssertionError("cleanup() function not found in run script")
+        return match.group(0)
+
+    def test_trigger_branch_timeout_and_pinned_actions(self):
+        text = self._workflow_text()
+        on_match = re.search(r"^on:\n(.*?)(?=^[A-Za-z0-9_-]+:|\Z)", text, re.MULTILINE | re.DOTALL)
+        self.assertIsNotNone(on_match)
+        on_lines = [line for line in on_match.group(0).splitlines() if line.strip() and not line.lstrip().startswith("#")]
+        self.assertEqual(
+            on_lines,
+            ["on:", "  push:", "    branches:", "      - codex/worker-proof-authorized-20261203-r2"],
+        )
+        self.assertNotIn("codex/worker-proof-authorized-20261203\n", text)
+        self.assertNotIn("codex/cgroup-proof-authorized-20261202", text)
+        self.assertRegex(text, r"(?m)^\s+timeout-minutes:\s+6\s*$")
+        for action in ("actions/checkout", "actions/upload-artifact"):
+            self.assertEqual(len(re.findall(rf"uses:\s+{re.escape(action)}@[0-9a-f]{{40}}\b", text)), 1)
+        for ref in re.findall(r"uses:\s+([^\s]+)", text):
+            self.assertRegex(ref, r"^[^@]+@[0-9a-f]{40}$")
+
+    def test_cleanup_checks_busctl_not_loaded_before_systemctl_show(self):
+        cleanup = self._extract_cleanup_fn(self._extract_run_script(self._workflow_text()))
+        markers = [
+            "busctl --system --timeout=3s call",
+            'org.freedesktop.systemd1.Manager GetUnit s "$unit"',
+            '"Call failed: Unit $unit not loaded."',
+            'systemctl show "$unit" --property=LoadState --value',
+        ]
+        positions = [cleanup.find(marker) for marker in markers]
+        self.assertTrue(all(pos != -1 for pos in positions), f"missing marker in cleanup(): {positions}")
+        self.assertEqual(positions, sorted(positions))
+        self.assertIn("continue", cleanup[positions[2]:positions[3]])
+
+    def test_cleanup_emits_stderr_reason_codes_with_nonzero_result(self):
+        cleanup = self._extract_cleanup_fn(self._extract_run_script(self._workflow_text()))
+        for code in (
+            "cleanup: unit_lookup_uncertain",
+            "cleanup: unit_not_owned",
+            "cleanup: stop_failed",
+            "cleanup: rmdir_failed",
+        ):
+            with self.subTest(code=code):
+                self.assertRegex(cleanup, rf'echo "{re.escape(code)}[^"\n]*" >&2\n\s*result=1\b')
+
+    def test_extracted_run_script_passes_bash_syntax_check(self):
+        bash = shutil.which("bash")
+        if bash is None:
+            self.skipTest("bash not available")
+        script = self._extract_run_script(self._workflow_text())
+        proc = subprocess.run([bash, "-n"], input=script, text=True, capture_output=True, check=False)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
 
 
 if __name__ == "__main__":
