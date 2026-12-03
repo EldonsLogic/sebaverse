@@ -1,0 +1,29 @@
+proof	Stage original fixture and run bounded nonroot controller	2026-12-03T11:39:21.8379133Z ^[[36;1m/usr/bin/python3 -I -S -B tools/proofs/restricted_worker.py \^[[0m
+proof	Stage original fixture and run bounded nonroot controller	2026-12-03T11:39:21.8379586Z ^[[36;1m  --run-id "$proof_id" --stage "$stage" > work/restricted-worker-proof/receipt.json^[[0m
+proof	Stage original fixture and run bounded nonroot controller	2026-12-03T11:39:22.5022214Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+proof	Stage original fixture and run bounded nonroot controller	2026-12-03T11:39:22.5022640Z ##[endgroup]
+proof	Stage original fixture and run bounded nonroot controller	2026-12-03T11:39:41.8859816Z ##[error]Process completed with exit code 1.
+proof	Preserve bounded proof receipt	﻿2026-12-03T11:39:41.8923536Z ##[group]Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+proof	Preserve bounded proof receipt	2026-12-03T11:39:41.8923929Z with:
+proof	Preserve bounded proof receipt	2026-12-03T11:39:41.8924201Z   name: restricted-worker-composition-proof
+proof	Preserve bounded proof receipt	2026-12-03T11:39:41.8924605Z   path: work/restricted-worker-proof/
+proof	Preserve bounded proof receipt	2026-12-03T11:39:41.8924915Z   if-no-files-found: warn
+proof	Preserve bounded proof receipt	2026-12-03T11:39:41.8925176Z   retention-days: 14
+proof	Preserve bounded proof receipt	2026-12-03T11:39:41.8925405Z   compression-level: 6
+proof	Preserve bounded proof receipt	2026-12-03T11:39:41.8925641Z   overwrite: false
+proof	Preserve bounded proof receipt	2026-12-03T11:39:41.8925864Z   include-hidden-files: false
+proof	Preserve bounded proof receipt	2026-12-03T11:39:41.8926094Z ##[endgroup]
+proof	Preserve bounded proof receipt	2026-12-03T11:39:42.0161622Z (node:3773) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+proof	Preserve bounded proof receipt	2026-12-03T11:39:42.0162281Z (Use `node --trace-deprecation ...` to show where the warning was created)
+proof	Preserve bounded proof receipt	2026-12-03T11:39:42.0208873Z With the provided path, there will be 1 file uploaded
+proof	Preserve bounded proof receipt	2026-12-03T11:39:42.0212489Z Artifact name is valid!
+proof	Preserve bounded proof receipt	2026-12-03T11:39:42.0212974Z Root directory input is valid!
+proof	Preserve bounded proof receipt	2026-12-03T11:39:42.5315317Z Beginning upload of artifact content to blob storage
+proof	Preserve bounded proof receipt	2026-12-03T11:39:42.5448137Z (node:3773) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+proof	Preserve bounded proof receipt	2026-12-03T11:39:42.8735759Z Uploaded bytes 1329
+proof	Preserve bounded proof receipt	2026-12-03T11:39:42.9624136Z Finished uploading artifact content to blob storage!
+proof	Preserve bounded proof receipt	2026-12-03T11:39:42.9624950Z SHA256 digest of uploaded artifact zip is 0509df6fe8528b41def10814798cf2860b92d8718ea1497866949fdadf2959ae
+proof	Preserve bounded proof receipt	2026-12-03T11:39:42.9625704Z Finalizing artifact upload
+proof	Preserve bounded proof receipt	2026-12-03T11:39:43.3993844Z Artifact restricted-worker-composition-proof.zip successfully finalized. Artifact ID 15715250825
+proof	Preserve bounded proof receipt	2026-12-03T11:39:43.3994867Z Artifact restricted-worker-composition-proof has been successfully uploaded! Final size is 1329 bytes. Artifact ID is 15715250825
+proof	Preserve bounded proof receipt	2026-12-03T11:39:43.3999287Z Artifact download URL: https://github.com/EldonsLogic/sebaverse/actions/runs/47097980350/artifacts/15715250825

@@ -610,7 +610,9 @@
         "development/evidence/cgroup-teardown-kernel-review-2026-12-03.json",
         "development/evidence/restricted-worker-preparation-2026-12-03.md",
         "development/evidence/restricted-worker-preparation-review-2026-12-03.json",
-        "development/evidence/restricted-worker-run-decision-2026-12-03.md"
+        "development/evidence/restricted-worker-run-decision-2026-12-03.md",
+        "development/evidence/restricted-worker-kernel-2026-12-03.md",
+        "development/evidence/restricted-worker-kernel-review-2026-12-03.json"
       ],
       "files": [
         "backend/modules/ingestion/",
