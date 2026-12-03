@@ -1,0 +1,30 @@
+{
+  "task": "DEV-010",
+  "requirements": [
+    "R040",
+    "R046"
+  ],
+  "date": "2026-12-03",
+  "reviewer": "/root/return_integration_review",
+  "model": "gpt-6.1-sol",
+  "reasoning_effort": "high",
+  "verdict": "ACCEPTED_FOR_GATED_SYNTHETIC_POSTGRESQL_CI_EXECUTION",
+  "source_sha256": {
+    "backend/tests/ingestion/postgres_probe.py": "ec144e80c4f72640464bd81a57a346246f05771c10c7a46670158a91573e7d68",
+    "backend/tests/test_postgres_integration.py": "619ef7247556bfdeb5a5fecd121a374bcd5ac41bbc1f9e1db43278cdcd1204ea"
+  },
+  "correction_cycles_used": 1,
+  "independent_check": {
+    "command": "SEBAVERSE_ENV=local DJANGO_DEBUG=1 backend/.venv/bin/python -m pytest backend/tests/ingestion/test_cleanup_command.py backend/tests/test_postgres_integration.py -q",
+    "passed": 38,
+    "skipped": 1,
+    "exit_code": 0,
+    "skip_reason": "actual PostgreSQL integration unavailable until gated CI"
+  },
+  "actual_postgresql": "not_run",
+  "limits": [
+    "Positive command composition applies to legacy/plain store only",
+    "Current generation-bound protected store remains rejected",
+    "No full retention/scheduling/F3 acceptance"
+  ]
+}

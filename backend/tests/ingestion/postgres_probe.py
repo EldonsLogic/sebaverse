@@ -1,5 +1,6 @@
 """Actual broker/database/filesystem fixtures; NOT a scanner/OCR/isolation test."""
 import hashlib,json,os,sys,tempfile
+from io import StringIO
 from contextlib import contextmanager
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event, Barrier
@@ -12,8 +13,11 @@ os.environ.setdefault('DJANGO_SETTINGS_MODULE','config.settings')
 import django
 django.setup()
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.db import connection, transaction, DataError
 from django.db.migrations.executor import MigrationExecutor
+from django.test import override_settings
 from django.utils import timezone
 from modules.identity.consent import withdraw_consent
 from modules.identity.models import Tenant,Membership,Learner,GuardianRelationship,ConsentRecord
@@ -1034,6 +1038,145 @@ def main():
         quota.refresh_from_db()
         assert quota.used_bytes == quota.reserved_bytes == 0
         checks.append('cleanup-consumer-settlement-lock-excludes-expired-lease-claim')
+
+        trace_case('cleanup-command')
+        # This command intentionally supports only the plain legacy store. Current
+        # process() manifests create a protected namespace, even without writer_recovery.
+        # Use a separate authored cohort/root; never remove that protection to run it.
+        assert not ConsentCleanupIntent.objects.filter(status='pending').exists()
+        command_store = PrivateObjects(Path(directory) / 'command-private')
+        command_actor = users.objects.create_user(username='fixture-command-learner')
+        command_guardian = users.objects.create_user(username='fixture-command-guardian')
+        command_tenant = Tenant.objects.create()
+        Membership.objects.create(tenant=command_tenant, actor=command_actor, role='learner')
+        Membership.objects.create(tenant=command_tenant, actor=command_guardian, role='guardian')
+        command_learner = Learner.objects.create(tenant=command_tenant, actor=command_actor)
+        command_relation = GuardianRelationship.objects.create(
+            guardian=command_guardian, learner=command_learner,
+            verified_at=now, verification_ref='fixture.command.link',
+        )
+
+        def command_consent():
+            return ConsentRecord.objects.create(
+                relationship=command_relation, purpose='tutoring', notice_version='fixture.v1',
+                notice_locale='ar-EG', evidence_ref='fixture.command.consent',
+                granted_at=now, expires_at=now + timedelta(hours=1),
+            )
+
+        command_grant = command_consent()
+        command_course = Course.objects.create(
+            tenant=command_tenant, edition_id='fixture.command', edition_version=1,
+        )
+        command_enrollment = Enrollment.objects.create(learner=command_learner, course=command_course)
+        Entitlement.objects.create(
+            enrollment=command_enrollment, purpose='tutoring', starts_at=now,
+            expires_at=now + timedelta(hours=1), remaining_units=999,
+        )
+        command_resource = ScopedResource.objects.create(
+            learner=command_learner, course=command_course, kind='file', purpose='tutoring',
+            edition_id=command_course.edition_id, edition_version=1,
+        )
+        command_quota = UploadQuota.objects.create(
+            learner=command_learner, course=command_course, limit_bytes=100000,
+        )
+
+        def legacy_command_upload(key):
+            candidate = allocate(command_guardian, command_resource.pk, key, decl)
+            accept_bytes(command_guardian, candidate.pk, [data], command_store)
+            candidate.refresh_from_db()
+            # Explicit historical fixture construction, not a parser/scan verdict.
+            dispatch = uuid4()
+            expected = {'object_id': str(candidate.pk), 'source_sha256': candidate.source_sha256,
+                        'generation': candidate.generation, 'dispatch_id': str(dispatch),
+                        'parser_id': FixtureParser.asset_id, 'media_type': candidate.media_type}
+            output = service_module.canonical(FixtureParser().parse(data, expected))
+            command_store.put_manifest(str(candidate.pk), output)
+            Upload.objects.filter(pk=candidate.pk).update(
+                status='needs_review', dispatch_id=dispatch, parser_id=FixtureParser.asset_id,
+                scan_id=FixtureScanner.asset_id, manifest_bytes=len(output),
+                manifest_sha256=hashlib.sha256(output).hexdigest(),
+            )
+            command_quota.refresh_from_db()
+            command_quota.used_bytes += len(output)
+            command_quota.save()
+            candidate.refresh_from_db()
+            assert candidate.manifest_binding is None and not candidate.manifest_writer_active
+            return candidate
+
+        command_old = legacy_command_upload('command-old')
+        command_old_manifest = command_store.path(str(command_old.pk), 'manifest')
+        command_old_bytes = command_old_manifest.read_bytes()
+        withdraw_consent(command_guardian, command_grant.pk)
+        command_intent = ConsentCleanupIntent.objects.get(consent=command_grant)
+        before_intent = ConsentCleanupIntent.objects.filter(pk=command_intent.pk).values().get()
+        before_upload = Upload.objects.filter(pk=command_old.pk).values().get()
+        before_quota = UploadQuota.objects.filter(pk=command_quota.pk).values().get()
+        disabled_output = StringIO()
+        with override_settings(LOCAL_MODE=True, CONSENT_CLEANUP_ENABLED=False,
+                               CONSENT_CLEANUP_STORE=command_store):
+            expect(CommandError, lambda: call_command('run_consent_cleanup', stdout=disabled_output))
+        assert disabled_output.getvalue() == ''
+        assert ConsentCleanupIntent.objects.filter(pk=command_intent.pk).values().get() == before_intent
+        assert Upload.objects.filter(pk=command_old.pk).values().get() == before_upload
+        assert UploadQuota.objects.filter(pk=command_quota.pk).values().get() == before_quota
+        assert command_store.read(str(command_old.pk)) == data
+        assert command_old_manifest.read_bytes() == command_old_bytes
+        checks.append('cleanup-command-disabled-preserves-committed-intent-files-and-quota')
+
+        # Regrant permits a new object; the captured old-generation cohort cannot grow.
+        command_consent()
+        command_fresh = legacy_command_upload('command-after-regrant')
+        assert command_fresh.authorization_generation == command_intent.cutoff_generation + 1
+        fresh_manifest = command_store.path(str(command_fresh.pk), 'manifest').read_bytes()
+        fresh_upload = Upload.objects.filter(pk=command_fresh.pk).values().get()
+        completed_output = StringIO()
+        with override_settings(LOCAL_MODE=True, CONSENT_CLEANUP_ENABLED=True,
+                               CONSENT_CLEANUP_STORE=command_store):
+            call_command('run_consent_cleanup', stdout=completed_output)
+        assert completed_output.getvalue() == 'Cleanup batches=1 complete=1 pending=0 blocked=0 stop=no_result\n'
+        command_old.refresh_from_db()
+        command_intent.refresh_from_db()
+        command_quota.refresh_from_db()
+        assert command_intent.status == 'complete' and command_intent.fence == 1
+        assert command_old.status == 'deleted' and command_old.purge_confirmed
+        assert command_old.stored_bytes == command_old.manifest_bytes == command_old.held_bytes == 0
+        assert not os.path.lexists(command_store.path(str(command_old.pk)))
+        assert not os.path.lexists(command_old_manifest)
+        assert command_quota.used_bytes == command_fresh.stored_bytes + command_fresh.manifest_bytes
+        assert command_quota.reserved_bytes == 0
+        assert Upload.objects.filter(pk=command_fresh.pk).values().get() == fresh_upload
+        assert command_store.read(str(command_fresh.pk)) == data
+        assert command_store.path(str(command_fresh.pk), 'manifest').read_bytes() == fresh_manifest
+        checks.append('cleanup-command-legacy-purge-preserves-post-regrant-files-and-charge')
+
+        completed_intent = ConsentCleanupIntent.objects.filter(pk=command_intent.pk).values().get()
+        completed_quota = UploadQuota.objects.filter(pk=command_quota.pk).values().get()
+        replay_output = StringIO()
+        with override_settings(LOCAL_MODE=True, CONSENT_CLEANUP_ENABLED=True,
+                               CONSENT_CLEANUP_STORE=command_store):
+            call_command('run_consent_cleanup', stdout=replay_output)
+        assert replay_output.getvalue() == 'Cleanup batches=0 complete=0 pending=0 blocked=0 stop=no_result\n'
+        assert ConsentCleanupIntent.objects.filter(pk=command_intent.pk).values().get() == completed_intent
+        assert UploadQuota.objects.filter(pk=command_quota.pk).values().get() == completed_quota
+        assert Upload.objects.filter(pk=command_fresh.pk).values().get() == fresh_upload
+        assert command_store.read(str(command_fresh.pk)) == data
+        assert command_store.path(str(command_fresh.pk), 'manifest').read_bytes() == fresh_manifest
+        checks.append('cleanup-command-replay-preserves-survivor-and-does-not-refund-twice')
+
+        # The current broker's protected store remains rejected; no namespace bypass.
+        protected_output = StringIO()
+        before_protected = {path.name: path.read_bytes() for path in store.root.iterdir()}
+        with override_settings(LOCAL_MODE=True, CONSENT_CLEANUP_ENABLED=True,
+                               CONSENT_CLEANUP_STORE=store):
+            expect(CommandError, lambda: call_command('run_consent_cleanup', stdout=protected_output))
+        assert protected_output.getvalue() == ''
+        assert {path.name: path.read_bytes() for path in store.root.iterdir()} == before_protected
+        assert ConsentCleanupIntent.objects.filter(pk=command_intent.pk).values().get() == completed_intent
+        assert UploadQuota.objects.filter(pk=command_quota.pk).values().get() == completed_quota
+        checks.append('cleanup-command-rejects-current-protected-manifest-namespace')
+        withdraw(command_guardian, command_fresh.pk, command_store)
+        command_quota.refresh_from_db()
+        assert command_quota.used_bytes == command_quota.reserved_bytes == 0
 
         trace_case('protected-source-writer')
         # A genuine independent connection sees the published receiving marker

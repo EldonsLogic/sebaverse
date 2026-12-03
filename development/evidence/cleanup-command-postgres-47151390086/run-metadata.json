@@ -1,0 +1,18 @@
+{
+  "id": 47151390086,
+  "head_sha": "030585c008fcad79efb6fe79bc457043aff93f2f",
+  "event": "push",
+  "status": "completed",
+  "conclusion": "success",
+  "run_attempt": 1,
+  "created_at": "2026-12-03T16:30:30Z",
+  "updated_at": "2026-12-03T16:34:18Z",
+  "html_url": "https://github.com/EldonsLogic/sebaverse/actions/runs/47151390086",
+  "artifact": {
+    "id": 15747629575,
+    "name": "f2-evidence",
+    "size_in_bytes": 1807447,
+    "digest": "sha256:19c97b1d8851855c799dc8caa961e255eef2275c739abf39550b86e561e75162",
+    "expired": false
+  }
+}

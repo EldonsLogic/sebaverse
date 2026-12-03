@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "run": "restricted-worker-preparation-2026-12-03",
+  "run": "consent-cleanup-postgres-2026-12-03",
   "max_concurrent_including_orchestrator": 4,
   "paid_provider_budget_usd": 0,
   "token_budget": null,
@@ -10,42 +10,29 @@
       "agent": "/root",
       "roles": [
         "Orchestrator",
-        "Integration"
+        "Records"
       ],
       "status": "completed",
       "files": [
-        ".github/workflows/restricted-worker-proof.yml",
-        "workers/parser/restricted-worker-proof-contract.md",
-        "development shared records"
+        "development shared records",
+        "source/task evidence"
       ]
     },
     {
-      "agent": "/root/worker_identity_impl",
+      "agent": "/root/next_live_authority_plan",
       "roles": [
-        "Implementation"
-      ],
-      "model": "gpt-6.2-sol",
-      "reasoning_effort": "high",
-      "status": "completed",
-      "files": [
-        "tools/proofs/restricted_worker.py",
-        "tools/proofs/restricted_worker_child.py"
-      ]
-    },
-    {
-      "agent": "/root/worker_identity_tests",
-      "roles": [
-        "Testing"
+        "Test implementation"
       ],
       "model": "gpt-6.1-sol",
       "reasoning_effort": "medium",
       "status": "completed",
       "files": [
-        "tools/tests/test_restricted_worker.py"
+        "backend/tests/ingestion/postgres_probe.py",
+        "backend/tests/test_postgres_integration.py"
       ]
     },
     {
-      "agent": "/root/worker_identity_review",
+      "agent": "/root/return_integration_review",
       "roles": [
         "Independent review"
       ],
@@ -53,12 +40,12 @@
       "reasoning_effort": "high",
       "status": "completed",
       "files": [
-        "read-only preparation review"
+        "read-only actualsource/artifact review"
       ]
     }
   ],
-  "run_status": "preparation_accepted_privileged_execution_not_run",
-  "scope": "DEV-010 R040/R046 original restricted worker and sealed-source experiment preparation only",
+  "run_status": "actual_legacy_cleanup_command_composition_accepted",
+  "scope": "DEV-010 R040/R046 actual command/PostgreSQL legacy-store integration and protected-store refusal",
   "previous_run_authors": [
     {
       "agent": "/root/writer_recovery_design",
@@ -584,7 +571,57 @@
         "read-only helper/workflow/test/contract review"
       ],
       "evidence": "development/evidence/cgroup-teardown-kernel-review-2026-12-03.json"
+    },
+    {
+      "agent": "/root",
+      "roles": [
+        "Orchestrator",
+        "Integration"
+      ],
+      "status": "completed",
+      "files": [
+        ".github/workflows/restricted-worker-proof.yml",
+        "workers/parser/restricted-worker-proof-contract.md",
+        "development shared records"
+      ]
+    },
+    {
+      "agent": "/root/worker_identity_impl",
+      "roles": [
+        "Implementation"
+      ],
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "high",
+      "status": "completed",
+      "files": [
+        "tools/proofs/restricted_worker.py",
+        "tools/proofs/restricted_worker_child.py"
+      ]
+    },
+    {
+      "agent": "/root/worker_identity_tests",
+      "roles": [
+        "Testing"
+      ],
+      "model": "gpt-6.1-sol",
+      "reasoning_effort": "medium",
+      "status": "completed",
+      "files": [
+        "tools/tests/test_restricted_worker.py"
+      ]
+    },
+    {
+      "agent": "/root/worker_identity_review",
+      "roles": [
+        "Independent review"
+      ],
+      "model": "gpt-6.1-sol",
+      "reasoning_effort": "high",
+      "status": "completed",
+      "files": [
+        "read-only preparation review"
+      ]
     }
   ],
-  "status": "completed_bounded_preparation"
+  "status": "completed_bounded_unit"
 }
