@@ -115,3 +115,7 @@ Source 1a85283/run 46932320252 actual Linux 1260 backend pass/1 PG deselected/no
 ## 3 December 2026 — Owned cgroup teardown preparation, no privileged run
 
 Original stdlib helper/test/workflow prepared with actual independent gpt-6.1-sol medium authors/reviewer. 28 portable tests+foundation 216 pass after reproduced working-directory/pipe-allocation/least-privilege and launch-filter corrections. New workflow only exact reserved approval branch, absent at verification; no sudo/service/cgroup/kernel run, no founder approval invented. Decision note concrete for one bounded non-root fixture service on existing Ubuntu CI. Existing skeleton/review bindings/runtime holds unchanged; full hostile confinement unproven.
+
+## 3 December 2026 — One approved real cgroup teardown experiment
+
+Recorded contextual U40/AUTH-024 approval before root activation. Verified 4 hashes and absent trigger ref, pushed exact  21a5329 once. Actual 47076023115 SUCCESS/attempt 1 with 4 cases recursive emptiness/direct reap/removal/sibling control, no rerun. Independent live metadata/receipt review accepted bounded authored same-UID mechanics only; no full isolation/F3/asset claim. Reservedref preserved, allowance consumed, code unchanged; final records next.

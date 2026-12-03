@@ -25,3 +25,7 @@ If approved, run only the reviewed snapshot once, inspect actual receipt/logs an
 Why this launch method: [GitHub manual dispatch documentation](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow) requires a new dispatch workflow on the default branch; the [exact branch filter](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow) avoids merging held code merely to register a test. Cgroup mechanics/delegation references are in the contract, not legal/runtime clearance.
 
 Final preparation checks: bash -n on the extracted workflow shell passed without execution. Final foundation 216 passed; artifact/link/arithmetic/structure and whitespace checks passed. No worker/product source changed from the prior accepted snapshot; only the standalone preparation and records are new. Final run decision remains pending.
+
+## Outcome — 3 December 2026
+
+U40/AUTH-024 approved the proposed exact snapshot 21a5329. It ran once successfully as 47076023115; [actual independent kernel review](cgroup-teardown-kernel-review-2026-12-03.json). Earlier pending/preparation text is preserved as historical proposal, not current instruction to seek the same approval again. Run allowance consumed; no rerun or broader phase acceptance.

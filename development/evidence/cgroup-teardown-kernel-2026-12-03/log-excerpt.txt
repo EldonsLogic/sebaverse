@@ -1,0 +1,6 @@
+proof	Run one bounded source-free transient service	2026-12-03T09:26:37.9100752Z Running as unit: sebaverse-cgroup-proof-47076023115-1.service
+proof	Run one bounded source-free transient service	2026-12-03T09:26:38.1608677Z Finished with result: success
+proof	Run one bounded source-free transient service	2026-12-03T09:26:38.1609278Z Main processes terminated with: code=exited/status=0
+proof	Run one bounded source-free transient service	2026-12-03T09:26:38.1610201Z CPU time consumed: 70ms
+proof	Run one bounded source-free transient service	2026-12-03T09:26:38.1610606Z Memory peak: 3.2M
+proof	Run one bounded source-free transient service	2026-12-03T09:26:38.1611013Z Memory swap peak: 0B
