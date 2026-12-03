@@ -118,3 +118,5 @@ Exact research files/bytes/checksums: [manifest](research-manifest.json). Suppor
 - C2: [Supplied cross-agent return report](agent-return-handoff-2026-12-02.txt), received 2 December 2026. Agent-reported history and proposed work sequence; verify against Git/source/CI. Not independent evidence that native packages are qualified or new phase gates approved.
 
 - U40: [One reviewed cgroup teardown run](cgroup-teardown-run-instruction.md), 3 December 2026. Founder continuation directly answers the concrete one-off PR22 run question; exact 21a5329 snapshot only, no rerun or gate/asset/phase approval.
+
+- U41: [One reviewed restricted-worker Linux experiment](restricted-worker-run-instruction.md), 3 December 2026. Founder explicitly approves one push of exact reviewed source `6fc338ba1eeac3e07d21fdab54ff6ec5356fcdec` to `codex/worker-proof-authorized-20261203` for one bounded Ubuntu 24.04 run; no rerun, changed source, installs, spend, merge, or gate/phase approval.

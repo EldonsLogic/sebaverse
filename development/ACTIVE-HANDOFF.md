@@ -19,3 +19,7 @@ Working branch: `antigravity/ci-audit-and-alpha-verify-2026-12-03`, branched cle
 - Restricted-worker Linux experiment (`codex/worker-proof-authorized-20261203`) has NOT run; one-run approval in `development/evidence/restricted-worker-run-decision-2026-12-03.md` is pending founder decision. Do not activate without explicit recorded founder approval and a new AUTH/source entry.
 - Existing 5-match database pre-use hold, scanner qualification (`R040`), native PDF/OCR fidelity (`R039`), and F3 exit gates remain unchanged.
 - Next command: `git status -sb && git log -3 --oneline && python3 tools/brief.py DEV-010`, then check whether founder has recorded a decision on `development/evidence/restricted-worker-run-decision-2026-12-03.md` (or scanner/database holds).
+
+## Pre-activation update — U41 / AUTH-025 recorded (3 December 2026)
+
+Founder approved Option 1 (`U41` / `AUTH-025`) for one push of exact reviewed source `6fc338ba1eeac3e07d21fdab54ff6ec5356fcdec` to `codex/worker-proof-authorized-20261203`. Verified all four `git show 6fc338b:<path>` SHA-256 hashes match `restricted-worker-preparation-review-2026-12-03.json`, confirmed `codex/worker-proof-authorized-20261203` is absent on `origin`, and confirmed `codex/cgroup-proof-authorized-20261202` remains at `21a532977b6a1347e5e9d3474adfda53c6fc27c3`. Next command: commit/push approval records, then execute the single push `git push origin 6fc338ba1eeac3e07d21fdab54ff6ec5356fcdec:refs/heads/codex/worker-proof-authorized-20261203`.
