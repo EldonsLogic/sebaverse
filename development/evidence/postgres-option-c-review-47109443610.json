@@ -1,0 +1,47 @@
+{
+  "task": "DEV-010",
+  "authority": "AUTH-029",
+  "founder_source": "U45",
+  "date": "2026-12-03",
+  "reviewer": "Independent Option C Run 47109443610 Reviewer (Antigravity read-only subagent)",
+  "verdict": "FAILED_IN_STATIC_OCI_INSPECTION_NOT_CLEARED",
+  "run": {
+    "id": 47109443610,
+    "attempt": 1,
+    "workflow": "Approved-branch Option C PostgreSQL build and scan",
+    "url": "https://github.com/EldonsLogic/sebaverse/actions/runs/47109443610",
+    "head_branch": "codex/postgres-option-c-authorized-20261203",
+    "head_sha": "255dc0722ebf167a93195092b00e9d96f528eec6",
+    "status": "completed",
+    "conclusion": "failure",
+    "job_id": 144263936333,
+    "failed_step": "Build OCI archive offline (--network none, exec-form /sbin/apk, --no-scripts) and statically inspect"
+  },
+  "artifact": {
+    "id": 15721780459,
+    "name": "postgres-option-c-evidence",
+    "size_bytes": 1110,
+    "digest": "sha256:e874401b4cfb6aa3c3f1b91fbdd745d98e5b4388b94d5ba03260f54f00a29843",
+    "contents": [
+      "apk-verification.json"
+    ]
+  },
+  "failure_root_cause": "APK_DB_ALLOWED_PATHS in tools/proofs/postgres_option_c.py listed lib/apk/db/scripts.tar but not lib/apk/db/scripts.tar.gz written by Alpine 3.24 apk-tools 3.x.",
+  "observed_successes": [
+    "34/34 portable tests passed",
+    "All 5 pinned Alpine v3.24/main APKs verified (SHA-256 + RSA 6165ee59 + PKGINFO)",
+    "Offline --network none exec-form /sbin/apk add --no-network --no-scripts --no-cache --upgrade upgraded all 5 packages (DNS blocked) and exported OCI manifest sha256:a4c65360f6b51340058a96da94b9104cabd3b02b5494e560d7cf1ed02b8e1653",
+    "OCI layout, parent-layer lineage, and final COPY gosu layer checks passed"
+  ],
+  "not_run": [
+    "Syft SBOM generation",
+    "Grype / CISA KEV vulnerability scan",
+    "PostgreSQL startup"
+  ],
+  "consumed_refs_verified": {
+    "codex/postgres-option-c-authorized-20261203": "255dc0722ebf167a93195092b00e9d96f528eec6",
+    "codex/worker-proof-authorized-20261203-r2": "7693448de4dd5456699411c6cdf0911779dcac3a",
+    "codex/worker-proof-authorized-20261203": "6fc338ba1eeac3e07d21fdab54ff6ec5356fcdec",
+    "codex/cgroup-proof-authorized-20261202": "21a532977b6a1347e5e9d3474adfda53c6fc27c3"
+  }
+}

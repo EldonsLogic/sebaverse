@@ -619,7 +619,10 @@
         "development/evidence/restricted-worker-recovery-kernel-review-2026-12-03.json",
         "development/evidence/restricted-worker-recovery-correction-2026-12-03.md",
         "development/evidence/db-hold-remediation-proposal-2026-12-03.md",
-        "development/evidence/db-hold-prep-policy-block-2026-12-03.md"
+        "development/evidence/db-hold-prep-policy-block-2026-12-03.md",
+        "development/evidence/postgres-option-c-prep-review-2026-12-03.json",
+        "development/evidence/postgres-option-c-run-47109443610.md",
+        "development/evidence/postgres-option-c-review-47109443610.json"
       ],
       "files": [
         "backend/modules/ingestion/",
