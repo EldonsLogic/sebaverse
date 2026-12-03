@@ -1,0 +1,44 @@
+{
+  "task": "DEV-010",
+  "authority": "AUTH-032",
+  "founder_source": "U48",
+  "date": "2026-12-03",
+  "preparation_branch": "antigravity/db-hold-remediation-prep-2026-12-03",
+  "source_commit": "da0cc0a05244867d98aeb536e4f3b46fcdb22697",
+  "reserved_trigger_branch": "codex/postgres-option-c-authorized-20261203-r4",
+  "reviewer": "Independent Option C R4 Prep Reviewer (Antigravity read-only subagent, conversation 67338f06-301d-457b-8417-c1335c1d5544)",
+  "verdict": "ACCEPTED_FOR_OPTION_C_R4_SINGLE_BUILD_AND_SCAN_ATTEMPT",
+  "package_sha256": {
+    "libcrypto3-3.5.10-r0.apk": "4d83ddbbfb98473a7a203abcef0388a1ded210d9e08d9605cc3efb1f5904c817",
+    "libssl3-3.5.10-r0.apk": "f854b75592662f5cf4057386deda2af70b88cf24c688ab516c45bb08039534a4",
+    "busybox-1.37.0-r32.apk": "5aa726009dd00e4b0f07cc78b8ed7310c02dd628e2cc093cd8d2af577538b88b",
+    "busybox-binsh-1.37.0-r32.apk": "d07c503fd58968b3246c37a03084f053e58aaa81e7317a89983e603e93c30b8b",
+    "ssl_client-1.37.0-r32.apk": "4e3079af6bfb7ff406283fca446100744543defdbae4baa61b1787028e4d7739",
+    "libxml2-2.13.9-r5.apk": "b7d56295eab909875e724992b53ccc242fa792b40d682f303595f958a97b0224"
+  },
+  "source_sha256": {
+    "infra/local/postgres-option-c/manifest.json": "3dd08b8d1ed75a1cb32da1c0b20d05657b05ac499256e96192dd94c2120ba688",
+    "infra/local/postgres-option-c/Dockerfile": "6e648a539cc314ddcddd7184fd1e1890127a544dbf5863216f000de4bb92fd0b",
+    "infra/local/postgres-option-c/alpine-6165ee59.rsa.pub": "207e4696d3c05f7cb05966aee557307151f1f00217af4143c1bcaf33b8df733f",
+    ".github/workflows/postgres-option-c-scan.yml": "07c6de45be27466a55e34a82a41de673228aed0f133b40af6148d89efde8e8c4",
+    "tools/proofs/postgres_option_c.py": "d29730d8114743c3b6a0a22204816e59c37289e23d7856502069b6318ca5e74e",
+    "tools/tests/test_postgres_option_c.py": "1260ce1e735375e4e5c06310eb7acc28ee3a6773e207d4ae8a896cdacd8edb85"
+  },
+  "independent_checks": {
+    "portable_tests": {
+      "passed": 43,
+      "exit_code": 0
+    },
+    "git_diff_check": "pass",
+    "all_27_auth_007_files_untouched": true
+  },
+  "consumed_refs_verified_before_activation": {
+    "codex/postgres-option-c-authorized-20261203-r4": "absent",
+    "codex/postgres-option-c-authorized-20261203-r3": "5b93d5f9a5d6f2a0d342701dcaf6956282ce42f7",
+    "codex/postgres-option-c-authorized-20261203-r2": "46437022299fca3505564c8fc4dcfc1e62d87aef",
+    "codex/postgres-option-c-authorized-20261203": "255dc0722ebf167a93195092b00e9d96f528eec6",
+    "codex/worker-proof-authorized-20261203-r2": "7693448de4dd5456699411c6cdf0911779dcac3a",
+    "codex/worker-proof-authorized-20261203": "6fc338ba1eeac3e07d21fdab54ff6ec5356fcdec",
+    "codex/cgroup-proof-authorized-20261202": "21a532977b6a1347e5e9d3474adfda53c6fc27c3"
+  }
+}
