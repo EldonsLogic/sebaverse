@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "authority": "AUTH-029",
+  "founder_source": "U45",
+  "created_at_utc": "2026-12-03T13:44:59.125530+00:00",
+  "dockerfile_sha256": "7ed4302b69eff446dfdea78d27674a74c82b26de1edb2f3b73d065cd9bb6ae67",
+  "alpine_signing_key_sha256": "207e4696d3c05f7cb05966aee557307151f1f00217af4143c1bcaf33b8df733f",
+  "packages": [
+    {
+      "name": "libcrypto3",
+      "version": "3.5.10-r0",
+      "sha256": "4d83ddbbfb98473a7a203abcef0388a1ded210d9e08d9605cc3efb1f5904c817",
+      "size": 1981271,
+      "signature_verified": true,
+      "control_scripts": [],
+      "data_entries": [
+        "etc",
+        "etc/ssl",
+        "etc/ssl/certs",
+        "etc/ssl/ct_log_list.cnf",
+        "etc/ssl/ct_log_list.cnf.dist",
+        "etc/ssl/openssl.cnf",
+        "etc/ssl/openssl.cnf.dist",
+        "etc/ssl/private",
+        "usr",
+        "usr/lib",
+        "usr/lib/engines-3",
+        "usr/lib/engines-3/afalg.so",
+        "usr/lib/engines-3/capi.so",
+        "usr/lib/engines-3/loader_attic.so",
+        "usr/lib/engines-3/padlock.so",
+        "usr/lib/libcrypto.so.3",
+        "usr/lib/ossl-modules",
+        "usr/lib/ossl-modules/legacy.so"
+      ]
+    },
+    {
+      "name": "libssl3",
+      "version": "3.5.10-r0",
+      "sha256": "f854b75592662f5cf4057386deda2af70b88cf24c688ab516c45bb08039534a4",
+      "size": 383411,
+      "signature_verified": true,
+      "control_scripts": [],
+      "data_entries": [
+        "usr",
+        "usr/lib",
+        "usr/lib/libssl.so.3"
+      ]
+    },
+    {
+      "name": "busybox",
+      "version": "1.37.0-r32",
+      "sha256": "5aa726009dd00e4b0f07cc78b8ed7310c02dd628e2cc093cd8d2af577538b88b",
+      "size": 504768,
+      "signature_verified": true,
+      "control_scripts": [
+        ".post-install",
+        ".post-upgrade",
+        ".trigger"
+      ],
+      "data_entries": [
+        "bin",
+        "bin/busybox",
+        "etc",
+        "etc/busybox-paths.d",
+        "etc/busybox-paths.d/busybox",
+        "etc/logrotate.d",
+        "etc/logrotate.d/acpid",
+        "etc/network",
+        "etc/network/if-down.d",
+        "etc/network/if-post-down.d",
+        "etc/network/if-post-up.d",
+        "etc/network/if-pre-down.d",
+        "etc/network/if-pre-up.d",
+        "etc/network/if-up.d",
+        "etc/network/if-up.d/dad",
+        "etc/securetty",
+        "etc/udhcpc",
+        "etc/udhcpc/udhcpc.conf",
+        "sbin",
+        "usr",
+        "usr/sbin",
+        "usr/share",
+        "usr/share/udhcpc",
+        "usr/share/udhcpc/default.script"
+      ]
+    },
+    {
+      "name": "busybox-binsh",
+      "version": "1.37.0-r32",
+      "sha256": "d07c503fd58968b3246c37a03084f053e58aaa81e7317a89983e603e93c30b8b",
+      "size": 1565,
+      "signature_verified": true,
+      "control_scripts": [],
+      "data_entries": [
+        "bin",
+        "bin/sh"
+      ]
+    },
+    {
+      "name": "ssl_client",
+      "version": "1.37.0-r32",
+      "sha256": "4e3079af6bfb7ff406283fca446100744543defdbae4baa61b1787028e4d7739",
+      "size": 4683,
+      "signature_verified": true,
+      "control_scripts": [],
+      "data_entries": [
+        "usr",
+        "usr/bin",
+        "usr/bin/ssl_client"
+      ]
+    }
+  ]
+}

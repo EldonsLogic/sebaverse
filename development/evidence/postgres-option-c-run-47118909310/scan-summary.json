@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "created_at_utc": "2026-12-03T13:46:10.218121+00:00",
+  "sbom_path": "work/option-c/image-sbom.json",
+  "cves_path": "work/option-c/image-cves.json",
+  "sbom_artifact_count": 46,
+  "total_matches": 16,
+  "by_severity": {
+    "critical": 0,
+    "high": 7,
+    "medium": 6,
+    "low": 3,
+    "negligible": 0,
+    "unknown": 0
+  },
+  "kev_matches": 0,
+  "previous_5_blocking_cleared": true,
+  "auth_007_openssl_cleared": true,
+  "remaining_actionable": [
+    {
+      "id": "CVE-2026-86143",
+      "severity": "high",
+      "package": "libxml2",
+      "version": "2.13.9-r2",
+      "fix_state": "fixed",
+      "fix_versions": [
+        "2.13.9-r4"
+      ],
+      "kev": false
+    },
+    {
+      "id": "CVE-2026-86144",
+      "severity": "high",
+      "package": "libxml2",
+      "version": "2.13.9-r2",
+      "fix_state": "fixed",
+      "fix_versions": [
+        "2.13.9-r3"
+      ],
+      "kev": false
+    },
+    {
+      "id": "CVE-2026-86140",
+      "severity": "high",
+      "package": "libxml2",
+      "version": "2.13.9-r2",
+      "fix_state": "fixed",
+      "fix_versions": [
+        "2.13.9-r4"
+      ],
+      "kev": false
+    },
+    {
+      "id": "CVE-2026-86142",
+      "severity": "high",
+      "package": "libxml2",
+      "version": "2.13.9-r2",
+      "fix_state": "fixed",
+      "fix_versions": [
+        "2.13.9-r4"
+      ],
+      "kev": false
+    },
+    {
+      "id": "CVE-2026-11979",
+      "severity": "high",
+      "package": "libxml2",
+      "version": "2.13.9-r2",
+      "fix_state": "fixed",
+      "fix_versions": [
+        "2.13.9-r5"
+      ],
+      "kev": false
+    },
+    {
+      "id": "CVE-2026-86138",
+      "severity": "high",
+      "package": "libxml2",
+      "version": "2.13.9-r2",
+      "fix_state": "fixed",
+      "fix_versions": [
+        "2.13.9-r4"
+      ],
+      "kev": false
+    },
+    {
+      "id": "CVE-2026-86139",
+      "severity": "high",
+      "package": "libxml2",
+      "version": "2.13.9-r2",
+      "fix_state": "fixed",
+      "fix_versions": [
+        "2.13.9-r4"
+      ],
+      "kev": false
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "task": "DEV-010",
+  "authority": "AUTH-031",
+  "founder_source": "U47",
+  "date": "2026-12-03",
+  "reviewer": "Independent Option C R3 Run 47118909310 Reviewer (Antigravity read-only subagent, conversation efefa315-0ee0-496e-87b1-5e4b411acf44)",
+  "pipeline_verdict": "VERIFIED_PASS",
+  "security_clearance_verdict": "NOT_CLEARED_BLOCKED_7_LIBXML2_HIGH",
+  "run": {
+    "id": 47118909310,
+    "attempt": 1,
+    "workflow": "Approved-branch Option C PostgreSQL build and scan",
+    "url": "https://github.com/EldonsLogic/sebaverse/actions/runs/47118909310",
+    "head_branch": "codex/postgres-option-c-authorized-20261203-r3",
+    "head_sha": "5b93d5f9a5d6f2a0d342701dcaf6956282ce42f7",
+    "status": "completed",
+    "conclusion": "success",
+    "job_id": 144297349403,
+    "postgresql_started": false
+  },
+  "artifact": {
+    "id": 15724579615,
+    "name": "postgres-option-c-evidence",
+    "size_bytes": 144860,
+    "digest": "sha256:da35a6682bc82f9a0a412514ce74195e24b5afbeaee610661c2d8795f6f3190b",
+    "file_sha256": {
+      "apk-verification.json": "6dd63480842b83a8f7922d62bbd9ce58da83174681ee223653b28a7599e22440",
+      "build-receipt.json": "b2a163b618fc6b31463a86faa0c86a408239f81228aa56826705849cabba5bcb",
+      "inspection.json": "cfc979439d7cf98f2506854e7ab109850d78b41e56b1952792326300ed384776",
+      "scan-summary.json": "5a4113171b09b8f273dc22d5777a9bc47f33db0ea83fe83fba15899aa26bc16e",
+      "image-sbom.json": "87cb1cfafc96de6ca7e85799407428fb498d5933426087d90d13456a602ad7e9",
+      "image-cves.json": "992e9b4079c495943521200294db5073c86ec2a415a04dc77f57dad8c1af4816"
+    }
+  },
+  "candidate_oci": {
+    "oci_archive_sha256": "2e472deb2128c8ac9cc512e8b32a77a84dddbc07246a53c58580d5421bdcd5e0",
+    "index_digest": "sha256:35a96abcdf2aeee83f6543d99f3aebb7a2d87a68cd8e7c124ada7cfe8204ce87",
+    "platform_manifest_digest": "sha256:52eb25f191d3d6814becb4e9f12a4da0e049eee20e5ec38d388083af206fb2bc",
+    "config_digest": "sha256:ff403734205bc5871299d3a73ceebf28169254880960ec725b6193ca5e0d7dbe",
+    "layer_count": 11,
+    "total_packages": 45,
+    "apk_log_verified": true
+  },
+  "scan_findings": {
+    "sbom_artifact_count": 46,
+    "total_matches": 16,
+    "by_severity": {
+      "critical": 0,
+      "high": 7,
+      "medium": 6,
+      "low": 3,
+      "negligible": 0,
+      "unknown": 0
+    },
+    "kev_matches": 0,
+    "previous_5_blocking_cleared": true,
+    "auth_007_openssl_cleared": true,
+    "remaining_high_package": "libxml2 2.13.9-r2",
+    "remaining_high_cves": [
+      "CVE-2026-11979",
+      "CVE-2026-86138",
+      "CVE-2026-86139",
+      "CVE-2026-86140",
+      "CVE-2026-86142",
+      "CVE-2026-86143",
+      "CVE-2026-86144"
+    ],
+    "upstream_fix_available": "libxml2 2.13.9-r5 (Alpine v3.24/main, MIT)"
+  },
+  "consumed_refs_verified": {
+    "codex/postgres-option-c-authorized-20261203-r3": "5b93d5f9a5d6f2a0d342701dcaf6956282ce42f7",
+    "codex/postgres-option-c-authorized-20261203-r2": "46437022299fca3505564c8fc4dcfc1e62d87aef",
+    "codex/postgres-option-c-authorized-20261203": "255dc0722ebf167a93195092b00e9d96f528eec6",
+    "codex/worker-proof-authorized-20261203-r2": "7693448de4dd5456699411c6cdf0911779dcac3a",
+    "codex/worker-proof-authorized-20261203": "6fc338ba1eeac3e07d21fdab54ff6ec5356fcdec",
+    "codex/cgroup-proof-authorized-20261202": "21a532977b6a1347e5e9d3474adfda53c6fc27c3"
+  }
+}

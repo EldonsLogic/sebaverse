@@ -623,7 +623,10 @@
         "development/evidence/postgres-option-c-prep-review-2026-12-03.json",
         "development/evidence/postgres-option-c-run-47109443610.md",
         "development/evidence/postgres-option-c-review-47109443610.json",
-        "development/evidence/postgres-option-c-run-47113432449.md"
+        "development/evidence/postgres-option-c-run-47113432449.md",
+        "development/evidence/postgres-option-c-r3-prep-review-2026-12-03.json",
+        "development/evidence/postgres-option-c-run-47118909310.md",
+        "development/evidence/postgres-option-c-review-47118909310.json"
       ],
       "files": [
         "backend/modules/ingestion/",
