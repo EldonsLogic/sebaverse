@@ -1,0 +1,35 @@
+{
+  "task": "DEV-010",
+  "authority": "AUTH-031",
+  "founder_source": "U47",
+  "date": "2026-12-03",
+  "preparation_branch": "antigravity/db-hold-remediation-prep-2026-12-03",
+  "source_commit": "5b93d5f9a5d6f2a0d342701dcaf6956282ce42f7",
+  "reserved_trigger_branch": "codex/postgres-option-c-authorized-20261203-r3",
+  "reviewer": "Independent Option C R3 Prep Reviewer (Antigravity read-only subagent, conversation 7cc5a87a-86fb-4653-b305-57d84b43171d)",
+  "verdict": "ACCEPTED_FOR_OPTION_C_R3_SINGLE_BUILD_AND_SCAN_ATTEMPT",
+  "source_sha256": {
+    ".github/workflows/postgres-option-c-scan.yml": "19d4920b7626b951afb0ceae0fbebd4b359d3cc8438749cead5a6189aef60ba1",
+    "tools/proofs/postgres_option_c.py": "bfd14bcba93b6bfa1878db35cf647b8b6df0f0f93a75cf675c3cc13438b4df83",
+    "tools/tests/test_postgres_option_c.py": "a29daee8e99549d14b759f1b7adea24504f0f9fc9238ff39dfd8d6323e8529ca",
+    "infra/local/postgres-option-c/Dockerfile": "7ed4302b69eff446dfdea78d27674a74c82b26de1edb2f3b73d065cd9bb6ae67",
+    "infra/local/postgres-option-c/manifest.json": "32b722025f497cee79a39fe0b3e992bad6ef20130b87a56abb9d30411eb13517",
+    "infra/local/postgres-option-c/alpine-6165ee59.rsa.pub": "207e4696d3c05f7cb05966aee557307151f1f00217af4143c1bcaf33b8df733f"
+  },
+  "independent_checks": {
+    "portable_tests": {
+      "passed": 42,
+      "exit_code": 0
+    },
+    "git_diff_check": "pass",
+    "all_27_auth_007_files_untouched": true
+  },
+  "consumed_refs_verified_before_activation": {
+    "codex/postgres-option-c-authorized-20261203-r3": "absent",
+    "codex/postgres-option-c-authorized-20261203-r2": "46437022299fca3505564c8fc4dcfc1e62d87aef",
+    "codex/postgres-option-c-authorized-20261203": "255dc0722ebf167a93195092b00e9d96f528eec6",
+    "codex/worker-proof-authorized-20261203-r2": "7693448de4dd5456699411c6cdf0911779dcac3a",
+    "codex/worker-proof-authorized-20261203": "6fc338ba1eeac3e07d21fdab54ff6ec5356fcdec",
+    "codex/cgroup-proof-authorized-20261202": "21a532977b6a1347e5e9d3474adfda53c6fc27c3"
+  }
+}
