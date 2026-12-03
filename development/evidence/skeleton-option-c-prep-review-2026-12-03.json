@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "authority": "AUTH-033",
+  "founder_source": "U49",
+  "reviewed_at_utc": "2026-12-03T15:26:10Z",
+  "reviewer_role": "Independent AUTH-033 Prep Reviewer",
+  "reviewer_conversation_id": "e198b794-6dda-41f7-8d20-861af3949c43",
+  "verdict": "ACCEPTED_FOR_AUTH_033_SKELETON_INTEGRATION_RUN",
+  "branch": "antigravity/skeleton-option-c-integration-2026-12-03",
+  "reviewed_commit_sha": "a8ed92c7383ba45a0de78a1204403cb669dc628d",
+  "base_commit_sha": "528ea3887b16f16bd5d7334450f1269e42f80057",
+  "defects": [],
+  "caveats": [
+    "Minor non-blocking fallback string in tools/security/build_postgres_candidate.py:260 uses manifest.get('founder_source', 'U45'); infra/local/postgres/manifest.json sets founder_source='U49', so runtime receipts record 'U49'.",
+    "Static preparation review only; live Option C OCI build, fresh Syft/Grype/KEV scans, PostgreSQL 17 smoke/migrations, teardown, and 3 remaining Medium BusyBox matches (CVE-2025-60876) require live CI execution and independent post-run artifact review under AUTH-033."
+  ],
+  "checks": {
+    "make_foundation_check": "PASS (exit 0)",
+    "git_diff_check": "PASS (exit 0)",
+    "unittest_count": 301,
+    "unittest_result": "OK"
+  },
+  "key_file_sha256": {
+    "infra/local/postgres/manifest.json": "9a5182224dd66f1b74c6d1579b92b91410713ff7ab3a44cc6aab46caa5c78b75",
+    "infra/local/postgres/alpine-6165ee59.rsa.pub": "207e4696d3c05f7cb05966aee557307151f1f00217af4143c1bcaf33b8df733f",
+    "infra/local/postgres/Dockerfile": "2f08d587dae43a12d9fb6060bf2d473e69756a89007ce97b4fc69736230aee13",
+    "infra/local/postgres/proposal.json": "cd213c110480a4392a820e29d658e798c98c7736a05dd3353060b639718becd7",
+    "infra/local/postgres/runtime-source.json": "f5edfc306caa7cbc4406f18aee81c5e94da645b12c4c2a909d8d2bc6fc9ab796",
+    "infra/local/postgres/gosu-disabled.sh": "3db9af363830ea981c2d589316ed85e9fb796ba401edb183c8ecf20e4e0af47a",
+    "infra/images.lock.json": "42b8fe3bf22d13a58ccf2d5eba7d7e3fa35ea3373870004ad30197fd24a0fbfb",
+    "infra/security-reviewed-findings.json": "a43e534122a243477cf2890ebb770cd216c9e6835cf45b1a3eb737f82d365b20",
+    "tools/security/build_postgres_candidate.py": "2e0948d0dfce6d8bd2c1e8a177027b8ddb1133f9b4344324ab30fa8cc4cc32fb",
+    "tools/security/inspect_postgres_files.py": "e20da291ac6c587edd4b8fcb7b82da0e909658555bf899f47ed49f45ab6e67b1",
+    "tools/security/derived_image_contract.py": "af218e8270023dd555dbf01dc1bb262443dc8a9b06f1dd1f997bae3de33dd77f",
+    "tools/security/check_reports.py": "613d2d089318f452498b2e3d52a2e2caae60593a153d9d20d59c6dadb6d28db8",
+    "tools/run_postgres_smoke.py": "1c76368f90bd0581de9bb073d260a239f1a1840294ce97272f63b8fa789ef23d",
+    ".github/workflows/skeleton.yml": "a9f104fc248c34d117a9d352eb3df5bc43c5db85fb03ba1c0867ac7100ecec81"
+  }
+}
