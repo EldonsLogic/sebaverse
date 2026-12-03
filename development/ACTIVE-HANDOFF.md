@@ -1,21 +1,19 @@
-# Handover checkpoint — AUTH-026 correction note & AUTH-027 DB-hold proposal complete — 3 December 2026
+# Handover checkpoint — AUTH-028 pre-use policy block & bounded alternatives — 3 December 2026
 
-Working branch: `antigravity/worker-cleanup-recovery-2026-12-03`. No active writers remain. No runtime files, digests, Dockerfiles, security scripts, review JSONs, thresholds, or held PRs #20–23 were modified.
+Working branch: `antigravity/db-hold-remediation-prep-2026-12-03`, branched from `998495a02f9a9f0eb52b3e520a424e56eba3fb25`. No active writers remain. Zero runtime files, digests, Dockerfiles, security scripts, review JSONs, exception dates, or thresholds were modified.
 
 ## Completed in this unit
 
-1. **AUTH-026 evidence correction note (preserving original evidence untouched):**
-   - Created `development/evidence/restricted-worker-recovery-correction-2026-12-03.md` clarifying against `tools/proofs/restricted_worker_child.py` (SHA-256 `ad03a65c...`) that the `setsid` descendant repeats `_post_transfer` only (line 181) and `F_SETFL` (lines 109–111) proves `O_RDONLY` retention without requiring `F_SETFL` itself to fail. Original `restricted-worker-recovery-2026-12-03.md` preserved byte-for-byte.
-2. **U43 / AUTH-027 bounded assessment of the 5-match database pre-use hold (assessment only):**
-   - Recorded `U43` (`sources/db-hold-assessment-instruction.md`) and `AUTH-027` (`development/APPROVALS.md`).
-   - Parallel independent forensic (`DB Hold Forensic Investigator`) and live upstream (`Upstream Postgres 17 & CVE Investigator`) investigations verified:
-     - Exact 5 blocking matches in run `47096720911`: `CVE-2026-140044` (High) on `busybox`/`busybox-binsh`/`ssl_client` `1.37.0-r31` -> fixed `1.37.0-r32` (`2026-12-01T09:54:04Z`); `CVE-2026-120666` (Unknown) on `libcrypto3`/`libssl3` `3.5.9-r0` -> fixed `3.5.10-r0` (`2026-12-01T15:27:55Z`).
-     - Latest official `postgres:17.12-alpine3.24` (`index sha256:f9cf3e1f...`, `amd64 sha256:e80acae3...`) was built `2026-11-18` (pre-fix); `17.12-trixie` (`sha256:97fb5337...`) and `17.12-bookworm` (`sha256:1eff563f...`) remain exhausted (`AUTH-006`) with 15 and 6 open OpenSSL CVEs respectively.
-   - Produced single concrete remediation proposal in `development/evidence/db-hold-remediation-proposal-2026-12-03.md` (pin `17.12-alpine3.24@sha256:e80acae3...` + one exact-version `RUN apk add --no-cache --upgrade` layer for the 5 fixed Alpine `v3.24/main` packages + retire `AUTH-007` OpenSSL exception + update `tools/security/*` contracts/tests + 1 CI `skeleton.yml` verification run).
-   - Fresh independent review (`Independent DB Proposal & Correction Reviewer`) verified both documents and issued **`ACCEPTED_FOR_ASSESSMENT_PROPOSAL_ONLY`**.
+- Recorded `U44` (`sources/db-hold-prep-instruction.md`) and `AUTH-028` (`development/APPROVALS.md`, preparation only).
+- Parallel read-only audits (`Alpine APK Provenance Inspector` + `Policy & Binding Auditor`) verified:
+  1. **Bootstrap safety:** Existing pre-use policy (`infra/local/postgres/README.md:7`, `Dockerfile:1`, `build_postgres_candidate.py:58-60,85,146-147`, `derived_image_contract.py:57,76-80`) explicitly prohibits `RUN` inside an un-cleared parent image. Running `apk` inside `17.12-alpine3.24` executes blocked `busybox 1.37.0-r31` and `libcrypto3`/`libssl3 3.5.9-r0`; `apk-tools-static 3.0.11-r0` (`2026-11-30`) also predates `openssl-libs-static 3.5.10-r0` (`2026-12-01`).
+  2. **Package provenance:** All 5 target Alpine `v3.24/main/x86_64` `.apk` artifacts verified `Verified OK` against Alpine RSA key `6165ee59` (`207e4696...`), with exact SHA-256 hashes, closed 5-package dependency graph, exact file lists (50 total entries), and control scripts only on `busybox-1.37.0-r32.apk` (`.post-install`, `.post-upgrade`, `.trigger`).
+  3. **Network restrictions:** Docker default build network does not restrict egress; any authorized local-APK build must host-download/RSA-verify first and run `docker build --network none`.
+  4. **Policy & review bindings:** Enumerated all 9 affected binding surfaces (`images.lock.json`, `Dockerfile`, `proposal.json`, `runtime-source.json`, `synthetic-openssl-review.json` 27-file `source_inputs`, `check_reports.py:283,587`, `build_postgres_candidate.py`, `derived_image_contract.py`/`inspect_postgres_files.py`, `security-reviewed-findings.json`). None were modified or re-dated.
+- Documented full findings and three bounded alternatives (Option A: zero-execution static Python OCI overlay; Option B: wait for official post-`2026-12-01` `17.12-alpine3.24` rebuild; Option C: explicit founder waiver for offline `--network none` `RUN /sbin/apk add --no-network --no-scripts`) in `development/evidence/db-hold-prep-policy-block-2026-12-03.md`.
 
 ## Preserved refs & next action
 
-- **All three consumed execution refs remain frozen and untouched:** `codex/worker-proof-authorized-20261203-r2` (`7693448`), `codex/worker-proof-authorized-20261203` (`6fc338b`), `codex/cgroup-proof-authorized-20261202` (`21a5329`).
-- **Next action:** Present `development/evidence/db-hold-remediation-proposal-2026-12-03.md` for explicit founder approval (`AUTH-028`) before editing any digest, Dockerfile, security script, or review binding.
+- All three consumed execution refs (`codex/worker-proof-authorized-20261203-r2` @ `7693448`, `codex/worker-proof-authorized-20261203` @ `6fc338b`, `codex/cgroup-proof-authorized-20261202` @ `21a5329`), `AUTH-026` evidence + correction note, `main` (`eaf7a88`), and held PRs #20–23 remain untouched.
+- **Next action:** Await explicit founder choice among Options A, B, or C in `development/evidence/db-hold-prep-policy-block-2026-12-03.md`.
 - **Next command:** `git status -sb && git log -4 --oneline && python3 tools/brief.py DEV-010`.
