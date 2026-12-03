@@ -1,0 +1,63 @@
+name: Approved-branch owned cgroup teardown proof
+on:
+  push:
+    branches:
+      - codex/cgroup-proof-authorized-20261202
+permissions:
+  contents: read
+concurrency:
+  group: cgroup-proof-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version-file: .python-version
+      # PREPARATION ONLY: do not create the reserved trigger branch before founder approval.
+      - name: Run one bounded source-free transient service
+        shell: bash
+        run: |
+          set -euo pipefail
+          unit="sebaverse-cgroup-proof-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.service"
+          [[ "$unit" =~ ^sebaverse-cgroup-proof-[0-9]+-[0-9]+\.service$ ]]
+          runner_uid="$(id -u)"
+          runner_gid="$(id -g)"
+          test "$runner_uid" -ne 0
+          proof_python="$(command -v python)"
+          mkdir -p work/cgroup-teardown-proof
+          cleanup() {
+            result=$?
+            trap - EXIT
+            sudo systemctl stop "$unit" >/dev/null 2>&1 || true
+            if sudo systemctl is-active --quiet "$unit"; then result=1; fi
+            sudo systemctl reset-failed "$unit" >/dev/null 2>&1 || true
+            exit "$result"
+          }
+          trap cleanup EXIT
+          sudo systemd-run --unit="$unit" --wait --pipe --collect \
+            --service-type=exec \
+            --property="User=$runner_uid" --property="Group=$runner_gid" \
+            --property="WorkingDirectory=$GITHUB_WORKSPACE" \
+            --property=Delegate=yes --property=DelegateSubgroup=supervisor \
+            --property=KillMode=control-group --property=SendSIGKILL=yes \
+            --property=TimeoutStopSec=5s --property=RuntimeMaxSec=90s \
+            --property=TasksMax=32 --property=MemoryMax=128M \
+            --property=CPUQuota=100% --property=NoNewPrivileges=yes \
+            --setenv=LANG=C.UTF-8 --setenv=LC_ALL=C.UTF-8 \
+            "$proof_python" -I "$GITHUB_WORKSPACE/tools/proofs/cgroup_teardown.py" \
+            --unit "$unit" \
+            --receipt "$GITHUB_WORKSPACE/work/cgroup-teardown-proof/receipt.json"
+      - name: Preserve bounded proof receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: owned-cgroup-teardown-proof
+          path: work/cgroup-teardown-proof/
+          if-no-files-found: warn
+          retention-days: 14

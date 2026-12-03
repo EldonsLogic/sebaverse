@@ -111,3 +111,7 @@ Added original stdlib source channel and independent authored child/tests on sta
 ## 2 December 2026 — Linux direct-child source channel accepted
 
 Source 1a85283/run 46932320252 actual Linux 1260 backend pass/1 PG deselected/no skips; independent live metadata/log and git-show hash check accepted bounded descriptor/credential seam. Aggregate coverage explicitly distinguished from per-case logs. Full job still failed unchanged pre-use: 5 findings; later DB/browser/phase skipped, no waiver or asset activation. Parent PR #20/stacked PR #21 draft/held. Source/test files unchanged after proof; next worker containment/live-authority contract remains.
+
+## 3 December 2026 — Owned cgroup teardown preparation, no privileged run
+
+Original stdlib helper/test/workflow prepared with actual independent gpt-6.1-sol medium authors/reviewer. 28 portable tests+foundation 216 pass after reproduced working-directory/pipe-allocation/least-privilege and launch-filter corrections. New workflow only exact reserved approval branch, absent at verification; no sudo/service/cgroup/kernel run, no founder approval invented. Decision note concrete for one bounded non-root fixture service on existing Ubuntu CI. Existing skeleton/review bindings/runtime holds unchanged; full hostile confinement unproven.
