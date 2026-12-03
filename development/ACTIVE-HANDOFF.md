@@ -1,18 +1,18 @@
-# Handover checkpoint — AUTH-032 Option C r4 cleared (0 Critical/High/Unknown/KEV) & skeleton integration proposal ready — 3 December 2026
+# Handover checkpoint — AUTH-033 `skeleton.yml` Option C integration & `AUTH-007` retirement verified (`47138634194`) — 3 December 2026
 
-Working branch: `antigravity/db-hold-remediation-prep-2026-12-03`. No active writers remain. All 27 `AUTH-007` files, `main` (`eaf7a88`), and held PRs #20–23 remain untouched.
+Working branch: `antigravity/skeleton-option-c-integration-2026-12-03`. No active writers remain. `main` (`eaf7a88`), held PRs #20–23, and all 7 consumed execution refs remain untouched.
 
 ## Completed in this unit
 
-- Verified `libxml2-2.13.9-r5.apk` in memory (SHA-256 `b7d56295...`, official Alpine RSA `6165ee59` `Verified OK`, MIT, closed deps `musl`/`liblzma`/`libz`, 0 scripts, 4 data entries), recorded `U48` / `AUTH-032`, updated Option C to 6 packages (`da0cc0a`, 43/43 portable tests, 295 foundation tests), recorded independent prep review (`f8187ed`), and pushed `da0cc0a` once to `codex/postgres-option-c-authorized-20261203-r4`.
-- Run `47133102989` (attempt 1, 1m41s) completed with **`success`** and uploaded artifact `15738686286` (`sha256:e1b1140c...`, 6 evidence files, zero PostgreSQL startup).
-- Fresh independent live-run review (`Independent Option C R4 Run 47133102989 Reviewer`) cross-checked live metadata, artifact digests, `image-sbom.json`, and `image-cves.json`, issuing **`ACCEPTED_FOR_OPTION_C_ZERO_HIGH_CRITICAL_UNKNOWN_KEV_CANDIDATE_SCAN`**:
-  - `critical: 0`, `high: 0`, `unknown: 0`, `kev: 0`, `low: 0`, `medium: 3` (only unfixed `CVE-2025-60876` on BusyBox `1.37.0-r32`).
-  - `previous_5_blocking_cleared: true`, `auth_007_openssl_cleared: true`, `remaining_actionable: []`.
-- Prepared concrete `skeleton.yml` integration and `AUTH-007` retirement proposal in `development/evidence/skeleton-integration-and-auth-007-retirement-proposal-2026-12-03.md` (not activated).
+- Recorded `U49` / `AUTH-033` (`sources/skeleton-option-c-integration-instruction.md`, `sources/source-catalog.md`, `development/APPROVALS.md`).
+- Implemented Option C 6-package offline `/sbin/apk` remediation in `infra/images.lock.json`, `infra/local/postgres/*`, `tools/security/{build_postgres_candidate,inspect_postgres_files,derived_image_contract,summarize_postgres_candidate}.py`, `.github/workflows/skeleton.yml`, and unit tests (`a8ed92c`), retiring `infra/synthetic-openssl-review.json` (`AUTH-007`) while keeping `tools/security/check_reports.py` (`standard` scope) 100% unchanged and zero High exceptions active.
+- Passed `make foundation-check` (`301/301` tests), `git diff --check`, and independent preparation review (`development/evidence/skeleton-option-c-prep-review-2026-12-03.json`, `e4e0e30`, `ACCEPTED_FOR_AUTH_033_SKELETON_INTEGRATION_RUN`).
+- Pushed `e4e0e30` to `origin`; `Local skeleton phase checks` run `47138634194` passed (`4m11s`, artifact `15744055862`), alongside `Foundation checks` (`47138634131`), `Dependency readiness` (`47138634028`), and `Static PostgreSQL remediation experiment` (`47138634196`).
+- Independent post-run review (`development/evidence/skeleton-option-c-review-47138634194.json`, `development/evidence/skeleton-option-c-run-47138634194.md`) issued **`ACCEPTED_FOR_AUTH_033_SYNTHETIC_CI_SKELETON_INTEGRATION`** (0 defects), confirming `0 Critical/High/Unknown/KEV/Low` and `3` unfixed Medium `CVE-2025-60876` BusyBox `1.37.0-r32` matches, exact OCI digest binding before PostgreSQL startup, real PostgreSQL 17.12 migrations + smoke + clean teardown, and desktop/mobile Playwright checks.
 
-## Preserved refs & next action
+## Remaining blockers & next dependency-ready work
 
-- **Do NOT touch any of the 7 consumed execution refs:** `da0cc0a` (`r4`), `5b93d5f` (`r3`), `4643702` (`r2`), `255dc07` (`20261203`), `7693448`, `6fc338b`, `21a5329`.
-- **Next action:** Await explicit founder `AUTH-033` approval for `development/evidence/skeleton-integration-and-auth-007-retirement-proposal-2026-12-03.md` to integrate Option C into `skeleton.yml`, retire `AUTH-007`, and verify PostgreSQL smoke on a dedicated integration branch.
+- **F3 (`DEV-010`) remains `in_progress` and NOT passed:** open blockers are `R040` (real malware scanner qualification), `RISK-F3-004` (live source-release/revocation fence, one-use claims, key provisioning, complete worker isolation/teardown), `R039` (Arabic/bilingual PDF/OCR/layout/math/table/diagram corpus qualification), and `RISK-F3-005` (storage/retention/scheduling/cleanup runtime acceptance).
+- **Next dependency-ready task / founder decision:** Either (a) authorize promoting/cherry-picking this verified Option C integration onto the held F3 PR stack (PRs #20–23) so their `Local skeleton phase checks` turn green, OR (b) advance the next bounded `DEV-010` F3 blocker (e.g., `RISK-F3-004` live source-release/revocation fence & one-use claims or `R039` synthetic Arabic/bilingual extraction corpus qualification) while keeping uploads/F3 held until all blockers close.
+- **Preserved consumed execution refs (DO NOT TOUCH):** `da0cc0a` (`r4`), `5b93d5f` (`r3`), `4643702` (`r2`), `255dc07` (`20261203`), `7693448`, `6fc338b`, `21a5329`.
 - **Next command:** `git status -sb && git log -4 --oneline && python3 tools/brief.py DEV-010`.

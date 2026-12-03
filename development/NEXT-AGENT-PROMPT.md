@@ -1,10 +1,8 @@
-# Continue Sebaverse after AUTH-032 Option C r4 zero-High/Critical/Unknown/KEV scan (`47133102989`)
+# Continue Sebaverse after AUTH-033 `skeleton.yml` Option C integration pass (`47138634194`)
 
 Use existing `/Users/eldon/Documents/Sebaverse` (https://github.com/EldonsLogic/sebaverse). Read root `AGENTS.md`, `development/CURRENT-STATE.md`, `development/QUALITY-BAR.md`, and `development/ACTIVE-HANDOFF.md`. Inspect actual Git status, branches, remote refs, open PRs, and CI before trusting narrative records, and run `python3 tools/brief.py DEV-010`.
 
-Current branch: `antigravity/db-hold-remediation-prep-2026-12-03`. Under `U48` / `AUTH-032` (consumed), Option C `r4` source `da0cc0a05244867d98aeb536e4f3b46fcdb22697` completed offline build, strict static OCI inspection, and Syft/Grype/KEV scanning in run `47133102989` (attempt 1, `success`, artifact `15738686286`, zero PostgreSQL startup). Independent live-run review (`development/evidence/postgres-option-c-review-47133102989.json`) verified **`ACCEPTED_FOR_OPTION_C_ZERO_HIGH_CRITICAL_UNKNOWN_KEV_CANDIDATE_SCAN`**: `critical=0`, `high=0`, `unknown=0`, `kev=0`, `low=0`, `medium=3` (only unfixed `CVE-2025-60876` on BusyBox `1.37.0-r32`; all 5 prior blocking CVEs, all 8 `AUTH-007` OpenSSL CVEs, and all 7 `libxml2` High CVEs cleared).
-
-Concrete `skeleton.yml` integration and `AUTH-007` obsolete-exception retirement proposal is ready in `development/evidence/skeleton-integration-and-auth-007-retirement-proposal-2026-12-03.md` (**not activated**).
+Current branch: `antigravity/skeleton-option-c-integration-2026-12-03`. Under `U49` / `AUTH-033`, the 6-package Option C offline `/sbin/apk` remediation is integrated into `skeleton.yml` and active `infra/synthetic-openssl-review.json` (`AUTH-007`) is retired (`a8ed92c`, prep review `e4e0e30`). Live CI run `47138634194` (`Local skeleton phase checks`) passed in `4m11s` (artifact `15744055862`), with independent post-run review (`development/evidence/skeleton-option-c-review-47138634194.json`) issuing **`ACCEPTED_FOR_AUTH_033_SYNTHETIC_CI_SKELETON_INTEGRATION`**: `preuse-result.json` passed with `temporary_exception: null` (`image-cves.json`: `critical=0, high=0, unknown=0, kev=0, low=0, medium=3` — 3 unfixed `CVE-2025-60876` BusyBox `1.37.0-r32` matches), real PostgreSQL 17.12 migrations + smoke + clean teardown passed on the exact scanned OCI (`sha256:15361047...`), and Playwright desktop/mobile checks + `1260` DB-free tests + `301` foundation tests passed.
 
 Preserve ALL SEVEN consumed execution refs unchanged (never push, rerun, delete, or recreate):
 - `codex/postgres-option-c-authorized-20261203-r4` @ `da0cc0a05244867d98aeb536e4f3b46fcdb22697` (`AUTH-032`)
@@ -15,4 +13,4 @@ Preserve ALL SEVEN consumed execution refs unchanged (never push, rerun, delete,
 - `codex/worker-proof-authorized-20261203` @ `6fc338ba1eeac3e07d21fdab54ff6ec5356fcdec` (`AUTH-025`)
 - `codex/cgroup-proof-authorized-20261202` @ `21a532977b6a1347e5e9d3474adfda53c6fc27c3` (`AUTH-024`)
 
-Next: check whether founder has approved `AUTH-033` for `development/evidence/skeleton-integration-and-auth-007-retirement-proposal-2026-12-03.md`. Do not modify the 27 `AUTH-007` files, integrate `skeleton.yml`, merge held PRs #20–23, weaken `standard` thresholds, or mark F3 passed without explicit recorded approval.
+Next: await founder direction on promoting the verified Option C integration to the held PR stack (#20–23) or advancing the next bounded `DEV-010` F3 blocker (`R040`, `RISK-F3-004`, `R039`, `RISK-F3-005`). Do not merge held PRs #20–23, weaken `standard` thresholds, authorize uploads, or mark F3 passed without explicit recorded approval.

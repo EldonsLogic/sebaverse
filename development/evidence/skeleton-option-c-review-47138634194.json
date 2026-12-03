@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "authority": "AUTH-033",
+  "founder_source": "U49",
+  "reviewed_at_utc": "2026-12-03T15:36:26Z",
+  "reviewer_role": "Independent AUTH-033 Run 47138634194 Reviewer",
+  "reviewer_conversation_id": "4aebbd72-38d8-4e33-a00e-114fe52a4138",
+  "verdict": "ACCEPTED_FOR_AUTH_033_SYNTHETIC_CI_SKELETON_INTEGRATION",
+  "run_metadata": {
+    "ci_run_id": "47138634194",
+    "workflow": "Local skeleton phase checks",
+    "branch": "antigravity/skeleton-option-c-integration-2026-12-03",
+    "commit_sha": "e4e0e30b358a6e38567c70836475edc8714893f5",
+    "artifact_id": "15744055862",
+    "artifact_digest": "sha256:68d0856b40464a4af04cce9c378cd3cad8c188cab705d7e2a293d593e489fc02",
+    "log_errors_or_nonzero_exits": 0
+  },
+  "digests": {
+    "platform_manifest_digest": "sha256:15361047c2e11d250f35bdd63820d0f23d6bb48c84bf45ade35b5e53ddf169b7",
+    "archive_sha256": "496bdd98f951bec985e2a045192bfc55df24bc269e07b0cdc73f9823d625d9c0",
+    "config_digest": "sha256:9bd4b12afd01be80992eb6d5227916c7bc7afa2cc905bde4461e0b8f68a9dbc0",
+    "index_digest": "sha256:06f8047a3a9cb088623ab8223fceee9acab556deaf83cecacdbd1960041670ad",
+    "parent_platform_manifest": "sha256:e80acae3f1109e8e4533618b594918936f2858c63afc7204c4773148a673add8",
+    "parent_index_digest": "sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73",
+    "apk_receipt_sha256": "e268d97fec90d4d68e4cb8ec26e348c24ec61a1958d40b7f158ad2ef769e38a",
+    "preuse_result_sha256": "6c37ed353aef2251ed924acef1a23f8698702b073f52221408740cc219afc6a4"
+  },
+  "preuse_gate_and_cve_kev_recomputation": {
+    "status": "pass",
+    "errors": [],
+    "execution_scope": "synthetic-ci",
+    "temporary_exception": null,
+    "synthetic_openssl_review_binding": null,
+    "kev_catalog_version": "2026.11.30",
+    "kev_entries_checked": 1810,
+    "reports": {
+      "image-cves.json": {
+        "total_matches": 3,
+        "critical": 0,
+        "high": 0,
+        "medium": 3,
+        "low": 0,
+        "negligible": 0,
+        "unknown": 0,
+        "kev": 0,
+        "blocking": 0,
+        "remaining_matches": [
+          "CVE-2025-60876 (Medium) busybox 1.37.0-r32",
+          "CVE-2025-60876 (Medium) busybox-binsh 1.37.0-r32",
+          "CVE-2025-60876 (Medium) ssl_client 1.37.0-r32"
+        ]
+      },
+      "postgres-core-cves.json": {
+        "total_matches": 1,
+        "critical": 0,
+        "high": 0,
+        "medium": 1,
+        "low": 0,
+        "negligible": 0,
+        "unknown": 0,
+        "kev": 0,
+        "blocking": 0
+      },
+      "system-native-cves.json": {
+        "total_matches": 106,
+        "critical": 0,
+        "high": 0,
+        "medium": 105,
+        "low": 0,
+        "negligible": 1,
+        "unknown": 0,
+        "kev": 0,
+        "blocking": 0
+      }
+    }
+  },
+  "image_binding_db_smoke_and_teardown": {
+    "exact_digest_and_archive_binding_verified": true,
+    "preuse_completed_before_import_and_start": true,
+    "postgres_integration_status": "pass",
+    "postgres_teardown_status": "pass",
+    "local_lifecycle_status": "pass",
+    "browser_report_passed": true,
+    "db_free_pytest": "1260 passed, 1 deselected in 8.76s",
+    "db_integration_pytest": "1 passed in 13.34s",
+    "foundation_unit_tests": "301 tests OK in 3.160s"
+  },
+  "defects": [],
+  "scope_limits": [
+    "Verifies AUTH-033 skeleton.yml synthetic-CI integration ONLY.",
+    "Does NOT automatically pass F3, authorize uploads, clear standard scope for production/real data, or merge held PRs #20-23."
+  ]
+}
