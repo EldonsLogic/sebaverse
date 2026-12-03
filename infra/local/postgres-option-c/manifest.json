@@ -103,6 +103,22 @@
       ],
       "allowed_control_scripts": [],
       "expected_data_entries": 3
+    },
+    {
+      "name": "libxml2",
+      "version": "2.13.9-r5",
+      "filename": "libxml2-2.13.9-r5.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libxml2-2.13.9-r5.apk",
+      "size": 495894,
+      "sha256": "b7d56295eab909875e724992b53ccc242fa792b40d682f303595f958a97b0224",
+      "license": "MIT",
+      "allowed_depends": [
+        "so:libc.musl-x86_64.so.1",
+        "so:liblzma.so.5",
+        "so:libz.so.1"
+      ],
+      "allowed_control_scripts": [],
+      "expected_data_entries": 4
     }
   ],
   "required_busybox_symlinks": [

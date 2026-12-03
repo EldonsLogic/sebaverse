@@ -131,12 +131,20 @@ class RecipeValidationTests(unittest.TestCase):
             '["/sbin/apk", "add", "--no-network", "--no-scripts", "--no-cache", "--upgrade", '
             '"/tmp/sebaverse-apks/libcrypto3-3.5.10-r0.apk", "/tmp/sebaverse-apks/libssl3-3.5.10-r0.apk", '
             '"/tmp/sebaverse-apks/busybox-1.37.0-r32.apk", "/tmp/sebaverse-apks/busybox-binsh-1.37.0-r32.apk", '
-            '"/tmp/sebaverse-apks/ssl_client-1.37.0-r32.apk"]',
+            '"/tmp/sebaverse-apks/ssl_client-1.37.0-r32.apk", "/tmp/sebaverse-apks/libxml2-2.13.9-r5.apk"]',
             "/sbin/apk add --no-network --no-scripts --no-cache --upgrade "
             "/tmp/sebaverse-apks/libcrypto3-3.5.10-r0.apk /tmp/sebaverse-apks/libssl3-3.5.10-r0.apk "
             "/tmp/sebaverse-apks/busybox-1.37.0-r32.apk /tmp/sebaverse-apks/busybox-binsh-1.37.0-r32.apk "
-            "/tmp/sebaverse-apks/ssl_client-1.37.0-r32.apk",
+            "/tmp/sebaverse-apks/ssl_client-1.37.0-r32.apk /tmp/sebaverse-apks/libxml2-2.13.9-r5.apk",
         )
+        self.assertNotEqual(mutated, original)
+        self.dockerfile.write_text(mutated, encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "Dockerfile lines"):
+            self.m.validate_recipe(self.root)
+
+    def test_rejects_missing_libxml2(self):
+        original = self.dockerfile.read_text(encoding="utf-8")
+        mutated = original.replace(', "/tmp/sebaverse-apks/libxml2-2.13.9-r5.apk"', "")
         self.assertNotEqual(mutated, original)
         self.dockerfile.write_text(mutated, encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "Dockerfile lines"):
@@ -198,12 +206,13 @@ class WorkflowContractTests(unittest.TestCase):
         self.assertIsNotNone(trigger)
         self.assertEqual(
             [line.strip() for line in trigger.group(1).splitlines() if line.strip()],
-            ["push:", "branches:", "- codex/postgres-option-c-authorized-20261203-r3"],
+            ["push:", "branches:", "- codex/postgres-option-c-authorized-20261203-r4"],
         )
         stripped_lines = [line.strip() for line in workflow.splitlines()]
         for consumed_option_c_ref in (
             "codex/postgres-option-c-authorized-20261203",
             "codex/postgres-option-c-authorized-20261203-r2",
+            "codex/postgres-option-c-authorized-20261203-r3",
         ):
             self.assertNotIn(f"- {consumed_option_c_ref}", stripped_lines)
             self.assertNotRegex(
@@ -445,9 +454,10 @@ class OciArchiveInspectionTests(unittest.TestCase):
             ("usr/lib/libcrypto.so.3", b"synthetic-libcrypto", "file", 0o755),
             ("usr/lib/libssl.so.3", b"synthetic-libssl", "file", 0o755),
             ("usr/bin/ssl_client", b"synthetic-ssl-client", "file", 0o755),
+            ("usr/lib/libxml2.so.2.13.9", b"synthetic-libxml2", "file", 0o755, 0, 0),
             *[(sym, "/bin/busybox", "symlink", 0o777) for sym in symlinks],
         ]
-        expected_apk_paths = {name for name, _, _, _ in apk_file_entries}
+        expected_apk_paths = {entry[0] for entry in apk_file_entries}
         run_entries = [
             ("lib/apk/db/installed", self._installed_db_text(version_overrides), "file", 0o644),
             *apk_file_entries,
@@ -697,7 +707,11 @@ class OciArchiveInspectionTests(unittest.TestCase):
             )
 
     def test_stale_installed_db_versions_fail(self):
-        for pkg_name, stale_version in (("libcrypto3", "3.5.9-r0"), ("busybox", "1.37.0-r31")):
+        for pkg_name, stale_version in (
+            ("libcrypto3", "3.5.9-r0"),
+            ("busybox", "1.37.0-r31"),
+            ("libxml2", "2.13.9-r2"),
+        ):
             with self.subTest(pkg_name=pkg_name, stale_version=stale_version):
                 parent_manifest, parent_config, expected_apk_paths = self._build_oci_archive(
                     version_overrides={pkg_name: stale_version},

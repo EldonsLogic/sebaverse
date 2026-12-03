@@ -2,7 +2,7 @@ name: Approved-branch Option C PostgreSQL build and scan
 on:
   push:
     branches:
-      - codex/postgres-option-c-authorized-20261203-r3
+      - codex/postgres-option-c-authorized-20261203-r4
 permissions:
   contents: read
 concurrency:

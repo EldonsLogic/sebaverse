@@ -56,6 +56,7 @@ STALE_PACKAGES = frozenset(
         ("ssl_client", "1.37.0-r31"),
         ("libcrypto3", "3.5.9-r0"),
         ("libssl3", "3.5.9-r0"),
+        ("libxml2", "2.13.9-r2"),
     }
 )
 BUSYBOX_SYMLINK_TARGETS = frozenset({"busybox", "/bin/busybox", "../bin/busybox", "../../bin/busybox"})
@@ -65,15 +66,6 @@ AUTH_007_OPENSSL_CVES = (
     "CVE-2026-107496",
     "CVE-2026-95691",
     "CVE-2026-88823",
-)
-EXPECTED_RUN_LINE = (
-    'RUN --mount=type=bind,source=apks,target=/tmp/sebaverse-apks,readonly '
-    '["/sbin/apk", "add", "--no-network", "--no-scripts", "--no-cache", "--upgrade", '
-    '"/tmp/sebaverse-apks/libcrypto3-3.5.10-r0.apk", '
-    '"/tmp/sebaverse-apks/libssl3-3.5.10-r0.apk", '
-    '"/tmp/sebaverse-apks/busybox-1.37.0-r32.apk", '
-    '"/tmp/sebaverse-apks/busybox-binsh-1.37.0-r32.apk", '
-    '"/tmp/sebaverse-apks/ssl_client-1.37.0-r32.apk"]'
 )
 
 
@@ -156,6 +148,25 @@ def validate_recipe(root: Path = ROOT) -> tuple[dict, str]:
     _require(gosu_meta.get("source_path") == "infra/local/postgres/gosu-disabled.sh", "Unexpected gosu_stub source_path")
     _require(_sha256_file(gosu_path) == gosu_meta.get("sha256"), "gosu-disabled.sh SHA-256 mismatch")
 
+    packages = manifest.get("packages")
+    _require(isinstance(packages, list) and len(packages) > 0, "manifest packages must be a non-empty list")
+    apk_args: list[str] = []
+    for pkg in packages:
+        filename = pkg.get("filename", "")
+        _require(
+            isinstance(filename, str)
+            and filename.endswith(".apk")
+            and "/" not in filename
+            and "\\" not in filename
+            and filename not in {".", ".."},
+            f"Unsafe or invalid package filename in manifest: {filename!r}",
+        )
+        apk_args.append(f"/tmp/sebaverse-apks/{filename}")
+    expected_run_line = (
+        "RUN --mount=type=bind,source=apks,target=/tmp/sebaverse-apks,readonly "
+        + json.dumps(["/sbin/apk", "add", "--no-network", "--no-scripts", "--no-cache", "--upgrade", *apk_args])
+    )
+
     dockerfile_text = dockerfile_path.read_text(encoding="utf-8")
     _require(
         not re.search(r"(?im)^\s*#\s*(syntax|escape)\s*=", dockerfile_text),
@@ -168,7 +179,7 @@ def validate_recipe(root: Path = ROOT) -> tuple[dict, str]:
     ]
     expected_lines = [
         f"FROM docker.io/library/postgres@{parent_digest}",
-        EXPECTED_RUN_LINE,
+        expected_run_line,
         "COPY --chmod=0755 gosu-disabled.sh /usr/local/bin/gosu",
         "USER postgres",
     ]
@@ -709,7 +720,7 @@ def inspect_oci_archive(
         "Merged usr/local/bin/gosu SHA-256 mismatch",
     )
 
-    for lib_path in ("usr/lib/libcrypto.so.3", "usr/lib/libssl.so.3"):
+    for lib_path in ("usr/lib/libcrypto.so.3", "usr/lib/libssl.so.3", "usr/lib/libxml2.so.2.13.9"):
         entry = fs.get(lib_path)
         _require(entry is not None, f"Merged filesystem missing library: {lib_path}")
         _require(entry["uid"] == 0 and entry["gid"] == 0, f"Merged {lib_path} uid/gid must be 0:0")
