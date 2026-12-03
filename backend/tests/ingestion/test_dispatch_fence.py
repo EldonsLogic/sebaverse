@@ -23,11 +23,11 @@ def broker(tmp_path, monkeypatch):
         learner=SimpleNamespace(authorization_generation=1),
     )
     row = SimpleNamespace(
-        id=uuid4(), actor=actor, actor_id=actor.pk, resource_id=uuid4(),
+        id=uuid4(), actor=actor, actor_id=actor.pk, resource_id=uuid4(), quota_id=1,
         scope=service.scope(resource), authorization_generation=1,
         source_sha256=hashlib.sha256(data).hexdigest(), media_type="application/pdf",
         status="quarantined", generation=1, dispatch_id=None, attempts=0,
-        writer_active=False, writer_binding=None, stored_bytes=len(data), manifest_bytes=0, held_bytes=0,
+        declared_bytes=len(data), writer_active=False, writer_binding=None, stored_bytes=len(data), manifest_bytes=0, held_bytes=0,
         manifest_reserved_bytes=0, manifest_binding=None, manifest_writer_active=False, purge_confirmed=False,
     )
     quota = SimpleNamespace(limit_bytes=10000, used_bytes=len(data), reserved_bytes=0, save=Mock())
@@ -48,6 +48,16 @@ def broker(tmp_path, monkeypatch):
     monkeypatch.setattr(service, "locked", lambda upload_id: (quota, read_upload()))
     monkeypatch.setattr(service, "authorized_resource", authorization)
 
+    # Portable sequencing fixture only. Durable uniqueness, rollback and replay
+    # are exercised with the real helpers/ORM in postgres_probe.py.
+    claims = []
+    scanner_claim = Mock(side_effect=lambda upload, owner, asset: claims.append(
+        SimpleNamespace(dispatch_id=upload.dispatch_id, actor_id=upload.actor_id, owner_id=owner, asset_id=asset, stored_bytes=upload.stored_bytes, stage="scanner")) or claims[-1])
+    parser_claim = Mock(side_effect=lambda upload, scanner, asset: claims.append(
+        SimpleNamespace(dispatch_id=upload.dispatch_id, actor_id=upload.actor_id, owner_id=scanner.owner_id, asset_id=asset, stage="parser")) or claims[-1])
+    monkeypatch.setattr(service, "record_scanner_claim", scanner_claim)
+    monkeypatch.setattr(service, "record_parser_claim", parser_claim)
+
     store = PrivateObjects(tmp_path / "private")
     store.put(str(row.id), [data], len(data))
     scanner = Mock(asset_id="fixture-scanner.v1")
@@ -67,6 +77,7 @@ def broker(tmp_path, monkeypatch):
     return SimpleNamespace(
         actor=actor, row=row, resource=resource, quota=quota, authorization=authorization,
         scanner=scanner, parser=parser, store=store, result_for=result_for,
+        claims=claims, scanner_claim=scanner_claim, parser_claim=parser_claim,
         run=lambda: service.process(row.id, store, scanner, parser, assets),
         manifest=store.path(str(row.id), "manifest"),
     )

@@ -1,6 +1,6 @@
 # Architecture and domain/data model — v1.0
 
-Selected technical design under U11/U12. [Technical baseline](technical-baseline.md) supersedes the earlier framework comparison. Django/DRF + React/TypeScript/Vite + PostgreSQL + private object storage; subject-independent modular core with isolated parsing. No product schema/migration executed. Prior proposal remains in Git history.
+Selected technical design under U11/U12. [Technical baseline](technical-baseline.md) supersedes the earlier framework comparison. Django/DRF + React/TypeScript/Vite + PostgreSQL + private object storage; subject-independent modular core with isolated parsing. At this v1 design snapshot no product schema/migration had executed; current bounded implementation evidence is recorded below and in development/CURRENT-STATE.md. Prior proposal remains in Git history.
 
 ## Conceptual entity map
 
@@ -73,4 +73,10 @@ Foreign keys and unique/composite constraints enforce learner/course/edition con
 
 Contact/auth records, learning evidence, restricted safety/consent audit and routine operations telemetry have distinct access/retention purposes. Transcript/audio retention is not required for mastery projection; use minimal response/evidence references and authorized deletion. Export includes allowed source and curriculum/item/policy versions. Revocation blocks live access and cancels queued work before asynchronous deletion; backups restore deletion tombstones before access.
 
-[API/event contracts](api-and-event-contracts.md) define idempotency, stale workers, cancellation and provider billing uncertainty. [Subject contracts](subject-and-curriculum-contracts.md) define adding subjects without core changes. [Deployment](deployment-and-delivery.md) defines roles/keys and migration rules. Database migrations are future code tasks and must test both schema constraints and application authorization.
+[API/event contracts](api-and-event-contracts.md) define idempotency, stale workers, cancellation and provider billing uncertainty. [Subject contracts](subject-and-curriculum-contracts.md) define adding subjects without core changes. [Deployment](deployment-and-delivery.md) defines roles/keys and migration rules. Database migrations are code tasks and must test both schema constraints and application authorization; the v1 conceptual map is not itself migration evidence.
+
+## Bounded ingestion implementation record — 4 December 2026
+
+`DispatchStageClaim` is an internal authored-broker attempt ledger linked to existing Upload and original uploader. It stores dispatch/stage, generated internal owner, generation pair, resource/quota/source/media/byte/scope snapshot and stage asset identity. Unique dispatch/stage prevents normal reissue; application inserts only and retains history across errors/retries/withdrawal. Additive migration 0009 refuses nonempty reversal. Claims commit before source/adapter I/O but confer no capability-release permission or launcher authentication. [Contract](../workers/parser/durable-dispatch-claims-contract.md) · [Actual PostgreSQL evidence](../development/evidence/durable-dispatch-claims-runtime-review-2026-12-04.json).
+
+This mapping is qualified only in disposable synthetic databases. Production retention/account-deletion policy for claim metadata is unresolved; protected references and spent history are not legal clearance to retain real learner data indefinitely. Universal authority invalidation and descriptor-readability fencing remain separate incomplete runtime work; no F3 pass or production schema deployment follows.

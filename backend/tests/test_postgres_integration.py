@@ -86,15 +86,23 @@ print(json.dumps({"migrations": "applied", "postgres_family": 17, "psycopg_impl"
                           'final-sql-rollback', 'reservation-sql-rollback', 'withdraw-during-write',
                           'outer-atomic', 'reverse-guard', 'competing-reservations', 'legacy-canonical',
                           'injection', 'consent-cleanup', 'cleanup-interrupted', 'cleanup-takeover',
-                          'protected-source-writer', 'cleanup-command', 'protected-cleanup-command'}
+                          'protected-source-writer', 'cleanup-command', 'protected-cleanup-command',
+                          'durable-claims-lifecycle', 'durable-claims-failures', 'durable-claims-binding',
+                          'durable-claims-constraints', 'durable-claims-rollback'}
         stages = [line.removeprefix('ingestion_probe_case:') for line in ingestion.stderr.splitlines()
                   if line.startswith('ingestion_probe_case:')
                   and line.removeprefix('ingestion_probe_case:') in allowed_stages]
         stage = stages[-1] if stages else 'unknown'
         pytest.fail(f"Synthetic PostgreSQL ingestion broker probe failed with exit {ingestion.returncode}; stage {stage}; connection details withheld.")
     ingestion_result = json.loads(ingestion.stdout)
-    assert ingestion_result['count'] == 54 and ingestion_result['injection_fixtures'] == 30
+    assert ingestion_result['count'] == 60 and ingestion_result['injection_fixtures'] == 30
     assert {
+        'durable-claims-empty-migration-roundtrip',
+        'durable-claims-commit-before-source-scan-and-parser',
+        'durable-claims-survive-source-size-scan-parser-and-controlflow-failures',
+        'durable-claims-deny-stale-owner-binding-replay-and-retain-prior-dispatch',
+        'durable-claims-real-constraints-and-concurrent-single-winner',
+        'durable-claims-sql-rollback-outer-atomic-and-nonempty-reverse-guard',
         'manifest-obligation-migration-roundtrip-preserves-legacy',
         'manifest-final-sql-rollback-retains-reserved-obligation-and-single-refund',
         'manifest-reservation-sql-rollback-writes-no-output',

@@ -209,3 +209,21 @@ Root opened codex/protected-consent-cleanup-2026-12-03 from201735d. Real source/
 Source bfa5bc3 on draft PR25 passed actual run47165719051 after fresh security gate, exact-image PostgreSQL wrapper54 cases and clean teardown. Independent protected_cleanup_design verified live metadata, ZIP/all165 files,148 artifact-backed and24 source inputs, source hashes and11 layers. CI1290 DB-free and301 foundation tests passed. Accepted manual synthetic protected cleanup remains explicitly disabled by default; held-writer/injected-sync no-credit, later settlement, replay/regrant checked. No source repair, CI failure or rerun. Runtime evidence and handover saved before final push; no merges, production/scheduler/upload/F3 clearance.
 
 Closing foundation301 and validators/diff checks passed. All six push/PR checks green on source bfa5bc3, and main/prior branches/seven consumed refs verified unchanged. Final records/contracts publication leaves executable/test hashes unchanged and must be distinguished from its later automatic checks.
+
+## 3 December 2026 — durable claim work resumed after usage interruption
+
+Three workers initially hit usage limits before implementation, leaving only root plan/handoff uncommitted. User resumed; actual source/test/review agents now active with explicit ownership. Current branch starts at ada9ddd, no source result or parallel output fabricated. Model/migration/API agreement recorded; existing default-disabled source-release gates remain. Root updated all handover records before further code and long checks.
+
+## 3 December 2026 — durable ledger preparation accepted
+
+Actual parallel source/test/review agents completed bounded broker attempt accounting plus0009 migration, preserving capability-release holds. One correction pinned uploader actor. Eight source/test hashes accepted; independent56 focused tests, author1255 backend/34 focused tests, system/migration-state checks passed (actualPG notrun). Probe60 includes prior54 labels and six ledger groups, plus independent oldmanifest reversal proof. Root now final checks before normal gated CI; source owners released, no new asset/privilege/real-data or F3 approval.
+
+## 3 December 2026 — first ledger CI failure and cycle2 fixture isolation
+
+Publishedc314dc4 in draftPR26; first actual run47210223884 failed PostgreSQL after pre-use pass, with clean teardown. Watcher/metadata API timeouts were read-only and recovered; no blindworkflow rerun. Three reviewers initially couldnotlocate a suppressed child traceback; sourceauthor found deterministic third-row fixture conflict. Testauthor isolated uniqueness race on separateupload, kept original assertion/history and normalchargecleanup; independent review acceptedsolefix,56 focused tests passed; root301 foundation passed. Product/model/migration unchanged. Bothcorrectioncycles used; anotherblockerrequiresstop/options. CorrectedactualPG notrun beforepublish.
+
+## 4 December 2026 — durable attempt ledger runtime acceptance
+
+Corrected source aa98a0c in draft PR26 passed run47212639264 after fresh pre-use; real wrapper60 cases, CI1311 DB-free/301 foundation and clean teardown. Independent live_claim_design verified all eight source hashes, ZIP/all165 files,148 artifact/24 source bindings, exact manifest/config/11 layers. First c314 failure retained; two corrections used, last isolates only race fixture while product source unchanged. API monitoring/log timeouts recovered without workflow rerun. Runtime review/compact receipts and domain-model mapping saved. Acceptance is durable synthetic attempt bookkeeping, not source-release authority, owner authentication, production retention or F3.
+
+Final closing foundation301/validators/arithmetic/diff checks passed. Six push/PR checks green on source aa98a0c, protected remote refs unchanged. Final publication is evidence/domain-map/handover and generated VALIDATION date only; executable/test hashes unchanged.

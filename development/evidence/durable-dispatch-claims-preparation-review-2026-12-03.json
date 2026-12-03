@@ -1,0 +1,53 @@
+{
+  "task": "DEV-010",
+  "requirements": [
+    "R040",
+    "R046"
+  ],
+  "risk": "RISK-F3-004",
+  "date": "2026-12-03",
+  "reviewer": "/root/live_claim_design",
+  "model": "gpt-6.1-sol",
+  "reasoning_effort": "high",
+  "verdict": "ACCEPTED_FOR_BOUNDED_DURABLE_ATTEMPT_LEDGER_SYNTHETIC_CI",
+  "source_sha256": {
+    "backend/modules/ingestion/models.py": "b43a1b32c66da8c498918b843575c0bf125dbc8d6481e2d8b943930516651129",
+    "backend/modules/ingestion/service.py": "6bd34be297b4d688f8149cda902838bc6684d6c1b4fece8dba4782f83dd6b3ae",
+    "backend/modules/ingestion/stage_claims.py": "4b540c57ab9f1319925680c3c02d9bd158c69b8baab0f473bba908980d3e7b70",
+    "backend/modules/ingestion/migrations/0009_dispatch_stage_claim.py": "93036c30ad1c2c8b8edd5ca71c5dd77ac3ae49392b50cd3b264d98a615646fdf",
+    "backend/tests/ingestion/test_stage_claims.py": "45be4ef7fead4392b5ab37c70cb0997411310bb6f6d8fc7b1c075d6b51844cea",
+    "backend/tests/ingestion/test_dispatch_fence.py": "a7df7e690c724f244b61c0e8776d10463cbfed07c7bfbbb4ff7f14880569b3ba",
+    "backend/tests/ingestion/postgres_probe.py": "ee81b19b4e7c15cff92deed420a60922be91745eeb9736ffd4ee7574e9f31506",
+    "backend/tests/test_postgres_integration.py": "9b3b5239f9a57eb254e96ad87e76b710a1e3cfe1540a7e41927bfe7c7aeb1dc7"
+  },
+  "correction_cycles_used": 1,
+  "correction": "Pin original uploader actor in claim snapshot and deny still-authorized replacement actor",
+  "independent_checks": {
+    "focused_stage_dispatch_manifest_tests": {
+      "passed": 56,
+      "exit_code": 0
+    },
+    "git_diff_check": "pass"
+  },
+  "author_checks": {
+    "full_backend": {
+      "passed": 1255,
+      "skipped": 56,
+      "deselected": 1,
+      "exit_code": 0
+    },
+    "focused_stage_dispatch_tests": {
+      "passed": 34,
+      "exit_code": 0
+    },
+    "probe_wrapper_compile": "pass",
+    "django_system_check": "pass",
+    "migration_model_state_without_db": "pass"
+  },
+  "actual_postgresql": "not_run",
+  "limits": [
+    "Attempt accounting only, not source-release permission or authenticated owner",
+    "No universal authority invalidator gate or first-readability deadline guarantee",
+    "No native asset/IPC activation, production metadata-retention policy or F3 pass"
+  ]
+}

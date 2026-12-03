@@ -9,6 +9,7 @@ from modules.access.service import authorized_resource
 from modules.identity.models import Learner,Membership
 from .models import Upload,UploadQuota,ReviewGrant
 from .contracts import declaration,detect_type,canonical,validate_result,MAX_OUTPUT
+from .stage_claims import record_parser_claim, record_scanner_claim
 from .storage import WriterClosureUnavailable
 
 
@@ -176,6 +177,7 @@ def _continue_dispatch(upload, generation, dispatch):
 
 def process(upload_id,store,scanner,parser,assets=DEFAULT_ASSETS):
     _require_autocommit_io()
+    scanner_id = scanner.asset_id
     with transaction.atomic():
         quota,upload=locked(upload_id)
         if (upload.status!='quarantined' or upload.attempts>=3 or live(upload) is None
@@ -184,16 +186,17 @@ def process(upload_id,store,scanner,parser,assets=DEFAULT_ASSETS):
                 or getattr(upload, 'manifest_writer_active', False)
                 or upload.writer_active or getattr(upload, 'writer_binding', None) is not None):
             raise Conflict('Upload cannot be processed')
-        scanner_id = scanner.asset_id
         if not assets.permits('scanner',scanner_id,upload.source_sha256):
             upload.failure_code='scanner_unavailable';upload.save();return upload
         upload.status='processing';upload.attempts+=1;upload.dispatch_id=uuid.uuid4();upload.save()
+        scanner_claim = record_scanner_claim(upload, uuid.uuid4(), scanner_id)
         generation,dispatch=upload.generation,upload.dispatch_id
         dispatch_scope = _manifest_scope(upload)
         dispatch_quota = getattr(upload, 'quota_id', None)
     try:
         data=store.read(str(upload.id))
-        if hashlib.sha256(data).hexdigest()!=upload.source_sha256:raise ValueError('Original hash drift')
+        if len(data) != scanner_claim.stored_bytes or hashlib.sha256(data).hexdigest() != upload.source_sha256:
+            raise ValueError('Original source drift')
         scan=scanner.scan(data)
         if type(scan) is not dict or set(scan)!={'asset_id','sha256','status'} or scan['asset_id']!=scanner_id or scan['sha256']!=upload.source_sha256 or scan['status']!='clean':raise ValueError('Scan did not clear')
         parser_id = parser.asset_id
@@ -204,6 +207,7 @@ def process(upload_id,store,scanner,parser,assets=DEFAULT_ASSETS):
             _, current = locked(upload_id)
             if not _continue_dispatch(current, generation, dispatch):
                 return current
+            record_parser_claim(current, scanner_claim, parser_id)
         # The parser receives a copy of the primitive fields, so it cannot
         # modify the broker binding used to validate its result.
         result=validate_result(parser.parse(data,dict(expected)),expected)

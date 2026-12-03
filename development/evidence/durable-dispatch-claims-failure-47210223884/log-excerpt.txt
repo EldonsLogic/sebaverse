@@ -1,0 +1,2 @@
+skeleton	Real PostgreSQL migration, readiness and teardown smoke	2026-12-03T21:51:05.7007144Z E           Failed: Synthetic PostgreSQL ingestion broker probe failed with exit 1; stage durable-claims-rollback; connection details withheld.
+skeleton	Real PostgreSQL migration, readiness and teardown smoke	2026-12-03T21:51:05.7009686Z 1 failed in 10.82s

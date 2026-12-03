@@ -1,0 +1,36 @@
+{
+  "task": "DEV-010",
+  "date": "2026-12-03",
+  "requirements": [
+    "R040",
+    "R046"
+  ],
+  "reviewer": "/root/live_claim_design",
+  "model": "gpt-6.1-sol",
+  "reasoning_effort": "high",
+  "verdict": "ACCEPTED_FOR_BOUNDED_DURABLE_ATTEMPT_LEDGER_SYNTHETIC_CI_RETRY_PREPARATION",
+  "correction_cycles_used": 2,
+  "source_sha256": {
+    "backend/modules/ingestion/models.py": "b43a1b32c66da8c498918b843575c0bf125dbc8d6481e2d8b943930516651129",
+    "backend/modules/ingestion/service.py": "6bd34be297b4d688f8149cda902838bc6684d6c1b4fece8dba4782f83dd6b3ae",
+    "backend/modules/ingestion/stage_claims.py": "4b540c57ab9f1319925680c3c02d9bd158c69b8baab0f473bba908980d3e7b70",
+    "backend/modules/ingestion/migrations/0009_dispatch_stage_claim.py": "93036c30ad1c2c8b8edd5ca71c5dd77ac3ae49392b50cd3b264d98a615646fdf",
+    "backend/tests/ingestion/test_stage_claims.py": "45be4ef7fead4392b5ab37c70cb0997411310bb6f6d8fc7b1c075d6b51844cea",
+    "backend/tests/ingestion/test_dispatch_fence.py": "a7df7e690c724f244b61c0e8776d10463cbfed07c7bfbbb4ff7f14880569b3ba",
+    "backend/tests/ingestion/postgres_probe.py": "4b14b8d095c122c4f7644c4a0e9d3321b697d0b97cdce74190dbe25a41afac5b",
+    "backend/tests/test_postgres_integration.py": "9b3b5239f9a57eb254e96ad87e76b710a1e3cfe1540a7e41927bfe7c7aeb1dc7"
+  },
+  "product_source_changed": false,
+  "sole_code_change": "Separate upload for concurrency fixture; keep original two-row snapshot and retain winning race row after file cleanup",
+  "independent_checks": {
+    "focused_passed": 56,
+    "exit_code": 0,
+    "git_diff_check": "pass"
+  },
+  "author_checks": {
+    "focused_passed": 34,
+    "probe_wrapper_compile": "pass"
+  },
+  "actual_corrected_postgresql": "not_run",
+  "budget": "Both correction cycles used; another blocker requires stop and options"
+}
