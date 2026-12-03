@@ -58,7 +58,7 @@ jobs:
           path.write_text(json.dumps(data))
           PYCONFIG
           sudo systemctl restart docker
-      - name: Build and inspect exact derived OCI without executing database
+      - name: Build and inspect Option C derived OCI without executing PostgreSQL
         run: |
           python3 tools/security/build_postgres_candidate.py
           python3 tools/security/inspect_postgres_files.py
