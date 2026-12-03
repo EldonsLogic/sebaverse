@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "run": "consent-cleanup-postgres-2026-12-03",
+  "run": "protected-cleanup-2026-12-03",
   "max_concurrent_including_orchestrator": 4,
   "paid_provider_budget_usd": 0,
   "token_budget": null,
@@ -15,24 +15,39 @@
       "status": "completed",
       "files": [
         "development shared records",
-        "source/task evidence"
+        "workers/parser cleanup contracts"
       ]
     },
     {
-      "agent": "/root/next_live_authority_plan",
+      "agent": "/root/protected_cleanup_impl",
       "roles": [
-        "Test implementation"
+        "Implementation"
+      ],
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "high",
+      "status": "completed",
+      "files": [
+        "backend/modules/ingestion/storage.py",
+        "backend/modules/ingestion/management/commands/run_consent_cleanup.py"
+      ]
+    },
+    {
+      "agent": "/root/protected_cleanup_testplan",
+      "roles": [
+        "Testing"
       ],
       "model": "gpt-6.1-sol",
       "reasoning_effort": "medium",
       "status": "completed",
       "files": [
+        "backend/tests/ingestion/test_cleanup_command.py",
+        "backend/tests/ingestion/test_bound_cleanup_store.py",
         "backend/tests/ingestion/postgres_probe.py",
         "backend/tests/test_postgres_integration.py"
       ]
     },
     {
-      "agent": "/root/return_integration_review",
+      "agent": "/root/protected_cleanup_design",
       "roles": [
         "Independent review"
       ],
@@ -40,12 +55,12 @@
       "reasoning_effort": "high",
       "status": "completed",
       "files": [
-        "read-only actualsource/artifact review"
+        "read-only source/test/actual CI review"
       ]
     }
   ],
-  "run_status": "actual_legacy_cleanup_command_composition_accepted",
-  "scope": "DEV-010 R040/R046 actual command/PostgreSQL legacy-store integration and protected-store refusal",
+  "run_status": "bounded_synthetic_protected_cleanup_runtime_accepted",
+  "scope": "DEV-010 R040/R046 protected store manual cleanup composition under existing synthetic scope",
   "previous_run_authors": [
     {
       "agent": "/root/writer_recovery_design",
@@ -620,6 +635,43 @@
       "status": "completed",
       "files": [
         "read-only preparation review"
+      ]
+    },
+    {
+      "agent": "/root",
+      "roles": [
+        "Orchestrator",
+        "Records"
+      ],
+      "status": "completed",
+      "files": [
+        "development shared records",
+        "source/task evidence"
+      ]
+    },
+    {
+      "agent": "/root/next_live_authority_plan",
+      "roles": [
+        "Test implementation"
+      ],
+      "model": "gpt-6.1-sol",
+      "reasoning_effort": "medium",
+      "status": "completed",
+      "files": [
+        "backend/tests/ingestion/postgres_probe.py",
+        "backend/tests/test_postgres_integration.py"
+      ]
+    },
+    {
+      "agent": "/root/return_integration_review",
+      "roles": [
+        "Independent review"
+      ],
+      "model": "gpt-6.1-sol",
+      "reasoning_effort": "high",
+      "status": "completed",
+      "files": [
+        "read-only actualsource/artifact review"
       ]
     }
   ],

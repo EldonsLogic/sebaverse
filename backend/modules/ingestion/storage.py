@@ -1,5 +1,5 @@
 """Local private-object PoC adapter. No client filename or public serving path."""
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, contextmanager, nullcontext
 from pathlib import Path
 import hashlib,os,time
 import stat
@@ -168,23 +168,32 @@ class PrivateObjects:
             os.fsync(marker)
             return value.decode('ascii'), _identity(root)
 
+    def _writer_identity(self, directory):
+        if fcntl is None:
+            raise WriterClosureUnavailable('Local writer locks unavailable')
+        with self._lock_file(directory, _NAMESPACE, os.O_RDONLY) as marker:
+            namespace = os.read(marker, 37).decode('ascii', errors='replace')
+        root = _identity(os.fstat(directory))
+        # Manifest closure also supports a fresh adapter for an existing namespace.
+        fallback = None if self.writer_recovery else (namespace, root)
+        if (not _canonical_uuid(namespace)
+                or (namespace, root) != getattr(self, '_writer_namespace', fallback)):
+            raise WriterClosureUnavailable('Local writer namespace changed')
+        return namespace, root
+
     @contextmanager
-    def _source_guard(self, object_id, *, exclusive, binding=None, manifest=False):
+    def _source_guard(self, object_id, *, exclusive, binding=None, manifest=False, directory=None):
         if (not manifest and not self.writer_recovery) or fcntl is None or not _canonical_uuid(object_id):
             raise WriterClosureUnavailable('Local writer locks unavailable')
         name = self._stripe(UUID(object_id).int % _STRIPES)
-        with self._directory() as directory, self._lock_file(directory, name, os.O_RDWR) as lock:
+        directory_context = self._directory() if directory is None else nullcontext(directory)
+        with directory_context as directory, self._lock_file(directory, name, os.O_RDWR) as lock:
             mode = fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH
             fcntl.flock(lock, mode | fcntl.LOCK_NB)
             guard_info = _identity(os.fstat(lock))
             if guard_info != _identity(os.stat(name, dir_fd=directory, follow_symlinks=False)):
                 raise WriterClosureUnavailable('Local writer lock changed')
-            with self._lock_file(directory, _NAMESPACE, os.O_RDONLY) as marker:
-                namespace = os.read(marker, 37).decode('ascii', errors='replace')
-            root = _identity(os.fstat(directory))
-            if (not _canonical_uuid(namespace)
-                    or (namespace, root) != getattr(self, '_writer_namespace', (namespace, root))):
-                raise WriterClosureUnavailable('Local writer namespace changed')
+            namespace, root = self._writer_identity(directory)
             identities = {'namespace': namespace, 'root': root, 'stripe': guard_info}
             if manifest and binding is not None:
                 _manifest_name(binding)
@@ -224,12 +233,12 @@ class PrivateObjects:
             yield guard
 
     @contextmanager
-    def closed_manifest_writer(self, object_id, binding):
+    def closed_manifest_writer(self, object_id, binding, *, directory=None):
         _manifest_name(binding)
         with ExitStack() as stack:
             try:
                 guard = stack.enter_context(self._source_guard(
-                    object_id, exclusive=True, binding=binding, manifest=True))
+                    object_id, exclusive=True, binding=binding, manifest=True, directory=directory))
             except OSError as error:
                 raise WriterClosureUnavailable('Manifest writer closure unavailable') from error
             yield guard
@@ -262,13 +271,14 @@ class PrivateObjects:
         os.fsync(directory)
 
     @contextmanager
-    def closed_writer(self, object_id, binding):
+    def closed_writer(self, object_id, binding, *, directory=None):
         # Translate acquisition failures only. Purge errors retain their own outcome.
         if type(binding) is not dict:
             raise WriterClosureUnavailable('Local writer binding mismatch')
         with ExitStack() as stack:
             try:
-                guard = stack.enter_context(self._source_guard(object_id, exclusive=True, binding=binding))
+                guard = stack.enter_context(self._source_guard(
+                    object_id, exclusive=True, binding=binding, directory=directory))
             except OSError as error:
                 raise WriterClosureUnavailable('Source writer closure unavailable') from error
             yield guard
@@ -335,16 +345,17 @@ class PrivateObjects:
         # unlink removes a substituted symlink itself, never follows it.
         for suffix in ['blob','manifest']:self.path(object_id,suffix).unlink(missing_ok=True)
 
-    def purge_confirmed(self,object_id):
+    def purge_confirmed(self, object_id, *, directory=None):
         """Unlink both names, request directory durability and confirm absence.
 
         This is the local adapter's completion receipt, not a hardware or backup
         erasure certification. Unsupported directory sync fails without credit.
         """
         if self.writer_recovery:
-            with self._source_guard(str(object_id), exclusive=True) as guard:
+            with self._source_guard(str(object_id), exclusive=True, directory=directory) as guard:
                 return guard.purge_confirmed()
-        with self._directory() as directory:
+        directory_context = self._directory() if directory is None else nullcontext(directory)
+        with directory_context as directory:
             return self._purge_confirmed(object_id, directory)
 
     def _purge_confirmed(self, object_id, directory, *, extra_names=()):

@@ -1,0 +1,48 @@
+{
+  "task": "DEV-010",
+  "requirements": [
+    "R040",
+    "R046"
+  ],
+  "risk": "RISK-F3-005",
+  "date": "2026-12-03",
+  "reviewer": "/root/protected_cleanup_design",
+  "model": "gpt-6.1-sol",
+  "reasoning_effort": "high",
+  "verdict": "ACCEPTED_FOR_GATED_SYNTHETIC_PROTECTED_CLEANUP_CI_EXECUTION",
+  "source_sha256": {
+    "backend/modules/ingestion/storage.py": "331065f79a234233937efb76a78008898d54d4652a30702b4ca407d0b1a2c6df",
+    "backend/modules/ingestion/management/commands/run_consent_cleanup.py": "60cf114b81bbdb002cfb39ed993c8361f168f8271543c24020ec5fc351976946",
+    "backend/tests/ingestion/test_bound_cleanup_store.py": "f38ced5a84c226b1033886797be59b5ed39e0a8d87a6de3f10326fc13089c602",
+    "backend/tests/ingestion/postgres_probe.py": "e90cca7effbae78450377965918622db3143379f244e9280f1570591d0ccd816",
+    "backend/tests/test_postgres_integration.py": "15db2fca92d405c08640b4665d8cfd7c7e10961fc54111b728aab313ab4b213a"
+  },
+  "independent_checks": {
+    "focused_storage_command_manifest_tests": {
+      "passed": 90,
+      "exit_code": 0
+    },
+    "syntax_parse": "pass",
+    "git_diff_check": "pass"
+  },
+  "author_checks": {
+    "focused_command_adapter_tests": {
+      "passed": 68,
+      "exit_code": 0
+    },
+    "ingestion_suite": {
+      "passed": 767,
+      "skipped": 56,
+      "exit_code": 0,
+      "skip_reason": "Linux-only scenarios on Mac"
+    },
+    "probe_wrapper_compile": "pass"
+  },
+  "actual_postgresql": "not_run",
+  "correction_cycles_used": 0,
+  "limits": [
+    "Explicit local synthetic setting only; disabled by default",
+    "No complete scheduling/retention/F3 acceptance",
+    "Unbound rows have no historical persisted stripe identity; no stronger same-UID attack guarantee added"
+  ]
+}
