@@ -203,3 +203,9 @@ Final closing foundation301 tests and validators/diff checks passed. Six push/PR
 ## 3 December 2026 — protected-store cleanup preparation
 
 Root opened codex/protected-consent-cleanup-2026-12-03 from201735d. Real source/test/design agents implemented explicit local synthetic opt-in and borrowed checked-directory composition of existing source/manifest closure and guarded purge; consumer/accounting unchanged. Independent90 focused tests and author767 ingestion tests pass with56 Linux-only skips. Source review accepted, hashes recorded, writer ownership released. New wrapper54 cases remains actual-PG NOT RUN until fresh unchangedCI gate. No new assets/scheduler/production enablement or F3 clearance.
+
+## 3 December 2026 — protected cleanup runtime accepted
+
+Source bfa5bc3 on draft PR25 passed actual run47165719051 after fresh security gate, exact-image PostgreSQL wrapper54 cases and clean teardown. Independent protected_cleanup_design verified live metadata, ZIP/all165 files,148 artifact-backed and24 source inputs, source hashes and11 layers. CI1290 DB-free and301 foundation tests passed. Accepted manual synthetic protected cleanup remains explicitly disabled by default; held-writer/injected-sync no-credit, later settlement, replay/regrant checked. No source repair, CI failure or rerun. Runtime evidence and handover saved before final push; no merges, production/scheduler/upload/F3 clearance.
+
+Closing foundation301 and validators/diff checks passed. All six push/PR checks green on source bfa5bc3, and main/prior branches/seven consumed refs verified unchanged. Final records/contracts publication leaves executable/test hashes unchanged and must be distinguished from its later automatic checks.

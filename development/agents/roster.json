@@ -12,7 +12,7 @@
         "Orchestrator",
         "Records"
       ],
-      "status": "in_progress",
+      "status": "completed",
       "files": [
         "development shared records",
         "workers/parser cleanup contracts"
@@ -25,7 +25,7 @@
       ],
       "model": "gpt-6.2-sol",
       "reasoning_effort": "high",
-      "status": "completed_preparation",
+      "status": "completed",
       "files": [
         "backend/modules/ingestion/storage.py",
         "backend/modules/ingestion/management/commands/run_consent_cleanup.py"
@@ -38,7 +38,7 @@
       ],
       "model": "gpt-6.1-sol",
       "reasoning_effort": "medium",
-      "status": "completed_preparation",
+      "status": "completed",
       "files": [
         "backend/tests/ingestion/test_cleanup_command.py",
         "backend/tests/ingestion/test_bound_cleanup_store.py",
@@ -53,13 +53,13 @@
       ],
       "model": "gpt-6.1-sol",
       "reasoning_effort": "high",
-      "status": "completed_preparation",
+      "status": "completed",
       "files": [
         "read-only source/test/actual CI review"
       ]
     }
   ],
-  "run_status": "preparation_accepted_actual_ci_pending",
+  "run_status": "bounded_synthetic_protected_cleanup_runtime_accepted",
   "scope": "DEV-010 R040/R046 protected store manual cleanup composition under existing synthetic scope",
   "previous_run_authors": [
     {
@@ -675,5 +675,5 @@
       ]
     }
   ],
-  "status": "in_progress"
+  "status": "completed_bounded_unit"
 }

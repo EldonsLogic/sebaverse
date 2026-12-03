@@ -636,7 +636,8 @@
         "development/evidence/cleanup-command-postgres-review-2026-12-03.json",
         "development/evidence/cleanup-command-postgres-runtime-review-2026-12-03.json",
         "development/evidence/protected-cleanup-2026-12-03.md",
-        "development/evidence/protected-cleanup-preparation-review-2026-12-03.json"
+        "development/evidence/protected-cleanup-preparation-review-2026-12-03.json",
+        "development/evidence/protected-cleanup-runtime-review-2026-12-03.json"
       ],
       "files": [
         "backend/modules/ingestion/",
