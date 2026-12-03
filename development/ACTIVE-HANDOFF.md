@@ -17,3 +17,7 @@ Working branch: `antigravity/db-hold-remediation-prep-2026-12-03`, branched from
 - All three consumed execution refs (`codex/worker-proof-authorized-20261203-r2` @ `7693448`, `codex/worker-proof-authorized-20261203` @ `6fc338b`, `codex/cgroup-proof-authorized-20261202` @ `21a5329`), `AUTH-026` evidence + correction note, `main` (`eaf7a88`), and held PRs #20–23 remain untouched.
 - **Next action:** Await explicit founder choice among Options A, B, or C in `development/evidence/db-hold-prep-policy-block-2026-12-03.md`.
 - **Next command:** `git status -sb && git log -4 --oneline && python3 tools/brief.py DEV-010`.
+
+## Pre-execution update — U45 / AUTH-029 Option C accepted for single build-and-scan attempt (3 December 2026)
+
+Reviewed Option C source commit: `255dc0722ebf167a93195092b00e9d96f528eec6` (hashes bound in `development/evidence/postgres-option-c-prep-review-2026-12-03.json`; independent reviewer verdict `ACCEPTED_FOR_OPTION_C_SINGLE_BUILD_AND_SCAN_ATTEMPT`; 34/34 portable tests pass; all 27 `AUTH-007` files untouched; `codex/postgres-option-c-authorized-20261203` verified absent). Activating single authorized build-and-scan push next.

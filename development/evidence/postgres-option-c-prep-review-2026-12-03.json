@@ -1,0 +1,53 @@
+{
+  "task": "DEV-010",
+  "authority": "AUTH-029",
+  "founder_source": "U45",
+  "date": "2026-12-03",
+  "preparation_branch": "antigravity/db-hold-remediation-prep-2026-12-03",
+  "source_commit": "255dc0722ebf167a93195092b00e9d96f528eec6",
+  "reserved_trigger_branch": "codex/postgres-option-c-authorized-20261203",
+  "reviewer": "Independent Option C Prep Reviewer (Antigravity read-only subagent)",
+  "verdict": "ACCEPTED_FOR_OPTION_C_SINGLE_BUILD_AND_SCAN_ATTEMPT",
+  "parent_image": {
+    "repository": "docker.io/library/postgres",
+    "observed_tag": "17.12-alpine3.24",
+    "index_digest": "sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73",
+    "platform_manifest_digest": "sha256:e80acae3f1109e8e4533618b594918936f2858c63afc7204c4773148a673add8"
+  },
+  "package_sha256": {
+    "libcrypto3-3.5.10-r0.apk": "4d83ddbbfb98473a7a203abcef0388a1ded210d9e08d9605cc3efb1f5904c817",
+    "libssl3-3.5.10-r0.apk": "f854b75592662f5cf4057386deda2af70b88cf24c688ab516c45bb08039534a4",
+    "busybox-1.37.0-r32.apk": "5aa726009dd00e4b0f07cc78b8ed7310c02dd628e2cc093cd8d2af577538b88b",
+    "busybox-binsh-1.37.0-r32.apk": "d07c503fd58968b3246c37a03084f053e58aaa81e7317a89983e603e93c30b8b",
+    "ssl_client-1.37.0-r32.apk": "4e3079af6bfb7ff406283fca446100744543defdbae4baa61b1787028e4d7739"
+  },
+  "source_sha256": {
+    "infra/local/postgres-option-c/manifest.json": "32b722025f497cee79a39fe0b3e992bad6ef20130b87a56abb9d30411eb13517",
+    "infra/local/postgres-option-c/Dockerfile": "7ed4302b69eff446dfdea78d27674a74c82b26de1edb2f3b73d065cd9bb6ae67",
+    "infra/local/postgres-option-c/alpine-6165ee59.rsa.pub": "207e4696d3c05f7cb05966aee557307151f1f00217af4143c1bcaf33b8df733f",
+    "tools/proofs/postgres_option_c.py": "5ada330079229e3b3b96d472c043703ef6c2e4bf4b70b6d781df55344ce21645",
+    "tools/tests/test_postgres_option_c.py": "036b9514a12f3a131c0ea69d1ee1a34b8af2fa7f84644a9759b4dc0c701994d0",
+    ".github/workflows/postgres-option-c-scan.yml": "e27d8f2ca8e66ec597347a5714b36b5fdda3f525e0dad81104245a36df88a833"
+  },
+  "commands": [
+    "python3 -B -m unittest discover -s tools/tests -p test_postgres_option_c.py -v",
+    "python3 -B tools/proofs/postgres_option_c.py fetch-verify --out-dir work/option-c",
+    "python3 -B tools/proofs/postgres_option_c.py build-inspect --out-dir work/option-c",
+    "python3 tools/security/bootstrap.py --platform linux_amd64",
+    ".local/security-tools/syft oci-archive:work/option-c/postgres-option-c.oci.tar -o syft-json=work/option-c/image-sbom.json",
+    ".local/security-tools/grype sbom:work/option-c/image-sbom.json -o json --file work/option-c/image-cves.json",
+    "python3 -B tools/proofs/postgres_option_c.py summarize-scan --out-dir work/option-c"
+  ],
+  "independent_checks": {
+    "portable_tests": {
+      "passed": 34,
+      "exit_code": 0
+    },
+    "git_diff_check": "pass",
+    "all_27_auth_007_files_untouched": true
+  },
+  "limits": [
+    "Single build-and-scan attempt only; no retries, no PostgreSQL startup, no downstream tests",
+    "Does not clear parent image for general use, weaken standard scope, retire AUTH-007, or rebind existing reviews"
+  ]
+}

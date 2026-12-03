@@ -9,3 +9,5 @@ Parallel read-only inspections verified all 5 target Alpine `v3.24/main/x86_64` 
 Per `U44`, no recipe, digest, security script, or review binding was modified and no gate was weakened. All three consumed execution refs (`7693448`, `6fc338b`, `21a5329`), `AUTH-026` evidence + correction note, `main` (`eaf7a88`), and held PRs #20–23 remain untouched.
 
 Next: founder chooses among Option A (zero-execution static Python OCI overlay, no `RUN`, `--network none`), Option B (wait for Docker Official Images' post-`2026-12-01` `17.12-alpine3.24` rebuild, recommended conservative default), or Option C (explicit founder waiver for one offline `--network none` `RUN /sbin/apk add --no-network --no-scripts` layer in disposable synthetic-CI).
+
+U45/AUTH-029 Option C preparation accepted (`255dc0722ebf167a93195092b00e9d96f528eec6`, 34/34 portable tests, review JSON recorded); pushing once to absent `codex/postgres-option-c-authorized-20261203` for the single authorized build-and-scan attempt (no PostgreSQL startup).
