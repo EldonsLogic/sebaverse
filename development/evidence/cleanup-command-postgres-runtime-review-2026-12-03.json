@@ -1,0 +1,78 @@
+{
+  "task": "DEV-010",
+  "requirements": [
+    "R040",
+    "R046"
+  ],
+  "risk": "RISK-F3-005",
+  "date": "2026-12-03",
+  "reviewer": "/root/return_integration_review",
+  "model": "gpt-6.1-sol",
+  "reasoning_effort": "high",
+  "verdict": "ACCEPTED_FOR_SYNTHETIC_POSTGRESQL_LEGACY_CLEANUP_COMMAND_COMPOSITION",
+  "tested_commit": "030585c008fcad79efb6fe79bc457043aff93f2f",
+  "source_sha256": {
+    "backend/tests/ingestion/postgres_probe.py": "ec144e80c4f72640464bd81a57a346246f05771c10c7a46670158a91573e7d68",
+    "backend/tests/test_postgres_integration.py": "619ef7247556bfdeb5a5fecd121a374bcd5ac41bbc1f9e1db43278cdcd1204ea"
+  },
+  "run": {
+    "id": 47151390086,
+    "event": "push",
+    "attempt": 1,
+    "conclusion": "success",
+    "url": "https://github.com/EldonsLogic/sebaverse/actions/runs/47151390086"
+  },
+  "artifact": {
+    "id": 15747629575,
+    "zip_sha256": "19c97b1d8851855c799dc8caa961e255eef2275c739abf39550b86e561e75162",
+    "all_165_extracted_files_matched": true
+  },
+  "bindings": {
+    "preuse_sha256": "09a291371b4e45c5b78de97edb0ce09054d42289d899af73ff94379aea19ca94",
+    "oci_archive_sha256": "39c05cfa3b127905d5f20732dad1ccbe5e712ec21b54a21622e22e17ca073b45",
+    "platform_manifest_digest": "sha256:de543ae199c06c99081bdebe16170ae15524870a39438407fac55ed3923826f1",
+    "repository_inputs_verified": 25,
+    "rootfs_layers_verified": 11,
+    "preuse_pass_utc": "2026-12-03T16:33:08Z",
+    "smoke_launch_utc": "2026-12-03T16:33:12Z",
+    "exact_image_import_utc": "2026-12-03T16:33:17Z"
+  },
+  "checks": {
+    "postgresql_wrapper": "1 passed in 17.27s; wrapper enforces 49 ingestion cases including all four new labels",
+    "per_case_success_names_logged": false,
+    "db_free_backend_passed": 1260,
+    "foundation_tests_passed": 301,
+    "teardown": "pass; errors empty",
+    "blocking_findings": 0,
+    "active_high_exception": false,
+    "severity_counts": {
+      "image": {
+        "medium": 3
+      },
+      "postgres_core": {
+        "medium": 1
+      },
+      "system_native": {
+        "medium": 33,
+        "negligible": 1
+      }
+    },
+    "critical_high_unknown_kev": 0
+  },
+  "preserved_receipts_sha256": {
+    "run-metadata.json": "7cbf416fa710c24c8e1c4cbdec44629f9ad7354da64ade2fd82bf8f371d04884",
+    "postgres-integration.json": "53ff349116319d2f9465fc86d1cc7fb137ade221b59869e460d9d91882faf123",
+    "docker-import.json": "cb10e70c55a6a713c5ec647c635fa611ba2a161df8cbf2608845e345b6d6bdfd",
+    "postgres-teardown.json": "88d494dc4a1d435028f0abf2769a486020cf70b9cc75c4f29056705e8a00f296",
+    "log-excerpt.txt": "b51a82731b9dcfb3ce7908929ff89c63b0ecf59c252e6a3b5a696dd9bbb17d75",
+    "preuse-summary.json": "dc5b61e65941f601cd6d02a1f4cdd9192dd2b7b9d3a1045363ae1e0f52f370b0",
+    "postgres-derived-files.json": "b982f56b37cce561ee529b80a357f44f2b4507712cb2005302d859094f6efe70"
+  },
+  "limits": [
+    "Positive command runtime evidence is for isolated authored legacy/plain stores only",
+    "Current generation-bound protected store remains rejected",
+    "No current protected-store cleanup, scheduling or complete retention acceptance",
+    "No real data, upload activation, standard-scope clearance, merge or F3 pass",
+    "Original OCI archive not included in artifact; inspected archive identities/rootfs receipts and source bindings, no rescan/re-execution"
+  ]
+}

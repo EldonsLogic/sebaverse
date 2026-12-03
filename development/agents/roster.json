@@ -12,7 +12,7 @@
         "Orchestrator",
         "Records"
       ],
-      "status": "in_progress",
+      "status": "completed",
       "files": [
         "development shared records",
         "source/task evidence"
@@ -25,7 +25,7 @@
       ],
       "model": "gpt-6.1-sol",
       "reasoning_effort": "medium",
-      "status": "in_progress",
+      "status": "completed",
       "files": [
         "backend/tests/ingestion/postgres_probe.py",
         "backend/tests/test_postgres_integration.py"
@@ -38,13 +38,13 @@
       ],
       "model": "gpt-6.1-sol",
       "reasoning_effort": "high",
-      "status": "in_progress",
+      "status": "completed",
       "files": [
         "read-only actualsource/artifact review"
       ]
     }
   ],
-  "run_status": "in_progress",
+  "run_status": "actual_legacy_cleanup_command_composition_accepted",
   "scope": "DEV-010 R040/R046 actual command/PostgreSQL legacy-store integration and protected-store refusal",
   "previous_run_authors": [
     {
@@ -623,5 +623,5 @@
       ]
     }
   ],
-  "status": "in_progress"
+  "status": "completed_bounded_unit"
 }
