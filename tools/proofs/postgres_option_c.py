@@ -40,6 +40,7 @@ APK_DB_ALLOWED_PATHS = frozenset(
     {
         "lib/apk/db/installed",
         "lib/apk/db/scripts.tar",
+        "lib/apk/db/scripts.tar.gz",
         "lib/apk/db/triggers",
         "lib/apk/db/lock",
         "etc/apk/world",
@@ -634,10 +635,21 @@ def inspect_oci_archive(
     )
 
     # Validate layer -2 (RUN /sbin/apk layer)
-    for norm, member, _ in apk_layer_records:
-        _require(not norm.endswith(".apk"), f"Unexpected .apk file left in APK layer: {norm}")
-        if not member.isdir():
-            _require(norm in allowed_apk_layer_files, f"Unexpected non-directory member in APK layer: {norm}")
+    leftover_apks = sorted({norm for norm, _, _ in apk_layer_records if norm.endswith(".apk")})
+    unexpected_members = sorted(
+        {
+            norm
+            for norm, member, _ in apk_layer_records
+            if not member.isdir() and norm not in allowed_apk_layer_files
+        }
+    )
+    if leftover_apks or unexpected_members:
+        parts: list[str] = []
+        if leftover_apks:
+            parts.append(f"leftover .apk files: {leftover_apks}")
+        if unexpected_members:
+            parts.append(f"unexpected non-directory members: {unexpected_members}")
+        raise ValueError("APK layer validation failed (" + "; ".join(parts) + ")")
 
     # Validate merged /lib/apk/db/installed
     installed_entry = fs.get("lib/apk/db/installed")

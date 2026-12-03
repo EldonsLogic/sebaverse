@@ -194,8 +194,11 @@ class WorkflowContractTests(unittest.TestCase):
         self.assertIsNotNone(trigger)
         self.assertEqual(
             [line.strip() for line in trigger.group(1).splitlines() if line.strip()],
-            ["push:", "branches:", "- codex/postgres-option-c-authorized-20261203"],
+            ["push:", "branches:", "- codex/postgres-option-c-authorized-20261203-r2"],
         )
+        stripped_lines = [line.strip() for line in workflow.splitlines()]
+        self.assertNotIn("- codex/postgres-option-c-authorized-20261203", stripped_lines)
+        self.assertNotRegex(workflow, r"(?m)^\s*(?:-\s*)?codex/postgres-option-c-authorized-20261203\s*$")
         for forbidden_ref in (
             "codex/worker-proof-authorized-20261203",
             "codex/worker-proof-authorized-20261203-r2",
@@ -519,6 +522,20 @@ class OciArchiveInspectionTests(unittest.TestCase):
         )
         self.assertTrue(result["apk_layer_verified"])
 
+    def test_lib_apk_db_scripts_tar_gz_in_run_layer_is_accepted(self):
+        parent_manifest, parent_config, expected_apk_paths = self._build_oci_archive(
+            extra_run_entries=[("lib/apk/db/scripts.tar.gz", b"synthetic-gzipped-scripts", "file", 0o644)],
+        )
+        result = self.m.inspect_oci_archive(
+            self.archive_path,
+            parent_manifest,
+            parent_config,
+            self.manifest_spec,
+            expected_apk_paths,
+            self.gosu_bytes,
+        )
+        self.assertTrue(result["apk_layer_verified"])
+
     def test_leftover_apk_file_in_run_layer_fails(self):
         parent_manifest, parent_config, expected_apk_paths = self._build_oci_archive(
             extra_run_entries=[("tmp/sebaverse-apks/libcrypto3-3.5.10-r0.apk", b"leftover", "file", 0o644)],
@@ -537,7 +554,7 @@ class OciArchiveInspectionTests(unittest.TestCase):
         parent_manifest, parent_config, expected_apk_paths = self._build_oci_archive(
             extra_run_entries=[("usr/bin/unexpected-binary", b"unexpected", "file", 0o755)],
         )
-        with self.assertRaisesRegex(ValueError, "Unexpected non-directory member in APK layer"):
+        with self.assertRaisesRegex(ValueError, r"unexpected non-directory members.*usr/bin/unexpected-binary"):
             self.m.inspect_oci_archive(
                 self.archive_path,
                 parent_manifest,
@@ -546,6 +563,26 @@ class OciArchiveInspectionTests(unittest.TestCase):
                 expected_apk_paths,
                 self.gosu_bytes,
             )
+
+    def test_multiple_unexpected_files_in_run_layer_all_reported(self):
+        parent_manifest, parent_config, expected_apk_paths = self._build_oci_archive(
+            extra_run_entries=[
+                ("usr/bin/unexpected-one", b"one", "file", 0o755),
+                ("etc/unexpected-two", b"two", "file", 0o644),
+            ],
+        )
+        with self.assertRaises(ValueError) as raised:
+            self.m.inspect_oci_archive(
+                self.archive_path,
+                parent_manifest,
+                parent_config,
+                self.manifest_spec,
+                expected_apk_paths,
+                self.gosu_bytes,
+            )
+        message = str(raised.exception)
+        self.assertIn("usr/bin/unexpected-one", message)
+        self.assertIn("etc/unexpected-two", message)
 
     def test_unexpected_file_in_copy_layer_fails(self):
         parent_manifest, parent_config, expected_apk_paths = self._build_oci_archive(
