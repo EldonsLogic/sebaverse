@@ -46,6 +46,9 @@ APK_DB_ALLOWED_PATHS = frozenset(
         "etc/apk/world",
     }
 )
+APK_LOG_PATH = "var/log/apk.log"
+MAX_APK_LOG_BYTES = 65536
+ALLOWED_APK_LOG_MODES = frozenset({0o644, 0o640, 0o600})
 STALE_PACKAGES = frozenset(
     {
         ("busybox", "1.37.0-r31"),
@@ -636,11 +639,32 @@ def inspect_oci_archive(
 
     # Validate layer -2 (RUN /sbin/apk layer)
     leftover_apks = sorted({norm for norm, _, _ in apk_layer_records if norm.endswith(".apk")})
+    apk_log_verified = False
+    for norm, member, _ in apk_layer_records:
+        if norm == APK_LOG_PATH:
+            _require(member.isfile(), f"Invalid {APK_LOG_PATH} in APK layer: must be a regular file")
+            _require(
+                0 <= member.size <= MAX_APK_LOG_BYTES,
+                f"Invalid {APK_LOG_PATH} in APK layer: size {member.size} exceeds {MAX_APK_LOG_BYTES}",
+            )
+            _require(
+                member.uid == 0 and member.gid == 0,
+                f"Invalid {APK_LOG_PATH} in APK layer: uid/gid must be 0:0, got {member.uid}:{member.gid}",
+            )
+            _require(
+                (member.mode & 0o6000) == 0,
+                f"Invalid {APK_LOG_PATH} in APK layer: setuid/setgid bits forbidden ({oct(member.mode)})",
+            )
+            _require(
+                (member.mode & 0o777) in ALLOWED_APK_LOG_MODES,
+                f"Invalid {APK_LOG_PATH} in APK layer: mode {oct(member.mode & 0o777)} not in allowed modes",
+            )
+            apk_log_verified = True
     unexpected_members = sorted(
         {
             norm
             for norm, member, _ in apk_layer_records
-            if not member.isdir() and norm not in allowed_apk_layer_files
+            if not member.isdir() and norm not in allowed_apk_layer_files and norm != APK_LOG_PATH
         }
     )
     if leftover_apks or unexpected_members:
@@ -717,6 +741,7 @@ def inspect_oci_archive(
         "inherited_config_verified": True,
         "gosu_layer_verified": True,
         "apk_layer_verified": True,
+        "apk_log_verified": apk_log_verified,
         "apk_layer_non_dir_count": sum(1 for _, m, _ in apk_layer_records if not m.isdir()),
         "installed_target_packages": target_map,
         "total_packages": len(installed_pairs),

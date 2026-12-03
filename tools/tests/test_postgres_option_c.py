@@ -64,12 +64,16 @@ def descriptor(data, media_type=None):
 
 
 def make_tar_bytes(entries):
-    """Build an uncompressed tar archive from (name, data_or_link, kind, mode) tuples."""
+    """Build an uncompressed tar archive from 4- or 6-element entry tuples."""
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w") as archive:
-        for name, payload, kind, mode in entries:
+        for entry in entries:
+            name, payload, kind, mode = entry[:4]
+            uid, gid = entry[4:6] if len(entry) >= 6 else (0, 0)
             info = tarfile.TarInfo(name)
             info.mode = mode
+            info.uid = uid
+            info.gid = gid
             if kind == "symlink":
                 info.type = tarfile.SYMTYPE
                 info.linkname = payload
@@ -194,11 +198,18 @@ class WorkflowContractTests(unittest.TestCase):
         self.assertIsNotNone(trigger)
         self.assertEqual(
             [line.strip() for line in trigger.group(1).splitlines() if line.strip()],
-            ["push:", "branches:", "- codex/postgres-option-c-authorized-20261203-r2"],
+            ["push:", "branches:", "- codex/postgres-option-c-authorized-20261203-r3"],
         )
         stripped_lines = [line.strip() for line in workflow.splitlines()]
-        self.assertNotIn("- codex/postgres-option-c-authorized-20261203", stripped_lines)
-        self.assertNotRegex(workflow, r"(?m)^\s*(?:-\s*)?codex/postgres-option-c-authorized-20261203\s*$")
+        for consumed_option_c_ref in (
+            "codex/postgres-option-c-authorized-20261203",
+            "codex/postgres-option-c-authorized-20261203-r2",
+        ):
+            self.assertNotIn(f"- {consumed_option_c_ref}", stripped_lines)
+            self.assertNotRegex(
+                workflow,
+                rf"(?m)^\s*(?:-\s*)?{re.escape(consumed_option_c_ref)}\s*$",
+            )
         for forbidden_ref in (
             "codex/worker-proof-authorized-20261203",
             "codex/worker-proof-authorized-20261203-r2",
@@ -535,6 +546,93 @@ class OciArchiveInspectionTests(unittest.TestCase):
             self.gosu_bytes,
         )
         self.assertTrue(result["apk_layer_verified"])
+
+    def test_var_log_apk_log_regular_file_in_run_layer_is_accepted(self):
+        parent_manifest, parent_config, expected_apk_paths = self._build_oci_archive(
+            extra_run_entries=[("var/log/apk.log", b"synthetic apk log\n", "file", 0o644, 0, 0)],
+        )
+        result = self.m.inspect_oci_archive(
+            self.archive_path,
+            parent_manifest,
+            parent_config,
+            self.manifest_spec,
+            expected_apk_paths,
+            self.gosu_bytes,
+        )
+        self.assertTrue(result["apk_layer_verified"])
+        self.assertIs(result["apk_log_verified"], True)
+
+    def test_var_log_apk_log_symlink_fails(self):
+        parent_manifest, parent_config, expected_apk_paths = self._build_oci_archive(
+            extra_run_entries=[("var/log/apk.log", "/etc/passwd", "symlink", 0o777, 0, 0)],
+        )
+        with self.assertRaises(ValueError):
+            self.m.inspect_oci_archive(
+                self.archive_path,
+                parent_manifest,
+                parent_config,
+                self.manifest_spec,
+                expected_apk_paths,
+                self.gosu_bytes,
+            )
+
+    def test_var_log_apk_log_non_root_uid_fails(self):
+        parent_manifest, parent_config, expected_apk_paths = self._build_oci_archive(
+            extra_run_entries=[("var/log/apk.log", b"synthetic apk log\n", "file", 0o644, 1000, 0)],
+        )
+        with self.assertRaises(ValueError):
+            self.m.inspect_oci_archive(
+                self.archive_path,
+                parent_manifest,
+                parent_config,
+                self.manifest_spec,
+                expected_apk_paths,
+                self.gosu_bytes,
+            )
+
+    def test_var_log_apk_log_unsafe_mode_fails(self):
+        for bad_mode in (0o666, 0o755):
+            with self.subTest(mode=oct(bad_mode)):
+                parent_manifest, parent_config, expected_apk_paths = self._build_oci_archive(
+                    extra_run_entries=[("var/log/apk.log", b"synthetic apk log\n", "file", bad_mode, 0, 0)],
+                )
+                with self.assertRaises(ValueError):
+                    self.m.inspect_oci_archive(
+                        self.archive_path,
+                        parent_manifest,
+                        parent_config,
+                        self.manifest_spec,
+                        expected_apk_paths,
+                        self.gosu_bytes,
+                    )
+
+    def test_var_log_apk_log_oversized_fails(self):
+        parent_manifest, parent_config, expected_apk_paths = self._build_oci_archive(
+            extra_run_entries=[("var/log/apk.log", b"x" * 65537, "file", 0o644, 0, 0)],
+        )
+        with self.assertRaises(ValueError):
+            self.m.inspect_oci_archive(
+                self.archive_path,
+                parent_manifest,
+                parent_config,
+                self.manifest_spec,
+                expected_apk_paths,
+                self.gosu_bytes,
+            )
+
+    def test_var_log_other_log_in_run_layer_fails(self):
+        parent_manifest, parent_config, expected_apk_paths = self._build_oci_archive(
+            extra_run_entries=[("var/log/other.log", b"unexpected log\n", "file", 0o644, 0, 0)],
+        )
+        with self.assertRaisesRegex(ValueError, r"var/log/other\.log"):
+            self.m.inspect_oci_archive(
+                self.archive_path,
+                parent_manifest,
+                parent_config,
+                self.manifest_spec,
+                expected_apk_paths,
+                self.gosu_bytes,
+            )
 
     def test_leftover_apk_file_in_run_layer_fails(self):
         parent_manifest, parent_config, expected_apk_paths = self._build_oci_archive(
