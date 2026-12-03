@@ -1,0 +1,44 @@
+{
+  "task": "DEV-010",
+  "requirements": [
+    "R040",
+    "R046"
+  ],
+  "date": "2026-12-03",
+  "reviewer": "/root/worker_identity_review",
+  "model": "gpt-6.1-sol",
+  "reasoning_effort": "high",
+  "verdict": "ACCEPTED_FOR_SYNTHETIC_EXPERIMENT_PREPARATION_ONLY",
+  "source_sha256": {
+    "tools/proofs/restricted_worker.py": "7e8263e51ea75e7b8c8a6ae6c6cbe9990b9b5309fb3d4c6a4c2711a8cfe21aa4",
+    "tools/proofs/restricted_worker_child.py": "ad03a65cc2a5096fca727d67206cb5ba76b7b1e8b79ec53d53611b0c27281e10",
+    "tools/tests/test_restricted_worker.py": "66d741dc5bf22bdcb169e61946a121a40a0ac7c770559714487da3001615bafe",
+    ".github/workflows/restricted-worker-proof.yml": "ed374ba49f92f749734e6300e1d967367143f10b7fba5bcd9d63fb536da7a393"
+  },
+  "independent_checks": {
+    "portable_tests": {
+      "command": "python3 -B -m unittest discover -s tools/tests -p test_restricted_worker.py -v",
+      "passed": 32,
+      "exit_code": 0
+    },
+    "git_diff_check": "pass"
+  },
+  "root_checks": {
+    "foundation_check": {
+      "command": "make foundation-check",
+      "exit_code": 0,
+      "tests_passed": 248,
+      "log": "work/restricted-worker-foundation-final.log"
+    },
+    "workflow_shell_syntax": "pass"
+  },
+  "privileged_execution": "not_run_not_authorized",
+  "correction_cycles": 2,
+  "limits": [
+    "No Linux enforcement or hostile parser qualification",
+    "FD0 transport, DynamicUser and parent-slice lifecycle require actual evidence",
+    "No live authorization/revocation/readability cutoff or controller-loss recovery",
+    "No scanner/PDF assets, full filesystem isolation or F3 acceptance",
+    "Database pre-use hold unchanged"
+  ]
+}

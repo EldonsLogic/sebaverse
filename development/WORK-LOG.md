@@ -119,3 +119,15 @@ Original stdlib helper/test/workflow prepared with actual independent gpt-6.1-so
 ## 3 December 2026 — One approved real cgroup teardown experiment
 
 Recorded contextual U40/AUTH-024 approval before root activation. Verified 4 hashes and absent trigger ref, pushed exact  21a5329 once. Actual 47076023115 SUCCESS/attempt 1 with 4 cases recursive emptiness/direct reap/removal/sibling control, no rerun. Independent live metadata/receipt review accepted bounded authored same-UID mechanics only; no full isolation/F3/asset claim. Reservedref preserved, allowance consumed, code unchanged; final records next.
+
+## 3 December 2026 — restricted worker design checkpoint
+
+Root opened codex/worker-identity-preparation-2026-12-03 from verified 7f17981. Read-only gpt-6.1-sol medium agents identity_cleanup_design and identity_contract_review assessed disjoint lifecycle and identity/source questions. Observed upstream v255 pruning invalidates RemainAfterExit retention assumption; proposed active parent-slice observation remains untested. Contract records trusted MainPID/process binding, distinct identities, original channel/seals, negative controls and run boundaries. No code/runtime/phase pass claimed. AUTH-024 consumed and reserved ref verified unchanged. No learner-visible feature changed in this unit.
+
+Final contract review accepted design checkpoint only, adding protected staging ancestors and bounded partial-start/handoff cleanup requirements. `make foundation-check` exited 0: economics, document and foundation validators pass, 216 tests pass. Kernel/product execution not run. Final handoff wording changed after first checks; repeat closing checks before commit.
+
+## 3 December 2026 — restricted worker experiment preparation
+
+Root integrated original nonroot controller/child from worker_identity_impl (gpt-6.2-sol high), 32 portable negatives from worker_identity_tests (gpt-6.1-sol medium), separate exact-trigger workflow, and independent worker_identity_review (gpt-6.1-sol high). Two correction cycles resolved workflow uncertain ownership and source cancellation/inherited-FD/control checks. Final independent source acceptance is preparation only; root foundation248 tests pass, shell/compile/diff checks pass. Source hashes in restricted-worker-preparation-review JSON. No Linux/privileged run occurred; new reserved ref must remain absent until a fresh concrete decision recorded. All writers released; continuity records updated. Existing DB/phase holds unchanged and no learner-visible feature activated.
+
+Published and remote-verified source `6fc338ba1eeac3e07d21fdab54ff6ec5356fcdec`; draft PR23 created/verified. New reserved trigger absent and old consumed ref unchanged. Final foundation248 pass and exact four hashes rechecked before publication. Automatic push foundation passed; other checks pending. Concrete one-run approval requested, not yet received.

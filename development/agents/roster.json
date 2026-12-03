@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "run": "cgroup-teardown-authorized-run-2026-12-03",
+  "run": "restricted-worker-preparation-2026-12-03",
   "max_concurrent_including_orchestrator": 4,
   "paid_provider_budget_usd": 0,
   "token_budget": null,
@@ -10,59 +10,55 @@
       "agent": "/root",
       "roles": [
         "Orchestrator",
-        "Approved one-run operator",
-        "Integration and records"
+        "Integration"
       ],
       "status": "completed",
       "files": [
-        ".github/workflows/cgroup-teardown-proof.yml",
-        "workers/parser/cgroup-teardown-proof-contract.md",
+        ".github/workflows/restricted-worker-proof.yml",
+        "workers/parser/restricted-worker-proof-contract.md",
         "development shared records"
-      ],
-      "evidence": "development/evidence/cgroup-teardown-kernel-review-2026-12-03.json"
+      ]
     },
     {
-      "agent": "/root/cgroup_proof_impl",
+      "agent": "/root/worker_identity_impl",
       "roles": [
-        "Proof helper implementation"
+        "Implementation"
+      ],
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "high",
+      "status": "completed",
+      "files": [
+        "tools/proofs/restricted_worker.py",
+        "tools/proofs/restricted_worker_child.py"
+      ]
+    },
+    {
+      "agent": "/root/worker_identity_tests",
+      "roles": [
+        "Testing"
       ],
       "model": "gpt-6.1-sol",
       "reasoning_effort": "medium",
       "status": "completed",
       "files": [
-        "tools/proofs/cgroup_teardown.py"
-      ],
-      "evidence": "development/evidence/cgroup-teardown-preparation-review-2026-12-03.json"
+        "tools/tests/test_restricted_worker.py"
+      ]
     },
     {
-      "agent": "/root/cgroup_proof_tests",
+      "agent": "/root/worker_identity_review",
       "roles": [
-        "Independent tests"
+        "Independent review"
       ],
       "model": "gpt-6.1-sol",
-      "reasoning_effort": "medium",
+      "reasoning_effort": "high",
       "status": "completed",
       "files": [
-        "tools/tests/test_cgroup_teardown.py"
-      ],
-      "evidence": "development/evidence/cgroup-teardown-preparation-review-2026-12-03.json"
-    },
-    {
-      "agent": "/root/containment_contract_review",
-      "roles": [
-        "Independent preparation and actual kernel evidence review"
-      ],
-      "model": "gpt-6.1-sol",
-      "reasoning_effort": "medium",
-      "status": "completed",
-      "files": [
-        "read-only helper/workflow/test/contract review"
-      ],
-      "evidence": "development/evidence/cgroup-teardown-kernel-review-2026-12-03.json"
+        "read-only preparation review"
+      ]
     }
   ],
-  "run_status": "one_approved_run_consumed_kernel_mechanics_accepted",
-  "scope": "One approved exact-source authored cgroup teardown experiment; full hostile containment and F3 not accepted",
+  "run_status": "preparation_accepted_privileged_execution_not_run",
+  "scope": "DEV-010 R040/R046 original restricted worker and sealed-source experiment preparation only",
   "previous_run_authors": [
     {
       "agent": "/root/writer_recovery_design",
@@ -534,7 +530,61 @@
         "read-only cgroup delegation/systemd scope review"
       ],
       "evidence": "development/evidence/cgroup-teardown-run-decision-2026-12-03.md"
+    },
+    {
+      "agent": "/root",
+      "roles": [
+        "Orchestrator",
+        "Approved one-run operator",
+        "Integration and records"
+      ],
+      "status": "completed",
+      "files": [
+        ".github/workflows/cgroup-teardown-proof.yml",
+        "workers/parser/cgroup-teardown-proof-contract.md",
+        "development shared records"
+      ],
+      "evidence": "development/evidence/cgroup-teardown-kernel-review-2026-12-03.json"
+    },
+    {
+      "agent": "/root/cgroup_proof_impl",
+      "roles": [
+        "Proof helper implementation"
+      ],
+      "model": "gpt-6.1-sol",
+      "reasoning_effort": "medium",
+      "status": "completed",
+      "files": [
+        "tools/proofs/cgroup_teardown.py"
+      ],
+      "evidence": "development/evidence/cgroup-teardown-preparation-review-2026-12-03.json"
+    },
+    {
+      "agent": "/root/cgroup_proof_tests",
+      "roles": [
+        "Independent tests"
+      ],
+      "model": "gpt-6.1-sol",
+      "reasoning_effort": "medium",
+      "status": "completed",
+      "files": [
+        "tools/tests/test_cgroup_teardown.py"
+      ],
+      "evidence": "development/evidence/cgroup-teardown-preparation-review-2026-12-03.json"
+    },
+    {
+      "agent": "/root/containment_contract_review",
+      "roles": [
+        "Independent preparation and actual kernel evidence review"
+      ],
+      "model": "gpt-6.1-sol",
+      "reasoning_effort": "medium",
+      "status": "completed",
+      "files": [
+        "read-only helper/workflow/test/contract review"
+      ],
+      "evidence": "development/evidence/cgroup-teardown-kernel-review-2026-12-03.json"
     }
   ],
-  "status": "completed_bounded_unit"
+  "status": "completed_bounded_preparation"
 }
