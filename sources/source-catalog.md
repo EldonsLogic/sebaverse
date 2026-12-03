@@ -120,3 +120,5 @@ Exact research files/bytes/checksums: [manifest](research-manifest.json). Suppor
 - U40: [One reviewed cgroup teardown run](cgroup-teardown-run-instruction.md), 3 December 2026. Founder continuation directly answers the concrete one-off PR22 run question; exact 21a5329 snapshot only, no rerun or gate/asset/phase approval.
 
 - U41: [One reviewed restricted-worker Linux experiment](restricted-worker-run-instruction.md), 3 December 2026. Founder explicitly approves one push of exact reviewed source `6fc338ba1eeac3e07d21fdab54ff6ec5356fcdec` to `codex/worker-proof-authorized-20261203` for one bounded Ubuntu 24.04 run; no rerun, changed source, installs, spend, merge, or gate/phase approval.
+
+- U42: [One reviewed restricted-worker cleanup recovery run](restricted-worker-recovery-run-instruction.md), 3 December 2026. Founder explicitly approves one push of exact reviewed source `7693448de4dd5456699411c6cdf0911779dcac3a` to `codex/worker-proof-authorized-20261203-r2` for one 6-minute Ubuntu 24.04 attempt; both consumed trigger refs unchanged; no rerun, installs, spend, merge, or gate/phase approval.

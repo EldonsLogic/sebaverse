@@ -20,3 +20,7 @@ Working branch: `antigravity/worker-cleanup-recovery-2026-12-03`, branched from 
 - Read `development/evidence/restricted-worker-recovery-run-decision-2026-12-03.md` and verify whether founder has explicitly approved its exact one-run request (`U42` / `AUTH-026`).
 - If approved: record `U42` and `AUTH-026`, re-verify the 4 SHA-256 hashes of `7693448de4dd5456699411c6cdf0911779dcac3a` and that `codex/worker-proof-authorized-20261203-r2` is absent, then push exact `7693448de4dd5456699411c6cdf0911779dcac3a` once to `codex/worker-proof-authorized-20261203-r2`.
 - Next command: `git status -sb && git log -3 --oneline && python3 tools/brief.py DEV-010`.
+
+## Pre-activation update — U42 / AUTH-026 recorded (3 December 2026)
+
+Founder approved `U42` / `AUTH-026` for one push of exact reviewed source `7693448de4dd5456699411c6cdf0911779dcac3a` to absent `codex/worker-proof-authorized-20261203-r2`. All four SHA-256 hashes verified; both consumed refs verified untouched. Pushing `7693448de4dd5456699411c6cdf0911779dcac3a` once next.
