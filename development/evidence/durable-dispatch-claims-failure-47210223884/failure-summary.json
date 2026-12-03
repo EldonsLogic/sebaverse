@@ -1,0 +1,13 @@
+{
+  "run_id": 47210223884,
+  "source": "c314dc40ba954d71dcf23f90a6ecfb09198af657",
+  "status": "failed",
+  "stage": "durable-claims-rollback",
+  "preuse_status": "pass",
+  "preuse_sha256": "74535f1725fb1282b082162e20e6cb2c4fa321186be6f6982a656c656f9a8aa4",
+  "teardown": "pass; errors empty",
+  "later_browser_phase_checks": "not_run",
+  "root_cause": "Uniqueness race added third claim to clean upload; later rollback test compared original two-row snapshot",
+  "correction": "Isolate race on separate authored upload; preserve original assertion and race history",
+  "metadata_refresh": "verified failure/source via fresh read-only API"
+}

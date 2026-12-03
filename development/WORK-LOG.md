@@ -217,3 +217,7 @@ Three workers initially hit usage limits before implementation, leaving only roo
 ## 3 December 2026 — durable ledger preparation accepted
 
 Actual parallel source/test/review agents completed bounded broker attempt accounting plus0009 migration, preserving capability-release holds. One correction pinned uploader actor. Eight source/test hashes accepted; independent56 focused tests, author1255 backend/34 focused tests, system/migration-state checks passed (actualPG notrun). Probe60 includes prior54 labels and six ledger groups, plus independent oldmanifest reversal proof. Root now final checks before normal gated CI; source owners released, no new asset/privilege/real-data or F3 approval.
+
+## 3 December 2026 — first ledger CI failure and cycle2 fixture isolation
+
+Publishedc314dc4 in draftPR26; first actual run47210223884 failed PostgreSQL after pre-use pass, with clean teardown. Watcher/metadata API timeouts were read-only and recovered; no blindworkflow rerun. Three reviewers initially couldnotlocate a suppressed child traceback; sourceauthor found deterministic third-row fixture conflict. Testauthor isolated uniqueness race on separateupload, kept original assertion/history and normalchargecleanup; independent review acceptedsolefix,56 focused tests passed; root301 foundation passed. Product/model/migration unchanged. Bothcorrectioncycles used; anotherblockerrequiresstop/options. CorrectedactualPG notrun beforepublish.

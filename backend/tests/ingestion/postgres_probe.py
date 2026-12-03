@@ -311,7 +311,10 @@ def main():
             with transaction.atomic():
                 expect(IntegrityError, lambda: DispatchStageClaim.objects.create(
                     **{**values, 'dispatch_id': uuid4(), **invalid}))
-        concurrent_values = {**values, 'dispatch_id': uuid4()}
+        race_upload = claim_upload('unique-race')
+        # Same authorized cohort/source binding; isolate the successful insert
+        # from the original two-row clean ledger checked by the rollback case.
+        concurrent_values = {**values, 'upload_id': race_upload.pk, 'dispatch_id': uuid4()}
         together_claims = Barrier(2)
         def compete_claim():
             try:
@@ -327,7 +330,12 @@ def main():
         with ThreadPoolExecutor(max_workers=2) as pool:
             outcomes = [future.result(timeout=15) for future in [pool.submit(compete_claim), pool.submit(compete_claim)]]
         assert sorted(outcomes) == ['created', 'duplicate']
-        assert DispatchStageClaim.objects.filter(dispatch_id=concurrent_values['dispatch_id']).count() == 1
+        assert DispatchStageClaim.objects.filter(
+            upload=race_upload, dispatch_id=concurrent_values['dispatch_id']).count() == 1
+        raced_rows = claim_rows(race_upload)
+        assert len(raced_rows) == 1 and claim_rows(clean_claims) == durable_clean
+        withdraw(actor, race_upload.pk, store)
+        assert claim_rows(race_upload) == raced_rows
         checks.append('durable-claims-real-constraints-and-concurrent-single-winner')
 
         trace_case('durable-claims-rollback')
