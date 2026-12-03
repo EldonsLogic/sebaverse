@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "authority": "AUTH-029",
+  "founder_source": "U45",
+  "parent": {
+    "repository": "docker.io/library/postgres",
+    "observed_tag": "17.12-alpine3.24",
+    "postgresql_version": "17.12",
+    "index_digest": "sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73",
+    "platform_manifest_digest": "sha256:e80acae3f1109e8e4533618b594918936f2858c63afc7204c4773148a673add8",
+    "platform": {
+      "os": "linux",
+      "architecture": "amd64"
+    }
+  },
+  "alpine_signing_key": {
+    "filename": "alpine-6165ee59.rsa.pub",
+    "signature_member": ".SIGN.RSA.alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub",
+    "source_url": "https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub",
+    "sha256": "207e4696d3c05f7cb05966aee557307151f1f00217af4143c1bcaf33b8df733f"
+  },
+  "gosu_stub": {
+    "source_path": "infra/local/postgres/gosu-disabled.sh",
+    "target_path": "usr/local/bin/gosu",
+    "sha256": "3db9af363830ea981c2d589316ed85e9fb796ba401edb183c8ecf20e4e0af47a",
+    "mode": 493
+  },
+  "packages": [
+    {
+      "name": "libcrypto3",
+      "version": "3.5.10-r0",
+      "filename": "libcrypto3-3.5.10-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libcrypto3-3.5.10-r0.apk",
+      "size": 1981271,
+      "sha256": "4d83ddbbfb98473a7a203abcef0388a1ded210d9e08d9605cc3efb1f5904c817",
+      "license": "Apache-2.0",
+      "allowed_depends": [
+        "so:libc.musl-x86_64.so.1"
+      ],
+      "allowed_control_scripts": [],
+      "expected_data_entries": 18
+    },
+    {
+      "name": "libssl3",
+      "version": "3.5.10-r0",
+      "filename": "libssl3-3.5.10-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libssl3-3.5.10-r0.apk",
+      "size": 383411,
+      "sha256": "f854b75592662f5cf4057386deda2af70b88cf24c688ab516c45bb08039534a4",
+      "license": "Apache-2.0",
+      "allowed_depends": [
+        "libcrypto3=3.5.10-r0",
+        "so:libc.musl-x86_64.so.1",
+        "so:libcrypto.so.3"
+      ],
+      "allowed_control_scripts": [],
+      "expected_data_entries": 3
+    },
+    {
+      "name": "busybox",
+      "version": "1.37.0-r32",
+      "filename": "busybox-1.37.0-r32.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/busybox-1.37.0-r32.apk",
+      "size": 504768,
+      "sha256": "5aa726009dd00e4b0f07cc78b8ed7310c02dd628e2cc093cd8d2af577538b88b",
+      "license": "GPL-2.0-only",
+      "allowed_depends": [
+        "so:libc.musl-x86_64.so.1"
+      ],
+      "allowed_control_scripts": [
+        ".post-install",
+        ".post-upgrade",
+        ".trigger"
+      ],
+      "expected_data_entries": 24
+    },
+    {
+      "name": "busybox-binsh",
+      "version": "1.37.0-r32",
+      "filename": "busybox-binsh-1.37.0-r32.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/busybox-binsh-1.37.0-r32.apk",
+      "size": 1565,
+      "sha256": "d07c503fd58968b3246c37a03084f053e58aaa81e7317a89983e603e93c30b8b",
+      "license": "GPL-2.0-only",
+      "allowed_depends": [
+        "busybox=1.37.0-r32"
+      ],
+      "allowed_control_scripts": [],
+      "expected_data_entries": 2
+    },
+    {
+      "name": "ssl_client",
+      "version": "1.37.0-r32",
+      "filename": "ssl_client-1.37.0-r32.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/ssl_client-1.37.0-r32.apk",
+      "size": 4683,
+      "sha256": "4e3079af6bfb7ff406283fca446100744543defdbae4baa61b1787028e4d7739",
+      "license": "GPL-2.0-only",
+      "allowed_depends": [
+        "so:libc.musl-x86_64.so.1",
+        "so:libcrypto.so.3",
+        "so:libssl.so.3"
+      ],
+      "allowed_control_scripts": [],
+      "expected_data_entries": 3
+    }
+  ],
+  "required_busybox_symlinks": [
+    "bin/sh",
+    "bin/ls",
+    "bin/cat",
+    "bin/mkdir",
+    "bin/rm",
+    "bin/chmod",
+    "bin/chown",
+    "usr/bin/env"
+  ]
+}
