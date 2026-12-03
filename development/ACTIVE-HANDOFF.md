@@ -1,13 +1,21 @@
-# Restricted worker preparation accepted — 3 December 2026
+# Continuation checkpoint — CI audit and connected alpha verification complete — 3 December 2026
 
-Working branch `codex/worker-identity-preparation-2026-12-03`; implementation starts after design f87baca. All authors released: worker_identity_impl owns controller/child (gpt-6.2-sol high); worker_identity_tests owns tests (gpt-6.1-sol medium); root owns workflow/shared records. Independent worker_identity_review (gpt-6.1-sol high) accepted actual final source and reran 32 tests. No source owner remains active.
+Working branch: `antigravity/ci-audit-and-alpha-verify-2026-12-03`, branched cleanly from `5eb38588afe51a453c4563737d77a311f058303e` (`codex/worker-identity-preparation-2026-12-03`, draft PR #23). No writers remain active. PR #23's reviewed source (`6fc338ba1eeac3e07d21fdab54ff6ec5356fcdec`: controller, child, 32 portable tests, workflow) and the frozen connected-alpha implementation were not modified.
 
-Exact tested snapshot: controller SHA 7e8263e51ea75e7b8c8a6ae6c6cbe9990b9b5309fb3d4c6a4c2711a8cfe21aa4; child ad03a65cc2a5096fca727d67206cb5ba76b7b1e8b79ec53d53611b0c27281e10; tests 66d741dc5bf22bdcb169e61946a121a40a0ac7c770559714487da3001615bafe; workflow ed374ba49f92f749734e6300e1d967367143f10b7fba5bcd9d63fb536da7a393. Review receipt/evidence under restricted-worker-preparation-2026-12-03*. Closing records only changed after review.
+## Completed in this session
 
-Actual checks: independent 32 portable tests pass; root make foundation-check exit0, 248 tests plus economics/document/foundation validators pass. Log work/restricted-worker-foundation-final.log. Shell syntax, helper compilation/help and diff checks pass. npm timeout JSON is an expected passing negative fixture. Linux/DynamicUser/FD0/active-slice enforcement NOT RUN. Two correction cycles used; new blockers require options/decision, no silent third approach.
+1. **PR #23 CI audit (`5eb38588afe51a453c4563737d77a311f058303e`):**
+   - `Foundation checks`: PASS (push `47092806414`, PR `47092818324`).
+   - `Dependency readiness`: PASS (push `47092805929`, PR `47092818164`).
+   - `Local skeleton phase checks`: FAIL (push `47092805799`, PR `47092818315`) at `Enforce native/image pre-use policy` with the exact unchanged 5-match database pre-use hold (`unresolved high/critical/unknown advisories=5`, `findings require explicit review=5`). Zero new regressions; no reruns.
+   - Verified remote refs: `codex/worker-proof-authorized-20261203` absent; `codex/cgroup-proof-authorized-20261202` at `21a532977b6a1347e5e9d3474adfda53c6fc27c3`; `main` at `eaf7a8805d7a502229587dc4d89c869ebc34a301`; PRs #20–23 open/draft/held.
+2. **Connected local teaching alpha verification & doc fixes (AUTH-023 / U37):**
+   - Ran `make test-alpha` (15 passed in 0.65s, exit 0), `make alpha-build` (built `web/alpha-dist/`, exit 0), and live loopback `tools/run_teaching_alpha.py` + `work/demo-toolchain/24.22.3/node tools/browser/alpha-smoke.mjs` (34/34 checks passed, exit 0). Stopped temporary server cleanly and verified port 5175 free.
+   - Independent read-only audit (`Connected Alpha Doc Auditor`, Gemini 4 Flash) identified omissions in `development/CONNECTED-ALPHA.md`. Updated `development/CONNECTED-ALPHA.md` with `make test-alpha`, `alpha-smoke.mjs` usage/prerequisites/output, build/Python/port/secret prerequisites, and clickable markdown links. Recorded evidence in `development/evidence/ci-audit-and-alpha-verify-2026-12-03.md`.
+3. **Final closing checks:** `make foundation-check` and `git diff --check` run after final doc edits (results recorded in commit/WORK-LOG).
 
-Prepared workflow uses only absent reserved `codex/worker-proof-authorized-20261203`. Next command: verify published Git SHA and read `development/evidence/restricted-worker-run-decision-2026-12-03.md`; obtain scoped one-run founder approval, record a new AUTH/source, then push only exact reviewed source once. Do not activate based on a general continuation predating that concrete request. No approval recorded yet.
+## Blockers and next action
 
-Old AUTH-024 consumed; preserve old reserved ref exactly 21a532977b6a1347e5e9d3474adfda53c6fc27c3. Actual run47076023115 accepted same-UID mechanics only. Main eaf7a88 and held PR20–22 unchanged. Existing database gate still five matches; no binding/date/exception/threshold/pin edits. No full isolation, live authority, controller-loss, native scanner/PDF/fidelity/retention or F3 clearance. No paid/install/real data/deployment/merge action.
-
-Published source checkpoint `6fc338ba1eeac3e07d21fdab54ff6ec5356fcdec` is verified on remote; draft PR23: https://github.com/EldonsLogic/sebaverse/pull/23, base codex/cgroup-teardown-preparation-2026-12-02. New reserved ref verified absent; old consumed ref verified unchanged. One-run approval question is pending, not answered or recorded. Automatic source push foundation run47092546417 passed; dependency/skeleton and PR checks pending at this checkpoint. Do not label overall CI passed. Later commits are closing records only and are not the proposed execution source.
+- Restricted-worker Linux experiment (`codex/worker-proof-authorized-20261203`) has NOT run; one-run approval in `development/evidence/restricted-worker-run-decision-2026-12-03.md` is pending founder decision. Do not activate without explicit recorded founder approval and a new AUTH/source entry.
+- Existing 5-match database pre-use hold, scanner qualification (`R040`), native PDF/OCR fidelity (`R039`), and F3 exit gates remain unchanged.
+- Next command: `git status -sb && git log -3 --oneline && python3 tools/brief.py DEV-010`, then check whether founder has recorded a decision on `development/evidence/restricted-worker-run-decision-2026-12-03.md` (or scanner/database holds).

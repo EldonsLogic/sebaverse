@@ -7,10 +7,19 @@ It is a deterministic authored demonstration, with no model calls or curriculum 
 From the existing reviewed development environment in the canonical repository:
 
 ```sh
+make test-alpha
 make alpha-build
 make alpha-serve
 ```
 
-The build target defaults to the locally qualified Node 24.22.3 in work/demo-toolchain/24.22.3/node; on another machine, qualify the same pin and pass its absolute path as ALPHA_NODE. No binary or build output is committed. The serve target uses the project Python 3.12 environment, explicitly enables the dedicated local settings and binds only 127.0.0.1:5175. It generates a disposable secret in process environment. It refuses default/production startup. Stop only the process you started with Ctrl-C.
+`make test-alpha` runs the 15 backend boundary tests via `backend/.venv/bin/python`. `make alpha-build` defaults to the locally qualified Node 24.22.3 in `work/demo-toolchain/24.22.3/node`, requires installed `web/node_modules`, and writes the dedicated bundle to `web/alpha-dist/` (no binary or build output is committed); on another machine, qualify the same Node pin and pass its absolute path as `ALPHA_NODE`. `make alpha-serve` uses `backend/.venv/bin/python` (Python 3.12), requires `web/alpha-dist/index.html` to exist first, explicitly enables the dedicated local settings, and binds fixed loopback address `127.0.0.1:5175` (exiting with status 2 if the build is missing or port 5175 is busy). It generates a disposable `SEBAVERSE_ALPHA_SECRET` in process environment when unset and refuses default/production startup. Stop only the process you started with Ctrl-C.
 
-No installation, model spending, public deployment, real learners, saved answers or normal app/demo integration is authorized by these commands. The original frontend-only demonstration remains on its separate port/configuration. Authority: U37/AUTH-023; implementation contract and actual checks are in connected-alpha-contract.md and evidence/connected-alpha-2026-11-29.md. Full F3/F4 gates remain open.
+To run the 34-check browser smoke suite against an already-running `make alpha-serve` process (in a second terminal from the repository root, using installed `tools/browser/node_modules` Playwright and macOS `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`):
+
+```sh
+work/demo-toolchain/24.22.3/node tools/browser/alpha-smoke.mjs
+```
+
+The smoke script writes `work/alpha-browser/report.json` and viewport screenshots under `work/alpha-browser/` without starting or stopping the server.
+
+No installation, model spending, public deployment, real learners, saved answers or normal app/demo integration is authorized by these commands. The original frontend-only demonstration remains on its separate port/configuration. Authority: U37/AUTH-023; implementation contract and actual checks are in [connected-alpha-contract.md](connected-alpha-contract.md) and [evidence/connected-alpha-2026-11-29.md](evidence/connected-alpha-2026-11-29.md). Full F3/F4 gates remain open.
