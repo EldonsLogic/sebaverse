@@ -1,6 +1,6 @@
 # Proposed one-off restricted worker experiment — not authorized
 
-DEV-010 R040/R046. Preparation branch: `codex/worker-identity-preparation-2026-12-03`, stacked above the held cgroup/source-channel/cancellation work. Exact reviewed source will be recorded after closing checks. This proposal grants no execution permission.
+DEV-010 R040/R046. Preparation branch: `codex/worker-identity-preparation-2026-12-03`, stacked above the held cgroup/source-channel/cancellation work. Exact reviewed execution source is `6fc338ba1eeac3e07d21fdab54ff6ec5356fcdec`, published and independently hash-bound. Draft review: https://github.com/EldonsLogic/sebaverse/pull/23. This proposal grants no execution permission.
 
 Request scope, once preparation is independently accepted: push only that reviewed source once to the previously absent reserved ref `codex/worker-proof-authorized-20261203`, causing one Ubuntu 24.04 GitHub Actions attempt. No rerun, changed source, extra execution route or use of consumed AUTH-024 is implied. Do not merge held PRs to activate it.
 
