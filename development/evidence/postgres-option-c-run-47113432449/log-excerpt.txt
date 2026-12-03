@@ -1,0 +1,35 @@
+build-and-scan	Build OCI archive offline (--network none, exec-form /sbin/apk, --no-scripts) and statically inspect	2026-12-03T13:13:55.8556268Z #7 5.056 WARNING: fetching https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/APKINDEX.tar.gz: DNS: transient error (try again later)
+build-and-scan	Build OCI archive offline (--network none, exec-form /sbin/apk, --no-scripts) and statically inspect	2026-12-03T13:14:00.8591599Z #7 10.06 WARNING: fetching https://dl-cdn.alpinelinux.org/alpine/v3.24/community/x86_64/APKINDEX.tar.gz: DNS: transient error (try again later)
+build-and-scan	Build OCI archive offline (--network none, exec-form /sbin/apk, --no-scripts) and statically inspect	2026-12-03T13:14:00.9944303Z #7 10.06 (1/5) Upgrading libcrypto3 (3.5.9-r0 -> 3.5.10-r0)
+build-and-scan	Build OCI archive offline (--network none, exec-form /sbin/apk, --no-scripts) and statically inspect	2026-12-03T13:14:00.9945057Z #7 10.09 (2/5) Upgrading libssl3 (3.5.9-r0 -> 3.5.10-r0)
+build-and-scan	Build OCI archive offline (--network none, exec-form /sbin/apk, --no-scripts) and statically inspect	2026-12-03T13:14:00.9945459Z #7 10.09 (3/5) Upgrading busybox (1.37.0-r31 -> 1.37.0-r32)
+build-and-scan	Build OCI archive offline (--network none, exec-form /sbin/apk, --no-scripts) and statically inspect	2026-12-03T13:14:00.9945780Z #7 10.10 (4/5) Upgrading ssl_client (1.37.0-r31 -> 1.37.0-r32)
+build-and-scan	Build OCI archive offline (--network none, exec-form /sbin/apk, --no-scripts) and statically inspect	2026-12-03T13:14:00.9946175Z #7 10.10 (5/5) Upgrading busybox-binsh (1.37.0-r31 -> 1.37.0-r32)
+build-and-scan	Build OCI archive offline (--network none, exec-form /sbin/apk, --no-scripts) and statically inspect	2026-12-03T13:14:00.9946494Z #7 10.10 OK: 225.3 MiB in 45 packages
+build-and-scan	Build OCI archive offline (--network none, exec-form /sbin/apk, --no-scripts) and statically inspect	2026-12-03T13:14:00.9946806Z #7 DONE 10.2s
+build-and-scan	Build OCI archive offline (--network none, exec-form /sbin/apk, --no-scripts) and statically inspect	2026-12-03T13:14:01.1553607Z 
+build-and-scan	Build OCI archive offline (--network none, exec-form /sbin/apk, --no-scripts) and statically inspect	2026-12-03T13:14:01.1554509Z #8 [stage-0 3/3] COPY --chmod=0755 gosu-disabled.sh /usr/local/bin/gosu
+build-and-scan	Build OCI archive offline (--network none, exec-form /sbin/apk, --no-scripts) and statically inspect	2026-12-03T13:14:01.1555072Z #8 DONE 0.0s
+build-and-scan	Build OCI archive offline (--network none, exec-form /sbin/apk, --no-scripts) and statically inspect	2026-12-03T13:14:01.1555222Z 
+build-and-scan	Build OCI archive offline (--network none, exec-form /sbin/apk, --no-scripts) and statically inspect	2026-12-03T13:14:01.1555322Z #9 exporting to oci image format
+build-and-scan	Build OCI archive offline (--network none, exec-form /sbin/apk, --no-scripts) and statically inspect	2026-12-03T13:14:01.1555581Z #9 exporting layers
+build-and-scan	Build OCI archive offline (--network none, exec-form /sbin/apk, --no-scripts) and statically inspect	2026-12-03T13:14:01.2264265Z #9 exporting layers 0.2s done
+build-and-scan	Build OCI archive offline (--network none, exec-form /sbin/apk, --no-scripts) and statically inspect	2026-12-03T13:14:01.3830754Z #9 exporting manifest sha256:f9846424809feb934ca56149666654808f92c0d216a19ca2f4401958b27cef27 done
+build-and-scan	Build OCI archive offline (--network none, exec-form /sbin/apk, --no-scripts) and statically inspect	2026-12-03T13:14:01.3831949Z #9 exporting config sha256:e530cbc8b4af7e80488b158f27618661f850c0456a1fd1dc14b005aa40830a9c done
+build-and-scan	Build OCI archive offline (--network none, exec-form /sbin/apk, --no-scripts) and statically inspect	2026-12-03T13:14:01.3833034Z #9 sending tarball
+build-and-scan	Build OCI archive offline (--network none, exec-form /sbin/apk, --no-scripts) and statically inspect	2026-12-03T13:14:02.6322343Z #9 sending tarball 1.4s done
+build-and-scan	Build OCI archive offline (--network none, exec-form /sbin/apk, --no-scripts) and statically inspect	2026-12-03T13:14:02.6322815Z #9 DONE 1.6s
+build-and-scan	Build OCI archive offline (--network none, exec-form /sbin/apk, --no-scripts) and statically inspect	2026-12-03T13:14:04.6592516Z Traceback (most recent call last):
+build-and-scan	Build OCI archive offline (--network none, exec-form /sbin/apk, --no-scripts) and statically inspect	2026-12-03T13:14:04.6603937Z   File "/home/runner/work/sebaverse/sebaverse/tools/proofs/postgres_option_c.py", line 961, in <module>
+build-and-scan	Build OCI archive offline (--network none, exec-form /sbin/apk, --no-scripts) and statically inspect	2026-12-03T13:14:04.6605191Z     raise SystemExit(main())
+build-and-scan	Build OCI archive offline (--network none, exec-form /sbin/apk, --no-scripts) and statically inspect	2026-12-03T13:14:04.6605560Z                      ^^^^^^
+build-and-scan	Build OCI archive offline (--network none, exec-form /sbin/apk, --no-scripts) and statically inspect	2026-12-03T13:14:04.6606158Z   File "/home/runner/work/sebaverse/sebaverse/tools/proofs/postgres_option_c.py", line 946, in main
+build-and-scan	Build OCI archive offline (--network none, exec-form /sbin/apk, --no-scripts) and statically inspect	2026-12-03T13:14:04.6606714Z     result = build_and_inspect(ROOT, args.out_dir)
+build-and-scan	Build OCI archive offline (--network none, exec-form /sbin/apk, --no-scripts) and statically inspect	2026-12-03T13:14:04.6607057Z              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+build-and-scan	Build OCI archive offline (--network none, exec-form /sbin/apk, --no-scripts) and statically inspect	2026-12-03T13:14:04.6607671Z   File "/home/runner/work/sebaverse/sebaverse/tools/proofs/postgres_option_c.py", line 805, in build_and_inspect
+build-and-scan	Build OCI archive offline (--network none, exec-form /sbin/apk, --no-scripts) and statically inspect	2026-12-03T13:14:04.6608250Z     inspection = inspect_oci_archive(
+build-and-scan	Build OCI archive offline (--network none, exec-form /sbin/apk, --no-scripts) and statically inspect	2026-12-03T13:14:04.6608646Z                  ^^^^^^^^^^^^^^^^^^^^
+build-and-scan	Build OCI archive offline (--network none, exec-form /sbin/apk, --no-scripts) and statically inspect	2026-12-03T13:14:04.6609475Z   File "/home/runner/work/sebaverse/sebaverse/tools/proofs/postgres_option_c.py", line 652, in inspect_oci_archive
+build-and-scan	Build OCI archive offline (--network none, exec-form /sbin/apk, --no-scripts) and statically inspect	2026-12-03T13:14:04.6610128Z     raise ValueError("APK layer validation failed (" + "; ".join(parts) + ")")
+build-and-scan	Build OCI archive offline (--network none, exec-form /sbin/apk, --no-scripts) and statically inspect	2026-12-03T13:14:04.6610762Z ValueError: APK layer validation failed (unexpected non-directory members: ['var/log/apk.log'])
+build-and-scan	Build OCI archive offline (--network none, exec-form /sbin/apk, --no-scripts) and statically inspect	2026-12-03T13:14:04.6718255Z ##[error]Process completed with exit code 1.
