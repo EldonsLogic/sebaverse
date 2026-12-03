@@ -20,11 +20,26 @@ class _BoundCleanupStore:
     """Use the configured adapter's receipt against the already checked directory."""
 
     def __init__(self, store, directory):
-        self.store = store
-        self.directory = directory
+        self._store = store
+        self._directory = directory
 
     def purge_confirmed(self, object_id):
-        return self.store._purge_confirmed(object_id, self.directory)
+        return self._store._purge_confirmed(object_id, self._directory)
+
+
+class _BoundProtectedCleanupStore(_BoundCleanupStore):
+    """Use the existing writer closure protocol on the checked directory."""
+
+    writer_recovery = True
+
+    def purge_confirmed(self, object_id):
+        return self._store.purge_confirmed(object_id, directory=self._directory)
+
+    def closed_writer(self, object_id, binding):
+        return self._store.closed_writer(object_id, binding, directory=self._directory)
+
+    def closed_manifest_writer(self, object_id, binding):
+        return self._store.closed_manifest_writer(object_id, binding, directory=self._directory)
 
 
 def _configured_store():
@@ -39,13 +54,15 @@ def _configured_store():
         raise CommandError('Consent cleanup requires the configured local fixture database.')
 
     store = getattr(settings, 'CONSENT_CLEANUP_STORE', None)
-    if type(store) is not PrivateObjects or getattr(store, 'writer_recovery', None) is not False:
+    protected = getattr(settings, 'CONSENT_CLEANUP_PROTECTED_STORE_ENABLED', False)
+    if (type(protected) is not bool or type(store) is not PrivateObjects
+            or getattr(store, 'writer_recovery', None) is not protected):
         raise CommandError('Consent cleanup requires the configured local fixture store.')
     return store
 
 
 @contextmanager
-def _existing_private_root(root):
+def _existing_private_root(root, *, protected=False):
     if (not isinstance(root, Path) or root.anchor != '/' or root == Path('/')
             or '..' in root.parts):
         raise ValueError('Invalid consent cleanup store root')
@@ -61,12 +78,13 @@ def _existing_private_root(root):
         if ((info.st_dev, info.st_ino) != (named.st_dev, named.st_ino)
                 or info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) != 0o700):
             raise ValueError('Invalid consent cleanup store root')
-        try:
-            os.stat(_NAMESPACE, dir_fd=directory, follow_symlinks=False)
-        except FileNotFoundError:
-            pass
-        else:
-            raise ValueError('Protected writer store not supported by consent cleanup command')
+        if not protected:
+            try:
+                os.stat(_NAMESPACE, dir_fd=directory, follow_symlinks=False)
+            except FileNotFoundError:
+                pass
+            else:
+                raise ValueError('Protected writer store not supported by consent cleanup command')
         yield directory
     finally:
         os.close(directory)
@@ -90,7 +108,10 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         store = _configured_store()
         try:
-            with _existing_private_root(store.root) as directory:
+            with _existing_private_root(store.root, protected=store.writer_recovery) as directory:
+                if store.writer_recovery:
+                    store._writer_identity(directory)
+                    return self._run(_BoundProtectedCleanupStore(store, directory))
                 return self._run(_BoundCleanupStore(store, directory))
         except (OSError, ValueError, AttributeError):
             raise CommandError('Consent cleanup requires an existing private fixture store.') from None

@@ -1227,6 +1227,169 @@ def main():
         quota.refresh_from_db()
         assert quota.used_bytes == quota.reserved_bytes == 0
         checks.append('protected-receiver-before-open-blocks-then-reconciles-once')
+        trace_case('protected-cleanup-command')
+        # Current protected adapters and real ORM/consumer; only authored I/O
+        # faults are injected. The separate root never bypasses namespace checks.
+        assert not ConsentCleanupIntent.objects.filter(status='pending').exists()
+        command_store = PrivateObjects(Path(directory) / 'protected-command-private', writer_recovery=True)
+        command_live_grant = ConsentRecord.objects.get(
+            relationship=command_relation, purpose='tutoring', withdrawn_at__isnull=True,
+        )
+
+        def protected_command_upload(key):
+            candidate = allocate(command_guardian, command_resource.pk, key, decl)
+            accept_bytes(command_guardian, candidate.pk, [data], command_store)
+            assert process(candidate.pk, command_store, FixtureScanner(), FixtureParser(), assets(data)).status == 'needs_review'
+            candidate.refresh_from_db()
+            assert candidate.manifest_binding is not None and not candidate.writer_active
+            return candidate
+
+        ready_old = protected_command_upload('protected-command-ready')
+        manifest_old = protected_command_upload('protected-command-held-manifest')
+        source_old = allocate(command_guardian, command_resource.pk, 'protected-command-held-source', decl)
+        actual_put_source = command_store._put_source
+
+        class AuthoredCommandReceiverInterrupted(BaseException):
+            pass
+
+        def interrupt_after_source_close(*args):
+            actual_put_source(*args)
+            raise AuthoredCommandReceiverInterrupted()
+
+        with patch.object(command_store, '_put_source', side_effect=interrupt_after_source_close):
+            expect(AuthoredCommandReceiverInterrupted,
+                   lambda: accept_bytes(command_guardian, source_old.pk, [data], command_store))
+        source_old.refresh_from_db()
+        assert source_old.writer_active and source_old.writer_binding and source_old.held_bytes == len(data)
+        assert command_store.read(str(source_old.pk)) == data
+        source_binding = source_old.writer_binding.copy()
+        manifest_binding = manifest_old.manifest_binding.copy()
+        manifest_old_path = command_store.root / (
+            f"{manifest_binding['object']}.{manifest_binding['generation']}.{manifest_binding['dispatch']}.manifest"
+        )
+        manifest_old_bytes = manifest_old_path.read_bytes()
+        withdraw_consent(command_guardian, command_live_grant.pk)
+        protected_intent = ConsentCleanupIntent.objects.get(consent=command_live_grant)
+        before_intent = ConsentCleanupIntent.objects.filter(pk=protected_intent.pk).values().get()
+        before_uploads = list(Upload.objects.filter(pk__in=[ready_old.pk, manifest_old.pk, source_old.pk]).order_by('pk').values())
+        before_quota = UploadQuota.objects.filter(pk=command_quota.pk).values().get()
+        before_files = {path.name: path.read_bytes() for path in command_store.root.iterdir()}
+        with override_settings(LOCAL_MODE=True, CONSENT_CLEANUP_ENABLED=True,
+                               CONSENT_CLEANUP_PROTECTED_STORE_ENABLED=False,
+                               CONSENT_CLEANUP_STORE=command_store):
+            expect(CommandError, lambda: call_command('run_consent_cleanup', stdout=StringIO()))
+        assert ConsentCleanupIntent.objects.filter(pk=protected_intent.pk).values().get() == before_intent
+        assert list(Upload.objects.filter(pk__in=[ready_old.pk, manifest_old.pk, source_old.pk]).order_by('pk').values()) == before_uploads
+        assert UploadQuota.objects.filter(pk=command_quota.pk).values().get() == before_quota
+        assert {path.name: path.read_bytes() for path in command_store.root.iterdir()} == before_files
+        checks.append('protected-cleanup-command-default-optout-preserves-obligations-and-quota')
+
+        command_consent()
+        protected_fresh = protected_command_upload('protected-command-after-regrant')
+        assert protected_fresh.authorization_generation == protected_intent.cutoff_generation + 1
+        fresh_row = Upload.objects.filter(pk=protected_fresh.pk).values().get()
+        fresh_binding = protected_fresh.manifest_binding
+        fresh_manifest_path = command_store.root / (
+            f"{fresh_binding['object']}.{fresh_binding['generation']}.{fresh_binding['dispatch']}.manifest"
+        )
+        fresh_manifest_bytes = fresh_manifest_path.read_bytes()
+        command_quota.refresh_from_db()
+        charged_before = (command_quota.used_bytes, command_quota.reserved_bytes)
+        actual_purge = command_store._purge_confirmed
+        io_faults = []
+
+        def fail_ready_directory_sync(key, directory_fd, **kwargs):
+            if key == str(ready_old.pk):
+                io_faults.append(key)
+                with patch('modules.ingestion.storage.os.fsync', side_effect=OSError('authored directory-sync failure')):
+                    return actual_purge(key, directory_fd, **kwargs)
+            return actual_purge(key, directory_fd, **kwargs)
+
+        pending_output = StringIO()
+        # Each helper opens a distinct file description, so real flock conflicts
+        # apply even though this authored fixture runs in the command's process.
+        with command_store.source_writer(str(source_old.pk)), command_store.manifest_writer(str(manifest_old.pk)):
+            with override_settings(LOCAL_MODE=True, CONSENT_CLEANUP_ENABLED=True,
+                                   CONSENT_CLEANUP_PROTECTED_STORE_ENABLED=True,
+                                   CONSENT_CLEANUP_STORE=command_store):
+                with patch.object(command_store, '_purge_confirmed', side_effect=fail_ready_directory_sync):
+                    call_command('run_consent_cleanup', stdout=pending_output)
+        assert pending_output.getvalue() == 'Cleanup batches=1 complete=0 pending=1 blocked=0 stop=no_result\n'
+        protected_intent.refresh_from_db()
+        source_old.refresh_from_db()
+        manifest_old.refresh_from_db()
+        ready_old.refresh_from_db()
+        command_quota.refresh_from_db()
+        assert protected_intent.status == 'pending' and protected_intent.attempts == 1
+        assert (command_quota.used_bytes, command_quota.reserved_bytes) == charged_before
+        assert source_old.status == 'withdrawn' and source_old.writer_active and not source_old.purge_confirmed
+        assert source_old.writer_binding == source_binding and source_old.held_bytes == len(data)
+        assert command_store.read(str(source_old.pk)) == data
+        checks.append('protected-cleanup-command-held-source-retains-binding-bytes-and-reservation')
+        assert manifest_old.status == 'withdrawn' and not manifest_old.purge_confirmed
+        assert manifest_old.manifest_binding == manifest_binding and manifest_old.manifest_bytes > 0
+        assert manifest_old_path.read_bytes() == manifest_old_bytes
+        checks.append('protected-cleanup-command-held-manifest-retains-exact-output-and-charge')
+        # A UUID stripe collision may also block ready_old while either writer
+        # is held. Exercise its durable-purge failure separately after release.
+        if not io_faults:
+            ConsentCleanupIntent.objects.filter(pk=protected_intent.pk).update(due_at=timezone.now())
+            with override_settings(LOCAL_MODE=True, CONSENT_CLEANUP_ENABLED=True,
+                                   CONSENT_CLEANUP_PROTECTED_STORE_ENABLED=True,
+                                   CONSENT_CLEANUP_STORE=command_store):
+                with patch.object(command_store, '_purge_confirmed', side_effect=fail_ready_directory_sync):
+                    call_command('run_consent_cleanup', stdout=StringIO())
+            ready_old.refresh_from_db()
+            protected_intent.refresh_from_db()
+        assert io_faults and not ready_old.purge_confirmed
+        assert ready_old.stored_bytes == len(data) and ready_old.manifest_bytes > 0
+        assert protected_intent.status == 'pending'
+        # Charges for any successfully drained targets may disappear, but the
+        # failed ready obligation and survivor must remain fully charged.
+        command_quota.refresh_from_db()
+        assert command_quota.used_bytes >= (ready_old.stored_bytes + ready_old.manifest_bytes
+                                                 + protected_fresh.stored_bytes + protected_fresh.manifest_bytes)
+        assert Upload.objects.filter(pk=protected_fresh.pk).values().get() == fresh_row
+        checks.append('protected-cleanup-command-directory-sync-failure-never-confirms-or-refunds')
+
+        ConsentCleanupIntent.objects.filter(pk=protected_intent.pk).update(due_at=timezone.now())
+        complete_output = StringIO()
+        with override_settings(LOCAL_MODE=True, CONSENT_CLEANUP_ENABLED=True,
+                               CONSENT_CLEANUP_PROTECTED_STORE_ENABLED=True,
+                               CONSENT_CLEANUP_STORE=command_store):
+            call_command('run_consent_cleanup', stdout=complete_output)
+        assert complete_output.getvalue() == 'Cleanup batches=1 complete=1 pending=0 blocked=0 stop=no_result\n'
+        protected_intent.refresh_from_db()
+        assert protected_intent.status == 'complete' and protected_intent.attempts in (1, 2)
+        for candidate in (ready_old, manifest_old, source_old):
+            candidate.refresh_from_db()
+            assert candidate.status == 'deleted' and candidate.purge_confirmed
+            assert candidate.stored_bytes == candidate.manifest_bytes == candidate.held_bytes == candidate.manifest_reserved_bytes == 0
+            assert candidate.writer_binding is candidate.manifest_binding is None
+            assert not candidate.writer_active and not candidate.manifest_writer_active
+            assert not os.path.lexists(command_store.path(str(candidate.pk)))
+        assert not os.path.lexists(manifest_old_path)
+        command_quota.refresh_from_db()
+        assert command_quota.used_bytes == protected_fresh.stored_bytes + protected_fresh.manifest_bytes
+        assert command_quota.reserved_bytes == 0
+        settled_intent = ConsentCleanupIntent.objects.filter(pk=protected_intent.pk).values().get()
+        settled_quota = UploadQuota.objects.filter(pk=command_quota.pk).values().get()
+        with override_settings(LOCAL_MODE=True, CONSENT_CLEANUP_ENABLED=True,
+                               CONSENT_CLEANUP_PROTECTED_STORE_ENABLED=True,
+                               CONSENT_CLEANUP_STORE=command_store):
+            replay_output = StringIO()
+            call_command('run_consent_cleanup', stdout=replay_output)
+        assert replay_output.getvalue() == 'Cleanup batches=0 complete=0 pending=0 blocked=0 stop=no_result\n'
+        assert ConsentCleanupIntent.objects.filter(pk=protected_intent.pk).values().get() == settled_intent
+        assert UploadQuota.objects.filter(pk=command_quota.pk).values().get() == settled_quota
+        assert Upload.objects.filter(pk=protected_fresh.pk).values().get() == fresh_row
+        assert command_store.read(str(protected_fresh.pk)) == data
+        assert fresh_manifest_path.read_bytes() == fresh_manifest_bytes
+        checks.append('protected-cleanup-command-released-writers-single-credit-replay-and-regrant-survivor')
+        withdraw(command_guardian, protected_fresh.pk, command_store)
+        command_quota.refresh_from_db()
+        assert command_quota.used_bytes == command_quota.reserved_bytes == 0
+
     print(json.dumps({'checks':checks,'count':len(checks),'injection_fixtures':30,'adapters':'authored-fixtures-only','actual_parser_scanner_or_sandbox':False}))
 
 

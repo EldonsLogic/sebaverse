@@ -86,14 +86,14 @@ print(json.dumps({"migrations": "applied", "postgres_family": 17, "psycopg_impl"
                           'final-sql-rollback', 'reservation-sql-rollback', 'withdraw-during-write',
                           'outer-atomic', 'reverse-guard', 'competing-reservations', 'legacy-canonical',
                           'injection', 'consent-cleanup', 'cleanup-interrupted', 'cleanup-takeover',
-                          'protected-source-writer', 'cleanup-command'}
+                          'protected-source-writer', 'cleanup-command', 'protected-cleanup-command'}
         stages = [line.removeprefix('ingestion_probe_case:') for line in ingestion.stderr.splitlines()
                   if line.startswith('ingestion_probe_case:')
                   and line.removeprefix('ingestion_probe_case:') in allowed_stages]
         stage = stages[-1] if stages else 'unknown'
         pytest.fail(f"Synthetic PostgreSQL ingestion broker probe failed with exit {ingestion.returncode}; stage {stage}; connection details withheld.")
     ingestion_result = json.loads(ingestion.stdout)
-    assert ingestion_result['count'] == 49 and ingestion_result['injection_fixtures'] == 30
+    assert ingestion_result['count'] == 54 and ingestion_result['injection_fixtures'] == 30
     assert {
         'manifest-obligation-migration-roundtrip-preserves-legacy',
         'manifest-final-sql-rollback-retains-reserved-obligation-and-single-refund',
@@ -130,6 +130,11 @@ print(json.dumps({"migrations": "applied", "postgres_family": 17, "psycopg_impl"
         'cleanup-command-legacy-purge-preserves-post-regrant-files-and-charge',
         'cleanup-command-replay-preserves-survivor-and-does-not-refund-twice',
         'cleanup-command-rejects-current-protected-manifest-namespace',
+        'protected-cleanup-command-default-optout-preserves-obligations-and-quota',
+        'protected-cleanup-command-held-source-retains-binding-bytes-and-reservation',
+        'protected-cleanup-command-held-manifest-retains-exact-output-and-charge',
+        'protected-cleanup-command-directory-sync-failure-never-confirms-or-refunds',
+        'protected-cleanup-command-released-writers-single-credit-replay-and-regrant-survivor',
     } <= set(ingestion_result['checks'])
     assert ingestion_result['actual_parser_scanner_or_sandbox'] is False
     result = json.loads(verified.stdout)

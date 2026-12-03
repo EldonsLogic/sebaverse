@@ -2,6 +2,8 @@
 
 23 November 2026 · R040/R046 · AUTH-015. A misbound cleanup runner can credit quota against the wrong store or act outside the approved cohort. This slice is limited to source and authored fixtures in F3, with one review pass and up to two corrections. The management command delegates selection, fencing, purging and settlement to the existing consumer. [Founder scope](../../sources/consent-cleanup-policy-instruction.md) · [Consumer](../../backend/modules/ingestion/cleanup.py) · [Command](../../backend/modules/ingestion/management/commands/run_consent_cleanup.py)
 
+The legacy/default behavior below remains intact. A separately gated local synthetic protected-store extension is specified in [protected-cleanup-runner-contract.md](protected-cleanup-runner-contract.md); its new setting defaults to disabled. This link does not qualify the extension or change prior runtime evidence.
+
 ## Trusted configuration
 
 `run_consent_cleanup` is a local management command with no custom arguments or scope selectors. The checked-in configuration leaves it disabled. A separately authorized synthetic setup must explicitly configure `LOCAL_MODE=True`, `CONSENT_CLEANUP_ENABLED=True`, and `CONSENT_CLEANUP_STORE` as the already-composed default `PrivateObjects` instance for the fixture database’s uploads. The only eligible database configuration is one unrouted, explicit loopback PostgreSQL default. The operator must verify that the database and store belong to the same disposable fixture installation. Loopback and an existing private directory establish neither that pairing nor runtime qualification. The command is unavailable in production mode.
