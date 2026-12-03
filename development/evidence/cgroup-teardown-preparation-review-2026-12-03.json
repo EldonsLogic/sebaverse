@@ -1,0 +1,29 @@
+{
+  "date": "2026-12-03",
+  "task": "DEV-010",
+  "requirements": [
+    "R040",
+    "R046"
+  ],
+  "reviewer": "/root/containment_contract_review",
+  "model": "gpt-6.1-sol",
+  "effort": "medium",
+  "recorded_by": "root from actual independent reviewer messages",
+  "verdict": "ACCEPTED_FOR_PREPARATION_ONLY",
+  "sha256": {
+    "tools/proofs/cgroup_teardown.py": "2d0f1dcada572c09775832a780ed2867d4d629304d0e943396c75e11ea12dbc7",
+    "tools/tests/test_cgroup_teardown.py": "fc89a0b6494aaa8be22ab3ed1d64e7e53925ea5e443fb2dfa49756c313914a83",
+    ".github/workflows/cgroup-teardown-proof.yml": "f6b81547af59b6ad310076b3286deeb82fea8c8622539fcbe9d065602e363173",
+    "workers/parser/cgroup-teardown-proof-contract.md": "55b8fe147c9ffa71d65ec635c5855c241a754ee0fa2a7670eb59b584d7bfeee4"
+  },
+  "independent_tests": {
+    "portable_passed": 28,
+    "kernel_proof": "NOT_RUN"
+  },
+  "root_foundation_tests": 216,
+  "privileged_setup": "NOT_RUN",
+  "reserved_trigger_branch": "codex/cgroup-proof-authorized-20261202",
+  "reserved_remote_branch_absent_verified": true,
+  "founder_run_approval": "NOT_RECORDED",
+  "limits": "No execution/privilege/phase approval; same-UID fixture establishes only authored teardown mechanics if future kernel experiment passes."
+}

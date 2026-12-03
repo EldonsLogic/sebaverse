@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "run": "manifest-settlement-2026-11-30",
+  "run": "cgroup-teardown-authorized-run-2026-12-03",
   "max_concurrent_including_orchestrator": 4,
   "paid_provider_budget_usd": 0,
   "token_budget": null,
@@ -10,62 +10,59 @@
       "agent": "/root",
       "roles": [
         "Orchestrator",
-        "Integration",
-        "Testing"
+        "Approved one-run operator",
+        "Integration and records"
       ],
       "status": "completed",
       "files": [
-        "existing dispatch/PG integration tests",
-        "development shared contract/evidence/task/continuity"
+        ".github/workflows/cgroup-teardown-proof.yml",
+        "workers/parser/cgroup-teardown-proof-contract.md",
+        "development shared records"
       ],
-      "evidence": "development/evidence/manifest-settlement-review-2026-11-30.md; development/evidence/manifest-settlement-2026-11-30.md"
+      "evidence": "development/evidence/cgroup-teardown-kernel-review-2026-12-03.json"
     },
     {
-      "agent": "/root/manifest_broker",
+      "agent": "/root/cgroup_proof_impl",
       "roles": [
-        "Backend"
+        "Proof helper implementation"
       ],
       "model": "gpt-6.1-sol",
       "reasoning_effort": "medium",
       "status": "completed",
       "files": [
-        "service.py",
-        "models.py",
-        "migrations/0008*"
+        "tools/proofs/cgroup_teardown.py"
       ],
-      "evidence": "development/evidence/manifest-settlement-review-2026-11-30.md; development/evidence/manifest-settlement-2026-11-30.md"
+      "evidence": "development/evidence/cgroup-teardown-preparation-review-2026-12-03.json"
     },
     {
-      "agent": "/root/manifest_storage",
+      "agent": "/root/cgroup_proof_tests",
       "roles": [
-        "Storage"
+        "Independent tests"
       ],
       "model": "gpt-6.1-sol",
       "reasoning_effort": "medium",
       "status": "completed",
       "files": [
-        "storage.py",
-        "cleanup.py",
-        "test_manifest_storage.py"
+        "tools/tests/test_cgroup_teardown.py"
       ],
-      "evidence": "development/evidence/manifest-settlement-review-2026-11-30.md; development/evidence/manifest-settlement-2026-11-30.md"
+      "evidence": "development/evidence/cgroup-teardown-preparation-review-2026-12-03.json"
     },
     {
-      "agent": "/root/manifest_review",
+      "agent": "/root/containment_contract_review",
       "roles": [
-        "Reviewer"
+        "Independent preparation and actual kernel evidence review"
       ],
       "model": "gpt-6.1-sol",
       "reasoning_effort": "medium",
       "status": "completed",
       "files": [
-        "development/evidence/manifest-settlement-review-2026-11-30.md"
+        "read-only helper/workflow/test/contract review"
       ],
-      "evidence": "development/evidence/manifest-settlement-review-2026-11-30.md; development/evidence/manifest-settlement-2026-11-30.md"
+      "evidence": "development/evidence/cgroup-teardown-kernel-review-2026-12-03.json"
     }
   ],
-  "run_status": "wrapped_at_user_limit",
-  "scope": "Handover-first recovery under U29. Preserve existing AUTH017/U28 work without promoting incomplete demo or passing phase/runtime gates.",
+  "run_status": "one_approved_run_consumed_kernel_mechanics_accepted",
+  "scope": "One approved exact-source authored cgroup teardown experiment; full hostile containment and F3 not accepted",
   "previous_run_authors": [
     {
       "agent": "/root/writer_recovery_design",
@@ -463,6 +460,80 @@
         "read-only manifest rollback scenario"
       ],
       "evidence": "development/evidence/sealed-source-linux-verification-2026-11-30.md; development/evidence/manifest-settlement-plan-2026-11-30.md"
+    },
+    {
+      "agent": "/root",
+      "roles": [
+        "Orchestrator",
+        "Integration",
+        "Testing"
+      ],
+      "status": "completed",
+      "files": [
+        "existing dispatch/PG integration tests",
+        "development shared contract/evidence/task/continuity"
+      ],
+      "evidence": "development/evidence/manifest-settlement-review-2026-11-30.md; development/evidence/manifest-settlement-2026-11-30.md",
+      "prior_run": "manifest-settlement-2026-11-30"
+    },
+    {
+      "agent": "/root/manifest_broker",
+      "roles": [
+        "Backend"
+      ],
+      "model": "gpt-6.1-sol",
+      "reasoning_effort": "medium",
+      "status": "completed",
+      "files": [
+        "service.py",
+        "models.py",
+        "migrations/0008*"
+      ],
+      "evidence": "development/evidence/manifest-settlement-review-2026-11-30.md; development/evidence/manifest-settlement-2026-11-30.md",
+      "prior_run": "manifest-settlement-2026-11-30"
+    },
+    {
+      "agent": "/root/manifest_storage",
+      "roles": [
+        "Storage"
+      ],
+      "model": "gpt-6.1-sol",
+      "reasoning_effort": "medium",
+      "status": "completed",
+      "files": [
+        "storage.py",
+        "cleanup.py",
+        "test_manifest_storage.py"
+      ],
+      "evidence": "development/evidence/manifest-settlement-review-2026-11-30.md; development/evidence/manifest-settlement-2026-11-30.md",
+      "prior_run": "manifest-settlement-2026-11-30"
+    },
+    {
+      "agent": "/root/manifest_review",
+      "roles": [
+        "Reviewer"
+      ],
+      "model": "gpt-6.1-sol",
+      "reasoning_effort": "medium",
+      "status": "completed",
+      "files": [
+        "development/evidence/manifest-settlement-review-2026-11-30.md"
+      ],
+      "evidence": "development/evidence/manifest-settlement-review-2026-11-30.md; development/evidence/manifest-settlement-2026-11-30.md",
+      "prior_run": "manifest-settlement-2026-11-30"
+    },
+    {
+      "agent": "/root/containment_options",
+      "roles": [
+        "Architecture research"
+      ],
+      "model": "gpt-6.1-sol",
+      "reasoning_effort": "medium",
+      "status": "completed",
+      "files": [
+        "read-only cgroup delegation/systemd scope review"
+      ],
+      "evidence": "development/evidence/cgroup-teardown-run-decision-2026-12-03.md"
     }
   ],
   "status": "completed_bounded_unit"

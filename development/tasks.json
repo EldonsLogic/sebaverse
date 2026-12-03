@@ -603,7 +603,11 @@
         "development/evidence/release-cancellation-review-2026-12-02.json",
         "development/evidence/source-channel-2026-12-02.md",
         "development/evidence/source-channel-review-2026-12-02.json",
-        "development/evidence/source-channel-linux-receipt-2026-12-02.json"
+        "development/evidence/source-channel-linux-receipt-2026-12-02.json",
+        "development/evidence/cgroup-teardown-run-decision-2026-12-03.md",
+        "development/evidence/cgroup-teardown-preparation-review-2026-12-03.json",
+        "development/evidence/cgroup-teardown-kernel-2026-12-03.md",
+        "development/evidence/cgroup-teardown-kernel-review-2026-12-03.json"
       ],
       "files": [
         "backend/modules/ingestion/",

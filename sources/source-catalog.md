@@ -116,3 +116,5 @@ Exact research files/bytes/checksums: [manifest](research-manifest.json). Suppor
 - U39: [Open-source, compatible-rights and no-spend rule](open-source-no-spend-instruction.md), 1 December 2026. All third-party tooling/components require compatible open-source terms; paid/proprietary alternatives excluded, no spend authorized.
 
 - C2: [Supplied cross-agent return report](agent-return-handoff-2026-12-02.txt), received 2 December 2026. Agent-reported history and proposed work sequence; verify against Git/source/CI. Not independent evidence that native packages are qualified or new phase gates approved.
+
+- U40: [One reviewed cgroup teardown run](cgroup-teardown-run-instruction.md), 3 December 2026. Founder continuation directly answers the concrete one-off PR22 run question; exact 21a5329 snapshot only, no rerun or gate/asset/phase approval.

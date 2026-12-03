@@ -1,0 +1,45 @@
+{
+  "date": "2026-12-03",
+  "task": "DEV-010",
+  "requirements": [
+    "R040",
+    "R046"
+  ],
+  "approval": "AUTH-024 / U40",
+  "reviewer": "/root/containment_contract_review",
+  "model": "gpt-6.1-sol",
+  "reasoning_effort": "medium",
+  "recorded_by": "root from actual independent reviewer output",
+  "verdict": "ACCEPTED_FOR_BOUNDED_AUTHORED_CGROUP_TEARDOWN_MECHANICS_ONLY",
+  "run_id": 47076023115,
+  "url": "https://github.com/EldonsLogic/sebaverse/actions/runs/47076023115",
+  "source_sha": "21a532977b6a1347e5e9d3474adfda53c6fc27c3",
+  "event": "push",
+  "branch": "codex/cgroup-proof-authorized-20261202",
+  "attempt": 1,
+  "workflow_runs_verified": 1,
+  "overall": "success",
+  "helper_sha256": "2d0f1dcada572c09775832a780ed2867d4d629304d0e943396c75e11ea12dbc7",
+  "cases": [
+    "normal",
+    "direct_exit",
+    "cancellation",
+    "timeout"
+  ],
+  "all_case_invariants_passed": true,
+  "sibling_cleanup": true,
+  "raw_log_sha256": "a4882fcd771dd4cab05f4e3f318c00d4d7a8edc95795fa5bafe88fe6f918a6cc",
+  "retained_files": {
+    "run-metadata.json": "ac8b5b35655597baafb2a070be0980e89d073c8874d9d1c50acd7e19a3e0d825",
+    "log-excerpt.txt": "15a2905cf22fe31a8ff68489553072f48bb2fb2042fad57ce284729c9ed1e09e",
+    "receipt.json": "9a0a0d569e0a6155694b233ce3a0944d24d0f06e79c10a4b3740a2a21e21ca24"
+  },
+  "authorization_consumed": true,
+  "rerun_authorized": false,
+  "limits": [
+    "Trusted same-UID authored fixture mechanics only; not hostile containment or cgroup migration resistance.",
+    "No source-channel/revocation/live authority composition, controller-loss recovery or full filesystem/network isolation proof.",
+    "No scanner/PDF/DB activation, phase approval or change to existing image findings/security gates.",
+    "Resource counters are one fixture execution, not production capacity or cost estimates."
+  ]
+}
