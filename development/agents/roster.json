@@ -12,7 +12,7 @@
         "Orchestrator",
         "Records"
       ],
-      "status": "in_progress",
+      "status": "completed",
       "files": [
         "development shared records",
         "workers/parser ledger contract"
@@ -25,7 +25,7 @@
       ],
       "model": "gpt-6.2-sol",
       "reasoning_effort": "high",
-      "status": "completed_preparation",
+      "status": "completed",
       "files": [
         "backend/modules/ingestion/models.py",
         "backend/modules/ingestion/service.py",
@@ -40,7 +40,7 @@
       ],
       "model": "gpt-6.1-sol",
       "reasoning_effort": "medium",
-      "status": "completed_preparation",
+      "status": "completed",
       "files": [
         "backend/tests/ingestion/test_dispatch_fence.py",
         "backend/tests/ingestion/test_stage_claims.py",
@@ -55,13 +55,13 @@
       ],
       "model": "gpt-6.1-sol",
       "reasoning_effort": "high",
-      "status": "completed_preparation",
+      "status": "completed",
       "files": [
         "read-only source/test/runtime review"
       ]
     }
   ],
-  "run_status": "preparation_accepted_actual_ci_pending",
+  "run_status": "durable_attempt_ledger_synthetic_postgres_accepted",
   "scope": "DEV-010 R040/R046 durable broker attempt ledger only, no source-release authority",
   "previous_run_authors": [
     {
@@ -729,5 +729,5 @@
       ]
     }
   ],
-  "status": "in_progress"
+  "status": "completed_bounded_unit"
 }

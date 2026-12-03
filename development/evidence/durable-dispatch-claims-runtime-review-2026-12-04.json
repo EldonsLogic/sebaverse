@@ -1,0 +1,93 @@
+{
+  "task": "DEV-010",
+  "requirements": [
+    "R040",
+    "R046"
+  ],
+  "risk": "RISK-F3-004",
+  "date": "2026-12-04",
+  "timezone": "Africa/Cairo",
+  "reviewer": "/root/live_claim_design",
+  "model": "gpt-6.1-sol",
+  "reasoning_effort": "high",
+  "verdict": "ACCEPTED_FOR_BOUNDED_DURABLE_ATTEMPT_LEDGER_SYNTHETIC_POSTGRESQL",
+  "tested_commit": "aa98a0cd9e7a36c0627dbd86cc460de4c74e4e00",
+  "source_sha256": {
+    "backend/modules/ingestion/models.py": "b43a1b32c66da8c498918b843575c0bf125dbc8d6481e2d8b943930516651129",
+    "backend/modules/ingestion/service.py": "6bd34be297b4d688f8149cda902838bc6684d6c1b4fece8dba4782f83dd6b3ae",
+    "backend/modules/ingestion/stage_claims.py": "4b540c57ab9f1319925680c3c02d9bd158c69b8baab0f473bba908980d3e7b70",
+    "backend/modules/ingestion/migrations/0009_dispatch_stage_claim.py": "93036c30ad1c2c8b8edd5ca71c5dd77ac3ae49392b50cd3b264d98a615646fdf",
+    "backend/tests/ingestion/test_stage_claims.py": "45be4ef7fead4392b5ab37c70cb0997411310bb6f6d8fc7b1c075d6b51844cea",
+    "backend/tests/ingestion/test_dispatch_fence.py": "a7df7e690c724f244b61c0e8776d10463cbfed07c7bfbbb4ff7f14880569b3ba",
+    "backend/tests/ingestion/postgres_probe.py": "4b14b8d095c122c4f7644c4a0e9d3321b697d0b97cdce74190dbe25a41afac5b",
+    "backend/tests/test_postgres_integration.py": "9b3b5239f9a57eb254e96ad87e76b710a1e3cfe1540a7e41927bfe7c7aeb1dc7"
+  },
+  "correction_cycles_used": 2,
+  "prior_failure": {
+    "run_id": 47210223884,
+    "source": "c314dc40ba954d71dcf23f90a6ecfb09198af657",
+    "reason": "Concurrency fixture appended third claim to clean upload before original two-row assertion",
+    "product_source_changed_by_repair": false,
+    "evidence": "development/evidence/durable-dispatch-claims-failure-47210223884/"
+  },
+  "run": {
+    "id": 47212639264,
+    "event": "push",
+    "conclusion": "success",
+    "url": "https://github.com/EldonsLogic/sebaverse/actions/runs/47212639264"
+  },
+  "artifact": {
+    "id": 15778216016,
+    "zip_sha256": "7c73509a56322818873dc2b836fa35fe7dc544b0261e24085ed0ef027314fe0d",
+    "crc": "pass",
+    "extracted_files_verified": 165
+  },
+  "bindings": {
+    "preuse_sha256": "cb46ade415f450550160aa6c1cb37abaeb00d5dc6b9fb15e1efced2a68a5d13c",
+    "platform_manifest_digest": "sha256:f485c8c9257915657bb4153e77f3e3e2a0d8a0a77c63997c0383fbcc197d2fba",
+    "oci_archive_sha256": "4a381855385525f4a2216e5015d96b31b659c9cb2c1fdc845c31de96cafccb6d",
+    "artifact_backed_inputs_verified": 148,
+    "committed_source_inputs_verified": 24,
+    "absent_exception_binding": null,
+    "rootfs_layers_verified": 11,
+    "preuse_pass_utc": "2026-12-03T22:02:50Z"
+  },
+  "checks": {
+    "postgresql_wrapper": "1 passed in 22.85s; reviewed wrapper enforces 60 ingestion cases including six new groups and all prior 54",
+    "individual_case_success_logged": false,
+    "db_free_backend_passed": 1311,
+    "foundation_tests_passed": 301,
+    "teardown": "pass; errors empty",
+    "critical_high_unknown_kev": 0,
+    "active_high_exception": false,
+    "severity_counts": {
+      "image": {
+        "medium": 3
+      },
+      "postgres_core": {
+        "medium": 1
+      },
+      "system_native": {
+        "medium": 33,
+        "negligible": 1
+      }
+    }
+  },
+  "preserved_receipts_sha256": {
+    "run-metadata.json": "edb74d0059b8deb2725e3211cf38c0c73329447b6ddb9cf4acf58b5bfdf75dc0",
+    "postgres-integration.json": "3eacb2b596701d6dacc4282454eadcde1417ac4ce30ab87a08e090aad4068e3b",
+    "docker-import.json": "259a059dd9c3a41bda79ae094495eec572bd93d64657d42ba4783f4d75fcb0bc",
+    "postgres-teardown.json": "88d494dc4a1d435028f0abf2769a486020cf70b9cc75c4f29056705e8a00f296",
+    "log-excerpt.txt": "79608b152c52d2dea52818243b05e4a7a6ff97366890d604c556d603d3967360",
+    "preuse-summary.json": "53431d3d3aa855247c81496fb8d891c677c41b5fd7c31536ce7ec20caf424ce2",
+    "postgres-derived-files.json": "b93ba5a67ae54478294eeadd81323eaaff1cbe85b7dee9a79fd2e8bb84528866"
+  },
+  "limits": [
+    "Durable authored-broker attempt bookkeeping only; row is not capability permission",
+    "Owner UUID is not authenticated launcher identity",
+    "No universal invalidator/witness/first-readability/expiry or supervisor-loss qualification",
+    "No native scanner/parser activation or upload/F3 clearance",
+    "Production claim-metadata retention/account-deletion timetable unapproved",
+    "Raw OCI archive not retained in artifact; existing scan/inspection identity receipts checked, no rescan/re-execution"
+  ]
+}

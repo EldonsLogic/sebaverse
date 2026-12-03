@@ -1,0 +1,4 @@
+skeleton	Compile web and test DB-free API/config boundaries	2026-12-03T22:00:38.1328278Z 1311 passed, 1 deselected in 11.90s
+skeleton	Real PostgreSQL migration, readiness and teardown smoke	﻿2026-12-03T22:02:55.8454784Z ##[group]Run env -u LD_LIBRARY_PATH -u LD_PRELOAD -u LD_AUDIT SEBAVERSE_SECURITY_SCOPE=synthetic-ci python3 tools/run_postgres_smoke.py
+skeleton	Real PostgreSQL migration, readiness and teardown smoke	2026-12-03T22:03:28.1432320Z 1 passed in 22.85s
+skeleton	Foundation, dependency and phase regressions	2026-12-03T22:03:56.9441845Z Ran 301 tests in 5.445s

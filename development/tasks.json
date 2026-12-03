@@ -639,7 +639,9 @@
         "development/evidence/protected-cleanup-preparation-review-2026-12-03.json",
         "development/evidence/protected-cleanup-runtime-review-2026-12-03.json",
         "development/evidence/durable-dispatch-claims-2026-12-03.md",
-        "development/evidence/durable-dispatch-claims-preparation-review-2026-12-03.json"
+        "development/evidence/durable-dispatch-claims-preparation-review-2026-12-03.json",
+        "development/evidence/durable-dispatch-claims-repair-review-2026-12-03.json",
+        "development/evidence/durable-dispatch-claims-runtime-review-2026-12-04.json"
       ],
       "files": [
         "backend/modules/ingestion/",
