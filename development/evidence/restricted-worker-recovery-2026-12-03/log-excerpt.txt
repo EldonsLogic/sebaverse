@@ -1,0 +1,45 @@
+proof	Stage original fixture and run bounded nonroot controller	2026-12-03T11:54:07.0567522Z ^[[36;1msudo -n /usr/bin/install --owner="$runner_uid" --group="$runner_gid" --mode=0400 -- \^[[0m
+proof	Stage original fixture and run bounded nonroot controller	2026-12-03T11:54:07.0568114Z ^[[36;1m  work/restricted-worker-proof/canary-input "$stage/canary"^[[0m
+proof	Stage original fixture and run bounded nonroot controller	2026-12-03T11:54:07.0568562Z ^[[36;1mrm -- work/restricted-worker-proof/canary-input^[[0m
+proof	Stage original fixture and run bounded nonroot controller	2026-12-03T11:54:07.0569003Z ^[[36;1m/usr/bin/python3 -I -S -B tools/proofs/restricted_worker.py \^[[0m
+proof	Stage original fixture and run bounded nonroot controller	2026-12-03T11:54:07.0569554Z ^[[36;1m  --run-id "$proof_id" --stage "$stage" > work/restricted-worker-proof/receipt.json^[[0m
+proof	Stage original fixture and run bounded nonroot controller	2026-12-03T11:54:07.0617393Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+proof	Stage original fixture and run bounded nonroot controller	2026-12-03T11:54:07.0617822Z ##[endgroup]
+proof	Preserve bounded proof receipt	﻿2026-12-03T11:54:27.2384830Z ##[group]Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+proof	Preserve bounded proof receipt	2026-12-03T11:54:27.2385307Z with:
+proof	Preserve bounded proof receipt	2026-12-03T11:54:27.2385556Z   name: restricted-worker-composition-proof
+proof	Preserve bounded proof receipt	2026-12-03T11:54:27.2385887Z   path: work/restricted-worker-proof/
+proof	Preserve bounded proof receipt	2026-12-03T11:54:27.2386168Z   if-no-files-found: warn
+proof	Preserve bounded proof receipt	2026-12-03T11:54:27.2386398Z   retention-days: 14
+proof	Preserve bounded proof receipt	2026-12-03T11:54:27.2386615Z   compression-level: 6
+proof	Preserve bounded proof receipt	2026-12-03T11:54:27.2386837Z   overwrite: false
+proof	Preserve bounded proof receipt	2026-12-03T11:54:27.2387059Z   include-hidden-files: false
+proof	Preserve bounded proof receipt	2026-12-03T11:54:27.2387301Z ##[endgroup]
+proof	Preserve bounded proof receipt	2026-12-03T11:54:27.4368669Z (node:3778) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+proof	Preserve bounded proof receipt	2026-12-03T11:54:27.4370044Z (Use `node --trace-deprecation ...` to show where the warning was created)
+proof	Preserve bounded proof receipt	2026-12-03T11:54:27.4479704Z With the provided path, there will be 1 file uploaded
+proof	Preserve bounded proof receipt	2026-12-03T11:54:27.4515382Z Artifact name is valid!
+proof	Preserve bounded proof receipt	2026-12-03T11:54:27.4515846Z Root directory input is valid!
+proof	Preserve bounded proof receipt	2026-12-03T11:54:27.7615649Z Beginning upload of artifact content to blob storage
+proof	Preserve bounded proof receipt	2026-12-03T11:54:27.7849980Z (node:3778) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+proof	Preserve bounded proof receipt	2026-12-03T11:54:27.8281264Z Uploaded bytes 1333
+proof	Preserve bounded proof receipt	2026-12-03T11:54:27.8488295Z Finished uploading artifact content to blob storage!
+proof	Preserve bounded proof receipt	2026-12-03T11:54:27.8489989Z SHA256 digest of uploaded artifact zip is 7aec9363637dd54290830f9eaa999f91f6eeefed44687d7247b376c641340c8f
+proof	Preserve bounded proof receipt	2026-12-03T11:54:27.8491405Z Finalizing artifact upload
+proof	Preserve bounded proof receipt	2026-12-03T11:54:28.2437625Z Artifact restricted-worker-composition-proof.zip successfully finalized. Artifact ID 15715722379
+proof	Preserve bounded proof receipt	2026-12-03T11:54:28.2440631Z Artifact restricted-worker-composition-proof has been successfully uploaded! Final size is 1333 bytes. Artifact ID is 15715722379
+proof	Preserve bounded proof receipt	2026-12-03T11:54:28.2447465Z Artifact download URL: https://github.com/EldonsLogic/sebaverse/actions/runs/47100323047/artifacts/15715722379
+proof	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	﻿2026-12-03T11:54:28.2767185Z Post job cleanup.
+proof	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-03T11:54:28.3711582Z [command]/usr/bin/git version
+proof	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-03T11:54:28.3801541Z git version 2.56.1
+proof	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-03T11:54:28.3851457Z Temporarily overriding HOME='/home/runner/work/_temp/ef27d019-101e-40a5-95d5-65c1183a62ea' before making global git config changes
+proof	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-03T11:54:28.3853023Z Adding repository directory to the temporary git global config as a safe directory
+proof	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-03T11:54:28.3857469Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/sebaverse/sebaverse
+proof	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-03T11:54:28.3908635Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+proof	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-03T11:54:28.3957531Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+proof	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-03T11:54:28.4271685Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+proof	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-03T11:54:28.4326389Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+proof	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-03T11:54:28.4604181Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+proof	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-03T11:54:28.4662454Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+proof	Complete job	﻿2026-12-03T11:54:28.5180031Z Cleaning up orphan processes
+proof	Complete job	2026-12-03T11:54:28.5607784Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11d5960a326750d5838078e36cf38b85af677262, actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

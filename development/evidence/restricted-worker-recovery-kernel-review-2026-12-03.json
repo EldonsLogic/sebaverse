@@ -1,0 +1,73 @@
+{
+  "task": "DEV-010",
+  "requirements": [
+    "R040",
+    "R046"
+  ],
+  "authority": "AUTH-026",
+  "founder_source": "U42",
+  "date": "2026-12-03",
+  "reviewer": "Independent Run 47100323047 Reviewer (Antigravity read-only subagent)",
+  "verdict": "ACCEPTED_FOR_BOUNDED_AUTHORED_WORKER_COMPOSITION_MECHANICS_ONLY",
+  "run": {
+    "id": 47100323047,
+    "attempt": 1,
+    "workflow": "Approved-branch restricted worker composition proof",
+    "url": "https://github.com/EldonsLogic/sebaverse/actions/runs/47100323047",
+    "head_branch": "codex/worker-proof-authorized-20261203-r2",
+    "head_sha": "7693448de4dd5456699411c6cdf0911779dcac3a",
+    "status": "completed",
+    "conclusion": "success",
+    "job_id": 144232059155,
+    "cleanup_stderr_errors": 0
+  },
+  "artifact": {
+    "id": 15715722379,
+    "name": "restricted-worker-composition-proof",
+    "size_bytes": 1333,
+    "zip_sha256": "7aec9363637dd54290830f9eaa999f91f6eeefed44687d7247b376c641340c8f",
+    "receipt_sha256": "73047912de2cab757cbdded651b0521fcda4a7f39ff81dfa0a0a8e689ed00549",
+    "preserved_path": "development/evidence/restricted-worker-recovery-2026-12-03/receipt.json"
+  },
+  "verified_source_sha256": {
+    "tools/proofs/restricted_worker.py": "7e8263e51ea75e7b8c8a6ae6c6cbe9990b9b5309fb3d4c6a4c2711a8cfe21aa4",
+    "tools/proofs/restricted_worker_child.py": "ad03a65cc2a5096fca727d67206cb5ba76b7b1e8b79ec53d53611b0c27281e10",
+    "tools/tests/test_restricted_worker.py": "7f5c22c2ec47452976b43a1487f448622614a36388d7837e205438d5678011eb",
+    ".github/workflows/restricted-worker-proof.yml": "44b5dcbefc51ff1651d77ec7ec2074919f69ee055eff6396fd9e090669b1c5fa"
+  },
+  "observed_controller_receipt": {
+    "status": "passed",
+    "step": "complete",
+    "kernel": "7.0.0-1020-azure",
+    "systemd": "systemd 255 (255.4-1ubuntu8.19)",
+    "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+    "distinct_dynamic_uids": [
+      62473,
+      64607,
+      61505,
+      63812,
+      63427
+    ],
+    "cases_passed": [
+      "normal",
+      "direct_exit",
+      "cancellation",
+      "timeout"
+    ],
+    "sibling_cleanup_passed": true,
+    "all_11_staged_hashes_match_git_commit": true
+  },
+  "consumed_refs_verified": {
+    "codex/worker-proof-authorized-20261203-r2": "7693448de4dd5456699411c6cdf0911779dcac3a",
+    "codex/worker-proof-authorized-20261203": "6fc338ba1eeac3e07d21fdab54ff6ec5356fcdec",
+    "codex/cgroup-proof-authorized-20261202": "21a532977b6a1347e5e9d3474adfda53c6fc27c3"
+  },
+  "limits": [
+    "Bounded authored Python synthetic fixture mechanics only; not hostile native parser confinement",
+    "No live authorization, revocation, or mid-flight readability cutoff proof",
+    "No controller-loss recovery proof",
+    "No malware scanner (R040) or native Arabic/bilingual PDF/OCR (R039) qualification",
+    "Database pre-use hold, held PRs #20-23, and F3 exit gate remain unchanged",
+    "AUTH-026 allowance is consumed; no rerun or source change on codex/worker-proof-authorized-20261203-r2"
+  ]
+}

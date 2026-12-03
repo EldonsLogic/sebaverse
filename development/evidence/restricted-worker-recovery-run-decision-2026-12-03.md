@@ -21,3 +21,7 @@ Push exact reviewed commit **`7693448de4dd5456699411c6cdf0911779dcac3a`** once t
 - Success requires workflow conclusion `success` (attempt 1), complete `receipt.json` + zero cleanup errors, and fresh independent live-metadata/hash review. Any workflow failure remains failure with no automatic rerun.
 
 If approved, record a new founder source (`U42`) and `AUTH-026` entry before pushing `7693448de4dd5456699411c6cdf0911779dcac3a` once to `codex/worker-proof-authorized-20261203-r2`.
+
+## Execution outcome — 3 December 2026 (`U42` / `AUTH-026`, consumed)
+
+Approved in [U42](../../sources/restricted-worker-recovery-run-instruction.md) / `AUTH-026` and executed once as run `47100323047` (attempt `1`, `codex/worker-proof-authorized-20261203-r2` @ `7693448de4dd5456699411c6cdf0911779dcac3a`). Overall workflow conclusion: **`success`** (28 s, zero `cleanup:` stderr errors, artifact `15715722379`). Independent verdict: **`ACCEPTED_FOR_BOUNDED_AUTHORED_WORKER_COMPOSITION_MECHANICS_ONLY`**. See [restricted-worker-recovery-2026-12-03.md](restricted-worker-recovery-2026-12-03.md) and [restricted-worker-recovery-kernel-review-2026-12-03.json](restricted-worker-recovery-kernel-review-2026-12-03.json). Allowance consumed; preserve `codex/worker-proof-authorized-20261203-r2` unchanged.
