@@ -1,0 +1,87 @@
+{
+  "task": "DEV-010",
+  "requirements": [
+    "R040",
+    "R046"
+  ],
+  "risk": "RISK-F3-004",
+  "date": "2026-12-04",
+  "timezone": "Africa/Cairo",
+  "reviewer": "/root/authority_bridge_design",
+  "model": "gpt-6.1-sol",
+  "reasoning_effort": "high",
+  "verdict": "ACCEPTED_FOR_BOUNDED_SYNTHETIC_CANONICAL_CONSENT_BRIDGE",
+  "tested_commit": "5406f197a084b571d2ee99320df03f698da5b11f",
+  "source_sha256": {
+    "backend/modules/ingestion/authority_bridge.py": "adb3a9e1ddcb4011b853f2895312769a3674e79955467f0e0dc7b71c5e02b0f9",
+    "workers/parser/release_gate.py": "d6e428ac26b2efe5166ca60ce824d83cb237ec325ee3ffd0ea2ece9ecbfaeb95",
+    "backend/tests/ingestion/test_authority_bridge.py": "2826ab002dbf775df5816851295a6f9f1125f51395d5dde99898e10254ae9b06",
+    "backend/tests/ingestion/test_release_gate.py": "f6b6d5e9a8fee0dcd6548451acfced705dc3bd4107ed68b2e066ea0d5a557461",
+    "backend/tests/ingestion/postgres_probe.py": "cf60212c8dc0d7e6a557f92372abcdf2c39c990fe645138d964c4cb7a88876da",
+    "backend/tests/test_postgres_integration.py": "c0521d2dd4e55e412f667aeb810a1244cff12287fd8fc58f52bd4e98db52d9b3"
+  },
+  "correction_cycles_used": 2,
+  "run": {
+    "id": 47327135534,
+    "event": "push",
+    "conclusion": "success",
+    "url": "https://github.com/EldonsLogic/sebaverse/actions/runs/47327135534",
+    "duplicate_pr_run": 47327140754,
+    "all_six_push_pr_checks": "pass"
+  },
+  "artifact": {
+    "id": 15837647264,
+    "zip_sha256": "bdf8e505782c1016467236c5fbec52f0a0162dde230523b8d485789678d1164a",
+    "crc": "pass",
+    "extracted_files_verified": 165
+  },
+  "bindings": {
+    "preuse_sha256": "3e0dc862c6a34947cf7e5bab8b12618715e6c65fd5476382db4ea0a80e2c6093",
+    "platform_manifest_digest": "sha256:2a8bdeebd986b79b103c69bd4db616d3988a54594d6008ff8ad511f53c3214a7",
+    "config_digest": "sha256:3925b6c6757faf0cd6d4d33c0767b5432c7358fa3446485b8e40d54f57dd4a9d",
+    "oci_archive_sha256_receipt_bound": "c2d86742644d6d4c45e153e12bcdd70fc24c282f08270ce7096d5afaf51dcc0c",
+    "artifact_backed_inputs_verified": 148,
+    "committed_source_inputs_verified": 24,
+    "absent_exception_binding": null,
+    "runtime_only_input_original_bytes_not_archived": 110,
+    "rootfs_layer_identities_receipt_matched": 11,
+    "preuse_pass_utc": "2026-12-04T11:41:49.279353+00:00",
+    "database_step_start_utc": "2026-12-04T11:41:53.433943Z"
+  },
+  "checks": {
+    "postgresql_wrapper": "1 passed in 22.50s; exact reviewed wrapper enforces all 66 ingestion cases including six bridge groups",
+    "individual_case_success_logged": false,
+    "db_free_backend_passed": 1335,
+    "foundation_tests_passed": 301,
+    "teardown": "pass, errors empty; corrected and recovered first-failure receipts",
+    "compact_receipts": "Four original receipts byte-matched; 25 repository bindings, report hashes/counts and run metadata verified",
+    "image_severity_counts": {
+      "medium": 3
+    },
+    "system_native_severity_counts": {
+      "medium": 33,
+      "negligible": 1
+    },
+    "postgres_core_severity_counts": {
+      "medium": 1
+    },
+    "critical_high_unknown_kev_blockers": 0,
+    "active_high_exception": false
+  },
+  "first_failure": {
+    "source": "0b0751dc75746a8b6fb488f43f6095763ac86d53",
+    "run": 47326070734,
+    "evidence": "development/evidence/synthetic-authority-bridge-failure-47326070734/",
+    "diagnosis": "Direct-script worker import defect independently reproduced without DB; actual hidden child traceback unavailable",
+    "repair_changes_product_source": false
+  },
+  "limits": [
+    "Explicit same-process authored controllers and wrapped canonical withdrawal only",
+    "110 runtime-only original inputs, including actual OCI archive and native/tool binaries, verified by identity receipts rather than independently archived raw bytes",
+    "Manifest/config and eleven layer identities match receipts; no raw layer-byte verification claimed",
+    "Existing trusted broker stages source before capture",
+    "Direct canonical/ORM/admin/SQL and other invalidators, processes and hosts unsupported",
+    "No native descriptor first-readability, strict transfer-time deadline, supervisor authentication, actual worker teardown or F3 qualification",
+    "Old restricted-worker proof remains tied to its old source hash"
+  ]
+}

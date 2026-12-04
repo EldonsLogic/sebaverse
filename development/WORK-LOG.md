@@ -235,3 +235,9 @@ New branch from a546b4d; three actual parallel agents own disjoint implementatio
 ## 4 December 2026 — bridge first runtime failure and final correction
 
 Published source0b0751d in draft PR27. Fresh pre-use passed, PostgreSQL failed before new helper marker. Actual child traceback withheld; direct-script missing worker-root import reproduced without DB by root/three agents. Test-only bootstrap, earlier marker and isolated import regression are final second correction; product unchanged. Focused171, root backend1279 and foundation301 passed. First failure metadata/log retained; artifact download endpoint repeatedly failed, so ZIP/teardown not inspected. No rerun or threshold change.
+
+## 4 December 2026 — bounded synthetic consent bridge runtime accepted
+
+Corrected source5406f197 passed push47327135534/PR47327140754; all six checks green. Independent reviewer accepted exact6 hashes, ZIP/all165 files,148 artifact/24 source bindings, absent exception, matching OCI manifest/config/11 layer identities, real PostgreSQL wrapper66 cases and clean teardown. CI1335 DB-free/301 foundation passed. The110 runtime-only original inputs remain receipt-bound, not independently archived raw bytes. First-failure download recovered and teardown verified; hidden traceback unavailable. Both correction cycles used. No F3/native/complete authority-fence claim; no learner-visible feature added. Root closing changes are evidence/domain-map/handover only, with source unchanged.
+
+Closing foundation301, document validation, arithmetic and diff checks passed. All six tested executable/test hashes remain unchanged; final publication is records only.

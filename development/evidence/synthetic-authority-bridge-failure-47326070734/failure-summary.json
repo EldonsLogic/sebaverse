@@ -6,6 +6,6 @@
   "wrapper": "failed, child stderr withheld; last sanitized stage protected-cleanup-command",
   "diagnosis": "Independently reproduced direct-script ModuleNotFoundError workers before new helper marker, without DB; actual hidden traceback unavailable",
   "artifact": 15834879675,
-  "artifact_download": "Repeated GitHub artifact service connection failures; ZIP not verified, teardown receipt not inspected",
+  "artifact_download": "Later retry recovered 165 extracted files; teardown receipt inspected as pass with empty errors. Original hidden child traceback remains unavailable.",
   "correction": "Final second cycle: test-only trusted root import bootstrap, earlier marker and isolated import regression; no product/gate/native/policy changes"
 }

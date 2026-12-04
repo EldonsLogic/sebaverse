@@ -12,7 +12,7 @@
         "Orchestrator",
         "Records"
       ],
-      "status": "active",
+      "status": "completed",
       "files": [
         "development shared records",
         "workers/parser/synthetic-authority-bridge-contract.md"
@@ -25,7 +25,7 @@
       ],
       "model": "gpt-6.2-sol",
       "reasoning_effort": "high",
-      "status": "preparation_completed",
+      "status": "completed",
       "files": [
         "backend/modules/ingestion/authority_bridge.py",
         "workers/parser/release_gate.py"
@@ -38,7 +38,7 @@
       ],
       "model": "gpt-6.1-sol",
       "reasoning_effort": "medium",
-      "status": "preparation_completed",
+      "status": "completed",
       "files": [
         "backend/tests/ingestion/test_authority_bridge.py",
         "backend/tests/ingestion/test_release_gate.py",
@@ -53,13 +53,13 @@
       ],
       "model": "gpt-6.1-sol",
       "reasoning_effort": "high",
-      "status": "preparation_completed",
+      "status": "completed",
       "files": [
         "read-only bridge/source/test/runtime review"
       ]
     }
   ],
-  "run_status": "final_correction_reviewed_runtime_pending",
+  "run_status": "bounded_synthetic_bridge_runtime_accepted",
   "scope": "DEV-010 R040/R046 explicit synthetic same-process canonical-consent bridge only",
   "previous_run_authors": [
     {
