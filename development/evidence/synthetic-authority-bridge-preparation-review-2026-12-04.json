@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-04",
+  "reviewer": "/root/authority_bridge_design",
+  "status": "ACCEPTED_FOR_BOUNDED_SYNTHETIC_PREPARATION_ONLY",
+  "source_sha256": {
+    "backend/modules/ingestion/authority_bridge.py": "adb3a9e1ddcb4011b853f2895312769a3674e79955467f0e0dc7b71c5e02b0f9",
+    "workers/parser/release_gate.py": "d6e428ac26b2efe5166ca60ce824d83cb237ec325ee3ffd0ea2ece9ecbfaeb95",
+    "backend/tests/ingestion/test_authority_bridge.py": "fa831e3d2534f685031dfa1253887b1afa78a786843cd0a5bf13ed749fcb62e6",
+    "backend/tests/ingestion/test_release_gate.py": "f6b6d5e9a8fee0dcd6548451acfced705dc3bd4107ed68b2e066ea0d5a557461",
+    "backend/tests/ingestion/postgres_probe.py": "05251bbc5e7d246e2dfc654bfca1c4d22cd196a4cd0f595e3237a7c51eeb5654",
+    "backend/tests/test_postgres_integration.py": "c0521d2dd4e55e412f667aeb810a1244cff12287fd8fc58f52bd4e98db52d9b3"
+  },
+  "correction_cycles_used": 1,
+  "correction_cycles_max": 2,
+  "corrections": [
+    "Versioned server-derived full scope digest recomputed at release",
+    "Content-free public DB failures",
+    "Exact plain-string fixture verdict shape",
+    "Bounded failure-path test thread cleanup and successful parser coverage"
+  ],
+  "independent_checks": {
+    "selected_portable_tests": 170,
+    "git_diff_check": "pass"
+  },
+  "root_checks": {
+    "backend_check": {
+      "passed": 1278,
+      "skipped": 56,
+      "deselected": 1,
+      "system_check": "pass"
+    },
+    "foundation_check": {
+      "tests": 301,
+      "exit_code": 0,
+      "includes_document_validation_and_economics": true
+    }
+  },
+  "not_run": [
+    "Actual PostgreSQL integration",
+    "Changed native worker import closure qualification"
+  ],
+  "command_failure": "First author test selection named nonexistent test_keyless_transport.py; exit 4, no tests; corrected test_keyless_pdf.py selection passed.",
+  "limits": [
+    "Explicit authored same-process controllers and wrapped canonical withdrawal only",
+    "No native or descriptor qualification, production route, F3 approval or held merge"
+  ]
+}

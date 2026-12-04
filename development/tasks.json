@@ -641,7 +641,11 @@
         "development/evidence/durable-dispatch-claims-2026-12-03.md",
         "development/evidence/durable-dispatch-claims-preparation-review-2026-12-03.json",
         "development/evidence/durable-dispatch-claims-repair-review-2026-12-03.json",
-        "development/evidence/durable-dispatch-claims-runtime-review-2026-12-04.json"
+        "development/evidence/durable-dispatch-claims-runtime-review-2026-12-04.json",
+        "development/evidence/synthetic-authority-bridge-2026-12-04.md",
+        "development/evidence/synthetic-authority-bridge-preparation-review-2026-12-04.json",
+        "development/evidence/synthetic-authority-bridge-correction-review-2026-12-04.json",
+        "development/evidence/synthetic-authority-bridge-runtime-review-2026-12-04.json"
       ],
       "files": [
         "backend/modules/ingestion/",

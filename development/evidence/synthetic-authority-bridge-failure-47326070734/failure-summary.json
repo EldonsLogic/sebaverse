@@ -1,0 +1,11 @@
+{
+  "status": "failed",
+  "source": "0b0751dc75746a8b6fb488f43f6095763ac86d53",
+  "run": 47326070734,
+  "preuse": "passed in CI log",
+  "wrapper": "failed, child stderr withheld; last sanitized stage protected-cleanup-command",
+  "diagnosis": "Independently reproduced direct-script ModuleNotFoundError workers before new helper marker, without DB; actual hidden traceback unavailable",
+  "artifact": 15834879675,
+  "artifact_download": "Later retry recovered 165 extracted files; teardown receipt inspected as pass with empty errors. Original hidden child traceback remains unavailable.",
+  "correction": "Final second cycle: test-only trusted root import bootstrap, earlier marker and isolated import regression; no product/gate/native/policy changes"
+}

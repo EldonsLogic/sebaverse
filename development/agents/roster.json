@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "run": "durable-dispatch-claims-2026-12-03",
+  "run": "synthetic-authority-bridge-2026-12-04",
   "max_concurrent_including_orchestrator": 4,
   "paid_provider_budget_usd": 0,
   "token_budget": null,
@@ -15,11 +15,11 @@
       "status": "completed",
       "files": [
         "development shared records",
-        "workers/parser ledger contract"
+        "workers/parser/synthetic-authority-bridge-contract.md"
       ]
     },
     {
-      "agent": "/root/durable_claim_impl",
+      "agent": "/root/authority_bridge_impl",
       "roles": [
         "Implementation"
       ],
@@ -27,14 +27,12 @@
       "reasoning_effort": "high",
       "status": "completed",
       "files": [
-        "backend/modules/ingestion/models.py",
-        "backend/modules/ingestion/service.py",
-        "backend/modules/ingestion/stage_claims.py",
-        "backend/modules/ingestion/migrations/0009_dispatch_stage_claim.py"
+        "backend/modules/ingestion/authority_bridge.py",
+        "workers/parser/release_gate.py"
       ]
     },
     {
-      "agent": "/root/live_authority_audit",
+      "agent": "/root/authority_bridge_tests",
       "roles": [
         "Testing"
       ],
@@ -42,14 +40,14 @@
       "reasoning_effort": "medium",
       "status": "completed",
       "files": [
-        "backend/tests/ingestion/test_dispatch_fence.py",
-        "backend/tests/ingestion/test_stage_claims.py",
+        "backend/tests/ingestion/test_authority_bridge.py",
+        "backend/tests/ingestion/test_release_gate.py",
         "backend/tests/ingestion/postgres_probe.py",
         "backend/tests/test_postgres_integration.py"
       ]
     },
     {
-      "agent": "/root/live_claim_design",
+      "agent": "/root/authority_bridge_design",
       "roles": [
         "Independent review"
       ],
@@ -57,12 +55,12 @@
       "reasoning_effort": "high",
       "status": "completed",
       "files": [
-        "read-only source/test/runtime review"
+        "read-only bridge/source/test/runtime review"
       ]
     }
   ],
-  "run_status": "durable_attempt_ledger_synthetic_postgres_accepted",
-  "scope": "DEV-010 R040/R046 durable broker attempt ledger only, no source-release authority",
+  "run_status": "bounded_synthetic_bridge_runtime_accepted",
+  "scope": "DEV-010 R040/R046 explicit synthetic same-process canonical-consent bridge only",
   "previous_run_authors": [
     {
       "agent": "/root/writer_recovery_design",

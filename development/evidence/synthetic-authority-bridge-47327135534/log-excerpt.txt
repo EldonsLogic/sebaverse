@@ -1,0 +1,4 @@
+skeleton	Compile web and test DB-free API/config boundaries	2026-12-04T11:39:50.7816145Z 1335 passed, 1 deselected in 13.03s
+skeleton	Real PostgreSQL migration, readiness and teardown smoke	2026-12-04T11:42:31.0959768Z 1 passed in 22.50s
+skeleton	Foundation, dependency and phase regressions	2026-12-04T11:42:57.2266825Z Ran 301 tests in 4.802s
+skeleton	Preserve actual phase evidence even on failure	2026-12-04T11:42:58.0465543Z SHA256 digest of uploaded artifact zip is bdf8e505782c1016467236c5fbec52f0a0162dde230523b8d485789678d1164a

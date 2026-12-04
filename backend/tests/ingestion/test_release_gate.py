@@ -729,6 +729,7 @@ def test_record_clean_scan_rejects_mismatched_dispatch_id():
     [
         pytest.param("object_id", OBJECT_B, id="object_id"),
         pytest.param("source_sha256", hashlib.sha256(PDF_B).hexdigest(), id="source_sha256"),
+        pytest.param("parser_id", "other-parser-v1", id="parser_id"),
         pytest.param("generation", 2, id="generation"),
         pytest.param("byte_count", len(PDF_B), id="byte_count"),
         pytest.param("scope_digest", SCOPE_B, id="scope_digest"),
@@ -767,7 +768,7 @@ def test_record_clean_scan_rejects_mismatched_expected_fields(field, value):
 @pytest.mark.parametrize(
     "field,value",
     [
-        pytest.param("parser_id", "other-parser-v1", id="parser_id"),
+        pytest.param("parser_id", "invalid parser token", id="parser_id"),
         pytest.param("media_type", "text/plain", id="media_type"),
     ],
 )

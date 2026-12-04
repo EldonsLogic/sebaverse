@@ -227,3 +227,17 @@ Publishedc314dc4 in draftPR26; first actual run47210223884 failed PostgreSQL aft
 Corrected source aa98a0c in draft PR26 passed run47212639264 after fresh pre-use; real wrapper60 cases, CI1311 DB-free/301 foundation and clean teardown. Independent live_claim_design verified all eight source hashes, ZIP/all165 files,148 artifact/24 source bindings, exact manifest/config/11 layers. First c314 failure retained; two corrections used, last isolates only race fixture while product source unchanged. API monitoring/log timeouts recovered without workflow rerun. Runtime review/compact receipts and domain-model mapping saved. Acceptance is durable synthetic attempt bookkeeping, not source-release authority, owner authentication, production retention or F3.
 
 Final closing foundation301/validators/arithmetic/diff checks passed. Six push/PR checks green on source aa98a0c, protected remote refs unchanged. Final publication is evidence/domain-map/handover and generated VALIDATION date only; executable/test hashes unchanged.
+
+## 4 December 2026 — synthetic canonical-consent bridge started
+
+New branch from a546b4d; three actual parallel agents own disjoint implementation, tests and read-only review. Root recorded a new bounded plan and current ownership before integration. Gate-wide conservative invalidation and gate-only parser provenance validation resolve two interface issues; native validators remain unchanged. Source is in progress, with no new test/runtime acceptance claimed. This protects authored handoff ordering but adds no learner-visible feature or F3 approval.
+
+## 4 December 2026 — bridge first runtime failure and final correction
+
+Published source0b0751d in draft PR27. Fresh pre-use passed, PostgreSQL failed before new helper marker. Actual child traceback withheld; direct-script missing worker-root import reproduced without DB by root/three agents. Test-only bootstrap, earlier marker and isolated import regression are final second correction; product unchanged. Focused171, root backend1279 and foundation301 passed. First failure metadata/log retained; artifact download endpoint repeatedly failed, so ZIP/teardown not inspected. No rerun or threshold change.
+
+## 4 December 2026 — bounded synthetic consent bridge runtime accepted
+
+Corrected source5406f197 passed push47327135534/PR47327140754; all six checks green. Independent reviewer accepted exact6 hashes, ZIP/all165 files,148 artifact/24 source bindings, absent exception, matching OCI manifest/config/11 layer identities, real PostgreSQL wrapper66 cases and clean teardown. CI1335 DB-free/301 foundation passed. The110 runtime-only original inputs remain receipt-bound, not independently archived raw bytes. First-failure download recovered and teardown verified; hidden traceback unavailable. Both correction cycles used. No F3/native/complete authority-fence claim; no learner-visible feature added. Root closing changes are evidence/domain-map/handover only, with source unchanged.
+
+Closing foundation301, document validation, arithmetic and diff checks passed. All six tested executable/test hashes remain unchanged; final publication is records only.
