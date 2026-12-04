@@ -62,6 +62,7 @@ def authority_bridge_checks():
     print('ingestion_probe_case:authority-bridge', file=sys.stderr, flush=True)
     from time import monotonic_ns
     from types import SimpleNamespace
+    from modules.access.service import authorized_resource
     from modules.ingestion.authority_bridge import SyntheticAuthorityBridge
     from modules.ingestion.models import DispatchStageClaim
     from modules.ingestion.stage_claims import record_scanner_claim, record_parser_claim
@@ -72,7 +73,7 @@ def authority_bridge_checks():
     payload = b'%PDF-authored authority bridge only'
     digest = hashlib.sha256(payload).hexdigest()
 
-    def world(store):
+    def world(store, *, consent_expires_at=None, entitlement_expires_at=None, start_offset=timedelta(minutes=5)):
         # Separate learner/quota per scenario prevents prior fixture arithmetic collisions.
         token = uuid4().hex
         users = get_user_model()
@@ -83,15 +84,16 @@ def authority_bridge_checks():
         Membership.objects.create(tenant=tenant, actor=guardian, role='guardian')
         learner = Learner.objects.create(tenant=tenant, actor=actor)
         now = timezone.now()
+        started = now - start_offset
         relation = GuardianRelationship.objects.create(guardian=guardian, learner=learner,
-            verified_at=now, verification_ref='fixture.bridge')
+            verified_at=started, verification_ref='fixture.bridge')
         consent = ConsentRecord.objects.create(relationship=relation, purpose='tutoring',
             notice_version='fixture.v1', notice_locale='ar-EG', evidence_ref='fixture.bridge',
-            granted_at=now, expires_at=now + timedelta(hours=1))
+            granted_at=started, expires_at=consent_expires_at or (now + timedelta(hours=1)))
         course = Course.objects.create(tenant=tenant, edition_id='fixture.bridge', edition_version=1)
         enrollment = Enrollment.objects.create(learner=learner, course=course)
-        Entitlement.objects.create(enrollment=enrollment, purpose='tutoring', starts_at=now,
-            expires_at=now + timedelta(hours=1), remaining_units=99)
+        entitlement = Entitlement.objects.create(enrollment=enrollment, purpose='tutoring', starts_at=started,
+            expires_at=entitlement_expires_at or (now + timedelta(hours=1)), remaining_units=99)
         resource = ScopedResource.objects.create(learner=learner, course=course, kind='file',
             purpose='tutoring', edition_id=course.edition_id, edition_version=1)
         quota = UploadQuota.objects.create(learner=learner, course=course, limit_bytes=100000)
@@ -99,29 +101,35 @@ def authority_bridge_checks():
             'media_type': 'application/pdf', 'rights_claim': 'Authored synthetic fixture only.'})
         accept_bytes(actor, upload.pk, [payload], store)
         return SimpleNamespace(actor=actor, guardian=guardian, learner=learner, relation=relation,
-            consent=consent, upload=upload, quota=quota, resource=resource)
+            consent=consent, enrollment=enrollment, entitlement=entitlement,
+            upload=upload, quota=quota, resource=resource)
 
     def bridge():
         gate = ReleaseGate(supervisor_epoch=1)
         return gate, SyntheticAuthorityBridge(gate, 1)
 
-    def register(case, authority, claim):
+    def register(case, authority, claim, *, cutoff_seconds=120, job_seconds=90):
         now = timezone.now()
         source = SourceIdentity(device=0, inode=0, byte_count=len(payload), sha256=digest)
         deadline = DispatchDeadline.issue(issued_at=now, issued_monotonic_ns=monotonic_ns(),
-            authority_cutoff=now + timedelta(seconds=120))
+            authority_cutoff=now + timedelta(seconds=cutoff_seconds))
         authority.register_claim(claim.pk, FixtureParser.asset_id, source, deadline,
-            now + timedelta(seconds=90))
+            now + timedelta(seconds=job_seconds))
         return source
 
-    def manual(case, authority):
+    def record_claim(upload_pk):
         with transaction.atomic():
-            _, upload = service_module.locked(case.upload.pk)
+            _, upload = service_module.locked(upload_pk)
             upload.status = 'processing'
             upload.dispatch_id = uuid4()
             upload.save()
-            claim = record_scanner_claim(upload, uuid4(), FixtureScanner.asset_id)
-        return claim, register(case, authority, claim)
+            return record_scanner_claim(upload, uuid4(), FixtureScanner.asset_id)
+
+    def manual(case, authority, *, cutoff_seconds=120, job_seconds=90, register_now=True):
+        claim = record_claim(case.upload.pk)
+        if not register_now:
+            return claim, SourceIdentity(device=0, inode=0, byte_count=len(payload), sha256=digest)
+        return claim, register(case, authority, claim, cutoff_seconds=cutoff_seconds, job_seconds=job_seconds)
 
     def release(authority, claim, source, captures):
         def capture():
@@ -522,6 +530,139 @@ def authority_bridge_checks():
         assert reloaded.status == 'processing' and reloaded.generation == before_generation and not reloaded.purge_confirmed
         assert not gate.is_invalidated(str(claim.dispatch_id)) and not gate.is_reconciliation_required()
         checks.append('bridge-upload-withdraw-denial-rollback-and-tx-guards')
+
+        for short_kind in ('consent', 'entitlement'):
+            now = timezone.now()
+            cutoff_kwargs = (
+                {'consent_expires_at': now + timedelta(seconds=45)}
+                if short_kind == 'consent'
+                else {'entitlement_expires_at': now + timedelta(seconds=45)}
+            )
+            case = world(store, **cutoff_kwargs)
+            gate, authority = bridge()
+            claim, _ = manual(case, authority, register_now=False)
+            assert denied(lambda: register(case, authority, claim, cutoff_seconds=120, job_seconds=90)) == 'authority_denied'
+            assert authority.pinned_witnesses(claim.dispatch_id) is None
+            register(case, authority, claim, cutoff_seconds=30, job_seconds=25)
+            pinned = authority.pinned_witnesses(claim.dispatch_id)
+            assert pinned is not None
+            assert pinned.consent_id == case.consent.pk and pinned.entitlement_id == case.entitlement.pk
+            assert pinned.consent_expires_at == case.consent.expires_at
+            assert pinned.entitlement_expires_at == case.entitlement.expires_at
+        checks.append('bridge-witness-pin-cutoff-rejects-overlong-deadline')
+
+        for mode in ('expire', 'extend'):
+            now = timezone.now()
+            case = world(store, consent_expires_at=now + timedelta(seconds=60))
+            gate, authority = bridge()
+            claim, source = manual(case, authority, cutoff_seconds=45, job_seconds=30)
+            replacement_consent = ConsentRecord.objects.create(
+                relationship=case.relation, purpose='tutoring',
+                notice_version='fixture.v1', notice_locale='ar-EG', evidence_ref='fixture.replacement',
+                granted_at=now - timedelta(minutes=5), expires_at=now + timedelta(hours=2),
+            )
+            new_expiry = (now - timedelta(seconds=1)) if mode == 'expire' else (now + timedelta(hours=2))
+            ConsentRecord.objects.filter(pk=case.consent.pk).update(expires_at=new_expiry)
+            captures = []
+            assert denied(lambda: release(authority, claim, source, captures)) == 'authority_denied'
+            assert captures == []
+            if mode == 'expire':
+                fresh_upload = allocate(case.actor, case.resource.pk, uuid4().hex, {
+                    'byte_count': len(payload), 'media_type': 'application/pdf',
+                    'rights_claim': 'Authored synthetic fixture only.',
+                })
+                accept_bytes(case.actor, fresh_upload.pk, [payload], store)
+                fresh_claim = record_claim(fresh_upload.pk)
+                fresh_source = register(case, authority, fresh_claim)
+                fresh_pin = authority.pinned_witnesses(fresh_claim.dispatch_id)
+                assert fresh_pin is not None and fresh_pin.consent_id == replacement_consent.pk
+                fresh_captures = []
+                release(authority, fresh_claim, fresh_source, fresh_captures)
+                assert fresh_captures == ['captured']
+
+        for mode in ('expire', 'extend'):
+            now = timezone.now()
+            case = world(store, entitlement_expires_at=now + timedelta(seconds=60))
+            gate, authority = bridge()
+            claim, source = manual(case, authority, cutoff_seconds=45, job_seconds=30)
+            Entitlement.objects.create(
+                enrollment=case.enrollment, purpose='tutoring',
+                starts_at=now - timedelta(minutes=5), expires_at=now + timedelta(hours=2), remaining_units=99,
+            )
+            new_expiry = (now - timedelta(seconds=1)) if mode == 'expire' else (now + timedelta(hours=2))
+            Entitlement.objects.filter(pk=case.entitlement.pk).update(expires_at=new_expiry)
+            captures = []
+            assert denied(lambda: release(authority, claim, source, captures)) == 'authority_denied'
+            assert captures == []
+        checks.append('bridge-witness-pin-expiry-and-replacement-denied')
+
+        for revoke_kind in ('consent', 'entitlement'):
+            now = timezone.now()
+            case = world(
+                store,
+                consent_expires_at=now + timedelta(minutes=30),
+                entitlement_expires_at=now + timedelta(minutes=30),
+            )
+            c_long = ConsentRecord.objects.create(
+                relationship=case.relation, purpose='tutoring',
+                notice_version='fixture.v1', notice_locale='ar-EG', evidence_ref='fixture.long',
+                granted_at=now - timedelta(minutes=5), expires_at=now + timedelta(hours=2),
+            )
+            e_long = Entitlement.objects.create(
+                enrollment=case.enrollment, purpose='tutoring',
+                starts_at=now - timedelta(minutes=5), expires_at=now + timedelta(hours=2), remaining_units=99,
+            )
+            gate, authority = bridge()
+            claim, source = manual(case, authority)
+            pinned = authority.pinned_witnesses(claim.dispatch_id)
+            assert pinned is not None and pinned.consent_id == c_long.pk and pinned.entitlement_id == e_long.pk
+            if revoke_kind == 'consent':
+                ConsentRecord.objects.filter(pk=c_long.pk).update(withdrawn_at=timezone.now())
+            else:
+                Entitlement.objects.filter(pk=e_long.pk).update(revoked_at=timezone.now())
+            assert authorized_resource(case.actor, case.resource.pk) is not None
+            captures = []
+            assert denied(lambda: release(authority, claim, source, captures)) == 'authority_denied'
+            assert captures == []
+        checks.append('bridge-witness-pin-revocation-and-competing-witness-denied')
+
+        now = timezone.now()
+        case = world(
+            store,
+            consent_expires_at=now + timedelta(minutes=30),
+            entitlement_expires_at=now + timedelta(minutes=30),
+        )
+        c_long = ConsentRecord.objects.create(
+            relationship=case.relation, purpose='tutoring',
+            notice_version='fixture.v1', notice_locale='ar-EG', evidence_ref='fixture.long',
+            granted_at=now - timedelta(minutes=5), expires_at=now + timedelta(hours=2),
+        )
+        e_long = Entitlement.objects.create(
+            enrollment=case.enrollment, purpose='tutoring',
+            starts_at=now - timedelta(minutes=5), expires_at=now + timedelta(hours=2), remaining_units=99,
+        )
+        gate, authority = bridge()
+        claim, source = manual(case, authority)
+        pinned = authority.pinned_witnesses(claim.dispatch_id)
+        assert pinned is not None and pinned.consent_id == c_long.pk and pinned.entitlement_id == e_long.pk
+        try:
+            pinned.consent_id = case.consent.pk
+        except Exception:
+            pass
+        else:
+            raise AssertionError('Expected PinnedWitnesses to be frozen')
+        captures = []
+        release(authority, claim, source, captures)
+        authority.record_clean_scan(claim.pk, {
+            'asset_id': FixtureScanner.asset_id, 'sha256': digest, 'status': 'clean',
+        }, timezone.now() + timedelta(seconds=60))
+        with transaction.atomic():
+            _, upload = service_module.locked(case.upload.pk)
+            parser_claim = record_parser_claim(upload, claim, FixtureParser.asset_id)
+        release(authority, parser_claim, source, captures)
+        assert captures == ['captured', 'captured']
+        assert authority.pinned_witnesses(claim.dispatch_id) == pinned
+        checks.append('bridge-witness-pin-unchanged-valid-dispatch-succeeds')
     return checks
 
 

@@ -1,6 +1,6 @@
 # DEV-010 remaining live permission-revocation and authority-invalidation map
 
-4 December 2026 · R040/R046 · RISK-F3-004 · source baseline `637877c` (stacked branch `antigravity/upload-withdrawal-authority-fence-2026-12-04`).
+4 December 2026 · R040/R046 · RISK-F3-004 · source baseline `a7ba22d` (stacked branch `antigravity/timed-expiry-witness-pinning-2026-12-04`).
 
 This note maps every live permission-revocation and ingestion-mutation path currently present in `backend/` against the minimum invalidator coverage in [`production-authority-proposal.md`](production-authority-proposal.md) (lines 29–36). It uses direct source inspection only; it grants no F3, native, scanner, storage, or deployment approval.
 
@@ -22,7 +22,7 @@ This note maps every live permission-revocation and ingestion-mutation path curr
 | Enrollment & entitlement change / revocation / units | **None** (ORM `Enrollment`, `Entitlement` only) | — | No service writer | Unbridged; checked at live read. |
 | Course & curriculum edition activation / version drift | **None** (ORM `Course.*` only; `curriculum/` is DB-free validation) | — | No service writer | Unbridged; checked at live read. |
 | Scoped resource purpose / kind / active / edition change | **None** (ORM `ScopedResource.*` only) | — | No service writer | Unbridged; checked at live read. |
-| Timed-expiry witness pinning across a dispatch | `modules/access/service.py:9` `authorized_resource` (read-only) | None | Evaluates `now` dynamically; does **not** pin original qualifying consent/entitlement witness IDs or cutoffs | Gap remains: a replacement witness could satisfy a later `authorized_resource` call within the same dispatch (proposal L34). |
+| Timed-expiry witness pinning across a dispatch | `modules/access/service.py` `authorized_witnesses` + `modules/ingestion/authority_bridge.py` (`register_claim`, `release_stage`) | `UploadQuota` → `Upload` → `Learner` (→ `DispatchStageClaim`) | Pins original qualifying `ConsentRecord` and `Entitlement` IDs and original `expires_at` cutoffs; rejects overlong `DispatchDeadline`, replacement witnesses, competing-witness failover, and in-place expiry extension | **Added in `antigravity/timed-expiry-witness-pinning-2026-12-04`:** enforced at `register_claim` and `release_stage` `authority_check` under `ReleaseGate._lock`. Distinct from OS descriptor transfer / first-readability instant enforcement (remains held). |
 
 ## 2. Bypass vectors verified in `backend/`
 
@@ -34,9 +34,9 @@ This note maps every live permission-revocation and ingestion-mutation path curr
 ## 3. Sequenced path toward a complete upload authority fence
 
 1. **Completed previously (`5406f19` / `637877c`):** `SyntheticAuthorityBridge.withdraw_consent` (canonical consent withdrawal → `all_dispatches=True` gate fence).
-2. **This bounded unit (`antigravity/upload-withdrawal-authority-fence-2026-12-04`):** `SyntheticAuthorityBridge.withdraw_upload` — separates `service.withdraw` into `fence_withdrawal_in_tx` (short DB fence under `ReleaseGate.invalidate(object_id=str(upload_id))`) and `complete_withdrawal` (storage purge + `settle_withdrawal` strictly outside `ReleaseGate._lock`). Closes the upload-withdrawal TOCTOU window without adding schema migrations, dependencies, or changes to `release_gate.py`.
-3. **Next bounded software units (before any production upload enablement):**
-   - Pin original qualifying consent and entitlement witness cutoffs onto the dispatch/registration snapshot so replacement witnesses cannot extend a dispatch's deadline (proposal L34).
+2. **Completed (`1201db3` / `a7ba22d`, draft PR #28):** `SyntheticAuthorityBridge.withdraw_upload` — separates `service.withdraw` into `fence_withdrawal_in_tx` (short DB fence under `ReleaseGate.invalidate(object_id=str(upload_id))`) and `complete_withdrawal` (storage purge + `settle_withdrawal` strictly outside `ReleaseGate._lock`).
+3. **This bounded unit (`antigravity/timed-expiry-witness-pinning-2026-12-04`):** Pin original qualifying consent and entitlement witness IDs and original `expires_at` cutoffs onto the dispatch registration (`authorized_witnesses` + `PinnedWitnesses`), rejecting overlong `DispatchDeadline`, replacement/renewed witnesses, competing-witness failover, and in-place expiry extension at `register_claim` and `release_stage` (`authority_check`). Distinct from enforcement at the OS descriptor transfer / first-readability instant.
+4. **Next bounded software units (before any production upload enablement):**
    - Route `cleanup._prepare_target` and broker `process()` stage/commit transitions through the same authority-gate boundary, or reject unwrapped direct calls in gated runtimes.
    - Introduce canonical service writers (bumping `Learner.authorization_generation` or invalidating affected dispatches through the gate) for every remaining authority mutation category in Section 1 before exposing any HTTP/admin/maintenance mutation path.
-4. **Separate hardware/OS/policy holds (unchanged):** Native scanner/PDF qualification, real descriptor `SCM_RIGHTS` first-readability fence, strict transfer-time deadline, supervisor/peer/key authentication, cgroup v2 worker teardown, production retention/scheduling, and F3 exit remain held.
+5. **Separate hardware/OS/policy holds (unchanged):** Native scanner/PDF qualification, real descriptor `SCM_RIGHTS` first-readability fence, strict transfer-time deadline, supervisor/peer/key authentication, cgroup v2 worker teardown, production retention/scheduling, and F3 exit remain held.

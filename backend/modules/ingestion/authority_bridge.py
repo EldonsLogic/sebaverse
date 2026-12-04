@@ -18,13 +18,15 @@ from uuid import UUID
 
 from django.db import connection, transaction
 
+from modules.access.service import authorized_witnesses
 from modules.identity import consent
 from workers.parser.digital_pdf import _SCANNER_ID, _matches
+from workers.parser.dispatch_deadline import DispatchDeadline
 from workers.parser.release_gate import ReleaseGate, ReleaseGateError, ScanAttestation, SourceIdentity
 
 from .contracts import canonical
 from .models import DispatchStageClaim
-from .service import complete_withdrawal, fence_withdrawal_in_tx, live, locked, scope
+from .service import complete_withdrawal, fence_withdrawal_in_tx, locked, scope
 from .stage_claims import _claim_binding
 
 _thread = threading.local()
@@ -64,16 +66,38 @@ def _committed_claim(claim_id):
     return claim
 
 
-def _live_binding(quota, upload):
+@dataclass(frozen=True)
+class PinnedWitnesses:
+    consent_id: object
+    consent_expires_at: datetime
+    entitlement_id: object
+    entitlement_expires_at: datetime
+
+    @property
+    def authority_cutoff(self) -> datetime:
+        return min(self.consent_expires_at, self.entitlement_expires_at)
+
+
+def _live_binding(quota, upload, *, pinned_consent_id=None, pinned_entitlement_id=None):
     if upload.status != 'processing' or upload.quota_id != quota.pk:
         raise ReleaseGateError('authority_denied')
-    resource = live(upload)
-    if (resource is None or resource.purpose != 'tutoring'
-            or resource.learner_id != quota.learner_id or resource.course_id != quota.course_id):
+    witnesses = authorized_witnesses(
+        upload.actor,
+        upload.resource_id,
+        pinned_consent_id=pinned_consent_id,
+        pinned_entitlement_id=pinned_entitlement_id,
+    )
+    if witnesses is None:
+        raise ReleaseGateError('authority_denied')
+    resource = witnesses.resource
+    live_scope = scope(resource)
+    if (resource.kind != 'file' or resource.purpose != 'tutoring'
+            or resource.learner_id != quota.learner_id or resource.course_id != quota.course_id
+            or live_scope != upload.scope
+            or resource.learner.authorization_generation != upload.authorization_generation):
         raise ReleaseGateError('authority_denied')
     binding = _claim_binding(upload)
     binding['scope'] = canonical(binding['scope'])
-    live_scope = scope(resource)
     if binding['scope'] != canonical(live_scope):
         raise ReleaseGateError('authority_denied')
     scope_digest = hashlib.sha256(canonical({
@@ -84,7 +108,7 @@ def _live_binding(quota, upload):
         'resource': str(resource.pk),
         'authorization_generation': resource.learner.authorization_generation,
     })).hexdigest()
-    return binding, scope_digest
+    return binding, scope_digest, witnesses
 
 
 def _matches_binding(claim, binding):
@@ -102,6 +126,7 @@ class _Registration:
     binding: Mapping
     expected: Mapping
     source_identity: SourceIdentity
+    witnesses: PinnedWitnesses
 
     def matches_scanner(self, claim):
         return (
@@ -119,13 +144,23 @@ class SyntheticAuthorityBridge:
         self._supervisor_epoch = supervisor_epoch
         self._registrations = {}
 
+    def pinned_witnesses(self, dispatch_id):
+        if type(dispatch_id) is not UUID:
+            return None
+        registration = self._registrations.get(dispatch_id)
+        return registration.witnesses if registration is not None else None
+
     @_command
     def register_claim(self, scanner_claim_id, parser_id, source_identity, deadline, job_expires_at):
         """Bind a committed scanner attempt to live authority and trusted fixture provenance."""
         claim = _committed_claim(scanner_claim_id)
+        if type(deadline) is not DispatchDeadline:
+            raise ReleaseGateError('invalid_argument')
         with transaction.atomic(durable=True):
             quota, upload = locked(claim.upload_id)
-            binding, scope_digest = _live_binding(quota, upload)
+            binding, scope_digest, witnesses = _live_binding(quota, upload)
+            if deadline.expires_at > witnesses.authority_cutoff:
+                raise ReleaseGateError('authority_denied')
             scanner_claim = DispatchStageClaim.objects.select_for_update().get(pk=claim.pk)
             if (scanner_claim.stage != _SCANNER or not _matches(_SCANNER_ID, scanner_claim.asset_id)
                     or not _matches_binding(scanner_claim, binding)):
@@ -140,9 +175,16 @@ class SyntheticAuthorityBridge:
                 'byte_count': upload.stored_bytes,
                 'scope_digest': scope_digest,
             }
+            pinned = PinnedWitnesses(
+                consent_id=witnesses.consent_id,
+                consent_expires_at=witnesses.consent_expires_at,
+                entitlement_id=witnesses.entitlement_id,
+                entitlement_expires_at=witnesses.entitlement_expires_at,
+            )
             registration = _Registration(
                 scanner_claim.pk, scanner_claim.owner_id, scanner_claim.asset_id,
                 MappingProxyType(binding), MappingProxyType(expected), source_identity,
+                pinned,
             )
 
         # DB locks have been released before entering the gate. Release will
@@ -166,8 +208,20 @@ class SyntheticAuthorityBridge:
         def authority_check():
             with transaction.atomic(durable=True):
                 quota, upload = locked(registration.binding['upload_id'])
-                binding, scope_digest = _live_binding(quota, upload)
-                if binding != registration.binding or scope_digest != registration.expected['scope_digest']:
+                pinned = registration.witnesses
+                binding, scope_digest, witnesses = _live_binding(
+                    quota,
+                    upload,
+                    pinned_consent_id=pinned.consent_id,
+                    pinned_entitlement_id=pinned.entitlement_id,
+                )
+                if (binding != registration.binding
+                        or scope_digest != registration.expected['scope_digest']
+                        or witnesses.consent_id != pinned.consent_id
+                        or witnesses.entitlement_id != pinned.entitlement_id
+                        or witnesses.consent_expires_at != pinned.consent_expires_at
+                        or witnesses.entitlement_expires_at != pinned.entitlement_expires_at
+                        or witnesses.checked_at >= pinned.authority_cutoff):
                     return False
                 claims = DispatchStageClaim.objects.select_for_update()
                 scanner_claim = claims.get(pk=registration.scanner_claim_id)
