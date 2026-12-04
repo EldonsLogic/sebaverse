@@ -1,11 +1,14 @@
 """Portable gate compatibility and bridge entry guards; no DB race proof here."""
+from contextlib import contextmanager
+import traceback
 from types import SimpleNamespace
+from uuid import UUID, uuid4
 
 import pytest
 
 from tests.ingestion.test_release_gate import (
-    DISPATCH_A, DISPATCH_B, OWNER_A, make_expected, make_source_identity,
-    register, reject, ReleaseGate,
+    DISPATCH_A, DISPATCH_B, OBJECT_A, OBJECT_B, OWNER_A, make_expected,
+    make_source_identity, register, reject, ReleaseGate,
 )
 from workers.parser.digital_pdf import _validated_expected
 from workers.parser.keyless_transport import _snapshot_expected
@@ -78,6 +81,7 @@ def test_all_bridge_public_entries_reject_caller_transactions_before_database(mo
         lambda: bridge.release_stage(1, None, lambda: True),
         lambda: bridge.record_clean_scan(1, {}, None),
         lambda: bridge.withdraw_consent(None, None),
+        lambda: bridge.withdraw_upload(None, uuid4(), None),
     ]
     for operation in operations:
         with pytest.raises(ReleaseGateError) as caught:
@@ -104,6 +108,138 @@ def test_bridge_database_failure_is_content_free_and_unchained(monkeypatch):
         assert caught.value.code == 'authority_denied'
         assert caught.value.__cause__ is None and caught.value.__context__ is None
         assert 'authored-private-database-sentinel' not in ''.join(traceback.format_exception(caught.value))
+
+
+@pytest.mark.parametrize('upload_id', [None, 'not-a-uuid', 123, str(uuid4())])
+def test_withdraw_upload_rejects_invalid_upload_id_before_database_or_gate(monkeypatch, upload_id):
+    from modules.ingestion import authority_bridge as module
+    gate = ReleaseGate(supervisor_epoch=1)
+    register(gate)
+    bridge = module.SyntheticAuthorityBridge(gate, 1)
+    monkeypatch.setattr(module, 'connection', SimpleNamespace(in_atomic_block=False))
+    monkeypatch.setattr(module, 'transaction', SimpleNamespace(get_autocommit=lambda: True))
+    monkeypatch.setattr(ReleaseGate, 'invalidate', lambda *args, **kwargs: pytest.fail('gate touched'))
+    with pytest.raises(ReleaseGateError) as caught:
+        bridge.withdraw_upload(SimpleNamespace(pk=1), upload_id, None)
+    assert caught.value.code == 'invalid_argument'
+    assert not gate.is_invalidated(DISPATCH_A)
+
+
+def test_withdraw_upload_selectively_fences_object_and_completes_outside_gate(monkeypatch):
+    from modules.ingestion import authority_bridge as module
+    gate = ReleaseGate(supervisor_epoch=1)
+    register(gate)
+    register(gate, expected=make_expected(dispatch_id=DISPATCH_B, object_id=OBJECT_B))
+    bridge = module.SyntheticAuthorityBridge(gate, 1)
+
+    callbacks = []
+
+    @contextmanager
+    def fake_atomic(*args, **kwargs):
+        assert kwargs.get('durable') is True
+        callbacks.clear()
+        yield
+        for callback in list(callbacks):
+            callback()
+
+    monkeypatch.setattr(module, 'connection', SimpleNamespace(in_atomic_block=False))
+    monkeypatch.setattr(module, 'transaction', SimpleNamespace(
+        get_autocommit=lambda: True,
+        atomic=fake_atomic,
+        on_commit=callbacks.append,
+    ))
+
+    actor = SimpleNamespace(pk=1)
+    store = SimpleNamespace(name='fixture-store')
+    target_id = UUID(OBJECT_A)
+    fence_token = object()
+    settled_upload = SimpleNamespace(pk=target_id, status='deleted', purge_confirmed=True)
+
+    def fake_fence(got_actor, got_upload_id):
+        assert got_actor is actor and got_upload_id == target_id
+        return fence_token
+
+    def fake_complete(got_actor, got_fence, got_store):
+        assert got_actor is actor and got_fence is fence_token and got_store is store
+        assert gate._lock.acquire(blocking=False)
+        gate._lock.release()
+        return settled_upload
+
+    monkeypatch.setattr(module, 'fence_withdrawal_in_tx', fake_fence)
+    monkeypatch.setattr(module, 'complete_withdrawal', fake_complete)
+
+    assert bridge.withdraw_upload(actor, target_id, store) is settled_upload
+    assert gate.is_invalidated(DISPATCH_A)
+    assert not gate.is_invalidated(DISPATCH_B)
+    assert not gate.is_reconciliation_required()
+
+    gate2 = ReleaseGate(supervisor_epoch=1)
+    register(gate2)
+    register(gate2, expected=make_expected(dispatch_id=DISPATCH_B, object_id=OBJECT_B))
+    bridge2 = module.SyntheticAuthorityBridge(gate2, 1)
+
+    def failing_complete(got_actor, got_fence, got_store):
+        assert got_actor is actor and got_fence is fence_token and got_store is store
+        assert gate2._lock.acquire(blocking=False)
+        gate2._lock.release()
+        raise RuntimeError('authored-private-complete-withdrawal-sentinel')
+
+    monkeypatch.setattr(module, 'complete_withdrawal', failing_complete)
+
+    with pytest.raises(ReleaseGateError) as caught:
+        bridge2.withdraw_upload(actor, target_id, store)
+    assert caught.value.code == 'authority_denied'
+    assert caught.value.__cause__ is None and caught.value.__context__ is None
+    assert 'authored-private-complete-withdrawal-sentinel' not in ''.join(
+        traceback.format_exception(caught.value)
+    )
+    assert gate2.is_invalidated(DISPATCH_A)
+    assert not gate2.is_invalidated(DISPATCH_B)
+
+
+def test_withdraw_upload_fence_failure_requires_reconciliation_and_skips_complete(monkeypatch):
+    from modules.ingestion import authority_bridge as module
+    gate = ReleaseGate(supervisor_epoch=1)
+    register(gate)
+    register(gate, expected=make_expected(dispatch_id=DISPATCH_B, object_id=OBJECT_B))
+    bridge = module.SyntheticAuthorityBridge(gate, 1)
+
+    callbacks = []
+
+    @contextmanager
+    def fake_atomic(*args, **kwargs):
+        assert kwargs.get('durable') is True
+        callbacks.clear()
+        yield
+        for callback in list(callbacks):
+            callback()
+
+    monkeypatch.setattr(module, 'connection', SimpleNamespace(in_atomic_block=False))
+    monkeypatch.setattr(module, 'transaction', SimpleNamespace(
+        get_autocommit=lambda: True,
+        atomic=fake_atomic,
+        on_commit=callbacks.append,
+    ))
+
+    def failing_fence(*args, **kwargs):
+        raise RuntimeError('authored-private-fence-sentinel')
+
+    monkeypatch.setattr(module, 'fence_withdrawal_in_tx', failing_fence)
+    monkeypatch.setattr(
+        module, 'complete_withdrawal',
+        lambda *args, **kwargs: pytest.fail('complete_withdrawal must not run after fence failure'),
+    )
+
+    with pytest.raises(ReleaseGateError) as caught:
+        bridge.withdraw_upload(SimpleNamespace(pk=1), UUID(OBJECT_A), None)
+    assert caught.value.code == 'reconciliation_required'
+    assert caught.value.__cause__ is None and caught.value.__context__ is None
+    assert 'authored-private-fence-sentinel' not in ''.join(
+        traceback.format_exception(caught.value)
+    )
+    assert gate.is_reconciliation_required()
+    assert gate.is_invalidated(DISPATCH_A)
+    assert not gate.is_invalidated(DISPATCH_B)
 
 
 def test_direct_script_probe_bootstrap_imports_bridge_without_database(tmp_path):

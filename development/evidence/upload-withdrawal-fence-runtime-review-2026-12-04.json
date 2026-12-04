@@ -1,0 +1,98 @@
+{
+  "task": "DEV-010",
+  "requirements": [
+    "R040",
+    "R046"
+  ],
+  "risk": "RISK-F3-004",
+  "date": "2026-12-04",
+  "timezone": "Africa/Cairo",
+  "branch": "antigravity/upload-withdrawal-authority-fence-2026-12-04",
+  "draft_pr": "https://github.com/EldonsLogic/sebaverse/pull/28",
+  "reviewer": "Independent Runtime Evidence Reviewer (conversation 2e38c7a5-3c6c-4935-be81-58d41cd1deca)",
+  "verdict": "ACCEPTED_FOR_BOUNDED_UPLOAD_WITHDRAWAL_FENCE",
+  "tested_commit": "1201db3fc2cd14a224cd6ae4aef980d5e6303123",
+  "base_commit": "637877ce9c7d7da3abde640da9e23b31d214e1bc",
+  "source_sha256": {
+    "backend/modules/ingestion/service.py": "6519d984d5ac8f3e152db498537c40d68ca963c7d21997b340acb4937dcd0e7f",
+    "backend/modules/ingestion/authority_bridge.py": "ffb93d83186aae252453f42780a4820465102e0ccbe1854bda6d93f3f870e83f",
+    "backend/tests/ingestion/test_authority_bridge.py": "c5e39749227ed1c390f5e8bc15fb468c7b45613e03f68283e1ea8503ef297a95",
+    "backend/tests/ingestion/postgres_probe.py": "557539927189f67f8cb72257116ad645b7fd3233d393e43648843c34abb19e62",
+    "backend/tests/test_postgres_integration.py": "1db43cc6683082f19397f9cac6668a9877e437238eab5d22e786c3cec55f2b80",
+    "workers/parser/authority-invalidation-map.md": "9cc03b10ca4d19678bd877058e902f0c4acd0a607544adad2c54bbaccff735ec",
+    "workers/parser/synthetic-authority-bridge-contract.md": "5d5875cc9a416ec010a143920c03bafa1b552b1e6561dde8e1190db940df6f5f"
+  },
+  "correction_cycles_used": 1,
+  "run": {
+    "id": 47334654350,
+    "event": "push",
+    "conclusion": "success",
+    "url": "https://github.com/EldonsLogic/sebaverse/actions/runs/47334654350",
+    "foundation_push_run": 47334654429,
+    "dependency_push_run": 47334654330,
+    "duplicate_pr_run": 47335826075,
+    "foundation_pr_run": 47335826181,
+    "dependency_pr_run": 47335826156,
+    "all_six_push_pr_checks": "pass"
+  },
+  "artifact": {
+    "id": 15840922706,
+    "zip_sha256": "5a5b8f48688cf230358b630fbb87de987016a2ad80f47cacbed52cbc46c61429",
+    "size_bytes": 1807649,
+    "crc": "pass",
+    "extracted_files_verified": 165
+  },
+  "bindings": {
+    "preuse_sha256": "dc960f94379bc8d8e5468d1bdf5729a093a6c1cd2f9d8f5a6ccda64251ed55db",
+    "platform_manifest_digest": "sha256:876137909c135bff48cc351d2dca61134776c09fa28aca323863e17a723dcc65",
+    "config_digest": "sha256:a33e2cbce727dcc401b77dfde615d2a27f6510ea9cccfaf47a1a4932a6a964c7",
+    "oci_archive_sha256_receipt_bound": "974f476dd88174513c035719b0eaad2cbf32c6102f5985e56245b25ba5ddbab3",
+    "artifact_backed_inputs_verified": 148,
+    "committed_source_inputs_verified": 24,
+    "absent_exception_binding": null,
+    "runtime_only_input_original_bytes_not_archived": 110,
+    "rootfs_layer_identities_receipt_matched": 11,
+    "preuse_pass_utc": "2026-12-04T12:31:59.344761+00:00",
+    "database_step_start_utc": "2026-12-04T12:32:04.3422199Z"
+  },
+  "checks": {
+    "postgresql_wrapper": "1 passed in 26.49s; exact reviewed wrapper enforces all 70 ingestion cases including 4 new bridge-upload-withdraw groups",
+    "individual_case_success_logged": false,
+    "db_free_backend_passed": 1341,
+    "db_free_backend_deselected": 1,
+    "foundation_tests_passed": 301,
+    "teardown": "pass, errors empty",
+    "compact_receipts": "Four original receipts byte-matched in upload-withdrawal-fence-47334654350/; preuse-summary.json repository_bindings fixed to exact 24 SHA-256 hashes + 1 null after reviewer hygiene catch",
+    "image_severity_counts": {
+      "medium": 3
+    },
+    "system_native_severity_counts": {
+      "medium": 33,
+      "negligible": 1
+    },
+    "postgres_core_severity_counts": {
+      "medium": 1
+    },
+    "critical_high_unknown_kev_blockers": 0,
+    "active_high_exception": false
+  },
+  "evidence_classification": {
+    "verified_raw_bytes": [
+      "Commit 1201db3 and all 7 preparation-review files",
+      "Artifact ZIP 15840922706 SHA-256, CRC, and 165 extracted files",
+      "4 original receipts byte-matched in development/evidence/upload-withdrawal-fence-47334654350/",
+      "preuse-result.json and 3 raw CVE JSON reports",
+      "148 artifact-backed inputs and 24 committed repository inputs (0 mismatches)"
+    ],
+    "receipt_backed_claims": [
+      "110 runtime-only input_hashes entries not archived in ZIP (postgres-derived.oci.tar, grype/syft binaries, 80 Python runtime/dynload files, 24 system shared libraries, 3 .venv files)",
+      "OCI archive bytes, 11 RootFS layer contents, and docker inspect runtime state",
+      "Disposable runner teardown completion in postgres-teardown.json"
+    ],
+    "missing_or_unqualified": [
+      "Individual probe-case execution logs for the 70 ingestion cases (asserted by wrapper, not individually emitted)",
+      "Direct unwrapped service calls, cleanup._prepare_target, broker process(), ORM-only authority mutations, timed-expiry witness pinning",
+      "Native descriptor first-readability, strict transfer-time deadline, supervisor authentication, physical worker teardown, native scanner/PDF qualification, real uploads, and F3"
+    ]
+  }
+}

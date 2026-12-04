@@ -24,7 +24,7 @@ from workers.parser.release_gate import ReleaseGate, ReleaseGateError, ScanAttes
 
 from .contracts import canonical
 from .models import DispatchStageClaim
-from .service import live, locked, scope
+from .service import complete_withdrawal, fence_withdrawal_in_tx, live, locked, scope
 from .stage_claims import _claim_binding
 
 _thread = threading.local()
@@ -233,3 +233,29 @@ class SyntheticAuthorityBridge:
         self._gate.invalidate(supervisor_epoch=self._supervisor_epoch, all_dispatches=True,
                               commit_check=commit_check)
         return record
+
+    @_command
+    def withdraw_upload(self, actor, upload_id, store):
+        """Commit upload withdrawal fence under gate lock, then purge and settle outside it."""
+        if type(upload_id) is not UUID:
+            raise ReleaseGateError('invalid_argument')
+        committed = False
+        fence = None
+
+        def confirm_commit():
+            nonlocal committed
+            committed = True
+
+        def commit_check():
+            nonlocal fence
+            with transaction.atomic(durable=True):
+                fence = fence_withdrawal_in_tx(actor, upload_id)
+                transaction.on_commit(confirm_commit)
+            return committed
+
+        self._gate.invalidate(
+            supervisor_epoch=self._supervisor_epoch,
+            object_id=str(upload_id),
+            commit_check=commit_check,
+        )
+        return complete_withdrawal(actor, fence, store)

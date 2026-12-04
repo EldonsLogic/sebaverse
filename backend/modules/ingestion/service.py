@@ -448,33 +448,51 @@ def _withdraw_protected_writer(actor, upload, generation, binding, store):
         return upload
 
 
-def withdraw(actor,upload_id,store):
-    _require_autocommit_io()
-    with transaction.atomic():
-        quota,upload=locked(upload_id)
-        if not _owns_upload(actor, upload):raise Denied('Cannot withdraw another actor upload')
-        if upload.status=='deleted' and getattr(upload,'purge_confirmed',False) is True:return upload
-        old=upload.status
-        if old not in ['withdrawn','deleted']:upload.status='withdrawn';upload.generation+=1
-        upload.save()
-        active = upload.writer_active
-        generation = upload.generation
-        binding = getattr(upload, 'writer_binding', None)
-        manifest_binding = copy.deepcopy(getattr(upload, 'manifest_binding', None))
-        if manifest_binding is not None and (active or binding is not None):
-            raise Conflict('Overlapping source and manifest obligations')
-        if manifest_binding is None and (getattr(upload, 'manifest_reserved_bytes', 0)
-                                         or getattr(upload, 'manifest_writer_active', False)):
-            raise Conflict('Unbound manifest obligation')
-    if manifest_binding is not None:
-        return _withdraw_manifest(actor, upload, generation, manifest_binding, store)
-    if active:
-        return _withdraw_protected_writer(actor, upload, generation, binding, store)
+@dataclass(frozen=True)
+class WithdrawalFence:
+    upload: object
+    generation: int
+    active: bool
+    binding: object
+    manifest_binding: object
+    already_settled: bool
+
+
+def fence_withdrawal_in_tx(actor, upload_id):
+    _, upload = locked(upload_id)
+    if not _owns_upload(actor, upload):
+        raise Denied('Cannot withdraw another actor upload')
+    if upload.status == 'deleted' and getattr(upload, 'purge_confirmed', False) is True:
+        return WithdrawalFence(upload, upload.generation, False, None, None, True)
+    old = upload.status
+    if old not in ['withdrawn', 'deleted']:
+        upload.status = 'withdrawn'
+        upload.generation += 1
+    upload.save()
+    active = upload.writer_active
+    generation = upload.generation
+    binding = getattr(upload, 'writer_binding', None)
+    manifest_binding = copy.deepcopy(getattr(upload, 'manifest_binding', None))
+    if manifest_binding is not None and (active or binding is not None):
+        raise Conflict('Overlapping source and manifest obligations')
+    if manifest_binding is None and (getattr(upload, 'manifest_reserved_bytes', 0)
+                                     or getattr(upload, 'manifest_writer_active', False)):
+        raise Conflict('Unbound manifest obligation')
+    return WithdrawalFence(upload, generation, active, binding, manifest_binding, False)
+
+
+def complete_withdrawal(actor, fence, store):
+    if fence.already_settled:
+        return fence.upload
+    if fence.manifest_binding is not None:
+        return _withdraw_manifest(actor, fence.upload, fence.generation, fence.manifest_binding, store)
+    if fence.active:
+        return _withdraw_protected_writer(actor, fence.upload, fence.generation, fence.binding, store)
     # Access is denied before I/O. Failed purge retains charged bytes until retry.
-    _confirm_purge(store,upload.id)
+    _confirm_purge(store, fence.upload.id)
     with transaction.atomic():
-        quota,current=locked(upload_id)
-        if current.status in ['withdrawn','deleted']:
+        quota, current = locked(fence.upload.id)
+        if current.status in ['withdrawn', 'deleted']:
             if (current.writer_active or getattr(current, 'writer_binding', None) is not None
                     or getattr(current, 'manifest_binding', None) is not None
                     or getattr(current, 'manifest_reserved_bytes', 0)
@@ -482,3 +500,10 @@ def withdraw(actor,upload_id,store):
                 raise Conflict('Writer closure not confirmed')
             settle_withdrawal(quota, current)
         return current
+
+
+def withdraw(actor, upload_id, store):
+    _require_autocommit_io()
+    with transaction.atomic():
+        fence = fence_withdrawal_in_tx(actor, upload_id)
+    return complete_withdrawal(actor, fence, store)

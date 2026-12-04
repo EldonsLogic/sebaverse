@@ -381,6 +381,147 @@ def authority_bridge_checks():
             assert denied(lambda: release(authority, parser_claim, source, captures))
             assert captures == []
         checks.append('bridge-live-durable-owner-snapshot-claim-negatives')
+
+        case, unrelated = world(store), world(store)
+        gate, authority = bridge()
+        claim, source = manual(case, authority)
+        other_claim, other_source = manual(unrelated, authority)
+        withdrawn = authority.withdraw_upload(case.actor, case.upload.pk, store)
+        assert withdrawn.status == 'deleted' and withdrawn.purge_confirmed is True
+        refreshed = Upload.objects.get(pk=case.upload.pk)
+        assert refreshed.status == 'deleted' and refreshed.purge_confirmed is True
+        assert gate.is_invalidated(str(claim.dispatch_id))
+        assert denied(lambda: release(authority, claim, source, [])) == 'dispatch_invalidated'
+        assert not gate.is_invalidated(str(other_claim.dispatch_id))
+        other_captures = []
+        release(authority, other_claim, other_source, other_captures)
+        assert other_captures == ['captured']
+        authority.record_clean_scan(other_claim.pk, {'asset_id': FixtureScanner.asset_id,
+            'sha256': digest, 'status': 'clean'}, timezone.now() + timedelta(seconds=60))
+        assert Upload.objects.get(pk=unrelated.upload.pk).status == 'processing'
+        checks.append('bridge-upload-withdraw-selective-object-fence')
+
+        case = world(store)
+        gate, authority = bridge()
+        entered, resume, attempted, committed = Event(), Event(), Event(), Event()
+        timeline = []
+        def held_upload_capture(scanner):
+            entered.set()
+            assert resume.wait(5), 'Short capture fixture was not released'
+            timeline.append('capture-finished')
+        def wait_for_withdraw(_scanner):
+            assert committed.wait(5), 'Upload withdrawal did not complete after capture'
+        scanner = Scanner(case, authority, during_capture=held_upload_capture, compute=wait_for_withdraw)
+        parser = Parser(case, authority, scanner)
+        purged_outside_gate = []
+        orig_purge = store.purge_confirmed
+        def checked_purge(object_id, *, directory=None):
+            assert gate._lock.acquire(blocking=False), 'Purge ran while ReleaseGate._lock was held'
+            gate._lock.release()
+            purged_outside_gate.append(object_id)
+            return orig_purge(object_id, directory=directory)
+        def withdraw_upload_waiting():
+            attempted.set()
+            try:
+                result = authority.withdraw_upload(case.actor, case.upload.pk, store)
+                timeline.append('withdraw-committed')
+                return result
+            finally:
+                committed.set()
+        with patch.object(store, 'purge_confirmed', side_effect=checked_purge), ThreadPoolExecutor(max_workers=2) as pool:
+            processing = pool.submit(separate, lambda: process(case.upload.pk, store, scanner, parser, assets))
+            try:
+                assert entered.wait(5)
+                withdrawing = pool.submit(separate, withdraw_upload_waiting)
+                assert attempted.wait(5)
+                assert not committed.wait(0.05)
+                assert Upload.objects.get(pk=case.upload.pk).status == 'processing'
+            finally:
+                resume.set()
+            withdrawn_result = withdrawing.result(timeout=5)
+            process_result = processing.result(timeout=5)
+        assert timeline.index('capture-finished') < timeline.index('withdraw-committed')
+        assert purged_outside_gate == [str(case.upload.pk)]
+        assert withdrawn_result.status == 'deleted' and withdrawn_result.purge_confirmed is True
+        assert process_result.status in ('withdrawn', 'deleted')
+        assert Upload.objects.get(pk=case.upload.pk).status == 'deleted'
+        dispatch = str(scanner.claim.dispatch_id)
+        assert gate.is_invalidated(dispatch) and gate.has_pending_teardown(dispatch)
+        assert denied(lambda: release(authority, scanner.claim, scanner.source, []))
+        gate.confirm_teardown(supervisor_epoch=1, dispatch_id=dispatch)
+        assert gate.is_invalidated(dispatch) and not gate.has_pending_teardown(dispatch)
+        checks.append('bridge-upload-withdraw-shortcapture-first-purges-outside-gate')
+
+        case = world(store)
+        gate, authority = bridge()
+        def compute_with_upload_withdraw(scanner):
+            pool = ThreadPoolExecutor(max_workers=1)
+            future = pool.submit(separate, lambda: authority.withdraw_upload(
+                case.actor, case.upload.pk, store))
+            try:
+                future.result(timeout=5)
+            except BaseException:
+                pool.shutdown(wait=False, cancel_futures=True)
+                raise
+            else:
+                pool.shutdown(wait=True)
+            reloaded = Upload.objects.get(pk=case.upload.pk)
+            assert reloaded.status == 'deleted' and reloaded.purge_confirmed is True
+        scanner = Scanner(case, authority, compute=compute_with_upload_withdraw)
+        parser = Parser(case, authority, scanner)
+        assert process(case.upload.pk, store, scanner, parser, assets).status == 'deleted'
+        assert scanner.captures == ['scanner'] and scanner.calls == 1
+        assert parser.captures == [] and parser.calls == 0
+        assert not DispatchStageClaim.objects.filter(upload=case.upload, stage='parser').exists()
+        assert gate.has_pending_teardown(str(scanner.claim.dispatch_id))
+        checks.append('bridge-upload-withdraw-during-compute-denies-parser')
+
+        for rollback in (False, True):
+            gate, authority = bridge()
+            case, unrelated = world(store), world(store)
+            claim, source = manual(case, authority)
+            other_claim, _ = manual(unrelated, authority)
+            before_generation = Upload.objects.get(pk=case.upload.pk).generation
+            orig_save = Upload.save
+            def rollback_upload_save(self, *args, **kwargs):
+                orig_save(self, *args, **kwargs)
+                raise RuntimeError('authored-private-upload-rollback-sentinel')
+            context = patch.object(Upload, 'save', autospec=True, side_effect=rollback_upload_save) if rollback else nullcontext()
+            with context:
+                assert denied(lambda: authority.withdraw_upload(
+                    case.actor if rollback else unrelated.actor, case.upload.pk, store)) == 'reconciliation_required'
+            reloaded = Upload.objects.get(pk=case.upload.pk)
+            assert reloaded.status == 'processing' and reloaded.generation == before_generation and not reloaded.purge_confirmed
+            assert store.path(str(case.upload.pk)).exists()
+            assert gate.is_reconciliation_required()
+            assert gate.is_invalidated(str(claim.dispatch_id))
+            captures = []
+            assert denied(lambda: release(authority, claim, source, captures)) == 'reconciliation_required'
+            assert captures == []
+
+        case = world(store)
+        gate, authority = bridge()
+        claim, source = manual(case, authority)
+        before_generation = Upload.objects.get(pk=case.upload.pk).generation
+        with transaction.atomic():
+            assert denied(lambda: authority.withdraw_upload(case.actor, case.upload.pk, store)) == 'invalid_argument'
+        transaction.set_autocommit(False)
+        try:
+            assert denied(lambda: authority.withdraw_upload(case.actor, case.upload.pk, store)) == 'invalid_argument'
+        finally:
+            connection.rollback()
+            transaction.set_autocommit(True)
+        for bad_id in (None, 'not-a-uuid', 123, str(case.upload.pk)):
+            assert denied(lambda: authority.withdraw_upload(case.actor, bad_id, store)) == 'invalid_argument'
+        def reentry_upload_withdraw():
+            assert not connection.in_atomic_block
+            assert denied(lambda: authority.withdraw_upload(case.actor, case.upload.pk, store)) == 'invalid_argument'
+            return True
+        authority.release_stage(claim.pk, source, reentry_upload_withdraw)
+        reloaded = Upload.objects.get(pk=case.upload.pk)
+        assert reloaded.status == 'processing' and reloaded.generation == before_generation and not reloaded.purge_confirmed
+        assert not gate.is_invalidated(str(claim.dispatch_id)) and not gate.is_reconciliation_required()
+        checks.append('bridge-upload-withdraw-denial-rollback-and-tx-guards')
     return checks
 
 
