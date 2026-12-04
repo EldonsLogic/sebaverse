@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "run": "synthetic-authority-bridge-2026-12-04",
+  "run": "upload-withdrawal-authority-fence-2026-12-04",
   "max_concurrent_including_orchestrator": 4,
   "paid_provider_budget_usd": 0,
   "token_budget": null,
@@ -14,9 +14,82 @@
       ],
       "status": "completed",
       "files": [
+        "workers/parser/authority-invalidation-map.md",
+        "workers/parser/synthetic-authority-bridge-contract.md",
+        "development shared records"
+      ]
+    },
+    {
+      "agent": "3174de8c-c731-46c7-913c-643f0908a44e",
+      "roles": [
+        "Bridge Implementation Engineer"
+      ],
+      "status": "completed",
+      "files": [
+        "backend/modules/ingestion/service.py",
+        "backend/modules/ingestion/authority_bridge.py"
+      ]
+    },
+    {
+      "agent": "7aa54a8f-b7bc-4222-a3f1-38411e856e1a",
+      "roles": [
+        "Bridge Test Engineer"
+      ],
+      "status": "completed",
+      "files": [
+        "backend/tests/ingestion/test_authority_bridge.py",
+        "backend/tests/ingestion/postgres_probe.py",
+        "backend/tests/test_postgres_integration.py"
+      ]
+    },
+    {
+      "agent": "26ca037c-0ad6-4802-96fa-294866859f66",
+      "roles": [
+        "Independent Security and Design Reviewer"
+      ],
+      "status": "completed",
+      "files": [
+        "read-only preparation review"
+      ]
+    }
+  ],
+  "run_status": "preparation_review_accepted_pending_ci",
+  "scope": "DEV-010 R040/R046 live revocation map and bounded SyntheticAuthorityBridge.withdraw_upload selective object_id fence",
+  "previous_run_authors": [
+    {
+      "agent": "a266d8ee-da76-442f-91a4-ba2c0f4b257e",
+      "roles": [
+        "Identity and Access Path Mapper"
+      ],
+      "status": "completed",
+      "files": [
+        "read-only identity/access/operations/curriculum/config revocation mapping"
+      ],
+      "prior_run": "upload-withdrawal-authority-fence-2026-12-04-mapping"
+    },
+    {
+      "agent": "616e7a64-ef76-487f-9ca6-8185db6c890c",
+      "roles": [
+        "Ingestion and Gate Path Mapper"
+      ],
+      "status": "completed",
+      "files": [
+        "read-only ingestion/release_gate mutation mapping"
+      ],
+      "prior_run": "upload-withdrawal-authority-fence-2026-12-04-mapping"
+    },
+    {
+      "agent": "/root",
+      "roles": [
+        "Orchestrator",
+        "Records"
+      ],
+      "status": "completed",
+      "files": [
         "development shared records",
         "workers/parser/synthetic-authority-bridge-contract.md"
-      ]
+      ],
+      "prior_run": "synthetic-authority-bridge-2026-12-04"
     },
     {
       "agent": "/root/authority_bridge_impl",
@@ -29,7 +102,8 @@
       "files": [
         "backend/modules/ingestion/authority_bridge.py",
         "workers/parser/release_gate.py"
-      ]
+      ],
+      "prior_run": "synthetic-authority-bridge-2026-12-04"
     },
     {
       "agent": "/root/authority_bridge_tests",
@@ -44,7 +118,8 @@
         "backend/tests/ingestion/test_release_gate.py",
         "backend/tests/ingestion/postgres_probe.py",
         "backend/tests/test_postgres_integration.py"
-      ]
+      ],
+      "prior_run": "synthetic-authority-bridge-2026-12-04"
     },
     {
       "agent": "/root/authority_bridge_design",
@@ -56,12 +131,9 @@
       "status": "completed",
       "files": [
         "read-only bridge/source/test/runtime review"
-      ]
-    }
-  ],
-  "run_status": "bounded_synthetic_bridge_runtime_accepted",
-  "scope": "DEV-010 R040/R046 explicit synthetic same-process canonical-consent bridge only",
-  "previous_run_authors": [
+      ],
+      "prior_run": "synthetic-authority-bridge-2026-12-04"
+    },
     {
       "agent": "/root/writer_recovery_design",
       "roles": [

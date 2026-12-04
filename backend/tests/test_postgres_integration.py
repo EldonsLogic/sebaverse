@@ -95,7 +95,7 @@ print(json.dumps({"migrations": "applied", "postgres_family": 17, "psycopg_impl"
         stage = stages[-1] if stages else 'unknown'
         pytest.fail(f"Synthetic PostgreSQL ingestion broker probe failed with exit {ingestion.returncode}; stage {stage}; connection details withheld.")
     ingestion_result = json.loads(ingestion.stdout)
-    assert ingestion_result['count'] == 66 and ingestion_result['injection_fixtures'] == 30
+    assert ingestion_result['count'] == 70 and ingestion_result['injection_fixtures'] == 30
     assert {
         'bridge-withdraw-commit-first-denies-capture-and-regrant',
         'bridge-shortcapture-first-delays-withdraw-records-teardown',
@@ -103,6 +103,10 @@ print(json.dumps({"migrations": "applied", "postgres_family": 17, "psycopg_impl"
         'bridge-withdraw-denial-rollback-fences-all-dispatches',
         'bridge-refuses-outer-atomic-and-manual-transactions',
         'bridge-live-durable-owner-snapshot-claim-negatives',
+        'bridge-upload-withdraw-selective-object-fence',
+        'bridge-upload-withdraw-shortcapture-first-purges-outside-gate',
+        'bridge-upload-withdraw-during-compute-denies-parser',
+        'bridge-upload-withdraw-denial-rollback-and-tx-guards',
         'durable-claims-empty-migration-roundtrip',
         'durable-claims-commit-before-source-scan-and-parser',
         'durable-claims-survive-source-size-scan-parser-and-controlflow-failures',
