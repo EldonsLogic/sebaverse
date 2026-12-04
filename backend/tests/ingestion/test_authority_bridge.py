@@ -104,3 +104,27 @@ def test_bridge_database_failure_is_content_free_and_unchained(monkeypatch):
         assert caught.value.code == 'authority_denied'
         assert caught.value.__cause__ is None and caught.value.__context__ is None
         assert 'authored-private-database-sentinel' not in ''.join(traceback.format_exception(caught.value))
+
+
+def test_direct_script_probe_bootstrap_imports_bridge_without_database(tmp_path):
+    """Reproduce isolated child-script imports; never invoke the real probe main."""
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+
+    probe = Path(__file__).with_name('postgres_probe.py').resolve()
+    environment = {key: value for key, value in os.environ.items()
+                   if not key.startswith('POSTGRES_') and key != 'SEBAVERSE_TEST_POSTGRES'}
+    environment.update(SEBAVERSE_ENV='local', DJANGO_DEBUG='1',
+                       DJANGO_ALLOWED_HOSTS='localhost,127.0.0.1,[::1]')
+    result = subprocess.run([
+        sys.executable, '-I', '-c',
+        "import runpy, sys; runpy.run_path(sys.argv[1], run_name='import_only'); "
+        "from modules.ingestion.authority_bridge import SyntheticAuthorityBridge; "
+        "from django.db import connections; "
+        "assert not any(c.connection is not None for c in connections.all(initialized_only=True))",
+        str(probe),
+    ], cwd=tmp_path, env=environment, capture_output=True, text=True, timeout=10)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == result.stderr == ''

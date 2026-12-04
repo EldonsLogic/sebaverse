@@ -1,0 +1,28 @@
+{
+  "status": "ACCEPTED_FOR_BOUNDED_CORRECTED_RUNTIME_TRIAL_ONLY",
+  "reviewer": "/root/authority_bridge_design",
+  "date": "2026-12-04",
+  "source_sha256": {
+    "backend/modules/ingestion/authority_bridge.py": "adb3a9e1ddcb4011b853f2895312769a3674e79955467f0e0dc7b71c5e02b0f9",
+    "workers/parser/release_gate.py": "d6e428ac26b2efe5166ca60ce824d83cb237ec325ee3ffd0ea2ece9ecbfaeb95",
+    "backend/tests/ingestion/test_authority_bridge.py": "2826ab002dbf775df5816851295a6f9f1125f51395d5dde99898e10254ae9b06",
+    "backend/tests/ingestion/test_release_gate.py": "f6b6d5e9a8fee0dcd6548451acfced705dc3bd4107ed68b2e066ea0d5a557461",
+    "backend/tests/ingestion/postgres_probe.py": "cf60212c8dc0d7e6a557f92372abcdf2c39c990fe645138d964c4cb7a88876da",
+    "backend/tests/test_postgres_integration.py": "c0521d2dd4e55e412f667aeb810a1244cff12287fd8fc58f52bd4e98db52d9b3"
+  },
+  "correction_cycles_used": 2,
+  "correction_cycles_max": 2,
+  "diff_scope": "Two test files only: trusted probe import root, earlier marker, isolated import-only regression",
+  "independent_focused_passed": 171,
+  "root_backend": {
+    "passed": 1279,
+    "skipped": 56,
+    "deselected": 1,
+    "system_check": "pass"
+  },
+  "foundation_passed": 301,
+  "prior_failed_run": 47326070734,
+  "actual_corrected_postgres": "not_run",
+  "first_failure_artifact_archive_and_teardown": "not inspected; artifact service connection failures",
+  "limits": "No product source, gate, policy, native qualification or phase advancement changed"
+}

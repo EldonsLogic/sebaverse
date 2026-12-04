@@ -59,7 +59,7 @@
       ]
     }
   ],
-  "run_status": "preparation_accepted_postgres_pending",
+  "run_status": "final_correction_reviewed_runtime_pending",
   "scope": "DEV-010 R040/R046 explicit synthetic same-process canonical-consent bridge only",
   "previous_run_authors": [
     {

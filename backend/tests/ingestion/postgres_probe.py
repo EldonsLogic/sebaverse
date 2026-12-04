@@ -8,6 +8,8 @@ from unittest.mock import patch
 from pathlib import Path
 from datetime import timedelta
 from uuid import uuid4
+# Direct-script CI execution needs both owned backend and worker package roots.
+sys.path.insert(0,str(Path(__file__).resolve().parents[3]))
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
 os.environ.setdefault('DJANGO_SETTINGS_MODULE','config.settings')
 import django
@@ -57,6 +59,7 @@ class FixtureParser:
 
 def authority_bridge_checks():
     """Real committed rows + actual broker adapters; capture is NOT first readability."""
+    print('ingestion_probe_case:authority-bridge', file=sys.stderr, flush=True)
     from time import monotonic_ns
     from types import SimpleNamespace
     from modules.ingestion.authority_bridge import SyntheticAuthorityBridge
@@ -200,7 +203,6 @@ def authority_bridge_checks():
 
     with tempfile.TemporaryDirectory() as directory:
         store = PrivateObjects(Path(directory) / 'bridge-private')
-        print('ingestion_probe_case:authority-bridge', file=sys.stderr, flush=True)
         # Positive real-process path binds the authored parser ID without native relabelling.
         clean = world(store)
         clean_gate, clean_authority = bridge()

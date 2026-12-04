@@ -231,3 +231,7 @@ Final closing foundation301/validators/arithmetic/diff checks passed. Six push/P
 ## 4 December 2026 — synthetic canonical-consent bridge started
 
 New branch from a546b4d; three actual parallel agents own disjoint implementation, tests and read-only review. Root recorded a new bounded plan and current ownership before integration. Gate-wide conservative invalidation and gate-only parser provenance validation resolve two interface issues; native validators remain unchanged. Source is in progress, with no new test/runtime acceptance claimed. This protects authored handoff ordering but adds no learner-visible feature or F3 approval.
+
+## 4 December 2026 — bridge first runtime failure and final correction
+
+Published source0b0751d in draft PR27. Fresh pre-use passed, PostgreSQL failed before new helper marker. Actual child traceback withheld; direct-script missing worker-root import reproduced without DB by root/three agents. Test-only bootstrap, earlier marker and isolated import regression are final second correction; product unchanged. Focused171, root backend1279 and foundation301 passed. First failure metadata/log retained; artifact download endpoint repeatedly failed, so ZIP/teardown not inspected. No rerun or threshold change.

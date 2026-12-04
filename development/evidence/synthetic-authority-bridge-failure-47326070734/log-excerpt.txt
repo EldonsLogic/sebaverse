@@ -1,0 +1,4 @@
+skeleton	Real PostgreSQL migration, readiness and teardown smoke	2026-12-04T11:35:11.8801249Z E           Failed: Synthetic PostgreSQL ingestion broker probe failed with exit 1; stage protected-cleanup-command; connection details withheld.
+skeleton	Real PostgreSQL migration, readiness and teardown smoke	2026-12-04T11:35:11.8803177Z 1 failed in 19.15s
+skeleton	Preserve actual phase evidence even on failure	2026-12-04T11:35:13.5471679Z SHA256 digest of uploaded artifact zip is 887dd9b812f89d4c04f74dfb1b5f6c4a69e3860650fd8d1f5fba760be8e2b8e2
+skeleton	Preserve actual phase evidence even on failure	2026-12-04T11:35:13.9610464Z Artifact f2-evidence.zip successfully finalized. Artifact ID 15834879675
