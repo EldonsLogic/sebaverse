@@ -18,14 +18,16 @@ from datetime import datetime
 import hmac
 import threading
 from types import MappingProxyType
+from uuid import UUID
 
-from .digital_pdf import _SCANNER_ID, _SHA256, _matches
+from .digital_pdf import _PDF, _SCANNER_ID, _SHA256, _matches
 from .dispatch_deadline import (
     DispatchDeadline,
     DispatchDeadlineError,
     _is_utc_datetime,
 )
-from .keyless_transport import _snapshot_expected
+from .input_transport import _EXPECTED_FIELDS
+from .keyless_transport import _snapshot_fields
 
 __all__ = (
     "REASON_CODES",
@@ -89,14 +91,26 @@ def _check_clock_types(now: object, now_monotonic_ns: object) -> None:
 
 
 def _snapshot_expected_strict(expected: object) -> dict[str, object]:
-    snapshotted: dict[str, object] | None = None
+    # The coordination layer binds parser provenance for both native and authored
+    # PDF stages. Native entry points still apply their exact parser ID check.
     try:
-        snapshotted = _snapshot_expected(expected)
+        snapshot = _snapshot_fields(expected, _EXPECTED_FIELDS)
+        for field in ("object_id", "dispatch_id"):
+            value = snapshot[field]
+            if len(value) != 36 or str(UUID(value)) != value:
+                raise ValueError
     except (RuntimeError, ValueError):
-        snapshotted = None
-    if snapshotted is None:
+        raise ReleaseGateError("invalid_argument") from None
+    if (
+        not _matches(_SHA256, snapshot["source_sha256"])
+        or not _matches(_SHA256, snapshot["scope_digest"])
+        or not _matches(_SCANNER_ID, snapshot["parser_id"])
+        or snapshot["media_type"] != _PDF
+        or not 1 <= snapshot["byte_count"] <= _MAX_SOURCE_BYTES
+        or not 1 <= snapshot["generation"] <= 2**31 - 1
+    ):
         raise ReleaseGateError("invalid_argument")
-    return snapshotted
+    return snapshot
 
 
 def _expected_matches(
@@ -497,10 +511,15 @@ class ReleaseGate:
         scope_digest: str | None = None,
         owner_id: str | None = None,
         commit_check: Callable[[], bool] | None = None,
+        all_dispatches: bool = False,
     ) -> tuple[str, ...]:
+        """Fence a selection, or explicitly fence every dispatch under one lock."""
         _check_epoch_arg(supervisor_epoch)
         selectors = (dispatch_id, object_id, scope_digest, owner_id)
-        if all(selector is None for selector in selectors):
+        if type(all_dispatches) is not bool:
+            raise ReleaseGateError("invalid_argument")
+        has_selector = any(selector is not None for selector in selectors)
+        if all_dispatches == has_selector:
             raise ReleaseGateError("invalid_argument")
         for selector in selectors:
             if selector is not None:

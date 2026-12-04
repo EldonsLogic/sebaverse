@@ -54,6 +54,334 @@ class FixtureParser:
         return {**expected,'page_count':1,'quality':'needs_review','blocks':[{'page':1,'anchor':'p1.b1','text':data.decode('utf-8')}]}
 
 
+
+def authority_bridge_checks():
+    """Real committed rows + actual broker adapters; capture is NOT first readability."""
+    from time import monotonic_ns
+    from types import SimpleNamespace
+    from modules.ingestion.authority_bridge import SyntheticAuthorityBridge
+    from modules.ingestion.models import DispatchStageClaim
+    from modules.ingestion.stage_claims import record_scanner_claim, record_parser_claim
+    from workers.parser.dispatch_deadline import DispatchDeadline
+    from workers.parser.release_gate import ReleaseGate, ReleaseGateError, SourceIdentity
+
+    checks = []
+    payload = b'%PDF-authored authority bridge only'
+    digest = hashlib.sha256(payload).hexdigest()
+
+    def world(store):
+        # Separate learner/quota per scenario prevents prior fixture arithmetic collisions.
+        token = uuid4().hex
+        users = get_user_model()
+        actor = users.objects.create_user(username='bridge-learner-' + token)
+        guardian = users.objects.create_user(username='bridge-guardian-' + token)
+        tenant = Tenant.objects.create()
+        Membership.objects.create(tenant=tenant, actor=actor, role='learner')
+        Membership.objects.create(tenant=tenant, actor=guardian, role='guardian')
+        learner = Learner.objects.create(tenant=tenant, actor=actor)
+        now = timezone.now()
+        relation = GuardianRelationship.objects.create(guardian=guardian, learner=learner,
+            verified_at=now, verification_ref='fixture.bridge')
+        consent = ConsentRecord.objects.create(relationship=relation, purpose='tutoring',
+            notice_version='fixture.v1', notice_locale='ar-EG', evidence_ref='fixture.bridge',
+            granted_at=now, expires_at=now + timedelta(hours=1))
+        course = Course.objects.create(tenant=tenant, edition_id='fixture.bridge', edition_version=1)
+        enrollment = Enrollment.objects.create(learner=learner, course=course)
+        Entitlement.objects.create(enrollment=enrollment, purpose='tutoring', starts_at=now,
+            expires_at=now + timedelta(hours=1), remaining_units=99)
+        resource = ScopedResource.objects.create(learner=learner, course=course, kind='file',
+            purpose='tutoring', edition_id=course.edition_id, edition_version=1)
+        quota = UploadQuota.objects.create(learner=learner, course=course, limit_bytes=100000)
+        upload = allocate(actor, resource.pk, token, {'byte_count': len(payload),
+            'media_type': 'application/pdf', 'rights_claim': 'Authored synthetic fixture only.'})
+        accept_bytes(actor, upload.pk, [payload], store)
+        return SimpleNamespace(actor=actor, guardian=guardian, learner=learner, relation=relation,
+            consent=consent, upload=upload, quota=quota, resource=resource)
+
+    def bridge():
+        gate = ReleaseGate(supervisor_epoch=1)
+        return gate, SyntheticAuthorityBridge(gate, 1)
+
+    def register(case, authority, claim):
+        now = timezone.now()
+        source = SourceIdentity(device=0, inode=0, byte_count=len(payload), sha256=digest)
+        deadline = DispatchDeadline.issue(issued_at=now, issued_monotonic_ns=monotonic_ns(),
+            authority_cutoff=now + timedelta(seconds=120))
+        authority.register_claim(claim.pk, FixtureParser.asset_id, source, deadline,
+            now + timedelta(seconds=90))
+        return source
+
+    def manual(case, authority):
+        with transaction.atomic():
+            _, upload = service_module.locked(case.upload.pk)
+            upload.status = 'processing'
+            upload.dispatch_id = uuid4()
+            upload.save()
+            claim = record_scanner_claim(upload, uuid4(), FixtureScanner.asset_id)
+        return claim, register(case, authority, claim)
+
+    def release(authority, claim, source, captures):
+        def capture():
+            assert not connection.in_atomic_block and transaction.get_autocommit()
+            captures.append('captured')
+            return True
+        return authority.release_stage(claim.pk, source, capture)
+
+    def denied(operation):
+        try:
+            operation()
+        except ReleaseGateError as error:
+            return error.code
+        raise AssertionError('Expected bridge denial')
+
+    def separate(operation):
+        try:
+            return operation()
+        finally:
+            connection.close()
+
+    class Scanner(FixtureScanner):
+        def __init__(self, case, authority, *, before_capture=None, during_capture=None, compute=None):
+            super().__init__()
+            self.case, self.authority = case, authority
+            self.before_capture, self.during_capture, self.compute = before_capture, during_capture, compute
+            self.captures = []
+            self.claim = None
+
+        def scan(self, data):
+            assert not connection.in_atomic_block
+            upload = Upload.objects.get(pk=self.case.upload.pk)
+            self.claim = DispatchStageClaim.objects.get(upload=upload,
+                dispatch_id=upload.dispatch_id, stage='scanner')
+            self.source = register(self.case, self.authority, self.claim)
+            if self.before_capture:
+                self.before_capture(self)
+            captured = []
+            def capture():
+                assert not connection.in_atomic_block and transaction.get_autocommit()
+                captured.append(bytes(data))
+                self.captures.append('scanner')
+                if self.during_capture:
+                    self.during_capture(self)
+                return True
+            self.authority.release_stage(self.claim.pk, self.source, capture)
+            # Engine work is deliberately outside the gate callback.
+            if self.compute:
+                self.compute(self)
+            assert captured == [payload]
+            result = super().scan(captured[0])
+            self.authority.record_clean_scan(self.claim.pk, result,
+                timezone.now() + timedelta(seconds=60))
+            return result
+
+    class Parser(FixtureParser):
+        def __init__(self, case, authority, scanner):
+            super().__init__()
+            self.case, self.authority, self.scanner = case, authority, scanner
+            self.captures = []
+
+        def parse(self, data, expected):
+            upload = Upload.objects.get(pk=self.case.upload.pk)
+            claim = DispatchStageClaim.objects.get(upload=upload,
+                dispatch_id=upload.dispatch_id, stage='parser')
+            captured = []
+            def capture():
+                assert not connection.in_atomic_block and transaction.get_autocommit()
+                captured.append(bytes(data))
+                self.captures.append('parser')
+                return True
+            self.authority.release_stage(claim.pk, self.scanner.source, capture)
+            assert captured == [payload]
+            return super().parse(captured[0], expected)
+
+    assets = RuntimeAssets(tuple({'kind': kind, 'id': asset, 'reviewed': True,
+        'scope': 'authored_fixture_only', 'source_hashes': [digest]}
+        for kind, asset in [('scanner', FixtureScanner.asset_id), ('parser', FixtureParser.asset_id)]))
+
+    with tempfile.TemporaryDirectory() as directory:
+        store = PrivateObjects(Path(directory) / 'bridge-private')
+        print('ingestion_probe_case:authority-bridge', file=sys.stderr, flush=True)
+        # Positive real-process path binds the authored parser ID without native relabelling.
+        clean = world(store)
+        clean_gate, clean_authority = bridge()
+        clean_scanner = Scanner(clean, clean_authority)
+        clean_parser = Parser(clean, clean_authority, clean_scanner)
+        assert process(clean.upload.pk, store, clean_scanner, clean_parser, assets).status == 'needs_review'
+        assert clean_scanner.captures == ['scanner'] and clean_parser.captures == ['parser']
+        assert clean_scanner.calls == clean_parser.calls == 1
+        assert list(DispatchStageClaim.objects.filter(upload=clean.upload).order_by('pk').values_list(
+            'stage', 'asset_id')) == [('scanner', FixtureScanner.asset_id), ('parser', FixtureParser.asset_id)]
+        case = world(store)
+        gate, authority = bridge()
+        def withdraw_first(scanner):
+            authority.withdraw_consent(case.guardian, case.consent.pk)
+            ConsentRecord.objects.create(relationship=case.relation, purpose='tutoring',
+                notice_version='fixture.v1', notice_locale='ar-EG', evidence_ref='fixture.regrant',
+                granted_at=timezone.now(), expires_at=timezone.now() + timedelta(hours=1))
+        scanner = Scanner(case, authority, before_capture=withdraw_first)
+        parser = Parser(case, authority, scanner)
+        assert process(case.upload.pk, store, scanner, parser, assets).status == 'withdrawn'
+        assert scanner.captures == [] and scanner.calls == parser.calls == 0
+        assert gate.is_invalidated(str(scanner.claim.dispatch_id))
+        checks.append('bridge-withdraw-commit-first-denies-capture-and-regrant')
+
+        case = world(store)
+        gate, authority = bridge()
+        entered, resume, attempted, committed = Event(), Event(), Event(), Event()
+        timeline = []
+        def held_capture(scanner):
+            entered.set()
+            assert resume.wait(5), 'Short capture fixture was not released'
+            timeline.append('capture-finished')
+        scanner = Scanner(case, authority, during_capture=held_capture)
+        parser = Parser(case, authority, scanner)
+        def withdraw_waiting():
+            attempted.set()
+            result = authority.withdraw_consent(case.guardian, case.consent.pk)
+            timeline.append('withdraw-committed')
+            committed.set()
+            return result.pk
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            processing = pool.submit(separate, lambda: process(case.upload.pk, store, scanner, parser, assets))
+            try:
+                assert entered.wait(5)
+                withdrawing = pool.submit(separate, withdraw_waiting)
+                assert attempted.wait(5)
+                assert not committed.wait(0.05)
+                assert ConsentRecord.objects.get(pk=case.consent.pk).withdrawn_at is None
+            finally:
+                resume.set()
+            withdrawing.result(timeout=5)
+            processing.result(timeout=5)
+        assert timeline.index('capture-finished') < timeline.index('withdraw-committed')
+        dispatch = str(scanner.claim.dispatch_id)
+        assert gate.is_invalidated(dispatch) and gate.has_pending_teardown(dispatch)
+        assert denied(lambda: release(authority, scanner.claim, scanner.source, []))
+        gate.confirm_teardown(supervisor_epoch=1, dispatch_id=dispatch)
+        assert gate.is_invalidated(dispatch) and not gate.has_pending_teardown(dispatch)
+        checks.append('bridge-shortcapture-first-delays-withdraw-records-teardown')
+
+        case = world(store)
+        gate, authority = bridge()
+        def compute_with_withdraw(scanner):
+            pool = ThreadPoolExecutor(max_workers=1)
+            future = pool.submit(separate, lambda: authority.withdraw_consent(
+                case.guardian, case.consent.pk))
+            try:
+                future.result(timeout=5)
+            except BaseException:
+                # Let a regressed gate-held compute unwind before joining withdrawal.
+                pool.shutdown(wait=False, cancel_futures=True)
+                raise
+            else:
+                pool.shutdown(wait=True)
+            assert ConsentRecord.objects.get(pk=case.consent.pk).withdrawn_at is not None
+        scanner = Scanner(case, authority, compute=compute_with_withdraw)
+        parser = Parser(case, authority, scanner)
+        assert process(case.upload.pk, store, scanner, parser, assets).status == 'withdrawn'
+        assert scanner.captures == ['scanner'] and scanner.calls == 1
+        assert parser.captures == [] and parser.calls == 0
+        assert not DispatchStageClaim.objects.filter(upload=case.upload, stage='parser').exists()
+        assert gate.has_pending_teardown(str(scanner.claim.dispatch_id))
+        checks.append('bridge-compute-outside-gate-withdraw-denies-parser')
+
+        for rollback in (False, True):
+            gate, authority = bridge()
+            case, unrelated = world(store), world(store)
+            claim, source = manual(case, authority)
+            other_claim, _ = manual(unrelated, authority)
+            before = Learner.objects.get(pk=case.learner.pk).authorization_generation
+            create = ConsentCleanupIntent.objects.create
+            def rollback_insert(**fields):
+                create(**fields)
+                raise RuntimeError('authored-private-rollback-sentinel')
+            context = patch.object(ConsentCleanupIntent.objects, 'create', side_effect=rollback_insert) if rollback else nullcontext()
+            with context:
+                assert denied(lambda: authority.withdraw_consent(
+                    case.guardian if rollback else unrelated.guardian, case.consent.pk)) == 'reconciliation_required'
+            assert ConsentRecord.objects.get(pk=case.consent.pk).withdrawn_at is None
+            assert Learner.objects.get(pk=case.learner.pk).authorization_generation == before
+            assert not ConsentCleanupIntent.objects.filter(consent=case.consent).exists()
+            assert gate.is_reconciliation_required()
+            assert gate.is_invalidated(str(claim.dispatch_id)) and gate.is_invalidated(str(other_claim.dispatch_id))
+            captures = []
+            assert denied(lambda: release(authority, claim, source, captures)) == 'reconciliation_required'
+            assert captures == []
+        checks.append('bridge-withdraw-denial-rollback-fences-all-dispatches')
+
+        case = world(store)
+        gate, authority = bridge()
+        claim, source = manual(case, authority)
+        captures = []
+        with transaction.atomic():
+            assert denied(lambda: release(authority, claim, source, captures)) == 'invalid_argument'
+            assert denied(lambda: authority.withdraw_consent(case.guardian, case.consent.pk)) == 'invalid_argument'
+        transaction.set_autocommit(False)
+        try:
+            assert denied(lambda: release(authority, claim, source, captures)) == 'invalid_argument'
+            assert denied(lambda: authority.withdraw_consent(case.guardian, case.consent.pk)) == 'invalid_argument'
+        finally:
+            connection.rollback()
+            transaction.set_autocommit(True)
+        assert captures == [] and not gate.is_invalidated(str(claim.dispatch_id))
+        assert ConsentRecord.objects.get(pk=case.consent.pk).withdrawn_at is None
+        assert denied(lambda: authority.release_stage(claim.pk, source, None)) == 'invalid_argument'
+        # Same-thread callback reentry fails before it can wait on the coarse gate.
+        def reentry_capture():
+            assert not connection.in_atomic_block
+            for operation in [
+                lambda: authority.register_claim(claim.pk, FixtureParser.asset_id, source, None, None),
+                lambda: authority.release_stage(claim.pk, source, lambda: True),
+                lambda: authority.record_clean_scan(claim.pk, {}, None),
+                lambda: authority.withdraw_consent(case.guardian, case.consent.pk),
+            ]:
+                assert denied(operation) == 'invalid_argument'
+            return True
+        authority.release_stage(claim.pk, source, reentry_capture)
+        for callback_result in (False, None, 1):
+            strict_case = world(store)
+            strict_gate, strict_authority = bridge()
+            strict_claim, strict_source = manual(strict_case, strict_authority)
+            assert denied(lambda: strict_authority.release_stage(strict_claim.pk, strict_source,
+                lambda: callback_result)) == 'transfer_failed'
+            assert strict_gate.is_invalidated(str(strict_claim.dispatch_id))
+            assert strict_gate.has_pending_teardown(str(strict_claim.dispatch_id))
+        checks.append('bridge-refuses-outer-atomic-and-manual-transactions')
+
+        for field, value in [('owner_id', uuid4()), ('source_sha256', 'b' * 64),
+                             ('authorization_generation', 99), ('generation', 99),
+                             ('scope', {'purpose': 'different'}), ('actor_id', None), ('stage', 'parser')]:
+            case = world(store)
+            gate, authority = bridge()
+            claim, source = manual(case, authority)
+            if field in {'owner_id', 'stage'}:
+                DispatchStageClaim.objects.filter(pk=claim.pk).update(**{field: value})
+            else:
+                if field == 'actor_id':
+                    value = world(store).actor.pk
+                Upload.objects.filter(pk=case.upload.pk).update(**{field: value})
+            captures = []
+            assert denied(lambda: release(authority, claim, source, captures))
+            assert captures == []
+        # Parser-specific durable binding checks after a real successful scanner release.
+        for parser_field, parser_value in [('owner_id', uuid4()), ('asset_id', 'different-parser.v1')]:
+            case = world(store)
+            gate, authority = bridge()
+            claim, source = manual(case, authority)
+            release(authority, claim, source, [])
+            authority.record_clean_scan(claim.pk, {'asset_id': FixtureScanner.asset_id,
+                'sha256': digest, 'status': 'clean'}, timezone.now() + timedelta(seconds=60))
+            with transaction.atomic():
+                _, upload = service_module.locked(case.upload.pk)
+                parser_claim = record_parser_claim(upload, claim, FixtureParser.asset_id)
+            DispatchStageClaim.objects.filter(pk=parser_claim.pk).update(**{parser_field: parser_value})
+            captures = []
+            assert denied(lambda: release(authority, parser_claim, source, captures))
+            assert captures == []
+        checks.append('bridge-live-durable-owner-snapshot-claim-negatives')
+    return checks
+
+
 def main():
     assert os.environ.get('SEBAVERSE_TEST_POSTGRES')=='1' and connection.vendor=='postgresql'
     now=timezone.now();users=get_user_model()
@@ -1607,6 +1935,7 @@ def main():
         command_quota.refresh_from_db()
         assert command_quota.used_bytes == command_quota.reserved_bytes == 0
 
+    checks.extend(authority_bridge_checks())
     print(json.dumps({'checks':checks,'count':len(checks),'injection_fixtures':30,'adapters':'authored-fixtures-only','actual_parser_scanner_or_sandbox':False}))
 
 
