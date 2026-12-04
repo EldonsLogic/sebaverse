@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "run": "upload-withdrawal-authority-fence-2026-12-04",
+  "run": "timed-expiry-witness-pinning-2026-12-04",
   "max_concurrent_including_orchestrator": 4,
   "paid_provider_budget_usd": 0,
   "token_budget": null,
@@ -20,6 +20,57 @@
       ]
     },
     {
+      "agent": "95bbcc5b-73ab-450c-84a7-3850c25c84f7",
+      "roles": [
+        "Witness Pinning Implementation Engineer"
+      ],
+      "status": "completed",
+      "files": [
+        "backend/modules/access/service.py",
+        "backend/modules/ingestion/authority_bridge.py"
+      ]
+    },
+    {
+      "agent": "a6532165-8cec-4b73-b950-839e75d2a967",
+      "roles": [
+        "Witness Pinning Test Engineer"
+      ],
+      "status": "completed",
+      "files": [
+        "backend/tests/ingestion/test_authority_bridge.py",
+        "backend/tests/ingestion/postgres_probe.py",
+        "backend/tests/test_postgres_integration.py"
+      ]
+    },
+    {
+      "agent": "94b128fe-2235-42d9-8e3f-7483af261363",
+      "roles": [
+        "Independent Security and Design Reviewer"
+      ],
+      "status": "completed",
+      "files": [
+        "read-only preparation review"
+      ]
+    }
+  ],
+  "run_status": "preparation_review_accepted_pending_ci",
+  "scope": "DEV-010 R040/R046 timed-expiry witness pinning across dispatches (register_claim and release_stage authority_check)",
+  "previous_run_authors": [
+    {
+      "agent": "/root",
+      "roles": [
+        "Orchestrator",
+        "Records"
+      ],
+      "status": "completed",
+      "files": [
+        "workers/parser/authority-invalidation-map.md",
+        "workers/parser/synthetic-authority-bridge-contract.md",
+        "development shared records"
+      ],
+      "prior_run": "upload-withdrawal-authority-fence-2026-12-04"
+    },
+    {
       "agent": "3174de8c-c731-46c7-913c-643f0908a44e",
       "roles": [
         "Bridge Implementation Engineer"
@@ -28,7 +79,8 @@
       "files": [
         "backend/modules/ingestion/service.py",
         "backend/modules/ingestion/authority_bridge.py"
-      ]
+      ],
+      "prior_run": "upload-withdrawal-authority-fence-2026-12-04"
     },
     {
       "agent": "7aa54a8f-b7bc-4222-a3f1-38411e856e1a",
@@ -40,7 +92,8 @@
         "backend/tests/ingestion/test_authority_bridge.py",
         "backend/tests/ingestion/postgres_probe.py",
         "backend/tests/test_postgres_integration.py"
-      ]
+      ],
+      "prior_run": "upload-withdrawal-authority-fence-2026-12-04"
     },
     {
       "agent": "2e38c7a5-3c6c-4935-be81-58d41cd1deca",
@@ -50,12 +103,9 @@
       "status": "completed",
       "files": [
         "read-only CI artifact, binding, and runtime evidence review"
-      ]
-    }
-  ],
-  "run_status": "bounded_upload_withdrawal_fence_runtime_accepted",
-  "scope": "DEV-010 R040/R046 live revocation map and bounded SyntheticAuthorityBridge.withdraw_upload selective object_id fence",
-  "previous_run_authors": [
+      ],
+      "prior_run": "upload-withdrawal-authority-fence-2026-12-04"
+    },
     {
       "agent": "26ca037c-0ad6-4802-96fa-294866859f66",
       "roles": [

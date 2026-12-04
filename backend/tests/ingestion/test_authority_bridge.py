@@ -264,3 +264,250 @@ def test_direct_script_probe_bootstrap_imports_bridge_without_database(tmp_path)
     ], cwd=tmp_path, env=environment, capture_output=True, text=True, timeout=10)
     assert result.returncode == 0, result.stderr
     assert result.stdout == result.stderr == ''
+
+
+def _make_witness_pin_harness(monkeypatch, *, consent_expires_at, entitlement_expires_at):
+    from datetime import datetime, timedelta, timezone
+    import hashlib
+    from time import monotonic_ns
+
+    from modules.access import service as access_service
+    from modules.ingestion import authority_bridge as module, service as ingestion_service
+    from workers.parser.dispatch_deadline import DispatchDeadline
+    from workers.parser.release_gate import SourceIdentity
+
+    payload = b'%PDF-1.4\nauthored-witness-pin-fixture'
+    sha = hashlib.sha256(payload).hexdigest()
+    tenant_id = uuid4()
+    learner_id = uuid4()
+    course_id = uuid4()
+    resource_id = uuid4()
+    upload_id = uuid4()
+    dispatch_id = uuid4()
+    owner_id = uuid4()
+    consent_id = uuid4()
+    actor = SimpleNamespace(pk=101, is_authenticated=True, is_active=True)
+    learner = SimpleNamespace(pk=learner_id, tenant_id=tenant_id, authorization_generation=1)
+    resource = SimpleNamespace(
+        pk=resource_id, learner=learner, learner_id=learner_id, course_id=course_id,
+        kind='file', purpose='tutoring', edition_id='fixture.bridge', edition_version=1,
+    )
+    quota = SimpleNamespace(pk=202, learner_id=learner_id, course_id=course_id)
+    scope_dict = {
+        'learner': str(learner_id), 'course': str(course_id),
+        'edition': 'fixture.bridge', 'version': 1, 'purpose': 'tutoring',
+    }
+    upload = SimpleNamespace(
+        id=upload_id, pk=upload_id, actor=actor, actor_id=actor.pk,
+        resource_id=resource_id, quota_id=quota.pk, dispatch_id=dispatch_id,
+        generation=1, authorization_generation=1, source_sha256=sha,
+        media_type='application/pdf', declared_bytes=len(payload), stored_bytes=len(payload),
+        scope=dict(scope_dict), status='processing',
+    )
+    claim = SimpleNamespace(
+        pk=11, id=11, dispatch_id=dispatch_id, stage='scanner', owner_id=owner_id,
+        upload_id=upload_id, actor_id=actor.pk, resource_id=resource_id, quota_id=quota.pk,
+        generation=1, authorization_generation=1, source_sha256=sha,
+        media_type='application/pdf', declared_bytes=len(payload), stored_bytes=len(payload),
+        scope=dict(scope_dict), asset_id='fixture-scanner.v1',
+    )
+    source = SourceIdentity(device=0, inode=0, byte_count=len(payload), sha256=sha)
+
+    @contextmanager
+    def fake_atomic(*args, **kwargs):
+        assert kwargs.get('durable') is True
+        yield
+
+    class FakeClaimManager:
+        def filter(self, **kwargs):
+            matched = claim if kwargs.get('pk') == claim.pk else None
+            return SimpleNamespace(first=lambda: matched)
+
+        def select_for_update(self):
+            def get_claim(**kwargs):
+                if kwargs.get('pk') != claim.pk:
+                    raise RuntimeError('unexpected claim pk')
+                return claim
+            return SimpleNamespace(get=get_claim)
+
+    monkeypatch.setattr(module, 'connection', SimpleNamespace(in_atomic_block=False))
+    monkeypatch.setattr(module, 'transaction', SimpleNamespace(
+        get_autocommit=lambda: True, atomic=fake_atomic, on_commit=lambda cb: cb(),
+    ))
+    monkeypatch.setattr(module.DispatchStageClaim, 'objects', FakeClaimManager())
+    monkeypatch.setattr(module, 'locked', lambda got_upload_id: (quota, upload))
+    monkeypatch.setattr(module, 'live', lambda got_upload: resource, raising=False)
+    monkeypatch.setattr(ingestion_service, 'authorized_resource', lambda got_actor, got_resource_id: resource)
+
+    state = {
+        'consent_id': consent_id,
+        'consent_expires_at': consent_expires_at,
+        'entitlement_id': 303,
+        'entitlement_expires_at': entitlement_expires_at,
+        'checked_at': None,
+        'return_none': False,
+    }
+    witness_calls = []
+
+    def fake_authorized_witnesses(
+        got_actor, got_resource_id, *, now=None, pinned_consent_id=None, pinned_entitlement_id=None,
+    ):
+        witness_calls.append((got_actor, got_resource_id, now, pinned_consent_id, pinned_entitlement_id))
+        if state['return_none']:
+            return None
+        checked_at = state['checked_at'] if state['checked_at'] is not None else (
+            now if now is not None else datetime.now(timezone.utc)
+        )
+        return access_service.AuthorityWitnesses(
+            resource=resource,
+            consent_id=state['consent_id'],
+            consent_expires_at=state['consent_expires_at'],
+            entitlement_id=state['entitlement_id'],
+            entitlement_expires_at=state['entitlement_expires_at'],
+            checked_at=checked_at,
+        )
+
+    monkeypatch.setattr(access_service, 'authorized_witnesses', fake_authorized_witnesses)
+    monkeypatch.setattr(module, 'authorized_witnesses', fake_authorized_witnesses, raising=False)
+
+    gate = ReleaseGate(supervisor_epoch=1)
+    bridge = module.SyntheticAuthorityBridge(gate, 1)
+    return SimpleNamespace(
+        module=module, gate=gate, bridge=bridge, claim=claim, upload=upload,
+        source=source, state=state, witness_calls=witness_calls,
+        DispatchDeadline=DispatchDeadline, monotonic_ns=monotonic_ns,
+        timedelta=timedelta, datetime=datetime, timezone=timezone,
+    )
+
+
+def test_register_claim_enforces_witness_authority_cutoff_and_pins_witnesses(monkeypatch):
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime.now(timezone.utc)
+    consent_expires_at = now + timedelta(seconds=60)
+    entitlement_expires_at = now + timedelta(seconds=90)
+    harness = _make_witness_pin_harness(
+        monkeypatch,
+        consent_expires_at=consent_expires_at,
+        entitlement_expires_at=entitlement_expires_at,
+    )
+
+    with pytest.raises(ReleaseGateError) as bad_deadline:
+        harness.bridge.register_claim(
+            harness.claim.pk, 'fixture-parser.v1', harness.source,
+            SimpleNamespace(expires_at=now + timedelta(seconds=30)),
+            now + timedelta(seconds=20),
+        )
+    assert bad_deadline.value.code == 'invalid_argument'
+    assert harness.bridge.pinned_witnesses(harness.claim.dispatch_id) is None
+
+    overlong_deadline = harness.DispatchDeadline.issue(
+        issued_at=now,
+        issued_monotonic_ns=harness.monotonic_ns(),
+        authority_cutoff=now + timedelta(seconds=120),
+    )
+    with pytest.raises(ReleaseGateError) as overlong:
+        harness.bridge.register_claim(
+            harness.claim.pk, 'fixture-parser.v1', harness.source,
+            overlong_deadline, now + timedelta(seconds=50),
+        )
+    assert overlong.value.code == 'authority_denied'
+    assert harness.bridge.pinned_witnesses(harness.claim.dispatch_id) is None
+
+    exact_deadline = harness.DispatchDeadline.issue(
+        issued_at=now,
+        issued_monotonic_ns=harness.monotonic_ns(),
+        authority_cutoff=consent_expires_at,
+    )
+    harness.bridge.register_claim(
+        harness.claim.pk, 'fixture-parser.v1', harness.source,
+        exact_deadline, now + timedelta(seconds=45),
+    )
+    expected_pin = harness.module.PinnedWitnesses(
+        consent_id=harness.state['consent_id'],
+        consent_expires_at=consent_expires_at,
+        entitlement_id=harness.state['entitlement_id'],
+        entitlement_expires_at=entitlement_expires_at,
+    )
+    assert harness.bridge.pinned_witnesses(harness.claim.dispatch_id) == expected_pin
+    assert harness.bridge.pinned_witnesses(harness.claim.dispatch_id).authority_cutoff == consent_expires_at
+    assert harness.bridge.pinned_witnesses(uuid4()) is None
+
+    shorter_harness = _make_witness_pin_harness(
+        monkeypatch,
+        consent_expires_at=consent_expires_at,
+        entitlement_expires_at=entitlement_expires_at,
+    )
+    shorter_deadline = shorter_harness.DispatchDeadline.issue(
+        issued_at=now,
+        issued_monotonic_ns=shorter_harness.monotonic_ns(),
+        authority_cutoff=now + timedelta(seconds=30),
+    )
+    shorter_harness.bridge.register_claim(
+        shorter_harness.claim.pk, 'fixture-parser.v1', shorter_harness.source,
+        shorter_deadline, now + timedelta(seconds=20),
+    )
+    assert shorter_harness.bridge.pinned_witnesses(shorter_harness.claim.dispatch_id) == harness.module.PinnedWitnesses(
+        consent_id=shorter_harness.state['consent_id'],
+        consent_expires_at=consent_expires_at,
+        entitlement_id=shorter_harness.state['entitlement_id'],
+        entitlement_expires_at=entitlement_expires_at,
+    )
+
+
+def test_release_stage_revalidates_pinned_witnesses_without_database(monkeypatch):
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime.now(timezone.utc)
+    consent_expires_at = now + timedelta(seconds=60)
+    entitlement_expires_at = now + timedelta(seconds=90)
+
+    def register_fresh():
+        harness = _make_witness_pin_harness(
+            monkeypatch,
+            consent_expires_at=consent_expires_at,
+            entitlement_expires_at=entitlement_expires_at,
+        )
+        deadline = harness.DispatchDeadline.issue(
+            issued_at=now,
+            issued_monotonic_ns=harness.monotonic_ns(),
+            authority_cutoff=consent_expires_at,
+        )
+        harness.bridge.register_claim(
+            harness.claim.pk, 'fixture-parser.v1', harness.source,
+            deadline, now + timedelta(seconds=45),
+        )
+        return harness
+
+    mutations = [
+        lambda state: state.__setitem__('consent_expires_at', consent_expires_at + timedelta(minutes=10)),
+        lambda state: state.__setitem__('entitlement_expires_at', entitlement_expires_at + timedelta(minutes=10)),
+        lambda state: state.__setitem__('checked_at', consent_expires_at),
+        lambda state: state.__setitem__('checked_at', consent_expires_at + timedelta(seconds=1)),
+        lambda state: state.__setitem__('return_none', True),
+    ]
+    for mutate in mutations:
+        harness = register_fresh()
+        mutate(harness.state)
+        captures = []
+        with pytest.raises(ReleaseGateError) as caught:
+            harness.bridge.release_stage(
+                harness.claim.pk, harness.source, lambda: captures.append('captured') or True,
+            )
+        assert caught.value.code == 'authority_denied'
+        assert captures == []
+        assert harness.witness_calls[-1][3:] == (
+            harness.state['consent_id'], harness.state['entitlement_id'],
+        )
+
+    valid_harness = register_fresh()
+    valid_harness.state['checked_at'] = now + timedelta(seconds=10)
+    captures = []
+    receipt = valid_harness.bridge.release_stage(
+        valid_harness.claim.pk, valid_harness.source, lambda: captures.append('captured') or True,
+    )
+    assert receipt.stage == 'scanner'
+    assert captures == ['captured']
+    assert valid_harness.witness_calls[-1][3:] == (
+        valid_harness.state['consent_id'], valid_harness.state['entitlement_id'],
+    )
