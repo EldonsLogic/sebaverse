@@ -1,0 +1,99 @@
+{
+  "task": "DEV-010",
+  "requirements": [
+    "R040",
+    "R046"
+  ],
+  "risk": "RISK-F3-004",
+  "date": "2026-12-04",
+  "timezone": "Africa/Cairo",
+  "branch": "antigravity/timed-expiry-witness-pinning-2026-12-04",
+  "draft_pr": "https://github.com/EldonsLogic/sebaverse/pull/29",
+  "reviewer": "Independent Runtime Evidence Reviewer (conversation 71d2bdaa-c271-49ac-aa65-02b6de351dee)",
+  "verdict": "ACCEPTED_FOR_BOUNDED_TIMED_EXPIRY_WITNESS_PINNING",
+  "tested_commit": "a9201530e542ec5db6c0cae12202cb5b0002cf07",
+  "base_commit": "a7ba22d94eefaf8b407a305f5331f7de6948daae",
+  "source_sha256": {
+    "backend/modules/access/service.py": "85798ce685d9a1509a291f7724e8e24159c2c226e76bc37200e82ae093684107",
+    "backend/modules/ingestion/authority_bridge.py": "898a0bdd687a91dfd4320227f2488dc8cad245704f4d0e05b8bfa85a95aaf230",
+    "backend/tests/ingestion/test_authority_bridge.py": "a3dc7b5bec1fd4dd5123826a90b85d498c0abdbe36f9410095419762534d4485",
+    "backend/tests/ingestion/postgres_probe.py": "09bcdf033a665ce12fba689e35c3dd5cf00f689aa74bbcbb58d8eb1e6369f7df",
+    "backend/tests/test_postgres_integration.py": "120f1b0415cc6829b41c2cf0cddffe8eb3fe4eb97c5d6d9d2f8bb74bd3e7aeb6",
+    "workers/parser/authority-invalidation-map.md": "b6e5c64ed58b997f0cd7aefde993c803a092420069ef5ee36b28ae0a8817cd60",
+    "workers/parser/synthetic-authority-bridge-contract.md": "6b2470ce0d9bc81f215fce42beac26602f51cd9e8d2698392ccffdd5b0e59190"
+  },
+  "correction_cycles_used": 0,
+  "correction_budget_max": 2,
+  "run": {
+    "id": 47341919974,
+    "event": "push",
+    "conclusion": "success",
+    "url": "https://github.com/EldonsLogic/sebaverse/actions/runs/47341919974",
+    "foundation_push_run": 47341919962,
+    "dependency_push_run": 47341919983,
+    "duplicate_pr_run": 47342022115,
+    "foundation_pr_run": 47342022089,
+    "dependency_pr_run": 47342022307,
+    "all_six_push_pr_checks": "pass"
+  },
+  "artifact": {
+    "id": 15844732366,
+    "zip_sha256": "9c2bd7c1b6a4aeb5f0730d3b1cf46170b8c8ccaa27fc3da7469755b8df904042",
+    "size_bytes": 1807744,
+    "crc": "pass",
+    "extracted_files_verified": 165
+  },
+  "bindings": {
+    "preuse_sha256": "c753c7abb07cbd50614aa034ebd8fd36082e3c66b18ca6ac68be15772e805149",
+    "platform_manifest_digest": "sha256:66ae8cf75f6b673f6cdfd448fc8a3239b34bc3345c9a9af8df3f59a109f8c8ad",
+    "config_digest": "sha256:7a3d5019ffec5ce19a17180a1c871b5a044c9cc58ef5fd810d30937046e3f258",
+    "oci_archive_sha256_receipt_bound": "8b592f5f74559be4348f89c2c0025f5bab10f97d6faedb941b23b249dcd5bda2",
+    "artifact_backed_inputs_verified": 148,
+    "committed_source_inputs_verified": 24,
+    "absent_exception_binding": null,
+    "runtime_only_input_original_bytes_not_archived": 110,
+    "rootfs_layer_identities_receipt_matched": 11,
+    "preuse_pass_utc": "2026-12-04T13:17:50.113423+00:00",
+    "database_step_start_utc": "2026-12-04T13:17:54.3234878Z"
+  },
+  "checks": {
+    "postgresql_wrapper": "1 passed in 19.96s; exact reviewed wrapper enforces all 74 ingestion cases including 4 new bridge-witness-pin groups",
+    "individual_case_success_logged": false,
+    "db_free_backend_passed": 1343,
+    "db_free_backend_deselected": 1,
+    "foundation_tests_passed": 301,
+    "teardown": "pass, errors empty",
+    "compact_receipts": "Four original receipts byte-matched in timed-expiry-witness-pinning-47341919974/; preuse-summary.json matches all 24 committed SHA-256 bindings + 1 null",
+    "image_severity_counts": {
+      "medium": 3
+    },
+    "system_native_severity_counts": {
+      "medium": 33,
+      "negligible": 1
+    },
+    "postgres_core_severity_counts": {
+      "medium": 1
+    },
+    "critical_high_unknown_kev_blockers": 0,
+    "active_high_exception": false
+  },
+  "evidence_classification": {
+    "verified_raw_bytes": [
+      "Commit a920153 and all 7 preparation-review files",
+      "Artifact ZIP 15844732366 SHA-256, CRC, and 165 extracted files",
+      "4 original receipts byte-matched in development/evidence/timed-expiry-witness-pinning-47341919974/",
+      "preuse-result.json, preuse-summary.json (24 SHA-256 + 1 null), and 3 raw CVE JSON reports",
+      "148 artifact-backed inputs and 24 committed repository inputs (0 mismatches)"
+    ],
+    "receipt_backed_claims": [
+      "110 runtime-only input_hashes entries not archived in ZIP (postgres-derived.oci.tar, grype/syft binaries, 24 system libraries, 83 runner Python/venv files)",
+      "OCI archive bytes, 11 RootFS layer contents, and docker inspect runtime state",
+      "Disposable runner teardown completion in postgres-teardown.json"
+    ],
+    "missing_or_unqualified": [
+      "Individual probe-case execution logs for the 74 ingestion cases (asserted by wrapper, not individually emitted)",
+      "Enforcement at the precise OS descriptor transfer / first-readability instant (distinct from register_claim and release_stage authority_check witness pinning)",
+      "Direct unwrapped service calls, cleanup._prepare_target, broker process(), ORM-only authority mutations, supervisor authentication, physical worker teardown, real uploads, native scanner/PDF qualification, and F3"
+    ]
+  }
+}

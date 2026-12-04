@@ -43,6 +43,20 @@
       ]
     },
     {
+      "agent": "71d2bdaa-c271-49ac-aa65-02b6de351dee",
+      "roles": [
+        "Independent Runtime Evidence Reviewer"
+      ],
+      "status": "completed",
+      "files": [
+        "read-only CI artifact, binding, and runtime evidence review"
+      ]
+    }
+  ],
+  "run_status": "bounded_timed_expiry_witness_pinning_runtime_accepted",
+  "scope": "DEV-010 R040/R046 timed-expiry witness pinning across dispatches (register_claim and release_stage authority_check)",
+  "previous_run_authors": [
+    {
       "agent": "94b128fe-2235-42d9-8e3f-7483af261363",
       "roles": [
         "Independent Security and Design Reviewer"
@@ -50,12 +64,9 @@
       "status": "completed",
       "files": [
         "read-only preparation review"
-      ]
-    }
-  ],
-  "run_status": "preparation_review_accepted_pending_ci",
-  "scope": "DEV-010 R040/R046 timed-expiry witness pinning across dispatches (register_claim and release_stage authority_check)",
-  "previous_run_authors": [
+      ],
+      "prior_run": "timed-expiry-witness-pinning-2026-12-04-prep"
+    },
     {
       "agent": "/root",
       "roles": [
