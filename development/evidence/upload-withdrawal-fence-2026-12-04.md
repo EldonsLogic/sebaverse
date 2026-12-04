@@ -24,3 +24,12 @@ DEV-010 · R040/R046 · RISK-F3-004 · Branch `antigravity/upload-withdrawal-aut
 - **Local checks passed:** `test_authority_bridge.py` (29 passed), `backend/tests/ingestion/` (817 passed, 56 Linux-only skipped), `backend/tests/ -m "not postgres"` (1,285 passed, 57 skipped), Django `manage.py check` (0 issues), `check_foundation.py`, `validate_project.py`, `model_economics.py`, and `tools/tests` (301 tests OK).
 - **Independent review:** `ACCEPT_FOR_PREPARATION_AND_CI_VERIFICATION` in [`upload-withdrawal-fence-preparation-review-2026-12-04.json`](upload-withdrawal-fence-preparation-review-2026-12-04.json) after resolving one blocking concurrency race in `postgres_probe.py`.
 - **Not run locally:** Live PostgreSQL 17 integration wrapper (`70` cases) and Linux-only memfd/seal tests require CI execution on the pushed branch before any runtime acceptance claim. No learner-visible feature added; F3, native scanner/PDF, and real uploads remain held.
+
+## CI runtime verification (4 December 2026)
+
+- **Tested source commit:** `1201db3fc2cd14a224cd6ae4aef980d5e6303123` (draft PR #28 against `codex/synthetic-authority-bridge-2026-12-04`).
+- **Push runs passed:** `Local skeleton phase checks` (`47334654350`), `Foundation checks` (`47334654429`), `Dependency readiness` (`47334654330`).
+- **CI counts (`47334654350`):** DB-free backend `1,341 passed, 1 deselected in 13.39s`; real PostgreSQL 17 wrapper `1 passed in 26.49s` enforcing all `70` ingestion cases (`injection_fixtures == 30`, including all 4 new `bridge-upload-withdraw-*` groups); foundation/tool tests `Ran 301 tests in 4.889s`.
+- **Fresh pre-use & teardown:** Pre-use passed at `2026-12-04T12:31:59.344761+00:00` strictly before database step start `2026-12-04T12:32:04.3422199Z` (0 Critical/High/Unknown/KEV blockers, `temporary_exception: null`). Teardown passed with empty errors.
+- **Artifact & compact receipts:** Artifact `15840922706` (`165` files, CRC OK, SHA-256 `5a5b8f48688cf230358b630fbb87de987016a2ad80f47cacbed52cbc46c61429`); compact receipts stored in [`upload-withdrawal-fence-47334654350/`](upload-withdrawal-fence-47334654350/).
+- **Independent runtime review:** `ACCEPTED_FOR_BOUNDED_UPLOAD_WITHDRAWAL_FENCE` in [`upload-withdrawal-fence-runtime-review-2026-12-04.json`](upload-withdrawal-fence-runtime-review-2026-12-04.json) (after fixing `preuse-summary.json` `repository_bindings` lookup to exact 24 SHA-256 hashes + 1 `null`). Subsequent records commit contains no executable/test changes.

@@ -43,6 +43,20 @@
       ]
     },
     {
+      "agent": "2e38c7a5-3c6c-4935-be81-58d41cd1deca",
+      "roles": [
+        "Independent Runtime Evidence Reviewer"
+      ],
+      "status": "completed",
+      "files": [
+        "read-only CI artifact, binding, and runtime evidence review"
+      ]
+    }
+  ],
+  "run_status": "bounded_upload_withdrawal_fence_runtime_accepted",
+  "scope": "DEV-010 R040/R046 live revocation map and bounded SyntheticAuthorityBridge.withdraw_upload selective object_id fence",
+  "previous_run_authors": [
+    {
       "agent": "26ca037c-0ad6-4802-96fa-294866859f66",
       "roles": [
         "Independent Security and Design Reviewer"
@@ -50,12 +64,9 @@
       "status": "completed",
       "files": [
         "read-only preparation review"
-      ]
-    }
-  ],
-  "run_status": "preparation_review_accepted_pending_ci",
-  "scope": "DEV-010 R040/R046 live revocation map and bounded SyntheticAuthorityBridge.withdraw_upload selective object_id fence",
-  "previous_run_authors": [
+      ],
+      "prior_run": "upload-withdrawal-authority-fence-2026-12-04-prep"
+    },
     {
       "agent": "a266d8ee-da76-442f-91a4-ba2c0f4b257e",
       "roles": [
