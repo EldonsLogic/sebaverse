@@ -1,0 +1,46 @@
+{
+  "task": "DEV-010",
+  "requirements": [
+    "R040",
+    "R046"
+  ],
+  "risk": "RISK-F3-004",
+  "date": "2026-12-05",
+  "base_commit": "0362ea36b96b627b9d9ca33136f41e391730cd36",
+  "reviewer": "/root/cleanup_final_review",
+  "additional_race_reviewer": "/root/cleanup_race_audit",
+  "status": "ACCEPTED_FOR_BOUNDED_SYNTHETIC_PREPARATION_ONLY",
+  "source_sha256": {
+    "backend/modules/ingestion/authority_bridge.py": "21d3ad39ff0f1cc624e03d2ff74a4e36ee86eaab53ec81ae890eed7007ef45d2",
+    "backend/modules/ingestion/cleanup.py": "6b06dc2af3f58f1db6382975778638772085714c5e13970773a55a6c1fda97c8",
+    "backend/tests/ingestion/test_authority_bridge.py": "cdba71fb5c6d04bf6f335098624b1aac3ce28fceb8d5d097be54c165d26b81b0",
+    "backend/tests/ingestion/postgres_probe.py": "52c3077b543e606570360e43d3e32b21e4704cdeff2273e957ff8f618c6d4c18",
+    "backend/tests/test_postgres_integration.py": "907f95c8fa9e4de9f25b26b68d6d9083fb2047397ea50a04d4af3b433ad35281",
+    "workers/parser/authority-invalidation-map.md": "f8798e3cfd71d7a46cd3b91ff0d86ab0ebe4a5aad81664a544ff59244e715b28",
+    "workers/parser/synthetic-authority-bridge-contract.md": "b6a3a366ad938744193d89c481ecd5d325be6a30fcbdb52b20c5d560a7f885dc"
+  },
+  "correction_cycles_used": 0,
+  "correction_budget_max": 2,
+  "independent_checks": {
+    "focused_tests_passed": 235,
+    "bridge_portable_subset": 53,
+    "ast_and_diff_check": "pass",
+    "literal_pg_labels": "65 baseline retained, five added; dynamic wrapper expectation 74 to 79"
+  },
+  "root_checks": {
+    "backend_passed": 1309,
+    "backend_skipped": 56,
+    "backend_deselected": 1,
+    "system_check": "pass",
+    "foundation_tests_passed": 301,
+    "document_validation_and_economics": "pass"
+  },
+  "not_run": [
+    "Actual new PostgreSQL 79-case integration",
+    "Native source/worker qualification"
+  ],
+  "limits": [
+    "Explicit authored same-process run_cleanup_batch only; legacy command/default and direct DB mutation bypasses remain",
+    "No learner-visible feature, F3 pass, production upload or new dependency/schema/native asset"
+  ]
+}

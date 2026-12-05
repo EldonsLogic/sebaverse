@@ -645,7 +645,9 @@
         "development/evidence/synthetic-authority-bridge-2026-12-04.md",
         "development/evidence/synthetic-authority-bridge-preparation-review-2026-12-04.json",
         "development/evidence/synthetic-authority-bridge-correction-review-2026-12-04.json",
-        "development/evidence/synthetic-authority-bridge-runtime-review-2026-12-04.json"
+        "development/evidence/synthetic-authority-bridge-runtime-review-2026-12-04.json",
+        "development/evidence/cleanup-authority-bridge-2026-12-04.md",
+        "development/evidence/cleanup-authority-bridge-preparation-review-2026-12-05.json"
       ],
       "files": [
         "backend/modules/ingestion/",

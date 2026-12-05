@@ -212,9 +212,9 @@ def _recover_writer(intent, upload_id, generation, binding, store, *, manifest=F
         return 'purge_failed'
 
 
-def _process_target(intent, upload_id, store):
+def _process_target(intent, upload_id, store, *, prepare_target=_prepare_target):
     try:
-        outcome, generation, binding = _prepare_target(intent, upload_id)
+        outcome, generation, binding = prepare_target(intent, upload_id)
         if generation is None:
             return outcome
         # The target is irreversibly fenced, so an overlapping purge after lease
@@ -264,11 +264,16 @@ def _finish_batch(intent, *, cursor=None, failure_code='', more=False, unresolve
     return intent
 
 
-def run_batch(store, limit=25):
-    """Claim one intent and examine at most ``limit`` targets; no caller-supplied scope."""
+def run_batch(store, limit=25, *, prepare_target=_prepare_target):
+    """Claim one server-derived intent and examine at most ``limit`` targets.
+
+    The internal preparation callback must commit before returning the target result.
+    """
     _require_autocommit()
     if type(limit) is not int or not 1 <= limit <= MAX_BATCH:
         raise ValueError('Invalid consent cleanup batch limit')
+    if not callable(prepare_target):
+        raise TypeError('Consent cleanup target preparation must be callable')
     intent = _claim_intent()
     if intent is None:
         return None
@@ -279,7 +284,7 @@ def run_batch(store, limit=25):
     cursor, failure_code = intent.cursor, intent.failure_code
     page = candidates.filter(pk__gt=cursor) if cursor is not None else candidates
     for upload_id in list(page.order_by('pk').values_list('pk', flat=True)[:limit]):
-        outcome = _process_target(intent, upload_id, store)
+        outcome = _process_target(intent, upload_id, store, prepare_target=prepare_target)
         if outcome is None:
             return None
         cursor = upload_id
