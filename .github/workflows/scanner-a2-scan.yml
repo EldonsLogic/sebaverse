@@ -1,0 +1,67 @@
+name: Approved-branch AUTH-034 scanner candidate build and scan
+on:
+  push:
+    branches:
+      - codex/scanner-a2-authorized-20261205
+permissions:
+  contents: read
+concurrency:
+  group: scanner-a2-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build-and-scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      GRYPE_DB_CACHE_DIR: ${{ github.workspace }}/work/cache/grype-db
+      GRYPE_CHECK_FOR_APP_UPDATE: 'false'
+      SYFT_CHECK_FOR_APP_UPDATE: 'false'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version-file: .python-version
+      - name: Run scanner candidate verification unit tests
+        run: python3 -B -m unittest discover -s tools/tests -p test_scanner_alpine.py -v
+      - name: Host-download and cryptographically verify exact 24 Alpine APKs
+        run: python3 -B tools/proofs/scanner_alpine.py fetch-verify --out-dir work/scanner-a2
+      - name: Enable OCI storage on disposable runner only
+        run: |
+          test "$GITHUB_ACTIONS" = "true"
+          test -z "$(docker ps -aq)"
+          sudo python3 - <<'PYCONFIG'
+          from pathlib import Path
+          import json
+          path = Path('/etc/docker/daemon.json')
+          data = json.loads(path.read_text()) if path.exists() else {}
+          data.setdefault('features', {})['containerd-snapshotter'] = True
+          path.parent.mkdir(parents=True, exist_ok=True)
+          path.write_text(json.dumps(data))
+          PYCONFIG
+          sudo systemctl restart docker
+      - name: Build OCI archive offline (--network none, exec-form /sbin/apk, --no-scripts) and statically inspect
+        run: python3 -B tools/proofs/scanner_alpine.py build-inspect --out-dir work/scanner-a2
+      - name: Download checksum-verified Syft and Grype scanners
+        run: python3 tools/security/bootstrap.py --platform linux_amd64
+      - name: Scan resulting OCI archive and CISA KEV (image is never started; no ClamAV definitions download)
+        run: |
+          .local/security-tools/syft oci-archive:work/scanner-a2/scanner-alpine.oci.tar -o syft-json=work/scanner-a2/image-sbom.json
+          .local/security-tools/grype sbom:work/scanner-a2/image-sbom.json -o json --file work/scanner-a2/image-cves.json
+          python3 -B tools/proofs/scanner_alpine.py summarize-scan --out-dir work/scanner-a2
+      - name: Preserve scanner candidate build, inspection, and scan evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: scanner-a2-evidence
+          path: |
+            work/scanner-a2/apk-verification.json
+            work/scanner-a2/build-receipt.json
+            work/scanner-a2/inspection.json
+            work/scanner-a2/embedded-components.json
+            work/scanner-a2/scan-summary.json
+            work/scanner-a2/image-sbom.json
+            work/scanner-a2/image-cves.json
+          retention-days: 14
+          if-no-files-found: warn
