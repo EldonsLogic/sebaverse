@@ -95,7 +95,7 @@ print(json.dumps({"migrations": "applied", "postgres_family": 17, "psycopg_impl"
         stage = stages[-1] if stages else 'unknown'
         pytest.fail(f"Synthetic PostgreSQL ingestion broker probe failed with exit {ingestion.returncode}; stage {stage}; connection details withheld.")
     ingestion_result = json.loads(ingestion.stdout)
-    assert ingestion_result['count'] == 74 and ingestion_result['injection_fixtures'] == 30
+    assert ingestion_result['count'] == 79 and ingestion_result['injection_fixtures'] == 30
     assert {
         'bridge-withdraw-commit-first-denies-capture-and-regrant',
         'bridge-shortcapture-first-delays-withdraw-records-teardown',
@@ -107,6 +107,11 @@ print(json.dumps({"migrations": "applied", "postgres_family": 17, "psycopg_impl"
         'bridge-upload-withdraw-shortcapture-first-purges-outside-gate',
         'bridge-upload-withdraw-during-compute-denies-parser',
         'bridge-upload-withdraw-denial-rollback-and-tx-guards',
+        'bridge-cleanup-capture-first-delays-preparation',
+        'bridge-cleanup-preparation-first-denies-capture',
+        'bridge-cleanup-purge-outside-gate-replay-preserves-regrant',
+        'bridge-cleanup-sql-rollback-preserves-files-and-quota',
+        'bridge-cleanup-lease-loss-before-preparation-preserves-state',
         'bridge-witness-pin-cutoff-rejects-overlong-deadline',
         'bridge-witness-pin-expiry-and-replacement-denied',
         'bridge-witness-pin-revocation-and-competing-witness-denied',

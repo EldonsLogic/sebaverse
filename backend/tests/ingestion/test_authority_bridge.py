@@ -82,6 +82,7 @@ def test_all_bridge_public_entries_reject_caller_transactions_before_database(mo
         lambda: bridge.record_clean_scan(1, {}, None),
         lambda: bridge.withdraw_consent(None, None),
         lambda: bridge.withdraw_upload(None, uuid4(), None),
+        lambda: bridge.run_cleanup_batch(None),
     ]
     for operation in operations:
         with pytest.raises(ReleaseGateError) as caught:
@@ -511,3 +512,150 @@ def test_release_stage_revalidates_pinned_witnesses_without_database(monkeypatch
     assert valid_harness.witness_calls[-1][3:] == (
         valid_harness.state['consent_id'], valid_harness.state['entitlement_id'],
     )
+
+
+@pytest.mark.parametrize('limit', [None, True, False, 0, -1, 101, 1.0, '25'])
+def test_cleanup_bridge_invalid_limits_never_claim_or_invalidate(monkeypatch, limit):
+    from modules.ingestion import authority_bridge as module, cleanup
+    gate = ReleaseGate(supervisor_epoch=1)
+    register(gate)
+    bridge = module.SyntheticAuthorityBridge(gate, 1)
+    monkeypatch.setattr(module, 'connection', SimpleNamespace(in_atomic_block=False))
+    monkeypatch.setattr(module.transaction, 'get_autocommit', lambda: True)
+    monkeypatch.setattr(cleanup, '_claim_intent', lambda: pytest.fail('intent claimed'))
+    with pytest.raises(ReleaseGateError) as caught:
+        bridge.run_cleanup_batch(None, limit=limit)
+    assert caught.value.code == 'authority_denied'
+    assert not gate.is_invalidated(DISPATCH_A)
+    assert not gate.is_reconciliation_required()
+
+
+@pytest.mark.parametrize('preparation', [
+    ('', 7, {'protocol': 'fixture'}), ('writer_active', None, None),
+    ('integrity_error', None, None), ('', None, None), (None, None, None),
+])
+def test_cleanup_bridge_preserves_exact_preparation_and_batch_result(monkeypatch, preparation):
+    from modules.ingestion import authority_bridge as module, cleanup
+    gate = ReleaseGate(supervisor_epoch=1)
+    register(gate)
+    register(gate, expected=make_expected(dispatch_id=DISPATCH_B, object_id=OBJECT_B))
+    bridge = module.SyntheticAuthorityBridge(gate, 1)
+    callbacks, state = [], {'atomic': False}
+
+    @contextmanager
+    def durable(*, durable):
+        assert durable is True
+        assert not state['atomic']
+        state['atomic'] = True
+        try:
+            yield
+        finally:
+            state['atomic'] = False
+        for callback in callbacks:
+            callback()
+
+    monkeypatch.setattr(module, 'connection', SimpleNamespace(in_atomic_block=False))
+    monkeypatch.setattr(module, 'transaction', SimpleNamespace(
+        get_autocommit=lambda: True, atomic=durable, on_commit=callbacks.append))
+    intent, store, result = object(), object(), object()
+
+    def prepare(got_intent, got_upload):
+        assert got_intent is intent and got_upload == UUID(OBJECT_A)
+        assert state['atomic']
+        assert not gate._lock.acquire(blocking=False)
+        return preparation
+
+    def run_batch(got_store, limit, *, prepare_target):
+        assert got_store is store and limit == 17
+        assert prepare_target(intent, UUID(OBJECT_A)) is preparation
+        assert not state['atomic']
+        assert gate._lock.acquire(blocking=False)
+        gate._lock.release()
+        assert gate.is_invalidated(DISPATCH_A)
+        assert not gate.is_invalidated(DISPATCH_B)
+        return result
+
+    monkeypatch.setattr(cleanup, '_prepare_target', prepare)
+    monkeypatch.setattr(cleanup, 'run_batch', run_batch)
+    assert bridge.run_cleanup_batch(store, limit=17) is result
+    assert not gate.is_reconciliation_required()
+
+
+@pytest.mark.parametrize('missing_commit', [False, True])
+def test_cleanup_bridge_ambiguous_preparation_fences_and_redacts(monkeypatch, missing_commit):
+    from modules.ingestion import authority_bridge as module, cleanup
+    gate = ReleaseGate(supervisor_epoch=1)
+    register(gate)
+    bridge = module.SyntheticAuthorityBridge(gate, 1)
+
+    @contextmanager
+    def durable(**kwargs):
+        assert kwargs == {'durable': True}
+        yield
+
+    monkeypatch.setattr(module, 'connection', SimpleNamespace(in_atomic_block=False))
+    monkeypatch.setattr(module, 'transaction', SimpleNamespace(
+        get_autocommit=lambda: True, atomic=durable, on_commit=lambda callback: None))
+
+    def prepare(*args):
+        if not missing_commit:
+            raise RuntimeError('authored-private-cleanup-sentinel')
+        return '', 4, None
+
+    def run_batch(store, limit, *, prepare_target):
+        prepare_target(object(), UUID(OBJECT_A))
+        pytest.fail('ambiguous preparation returned to storage')
+
+    monkeypatch.setattr(cleanup, '_prepare_target', prepare)
+    monkeypatch.setattr(cleanup, 'run_batch', run_batch)
+    with pytest.raises(ReleaseGateError) as caught:
+        bridge.run_cleanup_batch(None)
+    assert caught.value.code == 'reconciliation_required'
+    assert caught.value.__cause__ is None and caught.value.__context__ is None
+    assert 'authored-private-cleanup-sentinel' not in ''.join(traceback.format_exception(caught.value))
+    assert gate.is_reconciliation_required() and gate.is_invalidated(DISPATCH_A)
+
+
+def test_cleanup_bridge_reentry_rejected_before_claim_and_command_state_recovers(monkeypatch):
+    from modules.ingestion import authority_bridge as module, cleanup
+    gate = ReleaseGate(supervisor_epoch=1)
+    bridge = module.SyntheticAuthorityBridge(gate, 1)
+    monkeypatch.setattr(module, 'connection', SimpleNamespace(in_atomic_block=False))
+    monkeypatch.setattr(module.transaction, 'get_autocommit', lambda: True)
+    calls = []
+
+    def run_batch(store, limit, *, prepare_target):
+        calls.append('batch')
+        with pytest.raises(ReleaseGateError) as caught:
+            bridge.run_cleanup_batch(None)
+        assert caught.value.code == 'invalid_argument'
+        return None
+
+    monkeypatch.setattr(cleanup, 'run_batch', run_batch)
+    assert bridge.run_cleanup_batch(None) is None
+    assert bridge.run_cleanup_batch(None) is None
+    assert calls == ['batch', 'batch']
+
+
+@pytest.mark.parametrize('callback', [None, True, 1, 'prepare', object()])
+def test_cleanup_internal_seam_rejects_noncallable_before_claim(monkeypatch, callback):
+    from modules.ingestion import cleanup
+    monkeypatch.setattr(cleanup.transaction, 'get_autocommit', lambda: True)
+    monkeypatch.setattr(cleanup, '_claim_intent', lambda: pytest.fail('intent claimed'))
+    with pytest.raises(TypeError):
+        cleanup.run_batch(None, prepare_target=callback)
+
+
+def test_cleanup_internal_seam_keeps_default_and_keyword_only_contract(monkeypatch):
+    import inspect
+    from modules.ingestion import cleanup
+    signature = inspect.signature(cleanup.run_batch)
+    assert signature.parameters['prepare_target'].kind is inspect.Parameter.KEYWORD_ONLY
+    assert signature.parameters['prepare_target'].default is cleanup._prepare_target
+    assert signature.parameters['limit'].default == 25
+    monkeypatch.setattr(cleanup.transaction, 'get_autocommit', lambda: True)
+    monkeypatch.setattr(cleanup, '_claim_intent', lambda: None)
+    assert cleanup.run_batch(None) is None
+    assert cleanup.run_batch(None, 1) is None
+    with pytest.raises(TypeError):
+        cleanup.run_batch(None, 1, lambda *args: None)

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "run": "timed-expiry-witness-pinning-2026-12-04",
+  "run": "cleanup-authority-bridge-2026-12-04",
   "max_concurrent_including_orchestrator": 4,
   "paid_provider_budget_usd": 0,
   "token_budget": null,
@@ -14,46 +14,37 @@
       ],
       "status": "completed",
       "files": [
-        "workers/parser/authority-invalidation-map.md",
-        "workers/parser/synthetic-authority-bridge-contract.md",
-        "development shared records"
+        "development shared records",
+        "workers/parser contracts and invalidation map"
       ]
     },
     {
-      "agent": "95bbcc5b-73ab-450c-84a7-3850c25c84f7",
+      "agent": "/root/cleanup_final_review",
       "roles": [
-        "Witness Pinning Implementation Engineer"
+        "Independent review"
       ],
+      "model": "gpt-6.1-sol",
+      "reasoning_effort": "high",
       "status": "completed",
       "files": [
-        "backend/modules/access/service.py",
-        "backend/modules/ingestion/authority_bridge.py"
+        "read-only source/test/runtime review"
       ]
     },
     {
-      "agent": "a6532165-8cec-4b73-b950-839e75d2a967",
+      "agent": "/root/cleanup_race_audit",
       "roles": [
-        "Witness Pinning Test Engineer"
+        "Testing",
+        "Independent review"
       ],
+      "model": "gpt-6.1-sol",
+      "reasoning_effort": "medium",
       "status": "completed",
       "files": [
-        "backend/tests/ingestion/test_authority_bridge.py",
-        "backend/tests/ingestion/postgres_probe.py",
-        "backend/tests/test_postgres_integration.py"
-      ]
-    },
-    {
-      "agent": "71d2bdaa-c271-49ac-aa65-02b6de351dee",
-      "roles": [
-        "Independent Runtime Evidence Reviewer"
-      ],
-      "status": "completed",
-      "files": [
-        "read-only CI artifact, binding, and runtime evidence review"
+        "read-only PostgreSQL fixture audit"
       ]
     }
   ],
-  "run_status": "bounded_timed_expiry_witness_pinning_runtime_accepted",
+  "run_status": "bounded_cleanup_runtime_accepted",
   "scope": "DEV-010 R040/R046 timed-expiry witness pinning across dispatches (register_claim and release_stage authority_check)",
   "previous_run_authors": [
     {

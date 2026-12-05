@@ -531,6 +531,236 @@ def authority_bridge_checks():
         assert not gate.is_invalidated(str(claim.dispatch_id)) and not gate.is_reconciliation_required()
         checks.append('bridge-upload-withdraw-denial-rollback-and-tx-guards')
 
+        # Isolate the next bounded consumer fixture from prior worlds' genuine
+        # pending intents without changing its selection or claim implementation.
+        def cleanup_intent(case):
+            ConsentCleanupIntent.objects.filter(status='pending').update(
+                due_at=timezone.now() + timedelta(hours=1))
+            pool = ThreadPoolExecutor(max_workers=1)
+            try:
+                pool.submit(cleanup_separate, lambda: withdraw_consent(
+                    case.guardian, case.consent.pk)).result(timeout=5)
+            except BaseException:
+                pool.shutdown(wait=False, cancel_futures=True)
+                raise
+            else:
+                pool.shutdown(wait=True)
+            return ConsentCleanupIntent.objects.get(consent=case.consent)
+
+        def cleanup_separate(operation):
+            try:
+                # Bound accidental row-lock/statement waits as well as fixture Events.
+                with connection.cursor() as cursor:
+                    cursor.execute("SET lock_timeout = '3000ms'")
+                    cursor.execute("SET statement_timeout = '4000ms'")
+                return operation()
+            finally:
+                connection.close()
+
+        @contextmanager
+        def cleanup_pool():
+            pool = ThreadPoolExecutor(max_workers=2)
+            try:
+                yield pool
+            except BaseException:
+                # Never turn a bounded future timeout into unbounded executor exit.
+                pool.shutdown(wait=False, cancel_futures=True)
+                raise
+            else:
+                pool.shutdown(wait=True)
+
+        def snapshot(case):
+            upload = Upload.objects.get(pk=case.upload.pk)
+            quota = UploadQuota.objects.get(pk=case.quota.pk)
+            return (upload.status, upload.generation, upload.purge_confirmed,
+                upload.stored_bytes, upload.manifest_bytes, upload.held_bytes,
+                quota.used_bytes, quota.reserved_bytes)
+
+        # Capture starts while authority is valid. Only then does the separate
+        # canonical writer withdraw consent and create the real cleanup intent.
+        case = world(store)
+        gate, authority = bridge()
+        claim, source = manual(case, authority)
+        entered, resume, waiting = Event(), Event(), Event()
+        original_invalidate = ReleaseGate.invalidate
+        def cleanup_waiting(self, **kwargs):
+            if self is gate:
+                waiting.set()
+            return original_invalidate(self, **kwargs)
+        def capture_before_cleanup():
+            assert not connection.in_atomic_block and transaction.get_autocommit()
+            entered.set()
+            assert resume.wait(5), 'Cleanup capture fixture was not released'
+            return True
+        with patch.object(ReleaseGate, 'invalidate', cleanup_waiting), cleanup_pool() as pool:
+            capturing = pool.submit(cleanup_separate, lambda: authority.release_stage(
+                claim.pk, source, capture_before_cleanup))
+            try:
+                assert entered.wait(5)
+                intent = cleanup_intent(case)
+                cleaning = pool.submit(cleanup_separate, lambda: authority.run_cleanup_batch(store))
+                assert waiting.wait(5)
+                assert not cleaning.done()
+                assert snapshot(case)[0] == 'processing'
+                assert store.path(str(case.upload.pk)).exists()
+            finally:
+                resume.set()
+            assert capturing.result(timeout=5).stage == 'scanner'
+            completed = cleaning.result(timeout=5)
+        assert completed.pk == intent.pk and completed.status == 'complete'
+        assert snapshot(case)[0:3:2] == ('deleted', True)
+        assert gate.is_invalidated(str(claim.dispatch_id))
+        assert gate.has_pending_teardown(str(claim.dispatch_id))
+        assert denied(lambda: release(authority, claim, source, [])) == 'dispatch_invalidated'
+        checks.append('bridge-cleanup-capture-first-delays-preparation')
+
+        # Pause after real target preparation but before outer durable commit.
+        case = world(store)
+        gate, authority = bridge()
+        claim, source = manual(case, authority)
+        intent = cleanup_intent(case)
+        prepared, resume, waiting = Event(), Event(), Event()
+        original_prepare = cleanup_module._prepare_target
+        original_release = ReleaseGate.release_stage
+        captures = []
+        def paused_prepare(*args):
+            result = original_prepare(*args)
+            assert connection.in_atomic_block
+            prepared.set()
+            assert resume.wait(5), 'Cleanup preparation fixture was not released'
+            return result
+        def release_waiting(self, **kwargs):
+            if self is gate:
+                waiting.set()
+            return original_release(self, **kwargs)
+        with patch.object(cleanup_module, '_prepare_target', paused_prepare), \
+                patch.object(ReleaseGate, 'release_stage', release_waiting), cleanup_pool() as pool:
+            cleaning = pool.submit(cleanup_separate, lambda: authority.run_cleanup_batch(store))
+            try:
+                assert prepared.wait(5)
+                capturing = pool.submit(cleanup_separate, lambda: denied(
+                    lambda: release(authority, claim, source, captures)))
+                assert waiting.wait(5)
+                assert not capturing.done() and captures == []
+                # Another connection cannot see the uncommitted mutation.
+                assert snapshot(case)[0] == 'processing'
+            finally:
+                resume.set()
+            assert cleaning.result(timeout=5).pk == intent.pk
+            assert capturing.result(timeout=5) == 'dispatch_invalidated'
+        assert captures == [] and snapshot(case)[0] == 'deleted'
+        checks.append('bridge-cleanup-preparation-first-denies-capture')
+
+        case, unrelated = world(store), world(store)
+        gate, authority = bridge()
+        claim, source = manual(case, authority)
+        other_claim, other_source = manual(unrelated, authority)
+        intent = cleanup_intent(case)
+        ConsentRecord.objects.create(relationship=case.relation, purpose='tutoring',
+            notice_version='fixture.v1', notice_locale='ar-EG', evidence_ref='fixture.cleanup-regrant',
+            granted_at=timezone.now(), expires_at=timezone.now() + timedelta(hours=1))
+        survivor = allocate(case.actor, case.resource.pk, uuid4().hex,
+            {'byte_count': len(payload), 'media_type': 'application/pdf',
+             'rights_claim': 'Authored synthetic fixture only.'})
+        accept_bytes(case.actor, survivor.pk, [payload], store)
+        purging, resume = Event(), Event()
+        purges = []
+        original_purge = store.purge_confirmed
+        def held_cleanup_purge(object_id, *, directory=None):
+            assert not connection.in_atomic_block and transaction.get_autocommit()
+            assert gate._lock.acquire(blocking=False), 'Cleanup purge held authority gate'
+            gate._lock.release()
+            purges.append(object_id)
+            purging.set()
+            assert resume.wait(5), 'Cleanup purge fixture was not released'
+            return original_purge(object_id, directory=directory)
+        with patch.object(store, 'purge_confirmed', side_effect=held_cleanup_purge), cleanup_pool() as pool:
+            cleaning = pool.submit(cleanup_separate, lambda: authority.run_cleanup_batch(store))
+            try:
+                assert purging.wait(5)
+                assert snapshot(case)[0] == 'withdrawn'
+                assert denied(lambda: release(authority, claim, source, [])) == 'dispatch_invalidated'
+                other_captures = []
+                release(authority, other_claim, other_source, other_captures)
+                assert other_captures == ['captured']
+                assert not gate.is_invalidated(str(other_claim.dispatch_id))
+            finally:
+                resume.set()
+            assert cleaning.result(timeout=5).status == 'complete'
+        after = snapshot(case)
+        assert after[0] == 'deleted' and after[2] is True
+        assert after[6:] == (len(payload), 0)
+        assert store.path(str(survivor.pk)).read_bytes() == payload
+        ConsentCleanupIntent.objects.filter(pk=intent.pk).update(
+            status='pending', due_at=timezone.now(), lease_until=None, cursor=None)
+        assert authority.run_cleanup_batch(store).status == 'complete'
+        assert snapshot(case) == after and purges == [str(case.upload.pk)]
+        assert store.path(str(survivor.pk)).read_bytes() == payload
+        checks.append('bridge-cleanup-purge-outside-gate-replay-preserves-regrant')
+
+        case = world(store)
+        gate, authority = bridge()
+        claim, source = manual(case, authority)
+        cleanup_intent(case)
+        before = snapshot(case)
+        original_save = Upload.save
+        def rollback_cleanup_save(self, *args, **kwargs):
+            original_save(self, *args, **kwargs)
+            raise RuntimeError('authored-private-cleanup-sql-rollback')
+        with patch.object(Upload, 'save', autospec=True, side_effect=rollback_cleanup_save), \
+                patch.object(store, 'purge_confirmed', side_effect=AssertionError('Purge after rollback')):
+            assert denied(lambda: authority.run_cleanup_batch(store)) == 'reconciliation_required'
+        assert snapshot(case) == before
+        assert store.path(str(case.upload.pk)).read_bytes() == payload
+        assert gate.is_reconciliation_required() and gate.is_invalidated(str(claim.dispatch_id))
+        captures = []
+        assert denied(lambda: release(authority, claim, source, captures)) == 'reconciliation_required'
+        assert captures == []
+        checks.append('bridge-cleanup-sql-rollback-preserves-files-and-quota')
+
+        case = world(store)
+        gate, authority = bridge()
+        claim, source = manual(case, authority)
+        entered, resume, waiting = Event(), Event(), Event()
+        preparations = []
+        def capture_before_lease_loss():
+            entered.set()
+            assert resume.wait(5), 'Lease-loss capture fixture was not released'
+            return True
+        def lease_prepare(*args):
+            result = original_prepare(*args)
+            preparations.append(result)
+            return result
+        # Reuse the gate-entry observation, now proving lease takeover happens
+        # after claim but before any target lock or upload mutation.
+        with patch.object(ReleaseGate, 'invalidate', cleanup_waiting), \
+                patch.object(cleanup_module, '_prepare_target', lease_prepare), \
+                patch.object(store, 'purge_confirmed', side_effect=AssertionError('Purge after lease loss')), \
+                cleanup_pool() as pool:
+            capturing = pool.submit(cleanup_separate, lambda: authority.release_stage(
+                claim.pk, source, capture_before_lease_loss))
+            try:
+                assert entered.wait(5)
+                intent = cleanup_intent(case)
+                before = snapshot(case)
+                cleaning = pool.submit(cleanup_separate, lambda: authority.run_cleanup_batch(store))
+                assert waiting.wait(5)
+                intent.refresh_from_db()
+                assert intent.fence > 0 and intent.lease_until > timezone.now()
+                ConsentCleanupIntent.objects.filter(pk=intent.pk).update(
+                    fence=intent.fence + 1, lease_until=timezone.now() + timedelta(minutes=1))
+                assert not cleaning.done() and snapshot(case) == before
+            finally:
+                resume.set()
+            assert capturing.result(timeout=5).stage == 'scanner'
+            assert cleaning.result(timeout=5) is None
+        assert preparations == [(None, None, None)]
+        assert snapshot(case) == before
+        assert store.path(str(case.upload.pk)).read_bytes() == payload
+        assert gate.is_invalidated(str(claim.dispatch_id)) and not gate.is_reconciliation_required()
+        assert denied(lambda: release(authority, claim, source, [])) == 'dispatch_invalidated'
+        checks.append('bridge-cleanup-lease-loss-before-preparation-preserves-state')
+
         for short_kind in ('consent', 'entitlement'):
             now = timezone.now()
             cutoff_kwargs = (

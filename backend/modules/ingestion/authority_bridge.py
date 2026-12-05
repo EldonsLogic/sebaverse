@@ -1,6 +1,6 @@
 """Same-process authority bridge for trusted authored PDF fixture controllers.
 
-Controllers share a gate and route canonical withdrawal through this bridge.
+Controllers share a gate and route canonical withdrawal and cleanup through this bridge.
 The transfer callback only captures payload already staged by the broker.
 Run fixture computation after it returns. Other authority writers and native
 descriptor handling are outside this boundary.
@@ -24,6 +24,7 @@ from workers.parser.digital_pdf import _SCANNER_ID, _matches
 from workers.parser.dispatch_deadline import DispatchDeadline
 from workers.parser.release_gate import ReleaseGate, ReleaseGateError, ScanAttestation, SourceIdentity
 
+from . import cleanup
 from .contracts import canonical
 from .models import DispatchStageClaim
 from .service import complete_withdrawal, fence_withdrawal_in_tx, locked, scope
@@ -313,3 +314,33 @@ class SyntheticAuthorityBridge:
             commit_check=commit_check,
         )
         return complete_withdrawal(actor, fence, store)
+
+    @_command
+    def run_cleanup_batch(self, store, limit=25):
+        """Fence each committed cleanup preparation before purging outside the gate."""
+        return cleanup.run_batch(store, limit=limit, prepare_target=self._prepare_cleanup_target)
+
+    def _prepare_cleanup_target(self, intent, upload_id):
+        if type(upload_id) is not UUID:
+            raise ReleaseGateError('invalid_argument')
+        committed = False
+        preparation = None
+
+        def confirm_commit():
+            nonlocal committed
+            committed = True
+
+        def commit_check():
+            nonlocal preparation
+            with transaction.atomic(durable=True):
+                preparation = cleanup._prepare_target(intent, upload_id)
+                transaction.on_commit(confirm_commit)
+            # Even a committed no-op invalidates this object's dispatches.
+            return committed
+
+        self._gate.invalidate(
+            supervisor_epoch=self._supervisor_epoch,
+            object_id=str(upload_id),
+            commit_check=commit_check,
+        )
+        return preparation

@@ -1,0 +1,84 @@
+{
+  "task": "DEV-010",
+  "requirements": [
+    "R040",
+    "R046"
+  ],
+  "risk": "RISK-F3-004",
+  "date": "2026-12-05",
+  "timezone": "Africa/Cairo",
+  "reviewer": "/root/cleanup_final_review",
+  "model": "gpt-6.1-sol",
+  "reasoning_effort": "high",
+  "verdict": "ACCEPTED_FOR_BOUNDED_SYNTHETIC_CLEANUP_AUTHORITY_BRIDGE",
+  "tested_commit": "65e61997ac2713be97643250ead7e8699e3fe385",
+  "source_sha256": {
+    "backend/modules/ingestion/authority_bridge.py": "21d3ad39ff0f1cc624e03d2ff74a4e36ee86eaab53ec81ae890eed7007ef45d2",
+    "backend/modules/ingestion/cleanup.py": "6b06dc2af3f58f1db6382975778638772085714c5e13970773a55a6c1fda97c8",
+    "backend/tests/ingestion/test_authority_bridge.py": "cdba71fb5c6d04bf6f335098624b1aac3ce28fceb8d5d097be54c165d26b81b0",
+    "backend/tests/ingestion/postgres_probe.py": "52c3077b543e606570360e43d3e32b21e4704cdeff2273e957ff8f618c6d4c18",
+    "backend/tests/test_postgres_integration.py": "907f95c8fa9e4de9f25b26b68d6d9083fb2047397ea50a04d4af3b433ad35281",
+    "workers/parser/authority-invalidation-map.md": "f8798e3cfd71d7a46cd3b91ff0d86ab0ebe4a5aad81664a544ff59244e715b28",
+    "workers/parser/synthetic-authority-bridge-contract.md": "b6a3a366ad938744193d89c481ecd5d325be6a30fcbdb52b20c5d560a7f885dc"
+  },
+  "correction_cycles_used": 0,
+  "correction_budget_max": 2,
+  "run": {
+    "id": 47510325631,
+    "event": "push",
+    "conclusion": "success",
+    "url": "https://github.com/EldonsLogic/sebaverse/actions/runs/47510325631",
+    "duplicate_pr_run": 47510353267,
+    "all_six_push_pr_checks": "pass"
+  },
+  "artifact": {
+    "id": 15928367493,
+    "zip_sha256": "a9aa578b03dcb7f110b60c5e621c2ac1dce116e69da0dca7ca0551474ab6024f",
+    "crc": "pass",
+    "extracted_files_verified": 165
+  },
+  "bindings": {
+    "preuse_sha256": "2c464d06baada600db0d4a76bc221836eaf5abbfefb66759934619f14244d5f1",
+    "platform_manifest_digest": "sha256:8760169c9615473f2970fd073a86ff5c0118e1cc8d18252d64ad61478215596d",
+    "config_digest": "sha256:d88062c6604dd02939e36e43e26c9130e0cd91bf2ae8782d91210a53daf0514a",
+    "index_digest": "sha256:de80de146845ca0fe639f90ff33b9ee9d691e0db124db61b46764b3f06c64e59",
+    "oci_archive_sha256_receipt_bound": "ebafaa5d8b72b9a87962a7b412a1d3192c80985f8ea50884d275b4ce8256d223",
+    "artifact_backed_inputs_verified": 148,
+    "committed_source_inputs_verified": 24,
+    "absent_exception_binding": null,
+    "runtime_only_original_inputs_receipt_backed": 110,
+    "rootfs_layer_identities_receipt_matched": 11,
+    "preuse_report_created_utc": "2026-12-05T10:40:13.097396+00:00",
+    "complete_preuse_before_database_step": "verified in CI log",
+    "database_step_start_utc": "2026-12-05T10:40:18.0461551Z"
+  },
+  "checks": {
+    "postgresql_wrapper": "1 passed in 28.72s; exact wrapper enforces79 ingestion cases and five new cleanup labels",
+    "individual_case_success_logged": false,
+    "db_free_backend_passed": 1365,
+    "backend_deselected": 1,
+    "foundation_tests_passed": 301,
+    "teardown": "pass, errors empty",
+    "image_severity_counts": {
+      "medium": 3
+    },
+    "system_native_severity_counts": {
+      "medium": 26,
+      "negligible": 1
+    },
+    "postgres_core_severity_counts": {
+      "medium": 1
+    },
+    "blocking_findings": 0,
+    "temporary_exception": null,
+    "compact_receipts": "four originals byte-matched and summary repository/report hashes verified"
+  },
+  "limits": [
+    "Explicit authored same-process cleanup batch only; legacy management command/default and direct calls remain unwrapped",
+    "110 original runtime-only inputs, including actual OCI archive/native/tool bytes, are receipt-backed rather than independently archived raw-byte verified",
+    "11 layer identities are receipt-matched, not original layer-byte verification",
+    "Wrapper asserts individual probe successes; no separate case logs emitted",
+    "Broker staging, remaining broker transitions/authority mutation bypasses, other gates/processes, native first readability, precise deadline, supervisor identity and physical teardown unqualified",
+    "No production upload enablement, retention/scheduling or F3 approval"
+  ]
+}
