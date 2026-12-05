@@ -1,0 +1,39 @@
+{
+  "task": "DEV-010",
+  "requirements": [
+    "R040",
+    "R046"
+  ],
+  "date": "2026-12-05",
+  "base_commit": "b404db12b6e7a94d95d174b445a9c51a7e84e446",
+  "reviewer": "/root/next_gap_review",
+  "verdict": "ACCEPTED_FOR_BOUNDED_REGISTRATION_ORDERING_PREPARATION",
+  "source_sha256": {
+    "workers/parser/release_gate.py": "baef09dc77147dd9e9e68d80c1b7718ac5d55dcead87a9ce901bb1d291ef2df2",
+    "backend/modules/ingestion/authority_bridge.py": "a223a25cf5bbb29caf3b412aa5485640a18cbb66d4bb80af28701e4f9bed708e",
+    "backend/tests/ingestion/test_registration_fence.py": "c17a664c2180e3f5b3d8e14dc2f422234cc9d8f238528259c225f5d6a42cd2ec",
+    "backend/tests/ingestion/postgres_probe.py": "defdd8c7533718e79bfccdb615dc42165ae23c5ad2457cf55eafc26904058c7a",
+    "backend/tests/test_postgres_integration.py": "ec8570cbf34f52926284b2c5b39d0f96118b85afa8f116bbd2ee0dc1d4c27dc4",
+    "workers/parser/authority-invalidation-map.md": "2bbd4537e6e13264fa71acef5778fa6f5d8a027c93545cc4c3ab455a7540b178",
+    "workers/parser/release-gate-contract.md": "f2f60dee881284af11245a4bdbf817b0a580737bf32ebfed0dbb42751e5364a9",
+    "workers/parser/synthetic-authority-bridge-contract.md": "1a7fad6b40aaf51fd5ce56ad99f878b84cfc3772374a847165ce58b123aaaaea"
+  },
+  "correction_cycles_used": 0,
+  "correction_budget_max": 2,
+  "independent_tests_passed": 190,
+  "root_checks": {
+    "backend_passed": 1391,
+    "skipped": 56,
+    "deselected": 1,
+    "system_check": "pass",
+    "foundation_tests_passed": 301,
+    "document_validation_economics": "pass"
+  },
+  "expected_postgres_cases": 90,
+  "actual_new_postgres": "not_run",
+  "limits": [
+    "Ordering of same-gate registration only; existing live recheck already denies stale capture",
+    "Legacy omission remains unguarded, no cross-process/restart/native credential proof",
+    "No renewed exhausted scanner/PDF qualification, production upload or F3 pass"
+  ]
+}

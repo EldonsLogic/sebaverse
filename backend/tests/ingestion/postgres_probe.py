@@ -1284,6 +1284,127 @@ def authority_bridge_checks():
             release(authority, other_claim, other_source, captures)
             assert captures == ['captured']
         checks.append('broker-terminal-failure-retry-old-claim-fenced-unrelated-preserved')
+
+        # Three additional actual-PG groups. Only scheduling is instrumented:
+        # pause the original gate registration AFTER durable snapshot exit,
+        # then use canonical wrapped withdrawals on another database connection.
+        print('ingestion_probe_case:registration-fence', file=sys.stderr, flush=True)
+
+        def registration_race(case, gate, authority, withdrawing):
+            claim, source = manual(case, authority, register_now=False)
+            now = timezone.now()
+            deadline = DispatchDeadline.issue(issued_at=now, issued_monotonic_ns=monotonic_ns(),
+                authority_cutoff=now + timedelta(seconds=120))
+            expires = now + timedelta(seconds=90)
+            entered, resume = Event(), Event()
+            snapshots = []
+            original = ReleaseGate.register_dispatch
+
+            def paused_registration(self, **kwargs):
+                if self is gate:
+                    assert not connection.in_atomic_block and transaction.get_autocommit()
+                    assert kwargs['expected']['dispatch_id'] == str(claim.dispatch_id)
+                    assert type(kwargs['expected_revision']) is int
+                    # Gate entry has not happened, and DB snapshot locks are gone.
+                    assert gate._lock.acquire(blocking=False)
+                    gate._lock.release()
+                    snapshots.append(dict(kwargs['expected']))
+                    entered.set()
+                    assert resume.wait(5), 'Registration snapshot was not resumed'
+                return original(self, **kwargs)
+
+            def attempt():
+                return denied(lambda: authority.register_claim(claim.pk, FixtureParser.asset_id,
+                    source, deadline, expires))
+
+            with patch.object(ReleaseGate, 'register_dispatch', paused_registration), cleanup_pool() as pool:
+                registering = pool.submit(cleanup_separate, attempt)
+                try:
+                    assert entered.wait(5), 'Registration did not reach committed snapshot boundary'
+                    # A separate connection sees the committed claim/snapshot before withdrawal.
+                    case.upload.refresh_from_db()
+                    assert case.upload.status == 'processing'
+                    assert DispatchStageClaim.objects.filter(pk=claim.pk, dispatch_id=claim.dispatch_id).exists()
+                    assert authority.pinned_witnesses(claim.dispatch_id) is None
+                    assert denied(lambda: gate.is_invalidated(str(claim.dispatch_id))) == 'unknown_dispatch'
+                    withdrawn = pool.submit(cleanup_separate, withdrawing).result(timeout=5)
+                    # Observe actual committed withdrawal from this third connection
+                    # while the registration snapshot remains paused.
+                    if isinstance(withdrawn, ConsentRecord):
+                        assert ConsentRecord.objects.get(pk=withdrawn.pk).withdrawn_at is not None
+                    else:
+                        assert Upload.objects.get(pk=withdrawn.pk).status in ('withdrawn', 'deleted')
+                finally:
+                    resume.set()
+                assert registering.result(timeout=5) == 'authority_denied'
+
+            assert len(snapshots) == 1
+            assert denied(lambda: gate.is_invalidated(str(claim.dispatch_id))) == 'unknown_dispatch'
+            assert authority.pinned_witnesses(claim.dispatch_id) is None
+            assert DispatchStageClaim.objects.filter(pk=claim.pk, dispatch_id=claim.dispatch_id).exists()
+            captures = []
+            assert denied(lambda: release(authority, claim, source, captures)) == 'authority_denied'
+            assert captures == []
+            return claim, source, deadline, expires
+
+        for kind in ('consent', 'upload'):
+            case = world(store)
+            gate, authority = bridge()
+            if kind == 'consent':
+                def withdrawing():
+                    return authority.withdraw_consent(case.guardian, case.consent.pk)
+            else:
+                def withdrawing():
+                    return authority.withdraw_upload(case.actor, case.upload.pk, store)
+            claim, source, _, _ = registration_race(case, gate, authority, withdrawing)
+            case.upload.refresh_from_db()
+            if kind == 'consent':
+                case.consent.refresh_from_db()
+                assert case.consent.withdrawn_at is not None
+                assert authorized_resource(case.actor, case.resource.pk) is None
+            else:
+                assert case.upload.status in ('withdrawn', 'deleted')
+
+            # Opposite ordering: an admitted registration is never revived after withdrawal.
+            case = world(store)
+            gate, authority = bridge()
+            claim, source = manual(case, authority)
+            pinned = authority.pinned_witnesses(claim.dispatch_id)
+            assert pinned is not None and not gate.is_invalidated(str(claim.dispatch_id))
+            if kind == 'consent':
+                separate(lambda: authority.withdraw_consent(case.guardian, case.consent.pk))
+            else:
+                separate(lambda: authority.withdraw_upload(case.actor, case.upload.pk, store))
+            assert gate.is_invalidated(str(claim.dispatch_id))
+            captures = []
+            assert denied(lambda: release(authority, claim, source, captures)) in (
+                'authority_denied', 'dispatch_invalidated')
+            assert captures == []
+            gate.confirm_teardown(supervisor_epoch=1, dispatch_id=str(claim.dispatch_id))
+            assert gate.is_invalidated(str(claim.dispatch_id))
+            assert authority.pinned_witnesses(claim.dispatch_id) == pinned
+            checks.append('bridge-registration-' + kind + '-withdraw-both-orders-no-stale-registration')
+
+        # The gate revision is deliberately conservative: unrelated consent loss
+        # stales an in-flight snapshot even while the candidate DB binding is live.
+        case, unrelated = world(store), world(store)
+        gate, authority = bridge()
+        claim, source, original_deadline, original_expiry = registration_race(
+            case, gate, authority,
+            lambda: authority.withdraw_consent(unrelated.guardian, unrelated.consent.pk))
+        case.upload.refresh_from_db(); case.consent.refresh_from_db()
+        assert case.upload.status == 'processing' and case.consent.withdrawn_at is None
+        assert authorized_resource(case.actor, case.resource.pk) is not None
+        # Fresh admission reuses the original deadline, not a renewed dispatch window.
+        authority.register_claim(claim.pk, FixtureParser.asset_id, source,
+            original_deadline, original_expiry)
+        assert authority.pinned_witnesses(claim.dispatch_id) is not None
+        assert not gate.is_invalidated(str(claim.dispatch_id))
+        captures = []
+        release(authority, claim, source, captures)
+        assert captures == ['captured']
+        assert DispatchStageClaim.objects.filter(upload=case.upload, stage='scanner').count() == 1
+        checks.append('bridge-registration-unrelated-consent-fence-requires-fresh-original-deadline-snapshot')
     return checks
 
 

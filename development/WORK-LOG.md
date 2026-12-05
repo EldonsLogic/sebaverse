@@ -206,7 +206,7 @@ Root opened codex/protected-consent-cleanup-2026-12-03 from201735d. Real source/
 
 ## 3 December 2026 — protected cleanup runtime accepted
 
-Source bfa5bc3 on draft PR 25 passed actual run 47165719051 after fresh security gate, exact-image PostgreSQL wrapper 54 cases and clean teardown. Independent protected_cleanup_design verified live metadata, ZIP/all 165 files, 148 artifact-backed and24 source inputs, source hashes and11 layers. CI 1290 DB-free and 301 foundation tests passed. Accepted manual synthetic protected cleanup remains explicitly disabled by default; held-writer/injected-sync no-credit, later settlement, replay/regrant checked. No source repair, CI failure or rerun. Runtime evidence and handover saved before final push; no merges, production/scheduler/upload/F3 clearance.
+Source bfa5bc3 on draft PR 25 passed actual run 47165719051 after fresh security gate, exact-image PostgreSQL wrapper 54 cases and clean teardown. Independent protected_cleanup_design verified live metadata, ZIP/all 165 files, 148 artifact-backed and24 source inputs, source hashes and 11 layers. CI 1290 DB-free and 301 foundation tests passed. Accepted manual synthetic protected cleanup remains explicitly disabled by default; held-writer/injected-sync no-credit, later settlement, replay/regrant checked. No source repair, CI failure or rerun. Runtime evidence and handover saved before final push; no merges, production/scheduler/upload/F3 clearance.
 
 Closing foundation 301 and validators/diff checks passed. All six push/PR checks green on source bfa5bc3, and main/prior branches/seven consumed refs verified unchanged. Final records/contracts publication leaves executable/test hashes unchanged and must be distinguished from its later automatic checks.
 
@@ -292,8 +292,20 @@ Broker transition preparation accepted after grouped correction1: independent in
 
 ## 5 December 2026 — explicit broker runtime accepted
 
-Source188b3db passed push 47512522732/PR 47512552448, six green checks. Actual87-case wrapper 24.08s, CI 1403 backend/301 foundation and pre-use/teardown passed. Preparation reviewer usage-interrupted; fresh real independent reviewer accepted 9 hashes, ZIP/all 165 files, 148 artifact/24 source bindings and matching receipt chain, runtime 110 originals explicitly receipt-only. One correction used, source/test ownership released. Current closing changes records/architecture only, no F3/native/full-fence claim.
+Source188b3db passed push 47512522732/PR 47512552448, six green checks. Actual 87-case wrapper 24.08s, CI 1403 backend/301 foundation and pre-use/teardown passed. Preparation reviewer usage-interrupted; fresh real independent reviewer accepted 9 hashes, ZIP/all 165 files, 148 artifact/24 source bindings and matching receipt chain, runtime 110 originals explicitly receipt-only. One correction used, source/test ownership released. Current closing changes records/architecture only, no F3/native/full-fence claim.
 
 Closing foundation first attempt rejected roster formatting because the sequential replacement reviewer was appended to the initial four-slot roster. Moved that real successor to a separate successor_agents history record; slot limit and checks unchanged. This is a records-format repair, not a source correction or gate waiver.
 
-Final closing foundation301/document validation/arithmetic/diff checks passed after roster history correction; all nine reviewed hashes unchanged and 45 prior remote branch heads preserved. Final publication records/architecture only.
+Final closing foundation 301/document validation/arithmetic/diff checks passed after roster history correction; all nine reviewed hashes unchanged and 45 prior remote branch heads preserved. Final publication records/architecture only.
+
+## 5 December 2026 — registration ordering selected; inherited CI rate limit preserved
+
+Independent audits confirmed registration snapshot→gate insertion gap is the next useful authorized unit. Source b404db1 inherited PR failed Docker Hub 429 before DB; samehead push passed, no pin/policy/registry/rerun change. Failure preserved. Registration revision plan/acceptance and disjoint real source/test/review ownership recorded, zero corrections used. No new source/runtime result or learner-visible feature yet. Native budgets remain held.
+
+Registration preparation independently accepted;190 focused/rootbackend1391/foundation 301 passed (56 backend skips,one deselected). Eight hashes frozen, zero corrections; actual90-case PostgreSQL not run yet. Source/test owners released, root publishes recoverable checkpoint before normal gated CI.
+
+## 5 December 2026 — registration ordering runtime accepted
+
+Sourceacb14fcc passed push 47539344410/PR 47539363893 (six green checks), actual90-case wrapper 23.35s, CI 1447 backend/301 foundation, pre-use and teardown pass. Independent reviewer accepted 8 hashes, ZIP/all 165 files,148 artifact/24 source bindings, coherent receipts; 110 original runtime inputs remain receipt-only. Zero corrections, source/test owners released. Inherited429 failure retained without rerun or policy/pin change; latest checks pass, no recurrence guarantee. Closing changes records/architecture only, no native/F3/fullcapture claim.
+
+Closing foundation 301/document validation/arithmetic/diff checks passed; all eight reviewed hashes unchanged and 46 prior remote heads preserved. Final publication records/architecture only.

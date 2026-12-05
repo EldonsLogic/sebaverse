@@ -1,0 +1,89 @@
+{
+  "status": "static_import_verified_not_started",
+  "target_digest": "sha256:4cbbc1dea739c6bc21716399cdff15c21d2a05ab7d4ca58ed16e0d029f5e85c8",
+  "platform_manifest_digest": "sha256:4cbbc1dea739c6bc21716399cdff15c21d2a05ab7d4ca58ed16e0d029f5e85c8",
+  "config_digest_verified_from_oci": "sha256:012aa81d4b419218ff80f6ce55caa54b90d26a7610cda17345cce7e9c9dd69ae",
+  "archive_sha256": "8ce8c421fced4118145cc2844fe2e70fc2dd5651d511a0823bbf633e36a20a8b",
+  "docker_inspect": {
+    "Id": "sha256:4cbbc1dea739c6bc21716399cdff15c21d2a05ab7d4ca58ed16e0d029f5e85c8",
+    "RepoTags": [],
+    "RepoDigests": [],
+    "Parent": "",
+    "Comment": "buildkit.dockerfile.v0",
+    "Created": "2026-12-05T16:00:30.005890824Z",
+    "DockerVersion": "",
+    "Author": "",
+    "Config": {
+      "Hostname": "",
+      "Domainname": "",
+      "User": "postgres",
+      "AttachStdin": false,
+      "AttachStdout": false,
+      "AttachStderr": false,
+      "ExposedPorts": {
+        "5432/tcp": {}
+      },
+      "Tty": false,
+      "OpenStdin": false,
+      "StdinOnce": false,
+      "Env": [
+        "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+        "GOSU_VERSION=1.20",
+        "LANG=en_US.utf8",
+        "PG_MAJOR=17",
+        "PG_VERSION=17.12",
+        "PG_SHA256=9cf136a703d8ee2f83465c43be4e9e8e7930c82b0bfba13be7e2537be769ac55",
+        "DOCKER_PG_LLVM_DEPS=llvm21-dev \t\tclang21",
+        "PGDATA=/var/lib/postgresql/data"
+      ],
+      "Cmd": [
+        "postgres"
+      ],
+      "Image": "",
+      "Volumes": {
+        "/var/lib/postgresql/data": {}
+      },
+      "WorkingDir": "/",
+      "Entrypoint": [
+        "docker-entrypoint.sh"
+      ],
+      "OnBuild": null,
+      "Labels": null,
+      "StopSignal": "SIGINT"
+    },
+    "Architecture": "amd64",
+    "Os": "linux",
+    "Size": 120928040,
+    "GraphDriver": {
+      "Data": null,
+      "Name": "overlayfs"
+    },
+    "RootFS": {
+      "Type": "layers",
+      "Layers": [
+        "sha256:75f1d9657d880da5f75298e8f40e9928bb6e260c50d26f97af196845307e3064",
+        "sha256:49e89b68f3e96515abbb5a0c6f9dfb7d07d460aeb66332f49cd055981843bf5e",
+        "sha256:3ff9db87daca41e8e9e348632ab512bdf2b4cba49db6e1d36b056d4fd58c2757",
+        "sha256:286cd51193e58cdf34c624d3406595111589ed58083805cda02b0116c274e10b",
+        "sha256:32c03b3f67c306c869729cbcc4a787b6813d1402fce00c4ff41d52c614d58158",
+        "sha256:b36c870d5b584f85abeebd9d24ca834a7665f58028ab87d619923a525e37e319",
+        "sha256:8100beda58affcb5d8e978e651db12ec5b17af5b0077811baf644d25220bdf65",
+        "sha256:1cd791314a258a328da9e9772be0bed9a32a55216a42bd3683ba681477d08aaf",
+        "sha256:15d547b5af36b5ef53d2888da9e2a37a4dbf08f96e50819317ce2c68d09b95ae",
+        "sha256:0737283c2bb879a23224e51940140bc5945f0fab2a5333cff13244ae8f2265e6",
+        "sha256:2437189e487ce876ec59c94875c505b702e2039c16bb2dd432710e4ce8af9609"
+      ]
+    },
+    "Metadata": {
+      "LastTagTime": "2026-12-05T16:02:11.573939771Z"
+    },
+    "Descriptor": {
+      "mediaType": "application/vnd.oci.image.manifest.v1+json",
+      "digest": "sha256:4cbbc1dea739c6bc21716399cdff15c21d2a05ab7d4ca58ed16e0d029f5e85c8",
+      "size": 2376,
+      "annotations": {
+        "org.opencontainers.image.created": "2026-12-05T16:00:30Z"
+      }
+    }
+  }
+}

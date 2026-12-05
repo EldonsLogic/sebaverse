@@ -1,0 +1,83 @@
+{
+  "task": "DEV-010",
+  "requirements": [
+    "R040",
+    "R046"
+  ],
+  "date": "2026-12-05",
+  "reviewer": "/root/next_gap_review",
+  "model": "gpt-6.1-sol",
+  "reasoning_effort": "high",
+  "verdict": "ACCEPTED_FOR_BOUNDED_SAME_GATE_REGISTRATION_ORDERING_RUNTIME",
+  "tested_commit": "acb14fcc4b786b3ee7989a516f68c7884c6aad4c",
+  "source_sha256": {
+    "workers/parser/release_gate.py": "baef09dc77147dd9e9e68d80c1b7718ac5d55dcead87a9ce901bb1d291ef2df2",
+    "backend/modules/ingestion/authority_bridge.py": "a223a25cf5bbb29caf3b412aa5485640a18cbb66d4bb80af28701e4f9bed708e",
+    "backend/tests/ingestion/test_registration_fence.py": "c17a664c2180e3f5b3d8e14dc2f422234cc9d8f238528259c225f5d6a42cd2ec",
+    "backend/tests/ingestion/postgres_probe.py": "defdd8c7533718e79bfccdb615dc42165ae23c5ad2457cf55eafc26904058c7a",
+    "backend/tests/test_postgres_integration.py": "ec8570cbf34f52926284b2c5b39d0f96118b85afa8f116bbd2ee0dc1d4c27dc4",
+    "workers/parser/authority-invalidation-map.md": "2bbd4537e6e13264fa71acef5778fa6f5d8a027c93545cc4c3ab455a7540b178",
+    "workers/parser/release-gate-contract.md": "f2f60dee881284af11245a4bdbf817b0a580737bf32ebfed0dbb42751e5364a9",
+    "workers/parser/synthetic-authority-bridge-contract.md": "1a7fad6b40aaf51fd5ce56ad99f878b84cfc3772374a847165ce58b123aaaaea"
+  },
+  "correction_cycles_used": 0,
+  "correction_budget_max": 2,
+  "run": {
+    "id": 47539344410,
+    "event": "push",
+    "conclusion": "success",
+    "url": "https://github.com/EldonsLogic/sebaverse/actions/runs/47539344410",
+    "duplicate_pr_run": 47539363893,
+    "all_six_push_pr_checks": "pass"
+  },
+  "artifact": {
+    "id": 15940637747,
+    "zip_sha256": "86723302fec2b50b2ebe30f3a456f0313931efcb52d94b4dc42f78c47b6ca469",
+    "crc": "pass",
+    "extracted_files_verified": 165
+  },
+  "bindings": {
+    "preuse_sha256": "8edce0f88793144e4af356cb114e1920c9921dfe2dd166c7e00e653b02162394",
+    "platform_manifest_digest": "sha256:4cbbc1dea739c6bc21716399cdff15c21d2a05ab7d4ca58ed16e0d029f5e85c8",
+    "config_digest": "sha256:012aa81d4b419218ff80f6ce55caa54b90d26a7610cda17345cce7e9c9dd69ae",
+    "index_digest": "sha256:94a85174afc98e0c7e9e47b585daf1ba4f9cd23c8b10602a3cdfb6894a90ed37",
+    "oci_archive_sha256_receipt_bound": "8ce8c421fced4118145cc2844fe2e70fc2dd5651d511a0823bbf633e36a20a8b",
+    "artifact_inputs_byte_verified": 148,
+    "git_source_inputs_verified": 24,
+    "runtime_original_inputs_receipt_only": 110,
+    "null_absence_marker": 1,
+    "rootfs_layer_identities_receipt_matched": 11,
+    "preuse_report_created_utc": "2026-12-05T16:02:02.510493+00:00",
+    "preuse_before_database": "step completion independently verified"
+  },
+  "checks": {
+    "postgresql_wrapper": "1 passed in 23.35 seconds; exact90-case wrapper asserts three new registration groups and retains prior87",
+    "individual_case_logs": false,
+    "ci_backend_passed": 1447,
+    "backend_deselected": 1,
+    "foundation_tests_passed": 301,
+    "teardown": "database and local lifecycle pass, no errors",
+    "reports": {
+      "image": {
+        "medium": 3
+      },
+      "system_native": {
+        "medium": 26,
+        "negligible": 1
+      },
+      "postgres_core": {
+        "medium": 1
+      }
+    },
+    "blocking_findings": 0,
+    "temporary_exception": null,
+    "compact_receipts": "seven faithful projections/originals, including four byte-matched originals"
+  },
+  "limits": [
+    "Same shared gate registration causal ordering only; existing live release checks already denied stale capture",
+    "Legacy direct omission, other writers/gates/processes/restarts remain outside qualification",
+    "Scalar freshness revision is not an authentication credential and does not renew original deadline",
+    "110 original runtime native/tool/OCI inputs remain receipt-only, no raw derived OCI/layer-byte verification",
+    "No native scanner/PDF/first-readability, exact commit expiry, supervisor/physical teardown, production or F3 qualification"
+  ]
+}

@@ -651,7 +651,10 @@
         "development/evidence/cleanup-authority-bridge-runtime-review-2026-12-05.json",
         "development/evidence/broker-authority-transitions-2026-12-05.md",
         "development/evidence/broker-authority-transitions-preparation-review-2026-12-05.json",
-        "development/evidence/broker-authority-transitions-runtime-review-2026-12-05.json"
+        "development/evidence/broker-authority-transitions-runtime-review-2026-12-05.json",
+        "development/evidence/registration-authority-fence-2026-12-05.md",
+        "development/evidence/registration-authority-fence-preparation-review-2026-12-05.json",
+        "development/evidence/registration-authority-fence-runtime-review-2026-12-05.json"
       ],
       "files": [
         "backend/modules/ingestion/",
