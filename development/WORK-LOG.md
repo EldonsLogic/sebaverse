@@ -309,3 +309,9 @@ Registration preparation independently accepted;190 focused/rootbackend1391/foun
 Sourceacb14fcc passed push 47539344410/PR 47539363893 (six green checks), actual90-case wrapper 23.35s, CI 1447 backend/301 foundation, pre-use and teardown pass. Independent reviewer accepted 8 hashes, ZIP/all 165 files,148 artifact/24 source bindings, coherent receipts; 110 original runtime inputs remain receipt-only. Zero corrections, source/test owners released. Inherited429 failure retained without rerun or policy/pin change; latest checks pass, no recurrence guarantee. Closing changes records/architecture only, no native/F3/fullcapture claim.
 
 Closing foundation 301/document validation/arithmetic/diff checks passed; all eight reviewed hashes unchanged and 46 prior remote heads preserved. Final publication records/architecture only.
+
+## 2026-12-05 — Scanner/PDF recovery decision and bypass audit
+Verified PR 32 head 2e1027d, six checks green. Wrote recovery proposal (Unit A1 go/no-go on one Alpine ClamAV set; PDF engine already decided by AUTH-013; glibc worker base flagged) with independent read-only review ACCEPT WITH CORRECTIONS applied. Two read-only agents audited callable bypasses: no scanner-error-as-clean path; open medium findings recorded, no code changed. Branch codex/scanner-pdf-recovery-decision-2026-12-05, records only. Not run: product tests, native anything.
+
+## 2026-12-05 — Scanner Unit A1
+Founder authorized A1. Fetched and verified (RSA, pinned key) Alpine v3.24 main/community APKINDEX; ClamAV 1.4.7-r0, 32-package closure resolved, fixed OpenSSL/libxml2 versions present. GO to A2 (conditional). No downloads, installs or execution.
