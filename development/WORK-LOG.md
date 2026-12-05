@@ -321,3 +321,6 @@ Authorized in chat. Resolved 24 Alpine v3.24 packages, verified signatures, pinn
 
 ## 2026-12-05 — A3 definitions terms
 Research agent read primary ClamAV sources: no licence text or commercial grant found for official databases (UNCLEAR); engine GPLv2; mirroring documented; scripted curl denied; authored .ndb/.hdb unencumbered by inference. Official definitions held.
+
+## 2026-12-05 — Scanner A3 (AUTH-035)
+Terms read (official database terms unclear). Built A3 harness with worker, three independent reviews, two correction cycles, one push, run 47562863991: first execution of the candidate scanner; 9/10 cases as expected, over-limit case classified infected instead of incomplete (clamscan counts limit alerts as infected). Fail-closed property held; independent verdict FAILED_ASSERTION_FAIL_CLOSED_PROPERTY_HELD_NOT_ACCEPTED. Scanner not qualified.
