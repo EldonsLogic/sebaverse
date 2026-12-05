@@ -88,15 +88,23 @@ print(json.dumps({"migrations": "applied", "postgres_family": 17, "psycopg_impl"
                           'injection', 'consent-cleanup', 'cleanup-interrupted', 'cleanup-takeover',
                           'protected-source-writer', 'cleanup-command', 'protected-cleanup-command',
                           'durable-claims-lifecycle', 'durable-claims-failures', 'durable-claims-binding',
-                          'durable-claims-constraints', 'durable-claims-rollback', 'authority-bridge'}
+                          'durable-claims-constraints', 'durable-claims-rollback', 'authority-bridge', 'broker-transitions'}
         stages = [line.removeprefix('ingestion_probe_case:') for line in ingestion.stderr.splitlines()
                   if line.startswith('ingestion_probe_case:')
                   and line.removeprefix('ingestion_probe_case:') in allowed_stages]
         stage = stages[-1] if stages else 'unknown'
         pytest.fail(f"Synthetic PostgreSQL ingestion broker probe failed with exit {ingestion.returncode}; stage {stage}; connection details withheld.")
     ingestion_result = json.loads(ingestion.stdout)
-    assert ingestion_result['count'] == 79 and ingestion_result['injection_fixtures'] == 30
+    assert ingestion_result['count'] == 87 and ingestion_result['injection_fixtures'] == 30
     assert {
+        'broker-wrapped-positive-reentry-and-all-io-outside-gate',
+        'broker-start-withdraw-order-and-duplicate-conflict',
+        'broker-scanner-parser-gate-only-invalidation-denies-live-db-publication',
+        'broker-reserve-first-withdraw-held-writer-retains-charge',
+        'broker-finalize-withdraw-both-orders-no-stale-publication',
+        'broker-reservation-sql-rollback-no-put-or-output-charge',
+        'broker-finalize-sql-rollback-retains-obligation-single-cleanup-refund',
+        'broker-terminal-failure-retry-old-claim-fenced-unrelated-preserved',
         'bridge-withdraw-commit-first-denies-capture-and-regrant',
         'bridge-shortcapture-first-delays-withdraw-records-teardown',
         'bridge-compute-outside-gate-withdraw-denies-parser',
