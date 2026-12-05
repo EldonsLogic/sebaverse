@@ -1,0 +1,16 @@
+{
+  "status": "option_c_files_inspected_not_cleared",
+  "archive_sha256": "8ce8c421fced4118145cc2844fe2e70fc2dd5651d511a0823bbf633e36a20a8b",
+  "platform_manifest_digest": "sha256:4cbbc1dea739c6bc21716399cdff15c21d2a05ab7d4ca58ed16e0d029f5e85c8",
+  "copy_delta": "only intended directories plus regular 0755 gosu stub; exact authored hash",
+  "apk_layer_verified": true,
+  "apk_log_verified": true,
+  "installed_packages_verified": true,
+  "busybox_symlinks_verified": true,
+  "stub_sha256": "3db9af363830ea981c2d589316ed85e9fb796ba401edb183c8ecf20e4e0af47a",
+  "entrypoint_sha256": "48647812e68165e2943abe82a1a7cb8364d6e9f8b6b6aefc179868b66a327c46",
+  "entrypoint_source": "postgres-entrypoint-source.txt",
+  "initdb_inputs": [],
+  "debian_wrappers": [],
+  "limits": "Source extracted for manual branch review; no shell/image/DB execution. Lower-layer bytes retained."
+}
