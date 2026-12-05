@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "run": "cleanup-authority-bridge-2026-12-04",
+  "run": "broker-authority-transitions-2026-12-05",
   "max_concurrent_including_orchestrator": 4,
   "paid_provider_budget_usd": 0,
   "token_budget": null,
@@ -15,36 +15,52 @@
       "status": "completed",
       "files": [
         "development shared records",
-        "workers/parser contracts and invalidation map"
+        "workers/parser contracts and invalidation map",
+        "workers/parser/release-gate-contract.md"
       ]
     },
     {
-      "agent": "/root/cleanup_final_review",
+      "agent": "/root/broker_gate_impl",
       "roles": [
-        "Independent review"
+        "Implementation"
+      ],
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "high",
+      "status": "completed",
+      "files": [
+        "backend/modules/ingestion/service.py",
+        "backend/modules/ingestion/authority_bridge.py",
+        "workers/parser/release_gate.py"
+      ]
+    },
+    {
+      "agent": "/root/broker_gate_test_design",
+      "roles": [
+        "Testing"
       ],
       "model": "gpt-6.1-sol",
       "reasoning_effort": "high",
       "status": "completed",
       "files": [
-        "read-only source/test/runtime review"
+        "backend/tests/ingestion/test_broker_transitions.py",
+        "backend/tests/ingestion/postgres_probe.py",
+        "backend/tests/test_postgres_integration.py"
       ]
     },
     {
-      "agent": "/root/cleanup_race_audit",
+      "agent": "/root/broker_gate_design",
       "roles": [
-        "Testing",
         "Independent review"
       ],
-      "model": "gpt-6.1-sol",
-      "reasoning_effort": "medium",
-      "status": "completed",
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "high",
+      "status": "usage_interrupted_after_preparation_acceptance",
       "files": [
-        "read-only PostgreSQL fixture audit"
+        "read-only source/test/runtime review"
       ]
     }
   ],
-  "run_status": "bounded_cleanup_runtime_accepted",
+  "run_status": "bounded_broker_runtime_accepted",
   "scope": "DEV-010 R040/R046 timed-expiry witness pinning across dispatches (register_claim and release_stage authority_check)",
   "previous_run_authors": [
     {
@@ -862,5 +878,20 @@
       ]
     }
   ],
-  "status": "completed_bounded_unit"
+  "status": "completed_bounded_unit",
+  "successor_agents": [
+    {
+      "agent": "/root/broker_runtime_review",
+      "roles": [
+        "Independent runtime review"
+      ],
+      "model": "gpt-6.1-sol",
+      "reasoning_effort": "medium",
+      "status": "completed",
+      "files": [
+        "read-only runtime artifact/source binding review"
+      ]
+    }
+  ],
+  "successor_agent_note": "Sequential replacement after initial source/test agents completed and preparation reviewer hit usage limit; never five concurrent agents."
 }

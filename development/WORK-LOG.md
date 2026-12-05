@@ -4,11 +4,11 @@ This log records milestones, not a transcript. CURRENT-STATE.md is the short cur
 
 - 26 November 2026 — Recovery audit found the current-state file stale after AUTH-017, External design reference review and demo/Node work. U29 makes proactive durable handover first priority. Recorded all pending source, actual prior results, changes invalidating browser evidence, missing final review, local-only artifacts and exact next operations. No phase/runtime status was advanced.
 
-- 26 November 2026 — Pushed recovery checkpoint `3b0f801`. Reconciled only the reviewed Node/demo-script live dependency hashes; final foundation179 and full dependency/import/render smoke passed. User requested wrap at 1% weekly limit. Stopped new work; final demo/browser verification and independent acceptance remain pending. Main not advanced.
+- 26 November 2026 — Pushed recovery checkpoint `3b0f801`. Reconciled only the reviewed Node/demo-script live dependency hashes; final foundation 179 and full dependency/import/render smoke passed. User requested wrap at 1% weekly limit. Stopped new work; final demo/browser verification and independent acceptance remain pending. Main not advanced.
 
 - 26 November 2026 — Claude session resumed from pushed recovery checkpoint `a637951` (verified equal to origin, clean). Started final demo verification and independent acceptance per ACTIVE-HANDOFF.md.
 
-- 26 November 2026 — Final demo verification on unchanged source: foundation179, dependencies, model 9/9, typecheck/build, isolation, bundle report and strict browser 29/29 all pass; guard refuses overrides. Independent review: ACCEPTED WITH NOTES (no blockers, three should-fix items on equation direction and feedback clarity). Main not advanced; founder to choose correction round or PR.
+- 26 November 2026 — Final demo verification on unchanged source: foundation 179, dependencies, model 9/9, typecheck/build, isolation, bundle report and strict browser 29/29 all pass; guard refuses overrides. Independent review: ACCEPTED WITH NOTES (no blockers, three should-fix items on equation direction and feedback clarity). Main not advanced; founder to choose correction round or PR.
 
 - 26 November 2026 — Demo correction round 1 (founder: fix first): right-to-left equations and bars, text outcome in focused heading, chosen answer shown, wording consistency; new model test. Model 10/10, typecheck/build/isolation, bundle 76,061, strict browser 29/29; independent re-review ACCEPTED WITH NOTES, no blockers. Main not advanced; founder to choose PR or final correction round.
 
@@ -40,19 +40,19 @@ This log records milestones, not a transcript. CURRENT-STATE.md is the short cur
 
 - 29 November 2026 — Integration merge c99294b preserved both reviewed deadline work and public-reference cleanup; foundation 184 passed. Keyless extraction contract independently accepted after clarifying callback snapshot order, bounded elapsed-clock arithmetic and unconditional teardown. Three disjoint gpt-6.2-sol medium agents now implement, independently test and review the fake-only seam; no active upload/native integration.
 
-- 29 November 2026 — Three efficient agents delivered/reviewed the isolated keyless extraction seam. Focused55 and signed64 passed; root ingestion430, backend882 (1 PostgreSQL deselected), Django clean and foundation 184 PASS. Native extraction/transport/scanner remain disabled. Final independent review receipt and verified push follow; no phase transition.
+- 29 November 2026 — Three efficient agents delivered/reviewed the isolated keyless extraction seam. Focused55 and signed64 passed; root ingestion 430, backend 882 (1 PostgreSQL deselected), Django clean and foundation 184 PASS. Native extraction/transport/scanner remain disabled. Final independent review receipt and verified push follow; no phase transition.
 
 - 29 November 2026 — Independent keyless review accepted the exact hashes after 149 regression tests and eight additional probes. All owners released source; root prepares closing validation and branch push. No native/public runtime or phase gate changed.
 
 - 29 November 2026 — Started the independently accepted trusted-parent preflight plus SKP1 keyless authored transport contract at 7b267ff. Three efficient agents own implementation/tests/review separately. Fixed fake subprocess only; no existing guard changes, native activation or source-release authority. Results pending.
 
-- 29 November 2026 — Trusted parent verification → keyless SKP1 → guarded authored child → result validation completed in fake-only scope. Focused71, independent322+16 probes, root ingestion 501/backend953 (1 PostgreSQL deselected)/foundation 184 all pass, Django clean. No source changes after review. Prior7b hosted workflows green; current additions await hosted run. Supplier advisory fetch stalled and exact process stopped, no new fix claim. Preparing verified checkpoint.
+- 29 November 2026 — Trusted parent verification → keyless SKP1 → guarded authored child → result validation completed in fake-only scope. Focused71, independent 322+16 probes, root ingestion 501/backend 953 (1 PostgreSQL deselected)/foundation 184 all pass, Django clean. No source changes after review. Prior7b hosted workflows green; current additions await hosted run. Supplier advisory fetch stalled and exact process stopped, no new fix claim. Preparing verified checkpoint.
 
 - 29 November 2026 — Prepared and independently assessed a founder choice for a distinct connected local teaching alpha. Actual backend and UI reviewers identified reusable command flow and safety/test boundaries; no alpha code or exception activated. AUTH-017 and existing offline authorizations do not cover connected HTTP/UI work. Plan: evidence/connected-alpha-decision-2026-11-29.md.
 
 - 29 November 2026 — Founder approved connected alpha Option A, recorded U37/AUTH-023 before implementation. Isolated branch starts at a34d56c. Existing default app/demo and phase/security gates retained. Three disjoint efficient-agent streams for server, interface and independent review/testing.
 
-- 30 November 2026 — Recovered unfinished alpha after three usage-limit stops; pushed825752f WIP before testing. API fixture initially11 failures (cookie-age override), corrected to15 pass without relaxing checks. Independently accepted final connected alpha after two UI corrections (atomic expression, heading focus): browser34, backend968 with1 PostgreSQL deselected, foundation 184, original demo29; root inspected phone/tablet/desktop. Source/default routes remain isolated, no model/upload/DB or phase advancement. Evidence and exact hashes in connected-alpha review, final documentation checkpoint follows.
+- 30 November 2026 — Recovered unfinished alpha after three usage-limit stops; pushed825752f WIP before testing. API fixture initially11 failures (cookie-age override), corrected to15 pass without relaxing checks. Independently accepted final connected alpha after two UI corrections (atomic expression, heading focus): browser34, backend 968 with1 PostgreSQL deselected, foundation 184, original demo29; root inspected phone/tablet/desktop. Source/default routes remain isolated, no model/upload/DB or phase advancement. Evidence and exact hashes in connected-alpha review, final documentation checkpoint follows.
 
 30 November 2026 — Integrated reviewed green PR 14/15 into main ae568ac, no runtime/phase gate changed. Isolated sealed-source passed Darwin negatives/compatibility; 14 Linux positives skipped and explicitly pending hosted proof. Corrected F3 command availability/blockers without changing results/thresholds; logged unconfirmed manifest staging risk. Next publish pending-proof checkpoint and inspect actual Linux execution.
 
@@ -70,7 +70,7 @@ Founder directed finding an alternative. Root and one real independent research 
 
 ## 1 December 2026 — Fedora static authenticity checkpoint
 
-Verified main ClamAV RPM signature against official Fedora45 fingerprint, authenticated header/payload hash, header/payload tamper negatives. Real parallel trust/helper and advisory research agents used; root reviewed helper/invoked existing gpgv. Fresh repository still lists OpenSSL3 3.5.9, so no scanner clearance. Evidence distinguishes main package authenticity from unresolved full runtime safety. PR17 merged bc5ab700 after all six final hosted checks passed. No new learner-visible capability this checkpoint.
+Verified main ClamAV RPM signature against official Fedora45 fingerprint, authenticated header/payload hash, header/payload tamper negatives. Real parallel trust/helper and advisory research agents used; root reviewed helper/invoked existing gpgv. Fresh repository still lists OpenSSL3 3.5.9, so no scanner clearance. Evidence distinguishes main package authenticity from unresolved full runtime safety. PR 17 merged bc5ab700 after all six final hosted checks passed. No new learner-visible capability this checkpoint.
 
 ## 1 December 2026 — U39 and exact native boundary
 
@@ -82,7 +82,7 @@ Closed bounded source/rights inspection as HOLD; patch receipts retained, source
 
 ## 1 December 2026 — Transfer to another coding agent
 
-Founder requested cross-agent continuation and later Codex return. Verified clean 42ff82c and matching remote/PR18 head. Replaced accumulated stale NEXT-AGENT instructions with one current prompt, refreshed ACTIVE-HANDOFF and current checkpoint. Follow-up is records only; source/test acceptance unchanged, scanner HOLD preserved.
+Founder requested cross-agent continuation and later Codex return. Verified clean 42ff82c and matching remote/PR 18 head. Replaced accumulated stale NEXT-AGENT instructions with one current prompt, refreshed ACTIVE-HANDOFF and current checkpoint. Follow-up is records only; source/test acceptance unchanged, scanner HOLD preserved.
 
 ## 1 December 2026 — PR #18 verification and DEV-010 once-only release gate
 
@@ -98,11 +98,11 @@ Verified all 3 GitHub Actions Linux CI workflows passed on `agent/dispatch-provi
 
 ## 2 December 2026 — Verified incoming changes and cancellation repair
 
-Main eaf7a88/PR18+19 merges and six PR19 checks verified. Actual parallel authority/controller source reviews matched prior hashes and tests; reproduced callback BaseException gap before Linux IPC composition. New 24 regressions failed old source and passed root finally-based correction; independent 236 relevant checks plus 4 probes accepted bounded bookkeeping. Local backend 1171 pass/14 Linux skips/1 PG deselected, foundation 188 pass; no new deps or native activation. Hosted exact-source proof pending publication. Records corrected from stale incoming branch/PR state.
+Main eaf7a88/PR 18+19 merges and six PR 19 checks verified. Actual parallel authority/controller source reviews matched prior hashes and tests; reproduced callback BaseException gap before Linux IPC composition. New 24 regressions failed old source and passed root finally-based correction; independent 236 relevant checks plus 4 probes accepted bounded bookkeeping. Local backend 1171 pass/14 Linux skips/1 PG deselected, foundation 188 pass; no new deps or native activation. Hosted exact-source proof pending publication. Records corrected from stale incoming branch/PR state.
 
 ## 2 December 2026 — Exact-source Linux outcome and pre-use hold
 
-Source918a2f0 Linux backend 1185 pass/1 PG deselected/no skips; foundation/dependency SUCCESS. Skeleton46929469056 stopped at unchanged pre-use with 2 Unknown OpenSSL and 3 unlisted High busybox-family matches. Database/later runtime/browser checks not run. Preserved unmodified failure receipt, PR20 draft and source/test acceptance limits. No finding waiver, rebind, threshold change, image acquisition or repeated run.
+Source918a2f0 Linux backend 1185 pass/1 PG deselected/no skips; foundation/dependency SUCCESS. Skeleton46929469056 stopped at unchanged pre-use with 2 Unknown OpenSSL and 3 unlisted High busybox-family matches. Database/later runtime/browser checks not run. Preserved unmodified failure receipt, PR 20 draft and source/test acceptance limits. No finding waiver, rebind, threshold change, image acquisition or repeated run.
 
 ## 2 December 2026 — Direct-child source channel before Linux proof
 
@@ -128,9 +128,9 @@ Final contract review accepted design checkpoint only, adding protected staging 
 
 ## 3 December 2026 — restricted worker experiment preparation
 
-Root integrated original nonroot controller/child from worker_identity_impl (gpt-6.2-sol high), 32 portable negatives from worker_identity_tests (gpt-6.1-sol medium), separate exact-trigger workflow, and independent worker_identity_review (gpt-6.1-sol high). Two correction cycles resolved workflow uncertain ownership and source cancellation/inherited-FD/control checks. Final independent source acceptance is preparation only; root foundation248 tests pass, shell/compile/diff checks pass. Source hashes in restricted-worker-preparation-review JSON. No Linux/privileged run occurred; new reserved ref must remain absent until a fresh concrete decision recorded. All writers released; continuity records updated. Existing DB/phase holds unchanged and no learner-visible feature activated.
+Root integrated original nonroot controller/child from worker_identity_impl (gpt-6.2-sol high), 32 portable negatives from worker_identity_tests (gpt-6.1-sol medium), separate exact-trigger workflow, and independent worker_identity_review (gpt-6.1-sol high). Two correction cycles resolved workflow uncertain ownership and source cancellation/inherited-FD/control checks. Final independent source acceptance is preparation only; root foundation 248 tests pass, shell/compile/diff checks pass. Source hashes in restricted-worker-preparation-review JSON. No Linux/privileged run occurred; new reserved ref must remain absent until a fresh concrete decision recorded. All writers released; continuity records updated. Existing DB/phase holds unchanged and no learner-visible feature activated.
 
-Published and remote-verified source `6fc338ba1eeac3e07d21fdab54ff6ec5356fcdec`; draft PR23 created/verified. New reserved trigger absent and old consumed ref unchanged. Final foundation248 pass and exact four hashes rechecked before publication. Automatic push foundation passed; other checks pending. Concrete one-run approval requested, not yet received.
+Published and remote-verified source `6fc338ba1eeac3e07d21fdab54ff6ec5356fcdec`; draft PR 23 created/verified. New reserved trigger absent and old consumed ref unchanged. Final foundation 248 pass and exact four hashes rechecked before publication. Automatic push foundation passed; other checks pending. Concrete one-run approval requested, not yet received.
 
 ## 3 December 2026 — PR #23 CI audit and connected local alpha doc verification
 
@@ -196,17 +196,17 @@ Root verified published Antigravityf259b2e and live integrationrun47138634194; r
 
 ## 3 December 2026 — real legacy cleanup-command PostgreSQL acceptance
 
-Reviewed test source030585c published on codex/consent-cleanup-postgres-2026-12-03; draft PR24 preserves Antigravity source/held stack. Actual run47151390086 passed after fresh gate and exact-image import: wrapper enforces49 ingestion cases, including four command cases, with clean teardown. Independent return_integration_review verified artifact ZIP/all 165 files/25 bindings/11 layers and actual result. CI1260 DB-free and 301 foundation pass; source unchanged after review. Accepted scope is legacy/plain store only; protected store remains rejected and full retention/scheduling/F3 remain open. No extra authorization or experiment route was needed under existing AUTH-004/AUTH-015; no CI repair/rerun. Runtime evidence/handover saved before closing push.
+Reviewed test source 030585c published on codex/consent-cleanup-postgres-2026-12-03; draft PR 24 preserves Antigravity source/held stack. Actual run 47151390086 passed after fresh gate and exact-image import: wrapper enforces49 ingestion cases, including four command cases, with clean teardown. Independent return_integration_review verified artifact ZIP/all 165 files/25 bindings/11 layers and actual result. CI 1260 DB-free and 301 foundation pass; source unchanged after review. Accepted scope is legacy/plain store only; protected store remains rejected and full retention/scheduling/F3 remain open. No extra authorization or experiment route was needed under existing AUTH-004/AUTH-015; no CI repair/rerun. Runtime evidence/handover saved before closing push.
 
-Final closing foundation 301 tests and validators/diff checks passed. Six push/PR checks were green on source030585c; protected remote refs verified unchanged. Final checkpoint contains actual evidence and records only; later automatic CI status must be distinguished from reviewed test source.
+Final closing foundation 301 tests and validators/diff checks passed. Six push/PR checks were green on source 030585c; protected remote refs verified unchanged. Final checkpoint contains actual evidence and records only; later automatic CI status must be distinguished from reviewed test source.
 
 ## 3 December 2026 — protected-store cleanup preparation
 
-Root opened codex/protected-consent-cleanup-2026-12-03 from201735d. Real source/test/design agents implemented explicit local synthetic opt-in and borrowed checked-directory composition of existing source/manifest closure and guarded purge; consumer/accounting unchanged. Independent90 focused tests and author767 ingestion tests pass with56 Linux-only skips. Source review accepted, hashes recorded, writer ownership released. New wrapper54 cases remains actual-PG NOT RUN until fresh unchangedCI gate. No new assets/scheduler/production enablement or F3 clearance.
+Root opened codex/protected-consent-cleanup-2026-12-03 from201735d. Real source/test/design agents implemented explicit local synthetic opt-in and borrowed checked-directory composition of existing source/manifest closure and guarded purge; consumer/accounting unchanged. Independent90 focused tests and author767 ingestion tests pass with56 Linux-only skips. Source review accepted, hashes recorded, writer ownership released. New wrapper 54 cases remains actual-PG NOT RUN until fresh unchangedCI gate. No new assets/scheduler/production enablement or F3 clearance.
 
 ## 3 December 2026 — protected cleanup runtime accepted
 
-Source bfa5bc3 on draft PR25 passed actual run47165719051 after fresh security gate, exact-image PostgreSQL wrapper54 cases and clean teardown. Independent protected_cleanup_design verified live metadata, ZIP/all 165 files,148 artifact-backed and24 source inputs, source hashes and11 layers. CI1290 DB-free and 301 foundation tests passed. Accepted manual synthetic protected cleanup remains explicitly disabled by default; held-writer/injected-sync no-credit, later settlement, replay/regrant checked. No source repair, CI failure or rerun. Runtime evidence and handover saved before final push; no merges, production/scheduler/upload/F3 clearance.
+Source bfa5bc3 on draft PR 25 passed actual run 47165719051 after fresh security gate, exact-image PostgreSQL wrapper 54 cases and clean teardown. Independent protected_cleanup_design verified live metadata, ZIP/all 165 files, 148 artifact-backed and24 source inputs, source hashes and11 layers. CI 1290 DB-free and 301 foundation tests passed. Accepted manual synthetic protected cleanup remains explicitly disabled by default; held-writer/injected-sync no-credit, later settlement, replay/regrant checked. No source repair, CI failure or rerun. Runtime evidence and handover saved before final push; no merges, production/scheduler/upload/F3 clearance.
 
 Closing foundation 301 and validators/diff checks passed. All six push/PR checks green on source bfa5bc3, and main/prior branches/seven consumed refs verified unchanged. Final records/contracts publication leaves executable/test hashes unchanged and must be distinguished from its later automatic checks.
 
@@ -216,15 +216,15 @@ Three workers initially hit usage limits before implementation, leaving only roo
 
 ## 3 December 2026 — durable ledger preparation accepted
 
-Actual parallel source/test/review agents completed bounded broker attempt accounting plus0009 migration, preserving capability-release holds. One correction pinned uploader actor. Eight source/test hashes accepted; independent56 focused tests, author1255 backend/34 focused tests, system/migration-state checks passed (actualPG notrun). Probe60 includes prior54 labels and six ledger groups, plus independent oldmanifest reversal proof. Root now final checks before normal gated CI; source owners released, no new asset/privilege/real-data or F3 approval.
+Actual parallel source/test/review agents completed bounded broker attempt accounting plus0009 migration, preserving capability-release holds. One correction pinned uploader actor. Eight source/test hashes accepted; independent 56 focused tests, author1255 backend/34 focused tests, system/migration-state checks passed (actualPG notrun). Probe60 includes prior54 labels and six ledger groups, plus independent oldmanifest reversal proof. Root now final checks before normal gated CI; source owners released, no new asset/privilege/real-data or F3 approval.
 
 ## 3 December 2026 — first ledger CI failure and cycle2 fixture isolation
 
-Publishedc314dc4 in draftPR26; first actual run47210223884 failed PostgreSQL after pre-use pass, with clean teardown. Watcher/metadata API timeouts were read-only and recovered; no blindworkflow rerun. Three reviewers initially couldnotlocate a suppressed child traceback; sourceauthor found deterministic third-row fixture conflict. Testauthor isolated uniqueness race on separateupload, kept original assertion/history and normalchargecleanup; independent review acceptedsolefix,56 focused tests passed; root301 foundation passed. Product/model/migration unchanged. Bothcorrectioncycles used; anotherblockerrequiresstop/options. CorrectedactualPG notrun beforepublish.
+Publishedc314dc4 in draftPR26; first actual run 47210223884 failed PostgreSQL after pre-use pass, with clean teardown. Watcher/metadata API timeouts were read-only and recovered; no blindworkflow rerun. Three reviewers initially couldnotlocate a suppressed child traceback; sourceauthor found deterministic third-row fixture conflict. Testauthor isolated uniqueness race on separateupload, kept original assertion/history and normalchargecleanup; independent review acceptedsolefix,56 focused tests passed; root301 foundation passed. Product/model/migration unchanged. Bothcorrectioncycles used; anotherblockerrequiresstop/options. CorrectedactualPG notrun beforepublish.
 
 ## 4 December 2026 — durable attempt ledger runtime acceptance
 
-Corrected source aa98a0c in draft PR26 passed run47212639264 after fresh pre-use; real wrapper60 cases, CI1311 DB-free/301 foundation and clean teardown. Independent live_claim_design verified all eight source hashes, ZIP/all 165 files,148 artifact/24 source bindings, exact manifest/config/11 layers. First c314 failure retained; two corrections used, last isolates only race fixture while product source unchanged. API monitoring/log timeouts recovered without workflow rerun. Runtime review/compact receipts and domain-model mapping saved. Acceptance is durable synthetic attempt bookkeeping, not source-release authority, owner authentication, production retention or F3.
+Corrected source aa98a0c in draft PR 26 passed run 47212639264 after fresh pre-use; real wrapper 60 cases, CI 1311 DB-free/301 foundation and clean teardown. Independent live_claim_design verified all eight source hashes, ZIP/all 165 files, 148 artifact/24 source bindings, exact manifest/config/11 layers. First c314 failure retained; two corrections used, last isolates only race fixture while product source unchanged. API monitoring/log timeouts recovered without workflow rerun. Runtime review/compact receipts and domain-model mapping saved. Acceptance is durable synthetic attempt bookkeeping, not source-release authority, owner authentication, production retention or F3.
 
 Final closing foundation 301/validators/arithmetic/diff checks passed. Six push/PR checks green on source aa98a0c, protected remote refs unchanged. Final publication is evidence/domain-map/handover and generated VALIDATION date only; executable/test hashes unchanged.
 
@@ -234,11 +234,11 @@ New branch from a546b4d; three actual parallel agents own disjoint implementatio
 
 ## 4 December 2026 — bridge first runtime failure and final correction
 
-Published source0b0751d in draft PR27. Fresh pre-use passed, PostgreSQL failed before new helper marker. Actual child traceback withheld; direct-script missing worker-root import reproduced without DB by root/three agents. Test-only bootstrap, earlier marker and isolated import regression are final second correction; product unchanged. Focused171, root backend1279 and foundation 301 passed. First failure metadata/log retained; artifact download endpoint repeatedly failed, so ZIP/teardown not inspected. No rerun or threshold change.
+Published source 0b0751d in draft PR 27. Fresh pre-use passed, PostgreSQL failed before new helper marker. Actual child traceback withheld; direct-script missing worker-root import reproduced without DB by root/three agents. Test-only bootstrap, earlier marker and isolated import regression are final second correction; product unchanged. Focused171, root backend 1279 and foundation 301 passed. First failure metadata/log retained; artifact download endpoint repeatedly failed, so ZIP/teardown not inspected. No rerun or threshold change.
 
 ## 4 December 2026 — bounded synthetic consent bridge runtime accepted
 
-Corrected source5406f197 passed push47327135534/PR47327140754; all six checks green. Independent reviewer accepted exact6 hashes, ZIP/all 165 files,148 artifact/24 source bindings, absent exception, matching OCI manifest/config/11 layer identities, real PostgreSQL wrapper66 cases and clean teardown. CI1335 DB-free/301 foundation passed. The 110 runtime-only original inputs remain receipt-bound, not independently archived raw bytes. First-failure download recovered and teardown verified; hidden traceback unavailable. Both correction cycles used. No F3/native/complete authority-fence claim; no learner-visible feature added. Root closing changes are evidence/domain-map/handover only, with source unchanged.
+Corrected source 5406f197 passed push 47327135534/PR 47327140754; all six checks green. Independent reviewer accepted exact6 hashes, ZIP/all 165 files, 148 artifact/24 source bindings, absent exception, matching OCI manifest/config/11 layer identities, real PostgreSQL wrapper 66 cases and clean teardown. CI 1335 DB-free/301 foundation passed. The 110 runtime-only original inputs remain receipt-bound, not independently archived raw bytes. First-failure download recovered and teardown verified; hidden traceback unavailable. Both correction cycles used. No F3/native/complete authority-fence claim; no learner-visible feature added. Root closing changes are evidence/domain-map/handover only, with source unchanged.
 
 Closing foundation 301, document validation, arithmetic and diff checks passed. All six tested executable/test hashes remain unchanged; final publication is records only.
 
@@ -280,6 +280,20 @@ Independent final preparation accepted with235 focused checks; separate race aud
 
 Published65e61997 in draftPR #30. Push47510325631/PR 47510353267 passed all six checks on first try. Actual PostgreSQL wrapper 79 cases passed in 28.72s; CI 1365 backend / 301 foundation and fresh pre-use passed, teardown receipt clean. Downloaded artifact 15928367493 and compact receipts; independent runtime review pending. All seven reviewed hashes and 44 pre-existing remote heads unchanged; no phase or native qualification inferred.
 
-Independent runtime review accepted bounded cleanup integration: seven hashes, ZIP/all 165 files,148 artifact/24 source bindings and matching OCI identities, actual79-case wrapper and clean teardown. Runtime 110 original inputs remain receipt-backed. Zero corrections used; no F3/native/complete-fence claim. Root closing changes are records and architecture only.
+Independent runtime review accepted bounded cleanup integration: seven hashes, ZIP/all 165 files, 148 artifact/24 source bindings and matching OCI identities, actual79-case wrapper and clean teardown. Runtime 110 original inputs remain receipt-backed. Zero corrections used; no F3/native/complete-fence claim. Root closing changes are records and architecture only.
 
 Closing foundation 301, document validation, arithmetic and diff checks passed. All seven reviewed source/test/contract hashes unchanged; final publication is records and architecture mapping only.
+
+## 5 December 2026 — broker transition integration started
+
+Verified cb38a98 remote; inherited code65e61997 remains runtime-accepted. Records-head foundation/dependency passed, skeleton pending at last query. Two independent designs identified six DB boundaries and whole-process reentry/storage hazards. Selected explicit guarded per-transition integration, preserved legacy default; disjoint source/test/review agents assigned. Plan/budget recorded, zero corrections, no implementation result or learner-visible feature yet.
+
+Broker transition preparation accepted after grouped correction1: independent ingestion 880/56 skips, root backend 1347/56 skips/one deselected, system/foundation 301/document/arithmetic checks passed. Nine hashes frozen. Source/test ownership released; actual new PostgreSQL not run before publication. Initial developmental failures and privacy fix retained.
+
+## 5 December 2026 — explicit broker runtime accepted
+
+Source188b3db passed push 47512522732/PR 47512552448, six green checks. Actual87-case wrapper 24.08s, CI 1403 backend/301 foundation and pre-use/teardown passed. Preparation reviewer usage-interrupted; fresh real independent reviewer accepted 9 hashes, ZIP/all 165 files, 148 artifact/24 source bindings and matching receipt chain, runtime 110 originals explicitly receipt-only. One correction used, source/test ownership released. Current closing changes records/architecture only, no F3/native/full-fence claim.
+
+Closing foundation first attempt rejected roster formatting because the sequential replacement reviewer was appended to the initial four-slot roster. Moved that real successor to a separate successor_agents history record; slot limit and checks unchanged. This is a records-format repair, not a source correction or gate waiver.
+
+Final closing foundation301/document validation/arithmetic/diff checks passed after roster history correction; all nine reviewed hashes unchanged and 45 prior remote branch heads preserved. Final publication records/architecture only.

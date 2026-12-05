@@ -2,7 +2,7 @@
 
 Pure standard-library coordination model for DEV-010 / RISK-F3-004:
 - One coarse non-reentrant lock serializes registration, clean-scan binding,
-  stage release, invalidation, teardown confirmation and reconciliation.
+  stage release, broker commits, invalidation, teardown and reconciliation.
 - One-use (dispatch_id, stage) claims are burned before invoking transfer().
 - Failed/ambiguous transfer or post-release invalidation fences the dispatch
   irreversibly and records a mandatory teardown obligation.
@@ -15,6 +15,7 @@ row-lock coordination, real scanner/PDFium execution, or multi-host consensus.
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
+from enum import Enum, auto
 import hmac
 import threading
 from types import MappingProxyType
@@ -30,6 +31,7 @@ from .input_transport import _EXPECTED_FIELDS
 from .keyless_transport import _snapshot_fields
 
 __all__ = (
+    "BrokerCommitOutcome",
     "REASON_CODES",
     "ReleaseGate",
     "ReleaseGateError",
@@ -51,8 +53,10 @@ REASON_CODES: frozenset[str] = frozenset(
         "duplicate_dispatch",
         "unknown_dispatch",
         "dispatch_invalidated",
+        "dispatch_binding_mismatch",
         "teardown_pending",
         "stage_already_claimed",
+        "stage_not_released",
         "scan_clearance_required",
         "scan_binding_mismatch",
         "source_identity_mismatch",
@@ -71,6 +75,13 @@ class ReleaseGateError(ValueError):
             raise ValueError("invalid_reason_code")
         super().__init__(code)
         self.code = code
+
+
+class BrokerCommitOutcome(Enum):
+    """Witnessed outcomes from a trusted broker database callback."""
+
+    COMMITTED = auto()
+    NO_CHANGE = auto()
 
 
 def _check_epoch_arg(supervisor_epoch: object) -> int:
@@ -501,6 +512,111 @@ class ReleaseGate:
                 remaining_ns=remaining,
                 source_identity=record.source_identity,
             )
+
+    def _admit_broker_continuation(
+        self, record: _DispatchRecord, required_stage: str,
+        clock: Callable[[], tuple[datetime, int]],
+    ) -> None:
+        if record.invalidated:
+            raise ReleaseGateError("dispatch_invalidated")
+        if record.teardown_pending:
+            raise ReleaseGateError("teardown_pending")
+        scan = record.clean_scan
+        if scan is None or "scanner" not in record.released_stages:
+            raise ReleaseGateError("scan_clearance_required")
+        if required_stage not in record.released_stages:
+            raise ReleaseGateError("stage_not_released")
+
+        admitted = False
+        try:
+            sample = clock()
+            if type(sample) is not tuple or len(sample) != 2:
+                raise ReleaseGateError("invalid_argument")
+            now, now_monotonic_ns = sample
+            _check_clock_types(now, now_monotonic_ns)
+            if self._check_clock_non_regression(now, now_monotonic_ns):
+                record.deadline.remaining_ns(
+                    stage="parser", now=now, now_monotonic_ns=now_monotonic_ns,
+                    job_expires_at=record.job_expires_at, scan_expires_at=scan.scan_expires_at,
+                )
+                self._advance_clock(now, now_monotonic_ns)
+                admitted = True
+        except Exception:
+            pass
+        finally:
+            if not admitted:
+                self._invalidate_record(record)
+        if not admitted:
+            raise ReleaseGateError("deadline_denied")
+
+    def commit_broker_transition(
+        self,
+        *,
+        supervisor_epoch: int,
+        object_id: str,
+        commit_check: Callable[[], BrokerCommitOutcome | None],
+        dispatch_id: str | None = None,
+        owner_id: str | None = None,
+        required_stage: str | None = None,
+        clock: Callable[[], tuple[datetime, int]] | None = None,
+    ) -> BrokerCommitOutcome:
+        """Serialize a short database commit with release and invalidation.
+
+        A start has no registered dispatch yet. Once its new claim commits,
+        retire previous registrations for that object before releasing the lock.
+        Continuations keep the registered dispatch available on a witnessed commit.
+        The callback must not perform storage I/O or reenter the gate.
+        """
+        _check_epoch_arg(supervisor_epoch)
+        _check_nonempty_str(object_id)
+        if not callable(commit_check):
+            raise ReleaseGateError("invalid_argument")
+        if dispatch_id is None:
+            if owner_id is not None or required_stage is not None or clock is not None:
+                raise ReleaseGateError("invalid_argument")
+        else:
+            _check_nonempty_str(dispatch_id)
+            _check_nonempty_str(owner_id)
+            if type(required_stage) is not str or required_stage not in _STAGES or not callable(clock):
+                raise ReleaseGateError("invalid_argument")
+
+        with self._lock:
+            if self._reconciliation_required:
+                raise ReleaseGateError("reconciliation_required")
+            if supervisor_epoch != self._supervisor_epoch:
+                raise ReleaseGateError("epoch_mismatch")
+            if dispatch_id is None:
+                matching = [record for record in self._dispatches.values()
+                            if record.expected["object_id"] == object_id]
+            else:
+                record = self._dispatches.get(dispatch_id)
+                if record is None:
+                    raise ReleaseGateError("unknown_dispatch")
+                if record.owner_id != owner_id:
+                    raise ReleaseGateError("owner_mismatch")
+                if record.expected["object_id"] != object_id:
+                    raise ReleaseGateError("dispatch_binding_mismatch")
+                self._admit_broker_continuation(record, required_stage, clock)
+                matching = [record]
+
+            outcome = None
+            commit_known = False
+            try:
+                outcome = commit_check()
+                commit_known = outcome is BrokerCommitOutcome.COMMITTED or outcome is BrokerCommitOutcome.NO_CHANGE
+            except Exception:
+                pass
+            finally:
+                if not commit_known:
+                    self._reconciliation_required = True
+                    for record in matching:
+                        self._invalidate_record(record)
+            if not commit_known:
+                raise ReleaseGateError("reconciliation_required")
+            if dispatch_id is None and outcome is BrokerCommitOutcome.COMMITTED:
+                for record in matching:
+                    self._invalidate_record(record)
+            return outcome
 
     def invalidate(
         self,

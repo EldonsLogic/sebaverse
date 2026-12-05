@@ -1,6 +1,6 @@
 """Same-process authority bridge for trusted authored PDF fixture controllers.
 
-Controllers share a gate and route canonical withdrawal and cleanup through this bridge.
+Controllers share a gate and route processing, withdrawal and cleanup through this bridge.
 The transfer callback only captures payload already staged by the broker.
 Run fixture computation after it returns. Other authority writers and native
 descriptor handling are outside this boundary.
@@ -9,7 +9,7 @@ descriptor handling are outside this boundary.
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from functools import wraps
+from functools import partial, wraps
 import hashlib
 import threading
 from time import monotonic_ns
@@ -22,17 +22,26 @@ from modules.access.service import authorized_witnesses
 from modules.identity import consent
 from workers.parser.digital_pdf import _SCANNER_ID, _matches
 from workers.parser.dispatch_deadline import DispatchDeadline
-from workers.parser.release_gate import ReleaseGate, ReleaseGateError, ScanAttestation, SourceIdentity
+from workers.parser.release_gate import (
+    REASON_CODES, BrokerCommitOutcome, ReleaseGate, ReleaseGateError, ScanAttestation, SourceIdentity,
+)
 
 from . import cleanup
 from .contracts import canonical
 from .models import DispatchStageClaim
-from .service import complete_withdrawal, fence_withdrawal_in_tx, locked, scope
-from .stage_claims import _claim_binding
+from .service import (
+    DEFAULT_ASSETS, Conflict, Denied, _PROCESS_RELEASES, _ProcessTransition, _process,
+    complete_withdrawal, fence_withdrawal_in_tx, locked, scope,
+)
+from .stage_claims import ClaimDenied, _claim_binding
 
 _thread = threading.local()
 _SCANNER = DispatchStageClaim.Stage.SCANNER
 _PARSER = DispatchStageClaim.Stage.PARSER
+
+
+class _CommittedProcessConflict(Exception):
+    """A broker conflict confirmed after rollback and outer commit."""
 
 
 def _command(operation):
@@ -46,7 +55,7 @@ def _command(operation):
             if connection.in_atomic_block or not transaction.get_autocommit():
                 raise ReleaseGateError('invalid_argument')
             return operation(*args, **kwargs)
-        except ReleaseGateError:
+        except (ReleaseGateError, _CommittedProcessConflict):
             raise
         except Exception:
             # A failed read denies capture without exposing database details.
@@ -136,6 +145,28 @@ class _Registration:
             and _matches_binding(claim, self.binding)
         )
 
+    def matches_parser(self, claim):
+        return (
+            claim.stage == _PARSER and claim.owner_id == self.owner_id
+            and claim.asset_id == self.expected['parser_id']
+            and _matches_binding(claim, self.binding)
+        )
+
+    def matches_live_authority(self, quota, upload):
+        pinned = self.witnesses
+        binding, scope_digest, witnesses = _live_binding(
+            quota, upload, pinned_consent_id=pinned.consent_id,
+            pinned_entitlement_id=pinned.entitlement_id,
+        )
+        return (
+            binding == self.binding and scope_digest == self.expected['scope_digest']
+            and witnesses.consent_id == pinned.consent_id
+            and witnesses.entitlement_id == pinned.entitlement_id
+            and witnesses.consent_expires_at == pinned.consent_expires_at
+            and witnesses.entitlement_expires_at == pinned.entitlement_expires_at
+            and witnesses.checked_at < pinned.authority_cutoff
+        )
+
 
 class SyntheticAuthorityBridge:
     def __init__(self, gate, supervisor_epoch):
@@ -150,6 +181,116 @@ class SyntheticAuthorityBridge:
             return None
         registration = self._registrations.get(dispatch_id)
         return registration.witnesses if registration is not None else None
+
+    def process_upload(self, upload_id, store, scanner, parser, assets=DEFAULT_ASSETS):
+        """Run the authored upload broker with per-transition authority commits."""
+        if (getattr(_thread, 'active', False) or getattr(_thread, 'processing', False)
+                or type(upload_id) is not UUID):
+            raise ReleaseGateError('invalid_argument')
+        try:
+            if connection.in_atomic_block or not transaction.get_autocommit():
+                raise ReleaseGateError('invalid_argument')
+            # Stage controllers can call bridge methods between commits.
+            _thread.processing = True
+            try:
+                return _process(
+                    upload_id, store, scanner, parser, assets,
+                    partial(self._run_process_transition, upload_id),
+                    abort_errors=(ReleaseGateError, _CommittedProcessConflict),
+                )
+            finally:
+                del _thread.processing
+        except ReleaseGateError as denial:
+            # An adapter or failed fallback may have chained private context.
+            code = getattr(denial, 'code', None) if type(denial) is ReleaseGateError else None
+            error = ReleaseGateError(code if type(code) is str and code in REASON_CODES else 'authority_denied')
+        except _CommittedProcessConflict:
+            error = Conflict('Upload processing conflict')
+        except Exception:
+            error = ReleaseGateError('authority_denied')
+        raise error from None
+
+    def _matches_process_attempt(self, quota, upload, attempt, parser_id, registration, required_stage):
+        if (parser_id != registration.expected['parser_id']
+                or attempt.generation != registration.binding['generation']
+                or not registration.matches_scanner(attempt.scanner_claim)):
+            return False
+        try:
+            if not registration.matches_live_authority(quota, upload):
+                return False
+        except ReleaseGateError as error:
+            if error.code == 'authority_denied':
+                return False
+            raise
+
+        claims = DispatchStageClaim.objects.select_for_update()
+        scanner_claim = claims.filter(pk=registration.scanner_claim_id).first()
+        if scanner_claim is None or not registration.matches_scanner(scanner_claim):
+            return False
+        if required_stage == 'scanner':
+            return True
+        parser_claim = claims.filter(dispatch_id=attempt.dispatch_id, stage=_PARSER).first()
+        return parser_claim is not None and registration.matches_parser(parser_claim)
+
+    @_command
+    def _run_process_transition(self, upload_id, transition, mutation, *, attempt=None, parser_id=None):
+        starting = transition is _ProcessTransition.START_SCANNER
+        required_stage = _PROCESS_RELEASES.get(transition)
+        terminal = transition in (_ProcessTransition.FAIL_SCAN_OR_PARSE, _ProcessTransition.FAIL_MANIFEST_WRITE)
+        if not (starting or required_stage or terminal):
+            raise ReleaseGateError('invalid_argument')
+        registration = None
+        if required_stage:
+            registration = self._registrations.get(attempt.dispatch_id)
+            if registration is None:
+                raise ReleaseGateError('authority_denied')
+        committed = False
+        result = error = None
+
+        def confirm_commit():
+            nonlocal committed
+            committed = True
+
+        def commit_check():
+            nonlocal result, error
+            with transaction.atomic(durable=True):
+                quota, upload = locked(upload_id)
+                if registration is not None and not self._matches_process_attempt(
+                    quota, upload, attempt, parser_id, registration, required_stage,
+                ):
+                    error = ReleaseGateError('authority_denied')
+                else:
+                    # Confirm expected conflicts only after rolling back the whole mutation.
+                    try:
+                        with transaction.atomic():
+                            result = mutation(quota, upload)
+                    except Conflict:
+                        error = _CommittedProcessConflict()
+                    except (Denied, ClaimDenied):
+                        error = ReleaseGateError('authority_denied')
+                transaction.on_commit(confirm_commit)
+            if not committed:
+                return None
+            # A scanner-unavailable update does not replace the previous dispatch.
+            if error is not None or (starting and result[1] is None):
+                return BrokerCommitOutcome.NO_CHANGE
+            return BrokerCommitOutcome.COMMITTED
+
+        gate_args = {'supervisor_epoch': self._supervisor_epoch, 'object_id': str(upload_id)}
+        if starting:
+            self._gate.commit_broker_transition(**gate_args, commit_check=commit_check)
+        elif terminal:
+            self._gate.invalidate(**gate_args, dispatch_id=str(attempt.dispatch_id),
+                                  commit_check=lambda: commit_check() is not None)
+        else:
+            self._gate.commit_broker_transition(
+                **gate_args, dispatch_id=str(attempt.dispatch_id), owner_id=str(attempt.scanner_claim.owner_id),
+                required_stage=required_stage, clock=lambda: (datetime.now(timezone.utc), monotonic_ns()),
+                commit_check=commit_check,
+            )
+        if error is not None:
+            raise error
+        return result
 
     @_command
     def register_claim(self, scanner_claim_id, parser_id, source_identity, deadline, job_expires_at):
@@ -209,20 +350,7 @@ class SyntheticAuthorityBridge:
         def authority_check():
             with transaction.atomic(durable=True):
                 quota, upload = locked(registration.binding['upload_id'])
-                pinned = registration.witnesses
-                binding, scope_digest, witnesses = _live_binding(
-                    quota,
-                    upload,
-                    pinned_consent_id=pinned.consent_id,
-                    pinned_entitlement_id=pinned.entitlement_id,
-                )
-                if (binding != registration.binding
-                        or scope_digest != registration.expected['scope_digest']
-                        or witnesses.consent_id != pinned.consent_id
-                        or witnesses.entitlement_id != pinned.entitlement_id
-                        or witnesses.consent_expires_at != pinned.consent_expires_at
-                        or witnesses.entitlement_expires_at != pinned.entitlement_expires_at
-                        or witnesses.checked_at >= pinned.authority_cutoff):
+                if not registration.matches_live_authority(quota, upload):
                     return False
                 claims = DispatchStageClaim.objects.select_for_update()
                 scanner_claim = claims.get(pk=registration.scanner_claim_id)
@@ -231,11 +359,7 @@ class SyntheticAuthorityBridge:
                 if claim.stage == _SCANNER:
                     return claim.pk == scanner_claim.pk
                 parser_claim = claims.get(pk=claim.pk)
-                return (
-                    parser_claim.stage == _PARSER and parser_claim.owner_id == registration.owner_id
-                    and parser_claim.asset_id == registration.expected['parser_id']
-                    and _matches_binding(parser_claim, registration.binding)
-                )
+                return registration.matches_parser(parser_claim)
 
         return self._gate.release_stage(
             supervisor_epoch=self._supervisor_epoch, owner_id=str(claim.owner_id),
