@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "authority": "AUTH-035",
+  "image": "sebaverse-scanner-a3:candidate",
+  "expected_source": "development/evidence/scanner-a2-run-47560170696/embedded-components.json",
+  "container_executed": false,
+  "results": {
+    "usr/bin/clambc": {
+      "expected": "cf158521e57edf618a5485a53cccbdc8c5e45a54fc7cd533fb27111d2dbf5626",
+      "actual": "cf158521e57edf618a5485a53cccbdc8c5e45a54fc7cd533fb27111d2dbf5626",
+      "match": true
+    },
+    "usr/bin/clamscan": {
+      "expected": "09d2796668917992f6e24d8eac1056f37842a16c966d79657bfda1be68bfbf1f",
+      "actual": "09d2796668917992f6e24d8eac1056f37842a16c966d79657bfda1be68bfbf1f",
+      "match": true
+    },
+    "usr/bin/freshclam": {
+      "expected": "5cd5512aa81d9aed57f922b4b1d39fa34b02fd7d17fd4d4256ce2b7cb8014386",
+      "actual": "5cd5512aa81d9aed57f922b4b1d39fa34b02fd7d17fd4d4256ce2b7cb8014386",
+      "match": true
+    },
+    "usr/bin/sigtool": {
+      "expected": "be437044d0c0e0b45852b83ff316016e4cd569481991158606c7f33add7c7aec",
+      "actual": "be437044d0c0e0b45852b83ff316016e4cd569481991158606c7f33add7c7aec",
+      "match": true
+    },
+    "usr/lib/libclamav.so.12.0.3": {
+      "expected": "14ee6d9b1d89a1eadb55d5dcfa30602f248e39742f9ff19f4d44d0544ffd9105",
+      "actual": "14ee6d9b1d89a1eadb55d5dcfa30602f248e39742f9ff19f4d44d0544ffd9105",
+      "match": true
+    }
+  },
+  "error": null,
+  "all_match": true,
+  "created_at_utc": "2026-12-05T20:01:32.952912+00:00"
+}

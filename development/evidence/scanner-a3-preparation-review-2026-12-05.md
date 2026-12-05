@@ -1,0 +1,15 @@
+# DEV-010 — Scanner A3 independent preparation review record, 5 December 2026
+
+AUTH-035. Recorded BEFORE activation. Preparation only; the candidate scanner has not yet been executed.
+
+## Reviews (all read-only opus agents; nothing was run, no docker, no network)
+1. Review 1 at 927f773: **ACCEPT WITH CORRECTIONS.** Blocker: the 0.05 s outer-timeout case could leave a container created after cleanup, failing the final `docker ps -aq` check. Nits: observed-only exit codes for host-mapper cases, hardcoded run flags, evidence only on the normal path, weak timeout assertion, command line not bound by the mapper. Verified: docker restrictions match AUTH-035, no official database or freshclam, workflow triggers only on the reserved ref, mapper has no bypass found, binary pins equal the A2 hashes. Facts confirmed from upstream 1.4.7 source and from binary strings: `--alert-exceeds-max` exists, "Total errors" prints only on errors, `--max-scantime` assumes timed-out scans clean (hence the outer container timeout and mapper text rules).
+2. Correction cycle 1 (of 2): settle-and-recheck after timeouts, timeout case moved earlier, evidence written in `finally`, derived run flags, assertions fixed. Review 2 at fcd24f5: **ACCEPT** (nits: settle quiet period too short, hostile-flag detection gaps).
+3. Correction cycle 2 (of 2, last): 3 s quiet settle, final settle pass over all container names, hostile-command flag derivation with tests. Review 3 at 9f82b23: **ACCEPT WITH CORRECTIONS**, no correctness blockers. Verified: argv of the real run path classified safe, 15 hostile variants unsafe, no weakening, workflow unchanged.
+
+## Known residual risk accepted (not fixed; correction cap reached)
+The final settle pass runs `docker rm -f` for 11 names plus one `docker ps` per probe, 12 calls per probe, six probes inside a fixed 12 s budget. A fake-clock simulation passed at 0.05, 0.10 and 0.15 s per docker call and raised a false failure at 0.20 s (break-even about 0.17 s). Typical local-daemon calls on a runner are expected to be well below that, but this is unmeasured. If it fires, evidence is still uploaded and the cause is a harness timing defect, not a scanner result; any rerun needs a fresh founder decision.
+Other unverifiable-offline risks: the engine's exact output for the authored `.ndb`/`.hdb`, the corrupt-database exit code (recorded as observed only), `docker create`/`cp` behaviour under the containerd snapshotter, runner time.
+
+## Activation source (exact)
+Source commit 9f82b23f2640383bd0061f8755d008492625d3b5 plus this record. SHA-256: scanner_a3.py d689e3f6a26108bc07df4a7b83fb93b60e69ca076b3ee296ff8a0f2fb8f29e1c; test_scanner_a3.py 566a8ec834cc3c59077ce551834eeca6a33e5345ba6c052b13b33a61ddf99ca7; scanner-a3-run.yml 97e5dd104bec782f20835dcd249bc8d209b32f0152882677f856510a93d42aa4. Tests: a3 60, alpine 54, postgres helper 43, fixtures 4, all OK; foundation and document checks pass. Reserved ref `codex/scanner-a3-authorized-20261205` verified absent before the push. One push, no retry; the eight consumed refs untouched.
