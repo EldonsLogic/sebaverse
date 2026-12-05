@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "heuristic": true,
+  "note": "Heuristic inventory only: Rust crate names/versions are recovered from cargo registry path strings embedded in the scanned binaries. It can miss statically linked components without such strings and is not an SBOM.",
+  "components": [],
+  "inventory_inconclusive": true,
+  "scanned_files": [
+    {
+      "path": "usr/bin/clamscan",
+      "sha256": "09d2796668917992f6e24d8eac1056f37842a16c966d79657bfda1be68bfbf1f",
+      "size": 145480
+    },
+    {
+      "path": "usr/bin/freshclam",
+      "sha256": "5cd5512aa81d9aed57f922b4b1d39fa34b02fd7d17fd4d4256ce2b7cb8014386",
+      "size": 71736
+    },
+    {
+      "path": "usr/lib/libclamav.so.12.0.3",
+      "sha256": "14ee6d9b1d89a1eadb55d5dcfa30602f248e39742f9ff19f4d44d0544ffd9105",
+      "size": 20572608
+    }
+  ],
+  "file_sha256": {
+    "usr/bin/clambc": "cf158521e57edf618a5485a53cccbdc8c5e45a54fc7cd533fb27111d2dbf5626",
+    "usr/bin/clamscan": "09d2796668917992f6e24d8eac1056f37842a16c966d79657bfda1be68bfbf1f",
+    "usr/bin/freshclam": "5cd5512aa81d9aed57f922b4b1d39fa34b02fd7d17fd4d4256ce2b7cb8014386",
+    "usr/bin/sigtool": "be437044d0c0e0b45852b83ff316016e4cd569481991158606c7f33add7c7aec",
+    "usr/lib/libclamav.so.12.0.3": "14ee6d9b1d89a1eadb55d5dcfa30602f248e39742f9ff19f4d44d0544ffd9105"
+  },
+  "symlinks": {
+    "usr/lib/libclamav.so.12": "libclamav.so.12.0.3"
+  },
+  "oci_archive_sha256": "e9afac33cbb43644e9db85c8aa3030d0ad9df1b289ab692b99fafa9410895092"
+}

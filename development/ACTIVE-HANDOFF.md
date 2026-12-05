@@ -1,7 +1,3 @@
-# Active handoff — scanner/PDF recovery decision, 5 December 2026
+# Active handoff — scanner A2 complete, 5 December 2026
 
-Branch `codex/scanner-pdf-recovery-decision-2026-12-05` off `codex/registration-authority-fence-2026-12-05` (draft PR #32, 2e1027dc53d3f3d3f18ffdf5277468204cc72e3b, CI green; tested source acb14fcc4b786b3ee7989a516f68c7884c6aad4c). This branch is documentation only; no source ownership held, no agents running. Checks run: foundation/document validation (see WORK-LOG). Not run: any product test, native scanner/PDF, CI for this branch until pushed.
-
-Next action: founder answers the single question in scanner-pdf-recovery-decision-2026-12-05.md (authorize Unit A1). Until then do not research candidates, renew budgets, install or run held components, or reuse consumed refs. After A1 reports: go means ask for A2; no-go means present the Fedora-recheck or static-installer alternatives. The next software unit, after a scanner decision, is typed scan verdicts and removing caller-supplied assets (audit findings 1-2).
-
-A1 complete and recorded. Next action: founder decision on A2. No package was downloaded; nothing executed.
+Branch codex/scanner-a2-alpine-clamav-prep-2026-12-05 (stacked on PR 33 branch, on PR 32 branch 2e1027d). A2 run 47560170696 success at 3fa7d5e (consumed ref codex/scanner-a2-authorized-20261205). No source ownership held; no agents running. Not run: scanner behaviour, definitions, isolation, the pending sibling workflow 'Local skeleton phase checks' 47560170620 was not concluded when last checked. Next action: founder decision (A3 detection run on authored fixtures after resolving definitions rights, or PDF worker glibc base). Do not run the image, fetch definitions, or reuse any consumed ref until authorized.

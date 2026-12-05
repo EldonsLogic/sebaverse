@@ -315,3 +315,6 @@ Verified PR 32 head 2e1027d, six checks green. Wrote recovery proposal (Unit A1 
 
 ## 2026-12-05 — Scanner Unit A1
 Founder authorized A1. Fetched and verified (RSA, pinned key) Alpine v3.24 main/community APKINDEX; ClamAV 1.4.7-r0, 32-package closure resolved, fixed OpenSSL/libxml2 versions present. GO to A2 (conditional). No downloads, installs or execution.
+
+## 2026-12-05 — Scanner A2 (AUTH-034)
+Authorized in chat. Resolved 24 Alpine v3.24 packages, verified signatures, pinned alpine:3.24 digest, adapted Option C tooling (worker), two independent preparation reviews, one correction cycle, one push to reserved ref, run 47560170696 success. Zero High/Critical/Unknown/KEV, 3 Medium BusyBox, Rust crate inventory inconclusive; post-run review ACCEPT WITH CORRECTIONS. Scanner not qualified. Open: sibling skeleton workflow not concluded at last check.

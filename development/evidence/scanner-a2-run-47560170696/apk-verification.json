@@ -1,0 +1,400 @@
+{
+  "schema_version": 1,
+  "authority": "AUTH-034",
+  "founder_source": "chat 2026-12-05 'Yes, authorize A2'",
+  "created_at_utc": "2026-12-05T19:32:41.620504+00:00",
+  "dockerfile_sha256": "c91856e113b15d549b158bddc4cce7bb09210a6263f70a1881173d4329a0e3b0",
+  "alpine_signing_key_sha256": "207e4696d3c05f7cb05966aee557307151f1f00217af4143c1bcaf33b8df733f",
+  "control_scripts_note": "Control scripts are verified present in each APK but never executed (--no-scripts).",
+  "packages": [
+    {
+      "name": "clamav-scanner",
+      "version": "1.4.7-r0",
+      "sha256": "2e01c2d85d0807672de49994f620ac37284b7ad1cebb79cb844c61c0dfa33ff0",
+      "size": 13680643,
+      "signature_verified": true,
+      "control_scripts": [],
+      "data_entries": [
+        "usr",
+        "usr/bin",
+        "usr/bin/clambc",
+        "usr/bin/clamscan",
+        "usr/bin/sigtool"
+      ]
+    },
+    {
+      "name": "clamav-libs",
+      "version": "1.4.7-r0",
+      "sha256": "12e7c235d35f5dad6fa09dc20657522b4513cabf57e6e9c7eec1aff82061c73b",
+      "size": 14269149,
+      "signature_verified": true,
+      "control_scripts": [],
+      "data_entries": [
+        "usr",
+        "usr/lib",
+        "usr/lib/libclamav.so.12",
+        "usr/lib/libclamav.so.12.0.3",
+        "usr/lib/libfreshclam.so.3",
+        "usr/lib/libfreshclam.so.3.0.2"
+      ]
+    },
+    {
+      "name": "freshclam",
+      "version": "1.4.7-r0",
+      "sha256": "771f59405efcf3d32301b970944d9233b96356121cac464fc1df8972014a92c2",
+      "size": 33289,
+      "signature_verified": true,
+      "control_scripts": [
+        ".pre-install"
+      ],
+      "data_entries": [
+        "etc",
+        "etc/clamav",
+        "etc/clamav/freshclam.conf",
+        "etc/logrotate.d",
+        "etc/logrotate.d/freshclam",
+        "usr",
+        "usr/bin",
+        "usr/bin/freshclam",
+        "var",
+        "var/lib",
+        "var/lib/clamav",
+        "var/log",
+        "var/log/clamav"
+      ]
+    },
+    {
+      "name": "brotli-libs",
+      "version": "1.2.1-r0",
+      "sha256": "62a7e37e43bbfc1f8525a00ad2125fd5897135dc93b849733884cb78ffd8e26c",
+      "size": 429435,
+      "signature_verified": true,
+      "control_scripts": [],
+      "data_entries": [
+        "usr",
+        "usr/lib",
+        "usr/lib/libbrotlicommon.so.1",
+        "usr/lib/libbrotlicommon.so.1.2.1",
+        "usr/lib/libbrotlidec.so.1",
+        "usr/lib/libbrotlidec.so.1.2.1",
+        "usr/lib/libbrotlienc.so.1",
+        "usr/lib/libbrotlienc.so.1.2.1"
+      ]
+    },
+    {
+      "name": "c-ares",
+      "version": "1.34.9-r0",
+      "sha256": "3539a3e11c1ef1516117d8179a546ac882086e94e0d78ad51d687b3fa2b3b5f2",
+      "size": 113179,
+      "signature_verified": true,
+      "control_scripts": [],
+      "data_entries": [
+        "usr",
+        "usr/lib",
+        "usr/lib/libcares.so.2",
+        "usr/lib/libcares.so.2.19.8"
+      ]
+    },
+    {
+      "name": "json-c",
+      "version": "0.18-r1",
+      "sha256": "22dc7a8fe3eda0d22635615cca682b2a575ef25e8c2f401445e12be4cbf77302",
+      "size": 27819,
+      "signature_verified": true,
+      "control_scripts": [],
+      "data_entries": [
+        "usr",
+        "usr/lib",
+        "usr/lib/libjson-c.so.5",
+        "usr/lib/libjson-c.so.5.4.0"
+      ]
+    },
+    {
+      "name": "libbz2",
+      "version": "1.0.8-r6",
+      "sha256": "2737e2b23ed08d4911ee62cd0163b5f4bf0379cacf4dc35b23a00209584c98fd",
+      "size": 35467,
+      "signature_verified": true,
+      "control_scripts": [],
+      "data_entries": [
+        "usr",
+        "usr/lib",
+        "usr/lib/libbz2.so.1",
+        "usr/lib/libbz2.so.1.0.8"
+      ]
+    },
+    {
+      "name": "libcrypto3",
+      "version": "3.5.10-r0",
+      "sha256": "4d83ddbbfb98473a7a203abcef0388a1ded210d9e08d9605cc3efb1f5904c817",
+      "size": 1981271,
+      "signature_verified": true,
+      "control_scripts": [],
+      "data_entries": [
+        "etc",
+        "etc/ssl",
+        "etc/ssl/certs",
+        "etc/ssl/ct_log_list.cnf",
+        "etc/ssl/ct_log_list.cnf.dist",
+        "etc/ssl/openssl.cnf",
+        "etc/ssl/openssl.cnf.dist",
+        "etc/ssl/private",
+        "usr",
+        "usr/lib",
+        "usr/lib/engines-3",
+        "usr/lib/engines-3/afalg.so",
+        "usr/lib/engines-3/capi.so",
+        "usr/lib/engines-3/loader_attic.so",
+        "usr/lib/engines-3/padlock.so",
+        "usr/lib/libcrypto.so.3",
+        "usr/lib/ossl-modules",
+        "usr/lib/ossl-modules/legacy.so"
+      ]
+    },
+    {
+      "name": "libcurl",
+      "version": "8.23.0-r0",
+      "sha256": "1f70ca404818805a6465b615bbfe84ef861488a963d7e630108ebd7fbaa51665",
+      "size": 364567,
+      "signature_verified": true,
+      "control_scripts": [],
+      "data_entries": [
+        "usr",
+        "usr/lib",
+        "usr/lib/libcurl.so.4",
+        "usr/lib/libcurl.so.4.8.0"
+      ]
+    },
+    {
+      "name": "libgcc",
+      "version": "15.2.0-r5",
+      "sha256": "393dcd32629f06d7d85409c272d142d0c082772d10b87ef55ee82f47de3be637",
+      "size": 80348,
+      "signature_verified": true,
+      "control_scripts": [],
+      "data_entries": [
+        "usr",
+        "usr/lib",
+        "usr/lib/libgcc_s.so.1"
+      ]
+    },
+    {
+      "name": "libidn2",
+      "version": "2.3.8-r0",
+      "sha256": "7d038ac558dde464964b033ce5126dd2eaf84cc414dc15e77c5424a321d0ebee",
+      "size": 104623,
+      "signature_verified": true,
+      "control_scripts": [],
+      "data_entries": [
+        "usr",
+        "usr/lib",
+        "usr/lib/libidn2.so.0",
+        "usr/lib/libidn2.so.0.4.0"
+      ]
+    },
+    {
+      "name": "libmspack",
+      "version": "0.11_alpha-r1",
+      "sha256": "e935e6338d57a5cc5876fdf4310d948840d23e07be6860010466b63ec456f863",
+      "size": 32448,
+      "signature_verified": true,
+      "control_scripts": [],
+      "data_entries": [
+        "usr",
+        "usr/lib",
+        "usr/lib/libmspack.so.0",
+        "usr/lib/libmspack.so.0.1.0"
+      ]
+    },
+    {
+      "name": "libpsl",
+      "version": "0.21.5-r3",
+      "sha256": "ec665a344b6e887f00f0a47015cc732c3a281b69e84641dc8662ea234fde6cdb",
+      "size": 54692,
+      "signature_verified": true,
+      "control_scripts": [],
+      "data_entries": [
+        "usr",
+        "usr/lib",
+        "usr/lib/libpsl.so.5",
+        "usr/lib/libpsl.so.5.3.5"
+      ]
+    },
+    {
+      "name": "libssl3",
+      "version": "3.5.10-r0",
+      "sha256": "f854b75592662f5cf4057386deda2af70b88cf24c688ab516c45bb08039534a4",
+      "size": 383411,
+      "signature_verified": true,
+      "control_scripts": [],
+      "data_entries": [
+        "usr",
+        "usr/lib",
+        "usr/lib/libssl.so.3"
+      ]
+    },
+    {
+      "name": "libunistring",
+      "version": "1.4.2-r0",
+      "sha256": "3aa6030e603e34d96192742f327c0509f409c6769ce2e7b1463685dede38d714",
+      "size": 743597,
+      "signature_verified": true,
+      "control_scripts": [],
+      "data_entries": [
+        "usr",
+        "usr/lib",
+        "usr/lib/libunistring.so.5",
+        "usr/lib/libunistring.so.5.2.1"
+      ]
+    },
+    {
+      "name": "libxml2",
+      "version": "2.13.9-r5",
+      "sha256": "b7d56295eab909875e724992b53ccc242fa792b40d682f303595f958a97b0224",
+      "size": 495894,
+      "signature_verified": true,
+      "control_scripts": [],
+      "data_entries": [
+        "usr",
+        "usr/lib",
+        "usr/lib/libxml2.so.2",
+        "usr/lib/libxml2.so.2.13.9"
+      ]
+    },
+    {
+      "name": "nghttp2-libs",
+      "version": "1.70.0-r0",
+      "sha256": "f0c4014eb2f10308dcdfd84cd49c121673c7b78cb8182b6e7a1388d8ae112a3b",
+      "size": 63259,
+      "signature_verified": true,
+      "control_scripts": [],
+      "data_entries": [
+        "usr",
+        "usr/lib",
+        "usr/lib/libnghttp2.so.14",
+        "usr/lib/libnghttp2.so.14.29.5"
+      ]
+    },
+    {
+      "name": "pcre2",
+      "version": "10.49-r0",
+      "sha256": "2919897914820f42a17a8d7d37df310d2dfad1c82ebe5f539cc5c765f916752a",
+      "size": 323099,
+      "signature_verified": true,
+      "control_scripts": [],
+      "data_entries": [
+        "usr",
+        "usr/lib",
+        "usr/lib/libpcre2-8.so.0",
+        "usr/lib/libpcre2-8.so.0.16.1",
+        "usr/lib/libpcre2-posix.so.3",
+        "usr/lib/libpcre2-posix.so.3.0.9"
+      ]
+    },
+    {
+      "name": "xz-libs",
+      "version": "5.8.5-r0",
+      "sha256": "5cd1ac132a17db86562fa5858331739d54e07186981595dd7e878e25f9f7af2c",
+      "size": 120375,
+      "signature_verified": true,
+      "control_scripts": [],
+      "data_entries": [
+        "usr",
+        "usr/lib",
+        "usr/lib/liblzma.so.5",
+        "usr/lib/liblzma.so.5.8.5"
+      ]
+    },
+    {
+      "name": "zlib",
+      "version": "1.4-r0",
+      "sha256": "7b05bc778b8b25cd880835b40114182bd4d1581717504d0129c810c0a14291cb",
+      "size": 56761,
+      "signature_verified": true,
+      "control_scripts": [],
+      "data_entries": [
+        "usr",
+        "usr/lib",
+        "usr/lib/libz.so.1",
+        "usr/lib/libz.so.1.4"
+      ]
+    },
+    {
+      "name": "zstd-libs",
+      "version": "1.6.0-r1",
+      "sha256": "69243fd7b0633f20fee47ccf566ecfe2802a7a9d18700f10abc54aa8060774ab",
+      "size": 347838,
+      "signature_verified": true,
+      "control_scripts": [],
+      "data_entries": [
+        "usr",
+        "usr/lib",
+        "usr/lib/libzstd.so.1",
+        "usr/lib/libzstd.so.1.6.0"
+      ]
+    },
+    {
+      "name": "busybox",
+      "version": "1.37.0-r32",
+      "sha256": "5aa726009dd00e4b0f07cc78b8ed7310c02dd628e2cc093cd8d2af577538b88b",
+      "size": 504768,
+      "signature_verified": true,
+      "control_scripts": [
+        ".post-install",
+        ".post-upgrade",
+        ".trigger"
+      ],
+      "data_entries": [
+        "bin",
+        "bin/busybox",
+        "etc",
+        "etc/busybox-paths.d",
+        "etc/busybox-paths.d/busybox",
+        "etc/logrotate.d",
+        "etc/logrotate.d/acpid",
+        "etc/network",
+        "etc/network/if-down.d",
+        "etc/network/if-post-down.d",
+        "etc/network/if-post-up.d",
+        "etc/network/if-pre-down.d",
+        "etc/network/if-pre-up.d",
+        "etc/network/if-up.d",
+        "etc/network/if-up.d/dad",
+        "etc/securetty",
+        "etc/udhcpc",
+        "etc/udhcpc/udhcpc.conf",
+        "sbin",
+        "usr",
+        "usr/sbin",
+        "usr/share",
+        "usr/share/udhcpc",
+        "usr/share/udhcpc/default.script"
+      ]
+    },
+    {
+      "name": "busybox-binsh",
+      "version": "1.37.0-r32",
+      "sha256": "d07c503fd58968b3246c37a03084f053e58aaa81e7317a89983e603e93c30b8b",
+      "size": 1565,
+      "signature_verified": true,
+      "control_scripts": [],
+      "data_entries": [
+        "bin",
+        "bin/sh"
+      ]
+    },
+    {
+      "name": "ssl_client",
+      "version": "1.37.0-r32",
+      "sha256": "4e3079af6bfb7ff406283fca446100744543defdbae4baa61b1787028e4d7739",
+      "size": 4683,
+      "signature_verified": true,
+      "control_scripts": [],
+      "data_entries": [
+        "usr",
+        "usr/bin",
+        "usr/bin/ssl_client"
+      ]
+    }
+  ]
+}
