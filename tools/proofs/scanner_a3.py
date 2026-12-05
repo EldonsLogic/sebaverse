@@ -1,6 +1,6 @@
-"""AUTH-035 scanner Unit A3: binary identity check, restricted authored-data clamscan cases, host-side verdict mapper.
+"""AUTH-036 scanner Unit A3: binary identity check, restricted authored-data clamscan cases, host-side verdict mapper.
 
-Scope (AUTH-035): clamscan runs ONLY with hand-authored test signatures against authored synthetic fixtures, on
+Scope (AUTH-036): clamscan runs ONLY with hand-authored test signatures against authored synthetic fixtures, on
 --network none. No official database, no freshclam, no download. Results show fail-closed wiring behaviour and engine
 execution on authored data only; they are NOT detection-quality evidence and never state the scanner is qualified.
 
@@ -33,7 +33,7 @@ from infra.scanner.synthetic_fixtures import (  # noqa: E402
 
 DEFAULT_OUT = ROOT / "work/scanner-a3"
 EXPECTED_JSON = ROOT / "development/evidence/scanner-a2-run-47560170696/embedded-components.json"
-EXPECTED_AUTHORITY = "AUTH-035"
+EXPECTED_AUTHORITY = "AUTH-036"
 IMAGE_TAG = "sebaverse-scanner-a3:candidate"
 
 # Pinned copies of embedded-components.json 'file_sha256' (A2 run 47560170696); a test also compares them to the JSON.
@@ -310,6 +310,7 @@ def map_scan_result(
 
     file_lines = [FILE_LINE.match(l) for l in body]
     found_line = False
+    limit_alert_only = False
     if len(body) != 1 or file_lines[0] is None:
         bad("incomplete", "file_line_count_or_shape")
         if any(m and m.group("result").endswith("FOUND") for m in file_lines):
@@ -324,12 +325,15 @@ def map_scan_result(
             signature = result[: -len(" FOUND")]
             found_line = True
             if signature.startswith("Heuristics.Limits.Exceeded"):
+                # clamscan reports a limit alert as a FOUND line and counts it under "Infected files"; it is an
+                # incomplete scan, not a detection. A real signature on the same single file line cannot occur.
+                limit_alert_only = True
                 bad("incomplete", "limit_exceeded_alert")
             else:
                 bad("infected", "signature_found")
     if exit_code == 1 and not found_line:
         bad("error", "exit_one_without_found_line")
-    if exit_code == 0 and any(s == "infected" for s, _ in reasons):
+    if exit_code == 0 and (limit_alert_only or any(s == "infected" for s, _ in reasons)):
         bad("error", "found_line_with_exit_zero")
 
     if not parsed["has_summary"]:
@@ -351,7 +355,10 @@ def map_scan_result(
         if "Infected files" not in summary:
             bad("incomplete", "summary_infected_files_missing")
         elif numbers.get("Infected files", 0) != 0:
-            bad("infected", "infected_files_nonzero")
+            if limit_alert_only and numbers.get("Infected files") == 1:
+                bad("incomplete", "infected_files_counts_limit_alert")
+            else:
+                bad("infected", "infected_files_nonzero")
         # clamscan prints 'Total errors' only when errors occurred; absence together with exit 0 means zero.
         if numbers.get("Total errors", 0) != 0:
             bad("error", "total_errors_nonzero")
@@ -406,7 +413,7 @@ class CountingParser:
 
 
 def release_to_parser(verdict, parser_callable, payload=None) -> dict:
-    """HARNESS-LEVEL release gate (AUTH-035 unit only; wiring into backend/modules/ingestion is a later unit).
+    """HARNESS-LEVEL release gate (AUTH-036 unit only; wiring into backend/modules/ingestion is a later unit).
 
     Invokes `parser_callable` only when `verdict` is a mapper-produced clean verdict (schema, status 'clean',
     clean True, no reasons). Any other shape or verdict releases zero parser invocations.
@@ -846,7 +853,7 @@ def verify_binaries(image: str, out_dir: Path, runner=None, expected_path: Path 
 # ---------------------------------------------------------------- CLI
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="AUTH-035 scanner A3: binary verification and authored-data cases.")
+    parser = argparse.ArgumentParser(description="AUTH-036 scanner A3: binary verification and authored-data cases.")
     sub = parser.add_subparsers(dest="command", required=True)
     p_ver = sub.add_parser("verify-binaries", help="Compare binary hashes extracted without executing the image.")
     p_ver.add_argument("--image-id", "--image", dest="image", default=None)

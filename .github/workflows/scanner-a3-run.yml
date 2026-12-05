@@ -1,8 +1,8 @@
-name: Approved-branch AUTH-035 scanner test-signature fail-closed run
+name: Approved-branch AUTH-036 scanner test-signature fail-closed run
 on:
   push:
     branches:
-      - codex/scanner-a3-authorized-20261205
+      - codex/scanner-a3-authorized-20261205-r2
 permissions:
   contents: read
 concurrency:

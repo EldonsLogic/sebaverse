@@ -1,4 +1,4 @@
-"""AUTH-035 offline tests for scanner A3. Mocks only: no Docker, no network, no clamscan, no freshclam."""
+"""AUTH-036 offline tests for scanner A3. Mocks only: no Docker, no network, no clamscan, no freshclam."""
 import hashlib
 import importlib.util
 import json
@@ -98,6 +98,48 @@ class MapperTests(unittest.TestCase):
         out = OK_STDOUT.replace("/in/clean.pdf: OK", "/in/clean.pdf: Heuristics.Limits.Exceeded.MaxFileSize FOUND")
         v = self.verdict(exit_code=1, stdout=out)
         self.assertNotClean(v, "limit_exceeded_alert", "incomplete")
+
+    def test_limit_alert_replays_failed_run_47562863991_as_incomplete(self):
+        # Exact stdout of the over_limit_file case of run 47562863991: ClamAV counts the limit alert under
+        # "Infected files: 1". It must be incomplete, never infected.
+        out = (
+            "/in/large.bin: Heuristics.Limits.Exceeded.MaxFileSize FOUND\n\n----------- SCAN SUMMARY -----------\n"
+            "Known viruses: 3\nEngine version: 1.4.7\nScanned directories: 0\nScanned files: 1\n"
+            "Infected files: 1\nData scanned: 0.00 MB\nData read: 3.00 MB (ratio 0.00:1)\n"
+            "Time: 0.003 sec (0 m 0 s)\nStart Date: 2027:01:15 08:00:01\nEnd Date:   2027:01:15 08:00:01\n"
+        )
+        v = self.verdict(exit_code=1, stdout=out, expected_path="/in/large.bin", input_size=3 * 1024 * 1024)
+        self.assertEqual(v["status"], "incomplete")
+        self.assertFalse(v["clean"])
+        for reason in ("limit_exceeded_alert", "infected_files_counts_limit_alert", "input_over_max_filesize"):
+            self.assertIn(reason, v["reasons"])
+        self.assertNotIn("infected_files_nonzero", v["reasons"])
+
+    def test_limit_alert_with_exit_zero_is_not_clean(self):
+        out = OK_STDOUT.replace("/in/clean.pdf: OK", "/in/clean.pdf: Heuristics.Limits.Exceeded.MaxFileSize FOUND")
+        v = self.verdict(exit_code=0, stdout=out)
+        self.assertNotClean(v, "found_line_with_exit_zero")
+
+    def test_limit_alert_with_infected_count_above_one_stays_infected(self):
+        out = OK_STDOUT.replace("/in/clean.pdf: OK", "/in/clean.pdf: Heuristics.Limits.Exceeded.MaxFileSize FOUND"
+                                ).replace("Infected files: 0", "Infected files: 2")
+        v = self.verdict(exit_code=1, stdout=out)
+        self.assertEqual(v["status"], "infected")
+        self.assertIn("infected_files_nonzero", v["reasons"])
+
+    def test_mixed_limit_alert_and_real_signature_lines_stay_infected(self):
+        out = ("/in/clean.pdf: Heuristics.Limits.Exceeded.MaxFileSize FOUND\n/in/clean.pdf: Test.Sig FOUND\n"
+               + OK_STDOUT.split("\n", 1)[1].replace("Infected files: 0", "Infected files: 2"))
+        v = self.verdict(exit_code=1, stdout=out)
+        self.assertEqual(v["status"], "infected")
+        self.assertFalse(v["clean"])
+
+    def test_real_signature_with_infected_count_one_stays_infected(self):
+        out = OK_STDOUT.replace("/in/clean.pdf: OK", "/in/clean.pdf: Test.Sig FOUND").replace(
+            "Infected files: 0", "Infected files: 1")
+        v = self.verdict(exit_code=1, stdout=out)
+        self.assertEqual(v["status"], "infected")
+        self.assertIn("infected_files_nonzero", v["reasons"])
 
     def test_over_limit_exit_zero(self):
         v = self.verdict(input_size=3 * 1024 * 1024)
@@ -718,7 +760,7 @@ class WorkflowTests(unittest.TestCase):
         self.text = WORKFLOW.read_text(encoding="utf-8")
 
     def test_trigger_permissions_runner_timeout(self):
-        self.assertRegex(self.text, r"(?m)^on:\n  push:\n    branches:\n      - codex/scanner-a3-authorized-20261205\n")
+        self.assertRegex(self.text, r"(?m)^on:\n  push:\n    branches:\n      - codex/scanner-a3-authorized-20261205-r2\n")
         self.assertEqual(self.text.count("branches:"), 1)
         for forbidden in ("pull_request", "schedule", "workflow_dispatch", "workflow_run"):
             self.assertNotIn(forbidden, self.text)
