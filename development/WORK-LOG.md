@@ -297,3 +297,9 @@ Source188b3db passed push 47512522732/PR 47512552448, six green checks. Actual87
 Closing foundation first attempt rejected roster formatting because the sequential replacement reviewer was appended to the initial four-slot roster. Moved that real successor to a separate successor_agents history record; slot limit and checks unchanged. This is a records-format repair, not a source correction or gate waiver.
 
 Final closing foundation301/document validation/arithmetic/diff checks passed after roster history correction; all nine reviewed hashes unchanged and 45 prior remote branch heads preserved. Final publication records/architecture only.
+
+## 5 December 2026 — registration ordering selected; inherited CI rate limit preserved
+
+Independent audits confirmed registration snapshot→gate insertion gap is the next useful authorized unit. Source b404db1 inherited PR failed DockerHub429 beforeDB; samehead push passed, no pin/policy/registry/rerun change. Failure preserved. Registration revision plan/acceptance and disjoint real source/test/review ownership recorded, zero corrections used. No new source/runtime result or learner-visible feature yet. Native budgets remain held.
+
+Registration preparation independently accepted;190 focused/rootbackend1391/foundation301 passed (56 backend skips,one deselected). Eight hashes frozen, zero corrections; actual90-case PostgreSQL not run yet. Source/test owners released, root publishes recoverable checkpoint before normal gated CI.

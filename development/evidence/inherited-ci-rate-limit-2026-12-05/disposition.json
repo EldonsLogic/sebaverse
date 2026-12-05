@@ -1,0 +1,10 @@
+{
+  "source": "b404db12b6e7a94d95d174b445a9c51a7e84e446",
+  "failed_pr_run": 47538006230,
+  "failed_step": "Build and inspect Option C derived OCI without executing PostgreSQL",
+  "cause_observed": "Docker Hub parent manifest fetch returned HTTP429; no PostgreSQL execution in failed run",
+  "same_commit_push_run": 47538000641,
+  "same_commit_push_conclusion": "success",
+  "action": "Preserve failure, no manual rerun or pin/policy/registry change; continue bounded same-phase software work with normal fresh gated CI",
+  "limits": "Do not call records-head six checks all green; exact earlier tested source188b3db retains its prior accepted evidence"
+}

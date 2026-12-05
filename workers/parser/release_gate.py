@@ -12,7 +12,7 @@ This module does not perform OS descriptor passing, cgroup teardown, live DB
 row-lock coordination, real scanner/PDFium execution, or multi-host consensus.
 """
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum, auto
@@ -235,6 +235,7 @@ class ReleaseGate:
         "_supervisor_epoch",
         "_lock",
         "_reconciliation_required",
+        "_registration_revision",
         "_last_wall",
         "_last_monotonic_ns",
         "_dispatches",
@@ -244,6 +245,7 @@ class ReleaseGate:
         self._supervisor_epoch = _check_epoch_arg(supervisor_epoch)
         self._lock = threading.Lock()
         self._reconciliation_required = False
+        self._registration_revision = 0
         self._last_wall: datetime | None = None
         self._last_monotonic_ns: int | None = None
         self._dispatches: dict[str, _DispatchRecord] = {}
@@ -264,11 +266,23 @@ class ReleaseGate:
         self._last_wall = now
         self._last_monotonic_ns = now_monotonic_ns
 
-    @staticmethod
-    def _invalidate_record(record: _DispatchRecord) -> None:
-        record.invalidated = True
-        if record.active_stages:
-            record.teardown_pending = True
+    def _fence_dispatches(self, records: Iterable[_DispatchRecord]) -> None:
+        # Also fence registrations whose database snapshots are still in flight.
+        self._registration_revision += 1
+        for record in records:
+            record.invalidated = True
+            if record.active_stages:
+                record.teardown_pending = True
+
+    def registration_revision(self, *, supervisor_epoch: int) -> int:
+        """Sample the gate-local ordering revision before reading claim authority."""
+        _check_epoch_arg(supervisor_epoch)
+        with self._lock:
+            if self._reconciliation_required:
+                raise ReleaseGateError("reconciliation_required")
+            if supervisor_epoch != self._supervisor_epoch:
+                raise ReleaseGateError("epoch_mismatch")
+            return self._registration_revision
 
     def register_dispatch(
         self,
@@ -281,9 +295,15 @@ class ReleaseGate:
         job_expires_at: datetime,
         now: datetime,
         now_monotonic_ns: int,
+        expected_revision: int | None = None,
     ) -> None:
+        """Register a dispatch, optionally fencing an externally read snapshot."""
         _check_epoch_arg(supervisor_epoch)
         _check_nonempty_str(owner_id)
+        if expected_revision is not None and (
+            type(expected_revision) is not int or expected_revision < 0
+        ):
+            raise ReleaseGateError("invalid_argument")
         snapshotted = _snapshot_expected_strict(expected)
         if type(source_identity) is not SourceIdentity:
             raise ReleaseGateError("invalid_argument")
@@ -302,6 +322,11 @@ class ReleaseGate:
                 raise ReleaseGateError("reconciliation_required")
             if supervisor_epoch != self._supervisor_epoch:
                 raise ReleaseGateError("epoch_mismatch")
+            if (
+                expected_revision is not None
+                and expected_revision != self._registration_revision
+            ):
+                raise ReleaseGateError("authority_denied")
             if dispatch_id in self._dispatches:
                 raise ReleaseGateError("duplicate_dispatch")
             if (
@@ -452,7 +477,7 @@ class ReleaseGate:
                 scan_expires_at = attestation.scan_expires_at
 
             if not self._check_clock_non_regression(now, now_monotonic_ns):
-                self._invalidate_record(record)
+                self._fence_dispatches((record,))
                 raise ReleaseGateError("deadline_denied")
 
             remaining: int | None = None
@@ -467,7 +492,7 @@ class ReleaseGate:
             except DispatchDeadlineError:
                 remaining = None
             if remaining is None:
-                self._invalidate_record(record)
+                self._fence_dispatches((record,))
                 raise ReleaseGateError("deadline_denied")
 
             self._advance_clock(now, now_monotonic_ns)
@@ -480,7 +505,7 @@ class ReleaseGate:
             finally:
                 # Preserve cancellation/control flow, but fence before it escapes.
                 if not auth_ok:
-                    self._invalidate_record(record)
+                    self._fence_dispatches((record,))
             if not auth_ok:
                 raise ReleaseGateError("authority_denied")
 
@@ -497,7 +522,7 @@ class ReleaseGate:
                 if not transfer_ok:
                     # A cancelled handoff may already have transferred a resource,
                     # even though no released/active stage has been recorded yet.
-                    record.invalidated = True
+                    self._fence_dispatches((record,))
                     record.teardown_pending = True
             if not transfer_ok:
                 raise ReleaseGateError("transfer_failed")
@@ -545,7 +570,7 @@ class ReleaseGate:
             pass
         finally:
             if not admitted:
-                self._invalidate_record(record)
+                self._fence_dispatches((record,))
         if not admitted:
             raise ReleaseGateError("deadline_denied")
 
@@ -609,13 +634,11 @@ class ReleaseGate:
             finally:
                 if not commit_known:
                     self._reconciliation_required = True
-                    for record in matching:
-                        self._invalidate_record(record)
+                    self._fence_dispatches(matching)
             if not commit_known:
                 raise ReleaseGateError("reconciliation_required")
             if dispatch_id is None and outcome is BrokerCommitOutcome.COMMITTED:
-                for record in matching:
-                    self._invalidate_record(record)
+                self._fence_dispatches(matching)
             return outcome
 
     def invalidate(
@@ -673,16 +696,12 @@ class ReleaseGate:
                 finally:
                     if not commit_ok:
                         self._reconciliation_required = True
-                        for record in matching:
-                            self._invalidate_record(record)
+                        self._fence_dispatches(matching)
                 if not commit_ok:
                     raise ReleaseGateError("reconciliation_required")
 
-            invalidated_ids: list[str] = []
-            for record in matching:
-                self._invalidate_record(record)
-                invalidated_ids.append(record.dispatch_id)
-            return tuple(sorted(invalidated_ids))
+            self._fence_dispatches(matching)
+            return tuple(sorted(record.dispatch_id for record in matching))
 
     def confirm_teardown(
         self, *, supervisor_epoch: int, dispatch_id: str
@@ -705,13 +724,12 @@ class ReleaseGate:
         with self._lock:
             if supervisor_epoch != self._supervisor_epoch:
                 raise ReleaseGateError("epoch_mismatch")
-            newly_fenced: list[str] = []
-            for record in self._dispatches.values():
-                if not record.invalidated:
-                    self._invalidate_record(record)
-                    newly_fenced.append(record.dispatch_id)
+            newly_fenced = [
+                record for record in self._dispatches.values() if not record.invalidated
+            ]
+            self._fence_dispatches(newly_fenced)
             self._reconciliation_required = False
-            return tuple(sorted(newly_fenced))
+            return tuple(sorted(record.dispatch_id for record in newly_fenced))
 
     def is_reconciliation_required(self) -> bool:
         with self._lock:

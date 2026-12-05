@@ -295,6 +295,7 @@ class SyntheticAuthorityBridge:
     @_command
     def register_claim(self, scanner_claim_id, parser_id, source_identity, deadline, job_expires_at):
         """Bind a committed scanner attempt to live authority and trusted fixture provenance."""
+        revision = self._gate.registration_revision(supervisor_epoch=self._supervisor_epoch)
         claim = _committed_claim(scanner_claim_id)
         if type(deadline) is not DispatchDeadline:
             raise ReleaseGateError('invalid_argument')
@@ -329,12 +330,13 @@ class SyntheticAuthorityBridge:
                 pinned,
             )
 
-        # DB locks have been released before entering the gate. Release will
-        # recheck the binding in case withdrawal won during registration.
+        # Compare the revision after releasing DB locks. Stage release still
+        # rechecks live authority.
         self._gate.register_dispatch(
             supervisor_epoch=self._supervisor_epoch, owner_id=str(registration.owner_id),
             expected=expected, source_identity=source_identity, deadline=deadline,
             job_expires_at=job_expires_at, now=datetime.now(timezone.utc), now_monotonic_ns=monotonic_ns(),
+            expected_revision=revision,
         )
         # Only the gate's successful one-use registration may publish this snapshot.
         self._registrations[upload.dispatch_id] = registration

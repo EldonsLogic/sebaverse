@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "run": "broker-authority-transitions-2026-12-05",
+  "run": "registration-authority-fence-2026-12-05",
   "max_concurrent_including_orchestrator": 4,
   "paid_provider_budget_usd": 0,
   "token_budget": null,
@@ -12,55 +12,53 @@
         "Orchestrator",
         "Records"
       ],
-      "status": "completed",
+      "status": "active",
       "files": [
         "development shared records",
-        "workers/parser contracts and invalidation map",
-        "workers/parser/release-gate-contract.md"
+        "workers/parser contracts and invalidation map"
       ]
     },
     {
-      "agent": "/root/broker_gate_impl",
+      "agent": "/root/registration_fence_impl",
       "roles": [
         "Implementation"
       ],
       "model": "gpt-6.2-sol",
       "reasoning_effort": "high",
-      "status": "completed",
+      "status": "preparation_completed",
       "files": [
-        "backend/modules/ingestion/service.py",
-        "backend/modules/ingestion/authority_bridge.py",
-        "workers/parser/release_gate.py"
+        "workers/parser/release_gate.py",
+        "backend/modules/ingestion/authority_bridge.py"
       ]
     },
     {
-      "agent": "/root/broker_gate_test_design",
+      "agent": "/root/upload_blocker_audit",
       "roles": [
         "Testing"
       ],
       "model": "gpt-6.1-sol",
-      "reasoning_effort": "high",
-      "status": "completed",
+      "reasoning_effort": "medium",
+      "status": "preparation_completed",
       "files": [
-        "backend/tests/ingestion/test_broker_transitions.py",
+        "backend/tests/ingestion/test_registration_fence.py",
         "backend/tests/ingestion/postgres_probe.py",
         "backend/tests/test_postgres_integration.py"
       ]
     },
     {
-      "agent": "/root/broker_gate_design",
+      "agent": "/root/next_gap_review",
       "roles": [
         "Independent review"
       ],
-      "model": "gpt-6.2-sol",
+      "model": "gpt-6.1-sol",
       "reasoning_effort": "high",
-      "status": "usage_interrupted_after_preparation_acceptance",
+      "status": "preparation_completed",
       "files": [
         "read-only source/test/runtime review"
       ]
     }
   ],
-  "run_status": "bounded_broker_runtime_accepted",
+  "run_status": "preparation_accepted_runtime_pending",
   "scope": "DEV-010 R040/R046 timed-expiry witness pinning across dispatches (register_claim and release_stage authority_check)",
   "previous_run_authors": [
     {
@@ -878,20 +876,5 @@
       ]
     }
   ],
-  "status": "completed_bounded_unit",
-  "successor_agents": [
-    {
-      "agent": "/root/broker_runtime_review",
-      "roles": [
-        "Independent runtime review"
-      ],
-      "model": "gpt-6.1-sol",
-      "reasoning_effort": "medium",
-      "status": "completed",
-      "files": [
-        "read-only runtime artifact/source binding review"
-      ]
-    }
-  ],
-  "successor_agent_note": "Sequential replacement after initial source/test agents completed and preparation reviewer hit usage limit; never five concurrent agents."
+  "status": "completed_bounded_unit"
 }
