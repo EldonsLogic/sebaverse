@@ -1,3 +1,6 @@
 # Active handoff — scanner A3 failed assertion, 5 December 2026
 
 Branch codex/scanner-a3-test-signatures-prep-2026-12-05 (stacked on PR 34/33/32 branches). A3 run 47562863991 failed (consumed ref codex/scanner-a3-authorized-20261205 @ 1aa7682). No source ownership held, no agents running. Evidence preserved in development/evidence/scanner-a3-run-47562863991/. Not run: any re-run; sibling 'Local skeleton phase checks' on the A3 SHA had not concluded when last checked. Do not rerun, push to any consumed ref, fetch definitions, or change the mapper without AUTH-036. Next action: founder decision among re-run (mapper fix: limit alert => incomplete even when summary counts infected), accept as partial, or defer.
+
+## AUTH-036 checkpoint — 5 December 2026 (A3 re-run activated)
+Founder authorized AUTH-036. Mapper fix (limit alert counted as infected -> incomplete) + 5 tests; independent preparation review ACCEPT WITH CORRECTIONS, correction applied ([review](evidence/scanner-a3-rerun-preparation-review-2026-12-05.md)). Exactly one push of the activation commit to `codex/scanner-a3-authorized-20261205-r2`; one CI attempt, NO retry. Next: record outcome in `development/evidence/scanner-a3-run-<id>.md`, APPROVALS, CURRENT-STATE, WORK-LOG; independent post-run review. Scanner remains NOT qualified; approved-assets.json empty; F3 held.

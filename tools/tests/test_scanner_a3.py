@@ -106,7 +106,7 @@ class MapperTests(unittest.TestCase):
             "/in/large.bin: Heuristics.Limits.Exceeded.MaxFileSize FOUND\n\n----------- SCAN SUMMARY -----------\n"
             "Known viruses: 3\nEngine version: 1.4.7\nScanned directories: 0\nScanned files: 1\n"
             "Infected files: 1\nData scanned: 0.00 MB\nData read: 3.00 MB (ratio 0.00:1)\n"
-            "Time: 0.003 sec (0 m 0 s)\nStart Date: 2027:01:15 08:00:01\nEnd Date:   2027:01:15 08:00:01\n"
+            "Time: 0.003 sec (0 m 0 s)\nStart Date: 2026:12:05 20:01:37\nEnd Date:   2026:12:05 20:01:37\n"
         )
         v = self.verdict(exit_code=1, stdout=out, expected_path="/in/large.bin", input_size=3 * 1024 * 1024)
         self.assertEqual(v["status"], "incomplete")
