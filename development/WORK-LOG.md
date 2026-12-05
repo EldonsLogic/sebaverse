@@ -318,3 +318,6 @@ Founder authorized A1. Fetched and verified (RSA, pinned key) Alpine v3.24 main/
 
 ## 2026-12-05 — Scanner A2 (AUTH-034)
 Authorized in chat. Resolved 24 Alpine v3.24 packages, verified signatures, pinned alpine:3.24 digest, adapted Option C tooling (worker), two independent preparation reviews, one correction cycle, one push to reserved ref, run 47560170696 success. Zero High/Critical/Unknown/KEV, 3 Medium BusyBox, Rust crate inventory inconclusive; post-run review ACCEPT WITH CORRECTIONS. Scanner not qualified. Open: sibling skeleton workflow not concluded at last check.
+
+## 2026-12-05 — A3 definitions terms
+Research agent read primary ClamAV sources: no licence text or commercial grant found for official databases (UNCLEAR); engine GPLv2; mirroring documented; scripted curl denied; authored .ndb/.hdb unencumbered by inference. Official definitions held.
