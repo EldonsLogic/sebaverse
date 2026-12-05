@@ -1,0 +1,527 @@
+"""AUTH-035 offline tests for scanner A3. Mocks only: no Docker, no network, no clamscan, no freshclam."""
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[2]
+HELPER = ROOT / "tools" / "proofs" / "scanner_a3.py"
+WORKFLOW = ROOT / ".github" / "workflows" / "scanner-a3-run.yml"
+A2_WORKFLOW = ROOT / ".github" / "workflows" / "scanner-a2-scan.yml"
+A2_JSON = ROOT / "development/evidence/scanner-a2-run-47560170696/embedded-components.json"
+sys.path.insert(0, str(ROOT))
+
+
+def load():
+    spec = importlib.util.spec_from_file_location("scanner_a3_under_test", HELPER)
+    module = importlib.util.module_from_spec(spec)
+    with mock.patch.object(subprocess, "run") as run, mock.patch.object(subprocess, "Popen") as popen:
+        sys.modules[spec.name] = module
+        spec.loader.exec_module(module)
+        run.assert_not_called()
+        popen.assert_not_called()
+    return module
+
+
+A3 = load()
+H = "a" * 64
+NOW = 1_800_000_000.0
+CREATED = "2027-01-15T08:00:00+00:00"  # 1_800_000_000 is 2027-01-15T08:00:00Z
+
+
+def _created_epoch():
+    from datetime import datetime
+    return datetime.fromisoformat(CREATED).timestamp()
+
+
+OK_STDOUT = (
+    "/in/clean.pdf: OK\n\n----------- SCAN SUMMARY -----------\nKnown viruses: 3\nEngine version: 1.4.7\n"
+    "Scanned directories: 0\nScanned files: 1\nInfected files: 0\nData scanned: 0.00 MB\n"
+    "Data read: 0.00 MB (ratio 0.00:1)\nTime: 0.010 sec (0 m 0 s)\nStart Date: 2027:01:15 08:00:01\n"
+    "End Date:   2027:01:15 08:00:01\n"
+)
+DEFS = {"files": {"a.hdb": H, "a.ndb": "b" * 64}}
+
+
+def kwargs(**over):
+    base = dict(
+        exit_code=0, stdout=OK_STDOUT, stderr="", timed_out=False, expected_path="/in/clean.pdf",
+        input_size=700, max_filesize=1024 * 1024, claimed_sha256=H, sha256_before=H, sha256_after=H,
+        definitions_observed={**DEFS, "created_at": CREATED}, definitions_expected=DEFS,
+        max_definitions_age_seconds=3600, clock=lambda: _created_epoch() + 60,
+    )
+    base.update(over)
+    return base
+
+
+class MapperTests(unittest.TestCase):
+    def verdict(self, **over):
+        return A3.map_scan_result(**kwargs(**over))
+
+    def assertNotClean(self, v, reason, status=None):
+        self.assertFalse(v["clean"])
+        self.assertNotEqual(v["status"], "clean")
+        self.assertIn(reason, v["reasons"])
+        if status:
+            self.assertEqual(v["status"], status)
+
+    def test_clean_positive(self):
+        v = self.verdict()
+        self.assertEqual((v["status"], v["clean"], v["reasons"]), ("clean", True, []))
+
+    def test_total_errors_zero_line_is_accepted(self):
+        out = OK_STDOUT.replace("Infected files: 0\n", "Infected files: 0\nTotal errors: 0\n")
+        self.assertEqual(self.verdict(stdout=out)["status"], "clean")
+
+    def test_exit_codes(self):
+        self.assertNotClean(self.verdict(exit_code=2), "exit_code_2", "error")
+        self.assertNotClean(self.verdict(exit_code=137), "exit_code_137", "error")
+        self.assertNotClean(self.verdict(exit_code=1), "exit_one_without_found_line", "error")
+
+    def test_found_signature_is_infected(self):
+        out = OK_STDOUT.replace("/in/clean.pdf: OK", "/in/clean.pdf: Test.Sig FOUND").replace(
+            "Infected files: 0", "Infected files: 1")
+        v = self.verdict(exit_code=1, stdout=out)
+        self.assertNotClean(v, "signature_found", "infected")
+
+    def test_found_with_exit_zero_not_clean(self):
+        out = OK_STDOUT.replace("/in/clean.pdf: OK", "/in/clean.pdf: Test.Sig FOUND")
+        self.assertNotClean(self.verdict(stdout=out), "found_line_with_exit_zero")
+
+    def test_limit_alert_signature_is_incomplete(self):
+        out = OK_STDOUT.replace("/in/clean.pdf: OK", "/in/clean.pdf: Heuristics.Limits.Exceeded.MaxFileSize FOUND")
+        v = self.verdict(exit_code=1, stdout=out)
+        self.assertNotClean(v, "limit_exceeded_alert", "incomplete")
+
+    def test_over_limit_exit_zero(self):
+        v = self.verdict(input_size=3 * 1024 * 1024)
+        self.assertNotClean(v, "input_over_max_filesize", "incomplete")
+
+    def test_warning_text_on_stderr(self):
+        v = self.verdict(stderr="LibClamAV Warning: something\n")
+        self.assertNotClean(v, "stderr_not_empty")
+        self.assertIn("warning_or_limit_text", v["reasons"])
+
+    def test_warning_text_in_stdout_even_with_empty_stderr(self):
+        for text in ("LibClamAV Warning: x", "size limit exceeded", "ERROR: bad", "Can't open file", "scan failed",
+                     "time limit reached"):
+            with self.subTest(text=text):
+                v = self.verdict(stdout=text + "\n" + OK_STDOUT)
+                self.assertNotClean(v, "warning_or_limit_text")
+
+    def test_missing_summary(self):
+        v = self.verdict(stdout="/in/clean.pdf: OK\n")
+        self.assertNotClean(v, "summary_missing", "incomplete")
+
+    def test_summary_counts(self):
+        self.assertNotClean(self.verdict(stdout=OK_STDOUT.replace("Scanned files: 1", "Scanned files: 0")),
+                            "scanned_files_not_one")
+        self.assertNotClean(self.verdict(stdout=OK_STDOUT.replace("Scanned files: 1", "Scanned files: 2")),
+                            "scanned_files_not_one")
+        self.assertNotClean(self.verdict(stdout=OK_STDOUT.replace("Infected files: 0", "Infected files: 1")),
+                            "infected_files_nonzero", "infected")
+        self.assertNotClean(
+            self.verdict(stdout=OK_STDOUT.replace("Infected files: 0\n", "Infected files: 0\nTotal errors: 1\n")),
+            "total_errors_nonzero", "error")
+
+    def test_multiple_files(self):
+        out = "/in/other.pdf: OK\n" + OK_STDOUT
+        self.assertNotClean(self.verdict(stdout=out), "file_line_count_or_shape")
+
+    def test_no_file_line_and_wrong_path(self):
+        self.assertNotClean(self.verdict(stdout=OK_STDOUT.replace("/in/clean.pdf: OK\n", "")),
+                            "file_line_count_or_shape")
+        self.assertNotClean(self.verdict(expected_path="/in/other.pdf"), "file_line_path_mismatch")
+
+    def test_stale_definitions_via_injected_clock(self):
+        v = self.verdict(clock=lambda: _created_epoch() + 7200)
+        self.assertNotClean(v, "definitions_stale", "stale")
+        self.assertEqual(self.verdict(clock=lambda: _created_epoch() + 3600)["status"], "clean")
+
+    def test_future_or_invalid_created_at(self):
+        self.assertNotClean(self.verdict(clock=lambda: _created_epoch() - 3600), "definitions_created_in_future")
+        for bad in ("yesterday", None, 5, "2027-01-15T08:00:00"):
+            with self.subTest(bad=bad):
+                v = self.verdict(definitions_observed={**DEFS, "created_at": bad})
+                self.assertNotClean(v, "definitions_created_at_invalid", "error")
+
+    def test_clock_failure(self):
+        def boom():
+            raise RuntimeError("x")
+        self.assertNotClean(self.verdict(clock=boom), "clock_failure")
+
+    def test_db_hash_mismatch_and_unknown(self):
+        changed = {"files": {"a.hdb": "c" * 64, "a.ndb": "b" * 64}, "created_at": CREATED}
+        self.assertNotClean(self.verdict(definitions_observed=changed), "definitions_hash_mismatch", "error")
+        extra = {"files": {**DEFS["files"], "x.hdb": H}, "created_at": CREATED}
+        self.assertNotClean(self.verdict(definitions_observed=extra), "definitions_hash_mismatch")
+        for exp in (None, {}, {"files": {}}, {"files": {"a": "zz"}}):
+            with self.subTest(exp=exp):
+                self.assertNotClean(self.verdict(definitions_expected=exp), "definitions_identity_unknown")
+
+    def test_input_hash_mismatch(self):
+        self.assertNotClean(self.verdict(sha256_after="b" * 64), "input_hash_mismatch", "error")
+        self.assertNotClean(self.verdict(sha256_before="b" * 64), "input_hash_mismatch")
+        self.assertNotClean(self.verdict(claimed_sha256="b" * 64), "input_hash_mismatch")
+        self.assertNotClean(self.verdict(sha256_after=None), "input_hash_missing_or_malformed")
+        self.assertNotClean(self.verdict(claimed_sha256="ABC"), "input_hash_missing_or_malformed")
+
+    def test_timeout(self):
+        v = self.verdict(exit_code=None, stdout="", stderr="", timed_out=True)
+        self.assertNotClean(v, "timeout", "incomplete")
+
+    def test_malformed_inputs_fail_closed(self):
+        cases = [
+            dict(stdout=None), dict(stderr=None), dict(stdout=b"x"), dict(exit_code="0"), dict(exit_code=True),
+            dict(timed_out="no"), dict(expected_path=""), dict(input_size=-1), dict(input_size="7"),
+            dict(max_filesize=0), dict(clock=None), dict(max_definitions_age_seconds=-1),
+        ]
+        for over in cases:
+            with self.subTest(over=list(over)):
+                self.assertNotClean(self.verdict(**over), "malformed_input", "error")
+
+    def test_malformed_summary_fields(self):
+        v = self.verdict(stdout=OK_STDOUT.replace("Scanned files: 1", "Scanned files: one"))
+        self.assertNotClean(v, "summary_malformed_scanned_files")
+        dup = OK_STDOUT + "Infected files: 0\n"
+        self.assertNotClean(self.verdict(stdout=dup), "summary_duplicate_field")
+        self.assertNotClean(self.verdict(stdout="garbage\x00\xff"), "summary_missing")
+
+    def test_none_exit_without_timeout(self):
+        self.assertNotClean(self.verdict(exit_code=None), "no_exit_code")
+
+
+class ReleaseGateTests(unittest.TestCase):
+    def test_clean_releases_once(self):
+        parser = A3.CountingParser()
+        out = A3.release_to_parser(A3.map_scan_result(**kwargs()), parser, b"data")
+        self.assertTrue(out["released"])
+        self.assertEqual(parser.calls, 1)
+
+    def test_every_non_clean_verdict_releases_zero(self):
+        variants = [
+            kwargs(exit_code=2), kwargs(stderr="x"), kwargs(input_size=9 * 10**6), kwargs(timed_out=True),
+            kwargs(stdout=OK_STDOUT.replace("Scanned files: 1", "Scanned files: 2")),
+            kwargs(sha256_after="b" * 64), kwargs(clock=lambda: _created_epoch() + 10**6),
+            kwargs(definitions_expected=None), kwargs(stdout=None),
+        ]
+        for kw in variants:
+            parser = A3.CountingParser()
+            out = A3.release_to_parser(A3.map_scan_result(**kw), parser)
+            self.assertFalse(out["released"])
+            self.assertEqual(parser.calls, 0)
+
+    def test_forged_or_odd_verdicts_release_zero(self):
+        forged = [
+            None, {}, [], "clean", {"status": "clean", "clean": True, "reasons": []},
+            {"schema": A3.VERDICT_SCHEMA, "status": "clean", "clean": True, "reasons": ["x"]},
+            {"schema": A3.VERDICT_SCHEMA, "status": "clean", "clean": "yes", "reasons": []},
+            {"schema": A3.VERDICT_SCHEMA, "status": "infected", "clean": True, "reasons": []},
+        ]
+        for verdict in forged:
+            parser = A3.CountingParser()
+            self.assertFalse(A3.release_to_parser(verdict, parser)["released"])
+            self.assertEqual(parser.calls, 0)
+        self.assertFalse(A3.release_to_parser(A3.map_scan_result(**kwargs()), None)["released"])
+
+
+class CommandTests(unittest.TestCase):
+    def cmd(self):
+        return A3.build_scan_command("img:tag", "ctr", "/f", "/s", A3.clamscan_args_for("/sigs", "/in/clean.pdf"))
+
+    def test_exact_restricted_flags(self):
+        cmd = self.cmd()
+        self.assertEqual(cmd[:5], ["docker", "run", "--rm", "--name", "ctr"])
+        expected = [
+            "--network", "none", "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+            "--pids-limit", "64", "--memory", "512m", "--cpus", "1", "--user", "65534:65534",
+            "--tmpfs", "/tmp:rw,noexec,nosuid,size=64m", "--entrypoint", "/usr/bin/clamscan",
+            "-v", "/f:/in:ro", "-v", "/s:/sigs:ro", "img:tag",
+        ]
+        self.assertEqual(cmd[5:5 + len(expected)], expected)
+        self.assertEqual(cmd[5 + len(expected):], [
+            "--database=/sigs", "--max-filesize=1M", "--max-scansize=1M", "--max-scantime=5000",
+            "--alert-exceeds-max=yes", "--stdout", "/in/clean.pdf",
+        ])
+
+    def test_no_forbidden_tokens_or_env(self):
+        cmd = self.cmd()
+        joined = " ".join(cmd).lower()
+        for word in ("freshclam", "update", "http", "--env", "-e ", "--privileged", "host", "bridge", "--no-summary",
+                     "docker.sock"):
+            self.assertNotIn(word, joined)
+        self.assertEqual(cmd.count("--network"), 1)
+        self.assertEqual(cmd[cmd.index("--network") + 1], "none")
+        self.assertNotIn("-e", cmd)
+        self.assertEqual(A3.DOCKER_RESTRICTIONS.count("/usr/bin/clamscan"), 1)
+
+    def test_module_never_invokes_freshclam(self):
+        source = HELPER.read_text(encoding="utf-8")
+        self.assertNotRegex(source, r"(?i)database\.clamav|\bcvdupdate\b|--update")
+        for word in ("run", "create", "cp", "rm", "ps", "load"):
+            pass
+        for entry in re.findall(r'"/usr/bin/(\w+)"', source):
+            self.assertEqual(entry, "clamscan")
+
+
+class FixtureAndSourceTests(unittest.TestCase):
+    def test_no_literal_eicar_in_sources(self):
+        needle = ("EI" + "CAR-STAND" + "ARD").encode()
+        needle2 = ("STAND" + "ARD-ANTI" + "VIRUS").encode()
+        for path in (HELPER, Path(__file__), WORKFLOW):
+            data = path.read_bytes()
+            self.assertNotIn(needle, data, path)
+            self.assertNotIn(needle2, data, path)
+
+    def test_runtime_eicar_is_assembled_correctly(self):
+        value = A3._eicar()
+        self.assertEqual(len(value), 68)
+        self.assertTrue(value.startswith(b"X5O!P%@AP"))
+        self.assertEqual(hashlib.md5(value, usedforsecurity=False).hexdigest(), "44d88612fea8a8f36de82e1278abb02f")
+
+    def test_materialize_fixtures(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            meta = A3.materialize_fixtures(Path(tmp), clock=lambda: NOW)
+            ind = Path(meta["dirs"]["in"])
+            self.assertEqual(sorted(p.name for p in ind.iterdir()), sorted(A3.INPUT_FILES.values()))
+            self.assertGreater(meta["input_sizes"]["large.bin"], 3 * 1024 * 1024)
+            hdb = (Path(meta["dirs"]["sigs"]) / A3.HDB_FILENAME).read_text().splitlines()
+            target = (ind / "target.pdf").read_bytes()
+            eicar = (ind / "runtime-eicar.bin").read_bytes()
+            self.assertEqual(hdb[0].split(":")[:2], [hashlib.md5(target).hexdigest(), str(len(target))])
+            self.assertEqual(hdb[1].split(":")[:2], [hashlib.md5(eicar).hexdigest(), str(len(eicar))])
+            ndb = (Path(meta["dirs"]["sigs"]) / A3.NDB_FILENAME).read_text().strip().split(":")
+            self.assertEqual(ndb[1:3], ["0", "*"])
+            self.assertEqual(bytes.fromhex(ndb[3]), A3.MARKER)
+            self.assertIn(A3.MARKER, (ind / "test-rule.txt").read_bytes())
+            self.assertNotIn(A3.MARKER, (ind / "clean.pdf").read_bytes())
+            self.assertEqual(list(Path(meta["dirs"]["sigs-empty"]).iterdir()), [])
+            self.assertEqual(set(meta["definitions"]["files"]), {A3.HDB_FILENAME, A3.NDB_FILENAME})
+            self.assertEqual(oct(ind.stat().st_mode & 0o777), "0o755")
+
+
+def fake_runner(log, scan_behaviour):
+    """Fake subprocess.run; scan_behaviour(cmd) -> CompletedProcess or raises TimeoutExpired."""
+    def run(cmd, **kw):
+        log.append(list(cmd))
+        if cmd[:2] == ["docker", "run"]:
+            return scan_behaviour(cmd, kw)
+        if cmd[:3] == ["docker", "ps", "-aq"]:
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+    return run
+
+
+def good_scan(cmd, kw):
+    target = cmd[-1]
+    if cmd[-1] == "--version":
+        return subprocess.CompletedProcess(cmd, 0, "ClamAV 1.4.7/0/x\n", "")
+    return subprocess.CompletedProcess(cmd, 0, OK_STDOUT.replace("/in/clean.pdf", target), "")
+
+
+class RunCasesTests(unittest.TestCase):
+    def test_run_cases_with_fake_docker_writes_receipts_and_cleans_up(self):
+        log = []
+        runner = fake_runner(log, good_scan)
+        with tempfile.TemporaryDirectory() as out, tempfile.TemporaryDirectory() as work:
+            summary = A3.run_cases("img", Path(out), runner=runner, workdir=Path(work), clock=lambda: NOW)
+            # Fake scanner says OK for everything, so detection cases must fail the assertions.
+            self.assertFalse(summary["all_assertions_passed"])
+            self.assertFalse(summary["scanner_qualified"])
+            self.assertIn("hdb_runtime_eicar", summary["failed_cases"])
+            cases = json.loads((Path(out) / "cases.json").read_text())
+            self.assertEqual(len(cases["cases"]), 10)
+            self.assertTrue((Path(out) / "scan-a3-summary.json").is_file())
+            by = {c["case"]: c for c in cases["cases"]}
+            self.assertTrue(by["clean_pdf"]["ok"])
+            self.assertEqual(by["clean_pdf"]["verdict"]["status"], "clean")
+            self.assertEqual(by["clean_pdf"]["parser_invocations"], 1)
+            self.assertEqual(by["over_limit_file"]["verdict"]["status"], "incomplete")
+            self.assertTrue(by["over_limit_file"]["ok"])
+            self.assertTrue(by["outer_timeout"]["ok"] or by["outer_timeout"]["verdict"]["status"] == "clean")
+        runs = [c for c in log if c[:2] == ["docker", "run"]]
+        removes = [c for c in log if c[:3] == ["docker", "rm", "-f"]]
+        self.assertEqual(len(runs), 11)
+        self.assertEqual(len(removes), 11)
+        self.assertTrue(any(c[:3] == ["docker", "ps", "-aq"] for c in log))
+        for c in log:
+            self.assertNotIn("freshclam", " ".join(c))
+
+    def test_timeout_case_forces_removal_and_is_incomplete(self):
+        log = []
+
+        def behaviour(cmd, kw):
+            if cmd[-1] == "--version":
+                return subprocess.CompletedProcess(cmd, 0, "ClamAV 1.4.7\n", "")
+            if kw["timeout"] < 1:
+                raise subprocess.TimeoutExpired(cmd, kw["timeout"], output=b"", stderr=b"")
+            return subprocess.CompletedProcess(cmd, 2, "", "ERROR: x\n")
+
+        with tempfile.TemporaryDirectory() as out, tempfile.TemporaryDirectory() as work:
+            A3.run_cases("img", Path(out), runner=fake_runner(log, behaviour), workdir=Path(work), clock=lambda: NOW)
+            cases = {c["case"]: c for c in json.loads((Path(out) / "cases.json").read_text())["cases"]}
+        t = cases["outer_timeout"]
+        self.assertTrue(t["timed_out"])
+        self.assertEqual(t["verdict"]["status"], "incomplete")
+        self.assertTrue(t["ok"])
+        self.assertTrue(any(c == ["docker", "rm", "-f", t["container_name"]] for c in log))
+        self.assertTrue(cases["input_nonexistent"]["ok"])
+        self.assertEqual(cases["db_corrupt"]["verdict"]["status"], "error")
+
+    def test_leftover_container_fails_assertion(self):
+        def runner(cmd, **kw):
+            if cmd[:3] == ["docker", "ps", "-aq"]:
+                return subprocess.CompletedProcess(cmd, 0, "abc123\n", "")
+            return fake_runner([], good_scan)(cmd, **kw)
+
+        with tempfile.TemporaryDirectory() as out, tempfile.TemporaryDirectory() as work:
+            summary = A3.run_cases("img", Path(out), runner=runner, workdir=Path(work), clock=lambda: NOW)
+        self.assertEqual(summary["containers_remaining_after_run"], ["abc123"])
+        self.assertFalse(summary["all_assertions_passed"])
+
+    def test_main_exits_nonzero_after_writing_receipts(self):
+        with tempfile.TemporaryDirectory() as out:
+            with mock.patch.object(subprocess, "run", side_effect=fake_runner([], good_scan)), \
+                    mock.patch.object(A3.time, "time", return_value=NOW):
+                with mock.patch("builtins.print"):
+                    rc = A3.main(["run-cases", "--image", "img", "--out-dir", out])
+            self.assertEqual(rc, 1)
+            self.assertTrue((Path(out) / "cases.json").is_file())
+            self.assertTrue((Path(out) / "scan-a3-summary.json").is_file())
+
+
+class VerifyBinariesTests(unittest.TestCase):
+    def runner(self, log, contents, create_rc=0):
+        def run(cmd, **kw):
+            log.append(list(cmd))
+            if cmd[:2] == ["docker", "create"]:
+                return subprocess.CompletedProcess(cmd, create_rc, "cid123\n" if create_rc == 0 else "", "")
+            if cmd[:2] == ["docker", "cp"]:
+                rel = cmd[2].split(":/", 1)[1]
+                if rel in contents:
+                    Path(cmd[3]).write_bytes(contents[rel])
+                    return subprocess.CompletedProcess(cmd, 0, "", "")
+                return subprocess.CompletedProcess(cmd, 1, "", "no such")
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+        return run
+
+    def contents_matching(self):
+        # Patch expected hashes to those of known bytes by monkeypatching the constants.
+        data = {rel: f"bin-{rel}".encode() for rel in A3.EXPECTED_BINARY_SHA256}
+        return data, {rel: hashlib.sha256(b).hexdigest() for rel, b in data.items()}
+
+    def test_pinned_constants_equal_a2_receipt(self):
+        recorded = json.loads(A2_JSON.read_text())["file_sha256"]
+        self.assertEqual(recorded, A3.EXPECTED_BINARY_SHA256)
+        self.assertEqual(set(recorded), {
+            "usr/bin/clamscan", "usr/bin/freshclam", "usr/bin/sigtool", "usr/bin/clambc",
+            "usr/lib/libclamav.so.12.0.3"})
+        self.assertEqual(A3.load_expected_binaries(), recorded)
+
+    def test_constants_mismatch_with_json_fails_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = Path(tmp) / "e.json"
+            bad.write_text(json.dumps({"file_sha256": {"usr/bin/clamscan": H}}))
+            with self.assertRaises(ValueError):
+                A3.load_expected_binaries(bad)
+
+    def test_all_match_and_container_never_started(self):
+        data, hashes = self.contents_matching()
+        log = []
+        with tempfile.TemporaryDirectory() as out, mock.patch.dict(A3.EXPECTED_BINARY_SHA256, hashes), \
+                mock.patch.object(A3, "load_expected_binaries", return_value=hashes):
+            receipt = A3.verify_binaries("img", Path(out), runner=self.runner(log, data))
+            self.assertTrue(receipt["all_match"])
+            self.assertTrue((Path(out) / "binary-verification.json").is_file())
+        verbs = [c[1] for c in log]
+        self.assertNotIn("run", verbs)
+        self.assertNotIn("start", verbs)
+        self.assertNotIn("exec", verbs)
+        self.assertEqual(verbs[0], "create")
+        self.assertEqual(log[-1], ["docker", "rm", "-f", "cid123"])
+        self.assertEqual(verbs.count("cp"), 5)
+        self.assertFalse(receipt["container_executed"])
+
+    def test_mismatch_fails_closed_and_removes_container(self):
+        data, hashes = self.contents_matching()
+        data["usr/bin/clamscan"] = b"tampered"
+        log = []
+        with tempfile.TemporaryDirectory() as out, mock.patch.object(A3, "load_expected_binaries", return_value=hashes):
+            receipt = A3.verify_binaries("img", Path(out), runner=self.runner(log, data))
+            self.assertFalse(receipt["all_match"])
+            self.assertFalse(receipt["results"]["usr/bin/clamscan"]["match"])
+            self.assertTrue((Path(out) / "binary-verification.json").is_file())
+        self.assertEqual(log[-1], ["docker", "rm", "-f", "cid123"])
+
+    def test_missing_file_and_create_failure(self):
+        data, hashes = self.contents_matching()
+        del data["usr/bin/sigtool"]
+        with tempfile.TemporaryDirectory() as out, mock.patch.object(A3, "load_expected_binaries", return_value=hashes):
+            r = A3.verify_binaries("img", Path(out), runner=self.runner([], data))
+            self.assertFalse(r["all_match"])
+            self.assertIsNone(r["results"]["usr/bin/sigtool"]["actual"])
+            log = []
+            r2 = A3.verify_binaries("img", Path(out), runner=self.runner(log, data, create_rc=1))
+            self.assertFalse(r2["all_match"])
+            self.assertIsNotNone(r2["error"])
+            self.assertNotIn("rm", [c[1] for c in log])
+
+    def test_cli_exit_code_follows_match(self):
+        with tempfile.TemporaryDirectory() as out, mock.patch.object(
+                A3, "verify_binaries", return_value={"all_match": False}), mock.patch("builtins.print"):
+            self.assertEqual(A3.main(["verify-binaries", "--image-id", "x", "--out-dir", out]), 1)
+
+
+class WorkflowTests(unittest.TestCase):
+    def setUp(self):
+        self.text = WORKFLOW.read_text(encoding="utf-8")
+
+    def test_trigger_permissions_runner_timeout(self):
+        self.assertRegex(self.text, r"(?m)^on:\n  push:\n    branches:\n      - codex/scanner-a3-authorized-20261205\n")
+        self.assertEqual(self.text.count("branches:"), 1)
+        for forbidden in ("pull_request", "schedule", "workflow_dispatch", "workflow_run"):
+            self.assertNotIn(forbidden, self.text)
+        self.assertIn("permissions:\n  contents: read\n", self.text)
+        self.assertIn("runs-on: ubuntu-24.04", self.text)
+        self.assertIn("timeout-minutes: 15", self.text)
+
+    def test_action_shas_match_a2(self):
+        a2 = A2_WORKFLOW.read_text(encoding="utf-8")
+        uses = re.findall(r"uses: (\S+)", self.text)
+        self.assertEqual(len(uses), 3)
+        for use in uses:
+            self.assertRegex(use, r"@[0-9a-f]{40}$")
+            self.assertIn(use, a2)
+
+    def test_no_freshclam_database_urls_or_curl(self):
+        lowered = self.text.lower()
+        for word in ("freshclam", "cvdupdate", "database.clamav", "clamav.net", "curl", "wget", "cvd", "syft", "grype"):
+            self.assertNotIn(word, lowered)
+
+    def test_step_order_and_build_flags(self):
+        order = [
+            "test_scanner_a3.py", "scanner_alpine.py fetch-verify", "containerd-snapshotter",
+            "scanner_alpine.py build-inspect", "docker buildx build", "scanner_a3.py verify-binaries",
+            "scanner_a3.py run-cases", "scanner-a3-evidence", "docker ps -aq",
+        ]
+        positions = [self.text.index(item) for item in order[:-1]] + [self.text.rindex(order[-1])]
+        self.assertEqual(positions, sorted(positions))
+        self.assertIn("--load", self.text)
+        self.assertIn("--network none", self.text)
+        self.assertIn("sebaverse-scanner-a3:candidate", self.text)
+        self.assertIn("work/scanner-a2/context/Dockerfile work/scanner-a2/context", self.text)
+        self.assertTrue(self.text.rstrip().endswith('test -z "${remaining}"'))
+        for name in ("binary-verification.json", "cases.json", "scan-a3-summary.json", "build-receipt.json",
+                     "inspection.json"):
+            self.assertIn(name, self.text)
+        self.assertEqual(self.text.count("if: always()"), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

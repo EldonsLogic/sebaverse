@@ -1,0 +1,72 @@
+name: Approved-branch AUTH-035 scanner test-signature fail-closed run
+on:
+  push:
+    branches:
+      - codex/scanner-a3-authorized-20261205
+permissions:
+  contents: read
+concurrency:
+  group: scanner-a3-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  run-cases:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version-file: .python-version
+      - name: Run scanner A3, A2 helper and fixture unit tests
+        run: |
+          python3 -B -m unittest discover -s tools/tests -p test_scanner_a3.py -v
+          python3 -B -m unittest discover -s tools/tests -p test_scanner_alpine.py -v
+          python3 -B -m unittest discover -s tools/tests -p test_scanner_fixtures.py -v
+      - name: Host-download and cryptographically verify exact 24 Alpine APKs
+        run: python3 -B tools/proofs/scanner_alpine.py fetch-verify --out-dir work/scanner-a2
+      - name: Enable OCI storage on disposable runner only
+        run: |
+          test "$GITHUB_ACTIONS" = "true"
+          test -z "$(docker ps -aq)"
+          sudo python3 - <<'PYCONFIG'
+          from pathlib import Path
+          import json
+          path = Path('/etc/docker/daemon.json')
+          data = json.loads(path.read_text()) if path.exists() else {}
+          data.setdefault('features', {})['containerd-snapshotter'] = True
+          path.parent.mkdir(parents=True, exist_ok=True)
+          path.write_text(json.dumps(data))
+          PYCONFIG
+          sudo systemctl restart docker
+      - name: Rebuild OCI archive offline (--network none, exec-form /sbin/apk, --no-scripts) and statically inspect
+        run: python3 -B tools/proofs/scanner_alpine.py build-inspect --out-dir work/scanner-a2
+      - name: Build docker-loadable copy of the identical recipe (offline, same context)
+        run: |
+          docker buildx build --platform linux/amd64 --network none --provenance=false --sbom=false --load \
+            --tag sebaverse-scanner-a3:candidate \
+            --file work/scanner-a2/context/Dockerfile work/scanner-a2/context
+      - name: Verify scanner binary and libclamav hashes without executing the image
+        run: python3 -B tools/proofs/scanner_a3.py verify-binaries --image-id sebaverse-scanner-a3:candidate --out-dir work/scanner-a3
+      - name: Run restricted clamscan cases (authored test signatures and synthetic fixtures only)
+        run: python3 -B tools/proofs/scanner_a3.py run-cases --image sebaverse-scanner-a3:candidate --out-dir work/scanner-a3
+      - name: Preserve scanner A3 evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: scanner-a3-evidence
+          path: |
+            work/scanner-a3/binary-verification.json
+            work/scanner-a3/cases.json
+            work/scanner-a3/scan-a3-summary.json
+            work/scanner-a2/build-receipt.json
+            work/scanner-a2/inspection.json
+          retention-days: 14
+          if-no-files-found: warn
+      - name: Assert no containers remain and record it
+        if: always()
+        run: |
+          remaining="$(docker ps -aq)"
+          echo "remaining containers: [${remaining}]" | tee -a "$GITHUB_STEP_SUMMARY"
+          test -z "${remaining}"
