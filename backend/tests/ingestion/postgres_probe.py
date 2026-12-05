@@ -337,6 +337,11 @@ def authority_bridge_checks():
         assert ConsentRecord.objects.get(pk=case.consent.pk).withdrawn_at is None
         assert denied(lambda: authority.release_stage(claim.pk, source, None)) == 'invalid_argument'
         # Same-thread callback reentry fails before it can wait on the coarse gate.
+        other_authority = SyntheticAuthorityBridge(gate, 1)
+        class NoBrokerAdapterAccess:
+            @property
+            def asset_id(self):
+                raise AssertionError('Capture reached broker adapter property')
         def reentry_capture():
             assert not connection.in_atomic_block
             for operation in [
@@ -344,6 +349,8 @@ def authority_bridge_checks():
                 lambda: authority.release_stage(claim.pk, source, lambda: True),
                 lambda: authority.record_clean_scan(claim.pk, {}, None),
                 lambda: authority.withdraw_consent(case.guardian, case.consent.pk),
+                lambda: authority.process_upload(case.upload.pk, store, NoBrokerAdapterAccess(), NoBrokerAdapterAccess()),
+                lambda: other_authority.process_upload(case.upload.pk, store, NoBrokerAdapterAccess(), NoBrokerAdapterAccess()),
             ]:
                 assert denied(operation) == 'invalid_argument'
             return True
@@ -893,6 +900,390 @@ def authority_bridge_checks():
         assert captures == ['captured', 'captured']
         assert authority.pinned_witnesses(claim.dispatch_id) == pinned
         checks.append('bridge-witness-pin-unchanged-valid-dispatch-succeeds')
+
+        # Opt-in broker transition integration: eight additional actual-PG groups.
+        print('ingestion_probe_case:broker-transitions', file=sys.stderr, flush=True)
+
+        def outside(gate):
+            assert not connection.in_atomic_block and transaction.get_autocommit()
+            assert gate._lock.acquire(blocking=False), 'Broker held gate across authored fixture I/O'
+            gate._lock.release()
+
+        def controllers(case, authority, *, compute=None):
+            scanner = Scanner(case, authority, compute=compute)
+            return scanner, Parser(case, authority, scanner)
+
+        def wrapped(case, authority, scanner=None, parser=None):
+            if scanner is None:
+                scanner, parser = controllers(case, authority)
+            return authority.process_upload(case.upload.pk, store, scanner, parser, assets)
+
+        def outcome(operation):
+            try:
+                return operation()
+            except (ReleaseGateError, Conflict) as error:
+                return error
+
+        def manifest_file(upload):
+            binding = upload.manifest_binding
+            return store.root / f"{binding['object']}.{binding['generation']}.{binding['dispatch']}.manifest"
+
+        # Normal controller calls must remain possible between short guarded commits.
+        case = world(store)
+        gate, authority = bridge()
+        io = []
+        read_source, write_manifest = store.read, store._put_bound_manifest
+        manifest_owner = store.manifest_writer
+
+        def checked_read(*args, **kwargs):
+            outside(gate); io.append('read')
+            return read_source(*args, **kwargs)
+
+        def checked_put(*args, **kwargs):
+            outside(gate); io.append('put')
+            return write_manifest(*args, **kwargs)
+
+        @contextmanager
+        def checked_owner(*args, **kwargs):
+            outside(gate); io.append('owner-enter')
+            with manifest_owner(*args, **kwargs) as writer:
+                class CheckedWriter:
+                    def binding(self, *args):
+                        outside(gate); io.append('binding')
+                        return writer.binding(*args)
+                    def put(self, output):
+                        outside(gate)
+                        return writer.put(output)
+                yield CheckedWriter()
+            outside(gate); io.append('owner-exit')
+
+        scanner, parser = controllers(case, authority, compute=lambda _: outside(gate))
+        parse = parser.parse
+        def checked_parse(*args):
+            outside(gate); io.append('parse')
+            return parse(*args)
+        with patch.object(store, 'read', checked_read), patch.object(store, '_put_bound_manifest', checked_put), \
+                patch.object(store, 'manifest_writer', checked_owner), patch.object(parser, 'parse', checked_parse):
+            assert wrapped(case, authority, scanner, parser).status == 'needs_review'
+        case.upload.refresh_from_db(); case.quota.refresh_from_db()
+        assert io == ['read', 'parse', 'owner-enter', 'binding', 'put', 'owner-exit']
+        assert scanner.calls == parser.calls == 1 and scanner.captures == ['scanner'] and parser.captures == ['parser']
+        assert case.quota.used_bytes == len(payload) + case.upload.manifest_bytes and case.quota.reserved_bytes == 0
+        assert not gate.is_invalidated(str(scanner.claim.dispatch_id))
+        checks.append('broker-wrapped-positive-reentry-and-all-io-outside-gate')
+
+        # A held real transaction proves ordering; no worker can wait forever on failure.
+        def save_race(case, authority, predicate, *, wait_for_withdraw=False, expected_status=None):
+            entered, resume, attempted, finished = Event(), Event(), Event(), Event()
+            timeline, saved = [], Upload.save
+            scanner, parser = controllers(case, authority)
+            if wait_for_withdraw:
+                def await_withdraw(_):
+                    assert finished.wait(5), 'Withdrawal did not finish outside scanner computation'
+                scanner.compute = await_withdraw
+            def hold_save(row, *args, **kwargs):
+                result = saved(row, *args, **kwargs)
+                if row.pk == case.upload.pk and predicate(row):
+                    assert connection.in_atomic_block
+                    acquired = gate._lock.acquire(blocking=False)
+                    if acquired:
+                        gate._lock.release()
+                    assert not acquired, 'Broker SQL transition was outside the gate'
+                    entered.set()
+                    assert resume.wait(5), 'Broker commit fixture was not released'
+                    timeline.append('broker-save-finished')
+                return result
+            def withdrawing():
+                attempted.set()
+                try:
+                    result = authority.withdraw_upload(case.actor, case.upload.pk, store)
+                    timeline.append('withdraw-committed')
+                    return result
+                finally:
+                    finished.set()
+            pool = ThreadPoolExecutor(max_workers=2)
+            failed = True
+            try:
+                with patch.object(Upload, 'save', hold_save):
+                    processing = pool.submit(separate, lambda: outcome(lambda: wrapped(case, authority, scanner, parser)))
+                    assert entered.wait(5), 'Broker did not reach the requested SQL boundary'
+                    withdrawing_future = pool.submit(separate, withdrawing)
+                    assert attempted.wait(5) and not finished.wait(0.05)
+                    resume.set()
+                    processed = processing.result(timeout=5)
+                    if expected_status is not None:
+                        assert getattr(processed, 'status', None) == expected_status
+                    withdrawn = withdrawing_future.result(timeout=5)
+                assert timeline.index('broker-save-finished') < timeline.index('withdraw-committed')
+                failed = False
+                return withdrawn, scanner, parser
+            finally:
+                resume.set()
+                pool.shutdown(wait=not failed, cancel_futures=True)
+
+        case = world(store)
+        gate, authority = bridge()
+        withdrawn, scanner, parser = save_race(case, authority,
+            lambda row: row.status == 'processing' and row.attempts == 1 and row.manifest_binding is None,
+            wait_for_withdraw=True)
+        case.upload.refresh_from_db()
+        assert case.upload.status == 'deleted' and withdrawn.purge_confirmed
+        assert DispatchStageClaim.objects.filter(upload=case.upload, stage='scanner').count() == 1
+        assert parser.calls == 0
+        # Withdrawal-first and a duplicate call do not manufacture another attempt.
+        assert isinstance(outcome(lambda: wrapped(case, authority)), Conflict)
+        duplicate = world(store)
+        gate, authority = bridge()
+        entered, resume = Event(), Event()
+        def hold_compute(_):
+            entered.set()
+            assert resume.wait(5)
+        scanner, parser = controllers(duplicate, authority, compute=hold_compute)
+        pool = ThreadPoolExecutor(max_workers=1)
+        failed = True
+        try:
+            future = pool.submit(separate, lambda: wrapped(duplicate, authority, scanner, parser))
+            assert entered.wait(5)
+            assert isinstance(outcome(lambda: wrapped(duplicate, authority)), Conflict)
+            assert not gate.is_reconciliation_required() and not gate.is_invalidated(str(scanner.claim.dispatch_id))
+            resume.set()
+            assert future.result(timeout=5).status == 'needs_review'
+            duplicate.upload.refresh_from_db()
+            assert duplicate.upload.attempts == 1
+            failed = False
+        finally:
+            resume.set(); pool.shutdown(wait=not failed, cancel_futures=True)
+        checks.append('broker-start-withdraw-order-and-duplicate-conflict')
+
+        for stage in ('scanner', 'parser'):
+            case = world(store)
+            gate, authority = bridge()
+            scanner, parser = controllers(case, authority)
+            if stage == 'scanner':
+                scan = scanner.scan
+                def invalidate_after_scan(data):
+                    result = scan(data)
+                    gate.invalidate(supervisor_epoch=1, object_id=str(case.upload.pk))
+                    return result
+                scanner.scan = invalidate_after_scan
+            else:
+                parse = parser.parse
+                def invalidate_after_parse(data, expected):
+                    result = parse(data, expected)
+                    gate.invalidate(supervisor_epoch=1, object_id=str(case.upload.pk))
+                    return result
+                parser.parse = invalidate_after_parse
+            assert isinstance(outcome(lambda: wrapped(case, authority, scanner, parser)), ReleaseGateError)
+            case.upload.refresh_from_db(); case.quota.refresh_from_db()
+            assert authorized_resource(case.actor, case.resource.pk) is not None
+            assert case.upload.status == 'processing' and case.upload.manifest_binding is None
+            assert case.upload.manifest_bytes == case.quota.reserved_bytes == 0
+            assert not list(store.root.glob(str(case.upload.pk) + '.*manifest'))
+            assert parser.calls == (1 if stage == 'parser' else 0)
+            authority.withdraw_upload(case.actor, case.upload.pk, store)
+        # Server-reviewed parser assets cannot replace the registered parser binding.
+        case = world(store)
+        gate, authority = bridge()
+        scanner, parser = controllers(case, authority)
+        parser.asset_id = 'fixture-parser.other'
+        alternate_assets = RuntimeAssets(assets.records + ({
+            'kind': 'parser', 'id': parser.asset_id, 'reviewed': True,
+            'scope': 'authored_fixture_only', 'source_hashes': [digest],
+        },))
+        assert isinstance(outcome(lambda: authority.process_upload(
+            case.upload.pk, store, scanner, parser, alternate_assets)), ReleaseGateError)
+        case.upload.refresh_from_db()
+        assert parser.calls == 0 and case.upload.manifest_binding is None
+        assert not DispatchStageClaim.objects.filter(upload=case.upload, stage='parser').exists()
+        authority.withdraw_upload(case.actor, case.upload.pk, store)
+        # Existing alternate authority cannot replace the witness pinned before parsing.
+        case = world(store)
+        gate, authority = bridge()
+        scanner, parser = controllers(case, authority)
+        parse = parser.parse
+        def change_pinned_witness_after_parse(data, expected):
+            result = parse(data, expected)
+            Entitlement.objects.create(enrollment=case.enrollment, purpose='tutoring',
+                starts_at=timezone.now() - timedelta(minutes=5),
+                expires_at=timezone.now() + timedelta(hours=2), remaining_units=99)
+            Entitlement.objects.filter(pk=case.entitlement.pk).update(
+                expires_at=timezone.now() + timedelta(hours=3))
+            assert authorized_resource(case.actor, case.resource.pk) is not None
+            return result
+        parser.parse = change_pinned_witness_after_parse
+        error = outcome(lambda: wrapped(case, authority, scanner, parser))
+        assert isinstance(error, ReleaseGateError) and error.code == 'authority_denied'
+        case.upload.refresh_from_db(); case.quota.refresh_from_db()
+        assert case.upload.status == 'processing' and case.upload.manifest_binding is None
+        assert parser.calls == 1 and case.quota.reserved_bytes == 0
+        authority.withdraw_upload(case.actor, case.upload.pk, store)
+        # A completed file still cannot finalize after gate-only invalidation.
+        case = world(store)
+        gate, authority = bridge()
+        gate_only_put = store._put_bound_manifest
+        def invalidate_after_put(binding, output, directory):
+            gate_only_put(binding, output, directory)
+            gate.invalidate(supervisor_epoch=1, object_id=str(case.upload.pk))
+        with patch.object(store, '_put_bound_manifest', invalidate_after_put):
+            assert isinstance(outcome(lambda: wrapped(case, authority)), ReleaseGateError)
+        case.upload.refresh_from_db(); case.quota.refresh_from_db()
+        assert authorized_resource(case.actor, case.resource.pk) is not None
+        assert case.upload.status == 'processing' and case.upload.manifest_bytes == 0
+        assert case.upload.manifest_writer_active and case.upload.manifest_reserved_bytes > 0
+        assert case.quota.used_bytes == len(payload) and case.quota.reserved_bytes == case.upload.manifest_reserved_bytes
+        assert manifest_file(case.upload).is_file()
+        authority.withdraw_upload(case.actor, case.upload.pk, store)
+        checks.append('broker-scanner-parser-gate-only-invalidation-denies-live-db-publication')
+
+        case = world(store)
+        gate, authority = bridge()
+        put = store._put_bound_manifest
+        held = []
+        def withdraw_during_put(binding, output, directory):
+            outside(gate)
+            put(binding, output, directory)
+            result = authority.withdraw_upload(case.actor, case.upload.pk, store)
+            case.upload.refresh_from_db(); case.quota.refresh_from_db()
+            assert result.status == 'withdrawn' and not result.purge_confirmed
+            assert case.upload.manifest_writer_active and case.upload.manifest_reserved_bytes == len(output)
+            assert case.quota.used_bytes == len(payload) and case.quota.reserved_bytes == len(output)
+            assert manifest_file(case.upload).is_file()
+            held.append(len(output))
+        with patch.object(store, '_put_bound_manifest', withdraw_during_put):
+            outcome(lambda: wrapped(case, authority))
+        case.upload.refresh_from_db()
+        assert held and case.upload.status == 'withdrawn' and case.upload.manifest_bytes == 0
+        assert authority.withdraw_upload(case.actor, case.upload.pk, store).status == 'deleted'
+        case.quota.refresh_from_db()
+        assert case.quota.used_bytes == case.quota.reserved_bytes == 0
+        checks.append('broker-reserve-first-withdraw-held-writer-retains-charge')
+
+        case = world(store)
+        gate, authority = bridge()
+        withdrawn, scanner, parser = save_race(case, authority, lambda row: row.status == 'needs_review',
+            expected_status='needs_review')
+        case.upload.refresh_from_db(); case.quota.refresh_from_db()
+        assert withdrawn.status in ('withdrawn', 'deleted') and parser.calls == 1
+        assert case.upload.status in ('withdrawn', 'deleted')
+        assert authority.withdraw_upload(case.actor, case.upload.pk, store).status == 'deleted'
+        case.quota.refresh_from_db()
+        assert case.quota.used_bytes == case.quota.reserved_bytes == 0
+        # The opposite order is a committed withdrawal before the final transaction.
+        reverse = world(store)
+        gate, authority = bridge()
+        def withdraw_before_final(binding, output, directory):
+            put(binding, output, directory)
+            authority.withdraw_upload(reverse.actor, reverse.upload.pk, store)
+        with patch.object(store, '_put_bound_manifest', withdraw_before_final):
+            outcome(lambda: wrapped(reverse, authority))
+        reverse.upload.refresh_from_db()
+        assert reverse.upload.status == 'withdrawn' and reverse.upload.manifest_bytes == 0
+        assert reverse.upload.manifest_reserved_bytes > 0
+        authority.withdraw_upload(reverse.actor, reverse.upload.pk, store)
+        checks.append('broker-finalize-withdraw-both-orders-no-stale-publication')
+
+        case = world(store)
+        gate, authority = bridge()
+        saved, faults, puts = Upload.save, [], []
+        def reservation_rollback(row, *args, **kwargs):
+            result = saved(row, *args, **kwargs)
+            if row.pk == case.upload.pk and row.manifest_reserved_bytes:
+                faults.append(row.pk)
+                with connection.cursor() as cursor:
+                    cursor.execute('SELECT 1 / 0')
+            return result
+        with patch.object(Upload, 'save', reservation_rollback), \
+                patch.object(store, '_put_bound_manifest', lambda *args: puts.append(args)):
+            assert isinstance(outcome(lambda: wrapped(case, authority)), ReleaseGateError)
+        case.upload.refresh_from_db(); case.quota.refresh_from_db()
+        assert faults == [case.upload.pk] and puts == [] and gate.is_reconciliation_required()
+        assert case.upload.manifest_binding is None and case.upload.manifest_reserved_bytes == 0
+        assert case.quota.used_bytes == len(payload) and case.quota.reserved_bytes == 0
+        assert not list(store.root.glob(str(case.upload.pk) + '.*manifest'))
+        authority.withdraw_upload(case.actor, case.upload.pk, store)
+        checks.append('broker-reservation-sql-rollback-no-put-or-output-charge')
+
+        case = world(store)
+        gate, authority = bridge()
+        faults = []
+        def finalization_rollback(row, *args, **kwargs):
+            result = saved(row, *args, **kwargs)
+            if row.pk == case.upload.pk and row.status == 'needs_review':
+                faults.append(row.pk)
+                assert manifest_file(row).is_file()
+                with connection.cursor() as cursor:
+                    cursor.execute('SELECT 1 / 0')
+            return result
+        with patch.object(Upload, 'save', finalization_rollback):
+            assert isinstance(outcome(lambda: wrapped(case, authority)), ReleaseGateError)
+        case.upload.refresh_from_db(); case.quota.refresh_from_db()
+        retained = manifest_file(case.upload)
+        assert faults == [case.upload.pk] and gate.is_reconciliation_required()
+        assert case.upload.status == 'processing' and case.upload.manifest_writer_active
+        assert case.upload.manifest_bytes == 0 and case.upload.manifest_reserved_bytes == retained.stat().st_size > 0
+        assert case.quota.used_bytes == len(payload) and case.quota.reserved_bytes == retained.stat().st_size
+        authority.withdraw_consent(case.guardian, case.consent.pk)
+        authority.run_cleanup_batch(store)
+        case.upload.refresh_from_db(); case.quota.refresh_from_db()
+        assert case.upload.status == 'deleted' and not retained.exists()
+        assert case.quota.used_bytes == case.quota.reserved_bytes == 0
+        authority.run_cleanup_batch(store)
+        case.quota.refresh_from_db()
+        assert case.quota.used_bytes == case.quota.reserved_bytes == 0
+        checks.append('broker-finalize-sql-rollback-retains-obligation-single-cleanup-refund')
+
+        case, unrelated = world(store), world(store)
+        gate, authority = bridge()
+        other_claim, other_source = manual(unrelated, authority)
+        scanner, parser = controllers(case, authority)
+        def fail_scan(_):
+            raise TimeoutError('authored broker scanner failure')
+        scanner.compute = fail_scan
+        assert wrapped(case, authority, scanner, parser).status == 'quarantined'
+        old_claim, old_source = scanner.claim, scanner.source
+        assert gate.is_invalidated(str(old_claim.dispatch_id))
+        assert not gate.is_invalidated(str(other_claim.dispatch_id))
+        assert denied(lambda: release(authority, old_claim, old_source, [])) == 'dispatch_invalidated'
+        assert wrapped(case, authority).status == 'needs_review'
+        case.upload.refresh_from_db()
+        assert case.upload.attempts == 2 and DispatchStageClaim.objects.filter(upload=case.upload, stage='scanner').count() == 2
+        captures = []
+        release(authority, other_claim, other_source, captures)
+        assert captures == ['captured']
+        # Exercise the other two terminal paths through the same opt-in entry.
+        for failure_stage in ('parser', 'manifest'):
+            case, unrelated = world(store), world(store)
+            gate, authority = bridge()
+            other_claim, other_source = manual(unrelated, authority)
+            scanner, parser = controllers(case, authority)
+            parse = parser.parse
+            def failing_parse(data, expected):
+                parse(data, expected)
+                raise ValueError('authored broker parse failure')
+            def failing_manifest(*args):
+                outside(gate)
+                raise OSError('authored broker manifest failure')
+            context = (patch.object(parser, 'parse', failing_parse) if failure_stage == 'parser'
+                else patch.object(store, '_put_bound_manifest', failing_manifest))
+            with context:
+                result = wrapped(case, authority, scanner, parser)
+            assert result.status == ('quarantined' if failure_stage == 'parser' else 'failed')
+            assert gate.is_invalidated(str(scanner.claim.dispatch_id))
+            assert not gate.is_invalidated(str(other_claim.dispatch_id))
+            case.upload.refresh_from_db(); case.quota.refresh_from_db()
+            if failure_stage == 'manifest':
+                assert case.upload.manifest_writer_active and case.upload.manifest_reserved_bytes > 0
+                assert case.quota.reserved_bytes == case.upload.manifest_reserved_bytes
+                assert isinstance(outcome(lambda: wrapped(case, authority)), Conflict)
+                authority.withdraw_upload(case.actor, case.upload.pk, store)
+                case.quota.refresh_from_db()
+                assert case.quota.used_bytes == case.quota.reserved_bytes == 0
+            else:
+                assert wrapped(case, authority).status == 'needs_review'
+            captures = []
+            release(authority, other_claim, other_source, captures)
+            assert captures == ['captured']
+        checks.append('broker-terminal-failure-retry-old-claim-fenced-unrelated-preserved')
     return checks
 
 

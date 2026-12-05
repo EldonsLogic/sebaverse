@@ -283,3 +283,9 @@ Published65e61997 in draftPR #30. Push47510325631/PR 47510353267 passed all six 
 Independent runtime review accepted bounded cleanup integration: seven hashes, ZIP/all 165 files,148 artifact/24 source bindings and matching OCI identities, actual79-case wrapper and clean teardown. Runtime 110 original inputs remain receipt-backed. Zero corrections used; no F3/native/complete-fence claim. Root closing changes are records and architecture only.
 
 Closing foundation 301, document validation, arithmetic and diff checks passed. All seven reviewed source/test/contract hashes unchanged; final publication is records and architecture mapping only.
+
+## 5 December 2026 — broker transition integration started
+
+Verified cb38a98 remote; inherited code65e61997 remains runtime-accepted. Records-head foundation/dependency passed, skeleton pending at last query. Two independent designs identified six DB boundaries and whole-process reentry/storage hazards. Selected explicit guarded per-transition integration, preserved legacy default; disjoint source/test/review agents assigned. Plan/budget recorded, zero corrections, no implementation result or learner-visible feature yet.
+
+Broker transition preparation accepted after grouped correction1: independent ingestion880/56 skips, root backend1347/56 skips/one deselected, system/foundation301/document/arithmetic checks passed. Nine hashes frozen. Source/test ownership released; actual new PostgreSQL not run before publication. Initial developmental failures and privacy fix retained.

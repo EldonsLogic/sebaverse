@@ -2,6 +2,8 @@
 from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import datetime
+from enum import Enum, auto
+from functools import partial
 import copy,hashlib,json,re,uuid
 from django.db import connection,transaction
 from django.utils import timezone
@@ -175,11 +177,53 @@ def _continue_dispatch(upload, generation, dispatch):
     return False
 
 
+class _ProcessTransition(Enum):
+    START_SCANNER = auto()
+    CLAIM_PARSER = auto()
+    FAIL_SCAN_OR_PARSE = auto()
+    RESERVE_MANIFEST = auto()
+    FAIL_MANIFEST_WRITE = auto()
+    FINALIZE_MANIFEST = auto()
+
+
+_PROCESS_RELEASES = {
+    _ProcessTransition.CLAIM_PARSER: 'scanner',
+    _ProcessTransition.RESERVE_MANIFEST: 'parser',
+    _ProcessTransition.FINALIZE_MANIFEST: 'parser',
+}
+
+
+@dataclass(frozen=True)
+class _ProcessAttempt:
+    scanner_claim: object
+    generation: int
+    dispatch_id: uuid.UUID
+    scope: tuple[object, bytes, int]
+    quota_id: object
+
+
+def _legacy_process_transition(upload_id, transition, mutation, *, attempt=None, parser_id=None):
+    with transaction.atomic():
+        quota, current = locked(upload_id)
+        if transition in _PROCESS_RELEASES and not _continue_dispatch(
+            current, attempt.generation, attempt.dispatch_id,
+        ):
+            return current
+        return mutation(quota, current)
+
+
 def process(upload_id,store,scanner,parser,assets=DEFAULT_ASSETS):
     _require_autocommit_io()
+    return _process(upload_id, store, scanner, parser, assets,
+                    partial(_legacy_process_transition, upload_id))
+
+
+def _process(upload_id, store, scanner, parser, assets, run_transition, *, abort_errors=()):
+    """Orchestrate storage and engines outside the broker transaction runner."""
     scanner_id = scanner.asset_id
-    with transaction.atomic():
-        quota,upload=locked(upload_id)
+    transition = _ProcessTransition
+
+    def start_scanner(_quota, upload):
         if (upload.status!='quarantined' or upload.attempts>=3 or live(upload) is None
                 or getattr(upload, 'manifest_binding', None) is not None
                 or getattr(upload, 'manifest_reserved_bytes', 0)
@@ -187,15 +231,33 @@ def process(upload_id,store,scanner,parser,assets=DEFAULT_ASSETS):
                 or upload.writer_active or getattr(upload, 'writer_binding', None) is not None):
             raise Conflict('Upload cannot be processed')
         if not assets.permits('scanner',scanner_id,upload.source_sha256):
-            upload.failure_code='scanner_unavailable';upload.save();return upload
+            upload.failure_code = 'scanner_unavailable'
+            upload.save()
+            return upload, None
         upload.status='processing';upload.attempts+=1;upload.dispatch_id=uuid.uuid4();upload.save()
         scanner_claim = record_scanner_claim(upload, uuid.uuid4(), scanner_id)
-        generation,dispatch=upload.generation,upload.dispatch_id
-        dispatch_scope = _manifest_scope(upload)
-        dispatch_quota = getattr(upload, 'quota_id', None)
+        return upload, _ProcessAttempt(
+            scanner_claim, upload.generation, upload.dispatch_id,
+            _manifest_scope(upload), getattr(upload, 'quota_id', None),
+        )
+
+    upload, attempt = run_transition(transition.START_SCANNER, start_scanner)
+    if attempt is None:
+        return upload
+    generation, dispatch = attempt.generation, attempt.dispatch_id
+
+    def claim_parser(_quota, current):
+        record_parser_claim(current, attempt.scanner_claim, parser_id)
+
+    def fail_scan_or_parse(_quota, current):
+        if _continue_dispatch(current, generation, dispatch):
+            current.status = 'quarantined'
+            current.failure_code = 'scan_or_parse_failed'
+            current.save()
+        return current
     try:
         data=store.read(str(upload.id))
-        if len(data) != scanner_claim.stored_bytes or hashlib.sha256(data).hexdigest() != upload.source_sha256:
+        if len(data) != attempt.scanner_claim.stored_bytes or hashlib.sha256(data).hexdigest() != upload.source_sha256:
             raise ValueError('Original source drift')
         scan=scanner.scan(data)
         if type(scan) is not dict or set(scan)!={'asset_id','sha256','status'} or scan['asset_id']!=scanner_id or scan['sha256']!=upload.source_sha256 or scan['status']!='clean':raise ValueError('Scan did not clear')
@@ -203,40 +265,34 @@ def process(upload_id,store,scanner,parser,assets=DEFAULT_ASSETS):
         if not assets.permits('parser',parser_id,upload.source_sha256):raise ValueError('Parser not reviewed/available')
         expected={'object_id':str(upload.id),'source_sha256':upload.source_sha256,'generation':generation,
                   'dispatch_id':str(dispatch),'parser_id':parser_id,'media_type':upload.media_type}
-        with transaction.atomic():
-            _, current = locked(upload_id)
-            if not _continue_dispatch(current, generation, dispatch):
-                return current
-            record_parser_claim(current, scanner_claim, parser_id)
+        current = run_transition(transition.CLAIM_PARSER, claim_parser, attempt=attempt, parser_id=parser_id)
+        if current is not None:
+            return current
         # The parser receives a copy of the primitive fields, so it cannot
         # modify the broker binding used to validate its result.
         result=validate_result(parser.parse(data,dict(expected)),expected)
         output=canonical(result)
+    except abort_errors:
+        raise
     except Exception:
-        with transaction.atomic():
-            quota,current=locked(upload_id)
-            if _continue_dispatch(current, generation, dispatch):
-                current.status='quarantined';current.failure_code='scan_or_parse_failed';current.save()
-            return current
+        return run_transition(transition.FAIL_SCAN_OR_PARSE, fail_scan_or_parse, attempt=attempt)
     # Storage ownership precedes lifecycle locks and survives both commits.
     # No output write is permitted until the reservation transaction has committed.
     with store.manifest_writer(str(upload_id)) as writer:
         binding = writer.binding(generation, dispatch)
-        with transaction.atomic():
-            quota,current=locked(upload_id)
-            if not _continue_dispatch(current, generation, dispatch):
-                return current
+        output_bytes = len(output)
+
+        def reserve_manifest(quota, current):
             if (getattr(current, 'manifest_binding', None) is not None
                     or getattr(current, 'manifest_reserved_bytes', 0)
                     or getattr(current, 'manifest_writer_active', False)
                     or current.writer_active or getattr(current, 'writer_binding', None) is not None):
                 raise Conflict('Manifest obligation already exists')
-            if (_manifest_scope(current) != dispatch_scope
-                    or getattr(current, 'quota_id', None) != dispatch_quota
+            if (_manifest_scope(current) != attempt.scope
+                    or getattr(current, 'quota_id', None) != attempt.quota_id
                     or current.source_sha256 != expected['source_sha256']
                     or current.media_type != expected['media_type']):
                 raise Conflict('Source binding changed')
-            output_bytes=len(output)
             if quota.limit_bytes-quota.used_bytes-quota.reserved_bytes<output_bytes:
                 current.status='quarantined';current.failure_code='output_quota_exceeded';current.save();return current
             current.manifest_binding = copy.deepcopy(binding)
@@ -245,28 +301,38 @@ def process(upload_id,store,scanner,parser,assets=DEFAULT_ASSETS):
             quota.reserved_bytes += output_bytes
             quota.save()
             current.save()
-        try:
-            writer.put(output)
-        except Exception:
+
+        current = run_transition(transition.RESERVE_MANIFEST, reserve_manifest, attempt=attempt, parser_id=parser_id)
+        if current is not None:
+            return current
+
+        def fail_manifest_write(_quota, current):
             # Even absence is not a durable removal receipt. Keep the committed
             # obligation and deny retries until exclusive closure and purge.
-            with transaction.atomic():
-                _,current=locked(upload_id)
-                if (current.manifest_binding == binding and current.manifest_reserved_bytes == output_bytes
-                        and _continue_dispatch(current, generation, dispatch)):
-                    current.status='failed';current.failure_code='manifest_write_failed';current.save()
-                return current
-        with transaction.atomic():
-            quota,current=locked(upload_id)
-            if not _continue_dispatch(current, generation, dispatch):
-                return current
+            if (current.manifest_binding == binding and current.manifest_reserved_bytes == output_bytes
+                    and _continue_dispatch(current, generation, dispatch)):
+                current.status = 'failed'
+                current.failure_code = 'manifest_write_failed'
+                current.save()
+            return current
+
+        try:
+            writer.put(output)
+        except abort_errors:
+            raise
+        except Exception:
+            return run_transition(transition.FAIL_MANIFEST_WRITE, fail_manifest_write, attempt=attempt)
+
+        output_digest = hashlib.sha256(output).hexdigest()
+
+        def finalize_manifest(quota, current):
             if (current.manifest_binding != binding or current.manifest_reserved_bytes != output_bytes
                     or not current.manifest_writer_active or current.writer_active
                     or getattr(current, 'writer_binding', None) is not None
                     or current.source_sha256 != expected['source_sha256']
                     or current.media_type != expected['media_type']
-                    or _manifest_scope(current) != dispatch_scope
-                    or getattr(current, 'quota_id', None) != dispatch_quota):
+                    or _manifest_scope(current) != attempt.scope
+                    or getattr(current, 'quota_id', None) != attempt.quota_id):
                 raise Conflict('Manifest obligation changed')
             quota.reserved_bytes -= output_bytes
             quota.used_bytes += output_bytes
@@ -274,11 +340,13 @@ def process(upload_id,store,scanner,parser,assets=DEFAULT_ASSETS):
             current.manifest_writer_active = False
             current.manifest_bytes=output_bytes
             current.scan_id=scanner_id;current.parser_id=parser_id
-            current.manifest_sha256=hashlib.sha256(output).hexdigest()
+            current.manifest_sha256 = output_digest
             current.status='needs_review';current.failure_code=''
             quota.save()
             current.save()
             return current
+
+        return run_transition(transition.FINALIZE_MANIFEST, finalize_manifest, attempt=attempt, parser_id=parser_id)
 
 
 def _review_grant(actor,quota):

@@ -1,0 +1,45 @@
+{
+  "task": "DEV-010",
+  "requirements": [
+    "R040",
+    "R046"
+  ],
+  "date": "2026-12-05",
+  "base_commit": "cb38a98b75ca5e593c5144b91449213064bf1046",
+  "reviewer": "/root/broker_gate_design",
+  "verdict": "ACCEPTED_FOR_BOUNDED_SYNTHETIC_BROKER_TRANSITIONS_PREPARATION",
+  "source_sha256": {
+    "backend/modules/ingestion/service.py": "26c638736a89953df12cb4a05db9ae62159052980742186c3dd4005ae1cc5b99",
+    "backend/modules/ingestion/authority_bridge.py": "b0228f2ab133dfc889d6ed873f2dd5859e7245e696417e2b0641cc91f3b881a0",
+    "workers/parser/release_gate.py": "d01f0855f5da560a8beed5044529e87c28e53de460c95dec9c47ce3d680a1372",
+    "backend/tests/ingestion/test_broker_transitions.py": "c5ccc7d33057b932ba68ae33eaf2ce71a7984c886dc369d141dca2ad71159264",
+    "backend/tests/ingestion/postgres_probe.py": "644885f53feaa4b8bbad51d4fde23f631db34d084f4ccbad035de4bc447856e2",
+    "backend/tests/test_postgres_integration.py": "85daca9dae95a93d6e52e7cd82c0fe15ccaa205c063198f7540c8fecc19b4829",
+    "workers/parser/authority-invalidation-map.md": "3fd9e5f506456c5200a4b9fff729f0ae31494eef5f73917a82ea7d1fe03d54f3",
+    "workers/parser/release-gate-contract.md": "abc1d0758e5a8adf1a5b61a3560a70b22c6886eec661b122b7263f505f508c04",
+    "workers/parser/synthetic-authority-bridge-contract.md": "2c833228c39d81de58681ae11b566092e261e5f677af8800640fa996f3fd26d1"
+  },
+  "correction_cycles_used": 1,
+  "correction_budget_max": 2,
+  "correction": "Payload-free known-conflict marker and fixed gate-code error reconstruction outside exception handlers; privacy regression",
+  "independent_tests": {
+    "ingestion_passed": 880,
+    "skipped": 56,
+    "diff_check": "pass"
+  },
+  "root_checks": {
+    "backend_passed": 1347,
+    "skipped": 56,
+    "deselected": 1,
+    "system_check": "pass",
+    "foundation_passed": 301,
+    "document_validation_economics": "pass"
+  },
+  "expected_pg_cases": 87,
+  "actual_new_postgres": "not_run",
+  "limits": [
+    "Explicit authored process_upload only; legacy default remains unwrapped",
+    "Native original source-bound worker proof does not qualify changed gate import closure",
+    "No exact-at-commit/readability expiry, native/production/F3 approval"
+  ]
+}
