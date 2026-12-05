@@ -12,3 +12,6 @@ Software-only unit; no scanner run, no native budget, no approved-assets change.
 - The digests are format-checked only; the bridge does not yet bind or cross-check them, and nothing in production yet produces a `ScanVerdict` (no qualified scanner).
 - Findings 3-4 (process isolation, gate invalidation on legacy withdraw/cleanup) and the low items.
 - The type is an in-process object, not a security boundary and not a malware clearance. The digest identifies the command shape, not the binary, version or unset defaults.
+
+## CI result (commit c774ff4, PR 36)
+`Local skeleton phase checks`, `Foundation checks` and `Dependency readiness` all succeeded; the DB-free backend suite reported `1460 passed, 1 deselected` (includes the new scan-verdict and bridge tests). The `postgres_integration` probe wrapper (which contains the updated `postgres_probe.py` call sites) is deselected there and has NOT been executed on this change; it runs only under the privileged native workflow, so the probe edits remain unverified by execution.
