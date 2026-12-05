@@ -6,3 +6,6 @@ Scanner NOT qualified; approved-assets.json empty; F3 held. No official definiti
 
 
 **AUTH-036 (5 Dec 2026):** A3 re-run `47572788335` succeeded 10/10 on authored data (commit 543c253); independent verdict ACCEPT WITH CORRECTIONS; scanner NOT qualified, approved-assets.json empty, F3 held. See development/evidence/scanner-a3-run-47572788335.md.
+
+
+**Typed scan verdict (5 Dec 2026):** bridge refuses dict verdicts; see development/evidence/ingestion-typed-scan-verdict-2026-12-05.md. Backend tests CI-only.

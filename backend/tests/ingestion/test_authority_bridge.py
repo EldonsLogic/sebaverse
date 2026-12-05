@@ -13,6 +13,7 @@ from tests.ingestion.test_release_gate import (
 from workers.parser.digital_pdf import _validated_expected
 from workers.parser.keyless_transport import _snapshot_expected
 from workers.parser.release_gate import ReleaseGateError
+from workers.parser.scan_verdict import ScanVerdict
 
 
 def test_all_dispatches_invalidates_unrelated_registered_objects_and_preserves_default():
@@ -102,7 +103,7 @@ def test_bridge_database_failure_is_content_free_and_unchained(monkeypatch):
     for operation in [
         lambda: bridge.register_claim(1, 'fixture-parser.v1', None, None, None),
         lambda: bridge.release_stage(1, None, lambda: True),
-        lambda: bridge.record_clean_scan(1, {'asset_id': 'fixture', 'sha256': 'a' * 64, 'status': 'clean'}, None),
+        lambda: bridge.record_clean_scan(1, ScanVerdict('fixture', 'a' * 64, 'clean', 'b' * 64, 'c' * 64), None),
     ]:
         with pytest.raises(ReleaseGateError) as caught:
             operation()
@@ -659,3 +660,36 @@ def test_cleanup_internal_seam_keeps_default_and_keyword_only_contract(monkeypat
     assert cleanup.run_batch(None, 1) is None
     with pytest.raises(TypeError):
         cleanup.run_batch(None, 1, lambda *args: None)
+
+
+def test_record_clean_scan_refuses_plain_dict_and_non_clean_verdict(monkeypatch):
+    from modules.ingestion import authority_bridge as module
+    bridge = module.SyntheticAuthorityBridge(ReleaseGate(supervisor_epoch=1), 1)
+    monkeypatch.setattr(module, 'connection', SimpleNamespace(in_atomic_block=False))
+    monkeypatch.setattr(module.transaction, 'get_autocommit', lambda: True)
+    # Neither shape may reach the database: a DB touch would raise authority_denied, not invalid_argument.
+    def private_failure(*args, **kwargs):
+        raise AssertionError('database reached')
+    monkeypatch.setattr(module.DispatchStageClaim.objects, 'filter', private_failure)
+    for bad in ({'asset_id': 'fixture', 'sha256': 'a' * 64, 'status': 'clean'},
+                ScanVerdict('fixture', 'a' * 64, 'infected', 'b' * 64, 'c' * 64),
+                ScanVerdict('fixture', 'a' * 64, 'incomplete', 'b' * 64, 'c' * 64), None, 'clean'):
+        with pytest.raises(ReleaseGateError) as caught:
+            bridge.record_clean_scan(1, bad, None)
+        assert caught.value.code == 'invalid_argument'
+
+
+@pytest.mark.parametrize('scanner_id,sha', [('other-scanner', 'a' * 64), ('fixture', 'f' * 64)])
+def test_record_clean_scan_rejects_verdict_not_matching_registration(monkeypatch, scanner_id, sha):
+    from modules.ingestion import authority_bridge as module
+    bridge = module.SyntheticAuthorityBridge(ReleaseGate(supervisor_epoch=1), 1)
+    monkeypatch.setattr(module, 'connection', SimpleNamespace(in_atomic_block=False))
+    monkeypatch.setattr(module.transaction, 'get_autocommit', lambda: True)
+    dispatch = uuid4()
+    registration = SimpleNamespace(scanner_id='fixture', expected={'source_sha256': 'a' * 64},
+                                   matches_scanner=lambda claim: True)
+    bridge._registrations[dispatch] = registration
+    monkeypatch.setattr(module, '_committed_claim', lambda claim_id: SimpleNamespace(dispatch_id=dispatch))
+    with pytest.raises(ReleaseGateError) as caught:
+        bridge.record_clean_scan(1, ScanVerdict(scanner_id, sha, 'clean', 'b' * 64, 'c' * 64), None)
+    assert caught.value.code == 'invalid_argument'

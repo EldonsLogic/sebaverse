@@ -4,3 +4,6 @@ Use /Users/eldon/Documents/Sebaverse. Read AGENTS, CURRENT-STATE, QUALITY-BAR, A
 
 
 Update (AUTH-036): A3 re-run passed on authored data (run 47572788335); no native budget left. Next software unit: typed scan verdicts + remove caller-supplied assets + bind scan command line. Do not claim scanner qualified.
+
+
+Update: typed ScanVerdict branch codex/ingestion-typed-scan-verdict-2026-12-05; check its CI first. Open: remove caller-supplied assets (finding 1), bind digests in bridge.
