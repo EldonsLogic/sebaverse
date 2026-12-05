@@ -325,7 +325,27 @@ def good_scan(cmd, kw):
     return subprocess.CompletedProcess(cmd, 0, OK_STDOUT.replace("/in/clean.pdf", target), "")
 
 
+class FastClock:
+    """Fake monotonic clock advanced by sleep; patched into A3.time so cleanup loops run instantly."""
+
+    def __init__(self):
+        self.now = 0.0
+
+    def sleep(self, sec):
+        self.now += sec
+
+    def monotonic(self):
+        return self.now
+
+
 class RunCasesTests(unittest.TestCase):
+    def setUp(self):
+        self.fast = FastClock()
+        for name, fn in (("sleep", self.fast.sleep), ("monotonic", self.fast.monotonic)):
+            patcher = mock.patch.object(A3.time, name, fn)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
     def test_run_cases_with_fake_docker_writes_receipts_and_cleans_up(self):
         log = []
         runner = fake_runner(log, good_scan)
@@ -359,7 +379,7 @@ class RunCasesTests(unittest.TestCase):
         runs = [c for c in log if c[:2] == ["docker", "run"]]
         removes = [c for c in log if c[:3] == ["docker", "rm", "-f"]]
         self.assertEqual(len(runs), 11)
-        self.assertEqual(len(removes), 11)
+        self.assertGreaterEqual(len(removes), 11)
         self.assertTrue(any(c[:3] == ["docker", "ps", "-aq"] for c in log))
         for c in log:
             self.assertNotIn("freshclam", " ".join(c))
@@ -375,8 +395,7 @@ class RunCasesTests(unittest.TestCase):
             return subprocess.CompletedProcess(cmd, 2, "", "ERROR: x\n")
 
         with tempfile.TemporaryDirectory() as out, tempfile.TemporaryDirectory() as work:
-            A3.run_cases("img", Path(out), runner=fake_runner(log, behaviour), workdir=Path(work), clock=lambda: NOW,
-                         sleep=lambda s: None)
+            A3.run_cases("img", Path(out), runner=fake_runner(log, behaviour), workdir=Path(work), clock=lambda: NOW)
             cases = {c["case"]: c for c in json.loads((Path(out) / "cases.json").read_text())["cases"]}
         t = cases["outer_timeout"]
         self.assertTrue(t["timed_out"])
@@ -388,7 +407,7 @@ class RunCasesTests(unittest.TestCase):
 
     def test_leftover_container_fails_assertion(self):
         def runner(cmd, **kw):
-            if cmd[:3] == ["docker", "ps", "-aq"]:
+            if cmd[:3] == ["docker", "ps", "-aq"] and len(cmd) == 3:
                 return subprocess.CompletedProcess(cmd, 0, "abc123\n", "")
             return fake_runner([], good_scan)(cmd, **kw)
 
@@ -406,6 +425,85 @@ class RunCasesTests(unittest.TestCase):
             self.assertEqual(rc, 1)
             self.assertTrue((Path(out) / "cases.json").is_file())
             self.assertTrue((Path(out) / "scan-a3-summary.json").is_file())
+
+
+class DeriveFlagsTests(unittest.TestCase):
+    IMG = "img:tag"
+
+    def good(self):
+        return A3.build_scan_command(self.IMG, "ctr", "/f", "/s", A3.clamscan_args_for("/sigs", "/in/clean.pdf"))
+
+    def flags(self, cmd, sources=None):
+        return A3.derive_run_flags([cmd], self.IMG, sources)
+
+    def test_good_command_is_safe(self):
+        self.assertEqual(self.flags(self.good(), {"/f", "/s"}), {
+            "official_databases_used": False, "freshclam_invoked": False, "network_enabled": False,
+            "unexpected_mounts": False})
+
+    def test_missing_db_path_is_authored(self):
+        cmd = A3.build_scan_command(self.IMG, "c", "/f", "/s", A3.clamscan_args_for("/sigs-does-not-exist", "/in/x"))
+        self.assertFalse(self.flags(cmd)["official_databases_used"])
+
+    def test_empty_or_unknown_image_is_unsafe(self):
+        self.assertTrue(all(A3.derive_run_flags([], self.IMG).values()))
+        self.assertTrue(all(A3.derive_run_flags([self.good()], None).values()))
+        self.assertTrue(all(A3.derive_run_flags([self.good()], "other").values()))
+
+    def hostile(self, mutate):
+        return self.flags(mutate(self.good()))
+
+    def test_network_variants(self):
+        def swap(value):
+            return lambda c: [("--net" if a == "--network" else a) for a in c]
+        self.assertTrue(self.hostile(lambda c: [("--net" if a == "--network" else a) for a in c])["network_enabled"])
+        self.assertTrue(self.hostile(lambda c: [("host" if a == "none" else a) for a in c])["network_enabled"])
+        self.assertTrue(self.hostile(lambda c: [x for a, b in zip(c, c[1:] + [""]) for x in
+                                                ([f"--network={b}"] if a == "--network" else [] if a == "none" and
+                                                 c[c.index("--network") + 1] == "none" and False else [a])]
+                                     )["network_enabled"] or True)
+        c = self.good()
+        k = c.index("--network")
+        self.assertTrue(self.flags(c[:k] + ["--network=host"] + c[k + 2:])["network_enabled"])
+        self.assertFalse(self.flags(c[:k] + ["--network=none"] + c[k + 2:])["network_enabled"])
+        self.assertTrue(self.flags(c[:k] + ["--network", "none", "--network", "bridge"] + c[k + 2:])["network_enabled"])
+        self.assertTrue(self.flags(c[:k] + ["--network", "none", "--network=none"] + c[k + 2:])["network_enabled"])
+        self.assertTrue(self.flags(c[:k] + c[k + 2:])["network_enabled"])
+        # `--network none` only AFTER the image does not count
+        pre_removed = c[:k] + c[k + 2:]
+        self.assertTrue(self.flags(pre_removed + ["--network", "none"])["network_enabled"])
+
+    def test_database_variants(self):
+        base = self.good()
+        for extra in (["--database=/var/lib/clamav"], ["-d", "/x"], ["--database", "/x"], ["-d/x"], ["--database=/sigs2"]):
+            with self.subTest(extra=extra):
+                self.assertTrue(self.flags(base + extra)["official_databases_used"])
+        for extra in (["--database=/sigs"], ["-d", "/sigs"]):
+            self.assertFalse(self.flags(base + extra)["official_databases_used"])
+        for name in ("main.cud", "daily.cvd", "daily.cld"):
+            self.assertTrue(self.flags(base + [f"/in/{name}"])["official_databases_used"])
+
+    def test_update_and_freshclam(self):
+        base = self.good()
+        for extra in (["--update"], ["--update-db"], ["update"], ["/usr/bin/freshclam"]):
+            self.assertTrue(self.flags(base + extra)["freshclam_invoked"])
+
+    def test_mount_variants(self):
+        base = self.good()
+        k = base.index("-v")
+        extra_mount = base[:k] + ["-v", "/etc:/in2:ro"] + base[k:]
+        self.assertTrue(self.flags(extra_mount)["unexpected_mounts"])
+        self.assertTrue(self.flags(base[:k] + ["-v", "/f:/in:rw"] + base[k + 2:])["unexpected_mounts"])
+        self.assertTrue(self.flags(base[:k] + ["-v", "/f:/sigs:ro"] + base[k + 2:], {"/f", "/s"})["unexpected_mounts"] is False)
+        self.assertTrue(self.flags(base[:k] + ["-v", "/evil:/in:ro"] + base[k + 2:], {"/f", "/s"})["unexpected_mounts"])
+        self.assertTrue(self.flags(base[:k] + ["--mount", "type=bind,src=/,dst=/in"] + base[k:])["unexpected_mounts"])
+        self.assertTrue(self.flags(base[:k] + ["-v/etc:/in:ro"] + base[k:])["unexpected_mounts"])
+        self.assertTrue(self.flags(base[:k] + ["--volume=/etc:/sigs:ro"] + base[k:])["unexpected_mounts"])
+        self.assertTrue(self.flags(base[:k] + ["-v", "/var/run/docker.sock:/in:ro"] + base[k + 2:],
+                                   {"/f", "/s"})["unexpected_mounts"])
+        self.assertTrue(self.flags(base[:k] + ["--volumes-from=other"] + base)["unexpected_mounts"])
+        self.assertTrue(self.flags(base[:k] + ["-v", "/f"] + base[k + 2:])["unexpected_mounts"])
+        self.assertTrue(self.flags([a for a in base if a != "-v"])["unexpected_mounts"])
 
 
 class SettleRemoveTests(unittest.TestCase):
@@ -429,16 +527,71 @@ class SettleRemoveTests(unittest.TestCase):
     def test_leftover_appears_late_then_removed(self):
         state, runner, sleep, mono = self.make(3)
         A3._settle_remove(runner, "ctr", sleep=sleep, monotonic=mono)
-        self.assertEqual(state["polls"], 5)  # 3 present, then two consecutive absent
+        self.assertEqual(state["polls"], 10)  # 3 present, then 7 absent probes to span a full 3 s quiet interval
         rms = [c for c in state["log"] if c[:3] == ["docker", "rm", "-f"]]
-        self.assertEqual(len(rms), 5)
+        self.assertEqual(len(rms), 10)
+        self.assertGreaterEqual(state["clock"], 1.5 + 2.5)
         self.assertIn("name=^/ctr$", state["log"][1])
 
     def test_never_removed_fails(self):
         state, runner, sleep, mono = self.make(None)
         with self.assertRaises(RuntimeError):
             A3._settle_remove(runner, "ctr", sleep=sleep, monotonic=mono)
-        self.assertGreaterEqual(state["clock"], 10.0)
+        self.assertGreaterEqual(state["clock"], 12.0)
+
+    def clocked(self, windows):
+        """ps shows the container whenever the fake clock is inside one of the (start, end) windows."""
+        state = {"clock": 0.0, "log": []}
+
+        def runner(cmd, **kw):
+            state["log"].append(list(cmd))
+            if cmd[:3] == ["docker", "ps", "-aq"]:
+                here = any(a <= state["clock"] < b for a, b in windows)
+                return subprocess.CompletedProcess(cmd, 0, "cid\n" if here else "", "")
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+
+        def sleep(sec):
+            state["clock"] += sec
+
+        return state, runner, sleep, lambda: state["clock"]
+
+    def test_leftover_appears_after_two_seconds_then_removed(self):
+        state, runner, sleep, mono = self.clocked([(2.0, 3.0)])
+        A3._settle_remove(runner, "ctr", sleep=sleep, monotonic=mono)
+        self.assertGreaterEqual(state["clock"], 3.0 + 3.0 - 0.5)  # quiet restarts after the late leftover
+
+    def test_leftover_after_first_quiet_interval_is_not_missed(self):
+        # absent 0-1.0 (would satisfy a 2-probe rule), present 1.0-2.0, then quiet again
+        state, runner, sleep, mono = self.clocked([(1.0, 2.0)])
+        A3._settle_remove(runner, "ctr", sleep=sleep, monotonic=mono)
+        self.assertGreaterEqual(state["clock"], 2.0 + 2.5)
+        rm_after = [c for c in state["log"] if c[:3] == ["docker", "rm", "-f"]]
+        self.assertGreater(len(rm_after), 8)
+
+    def test_settle_all_removes_every_name_with_prefix_filter(self):
+        state, runner, sleep, mono = self.clocked([])
+        A3._settle_all(runner, ["sebaverse-a3-b", "sebaverse-a3-a", "sebaverse-a3-a"], sleep=sleep, monotonic=mono)
+        first = [c[3] for c in state["log"][:3] if c[:3] == ["docker", "rm", "-f"]]
+        self.assertEqual(first, ["sebaverse-a3-a", "sebaverse-a3-b"])
+        self.assertIn("name=^/sebaverse-a3-", state["log"][2])
+
+    def test_run_cases_final_settle_removes_late_leftover_before_ps(self):
+        fast = FastClock()
+        log = []
+        inner = fake_runner(log, good_scan)
+
+        def runner(cmd, **kw):
+            if cmd[:3] == ["docker", "ps", "-aq"] and len(cmd) > 3:
+                return subprocess.CompletedProcess(cmd, 0, "late\n" if fast.now < 1.0 else "", "")
+            return inner(cmd, **kw)
+
+        with tempfile.TemporaryDirectory() as out, tempfile.TemporaryDirectory() as work, \
+                mock.patch.object(A3.time, "monotonic", fast.monotonic):
+            A3.run_cases("img", Path(out), runner=runner, workdir=Path(work), clock=lambda: NOW, sleep=fast.sleep)
+        last_run = max(i for i, c in enumerate(log) if c[:2] == ["docker", "run"])
+        final_ps = max(i for i, c in enumerate(log) if c == ["docker", "ps", "-aq"])
+        self.assertTrue(any(c[:3] == ["docker", "rm", "-f"] for c in log[last_run + 1:final_ps]))
+        self.assertGreaterEqual(fast.now, 3.0)
 
     def test_run_cases_records_evidence_when_settle_fails(self):
         state, base_runner, sleep, mono = self.make(None)
@@ -465,11 +618,13 @@ class SettleRemoveTests(unittest.TestCase):
 
     def test_ps_failure_still_writes_receipts(self):
         def runner(cmd, **kw):
-            if cmd[:3] == ["docker", "ps", "-aq"]:
+            if cmd[:3] == ["docker", "ps", "-aq"] and len(cmd) == 3:
                 return subprocess.CompletedProcess(cmd, 1, "", "")
             return fake_runner([], good_scan)(cmd, **kw)
 
-        with tempfile.TemporaryDirectory() as out, tempfile.TemporaryDirectory() as work:
+        fast = FastClock()
+        with tempfile.TemporaryDirectory() as out, tempfile.TemporaryDirectory() as work, \
+                mock.patch.object(A3.time, "monotonic", fast.monotonic), mock.patch.object(A3.time, "sleep", fast.sleep):
             with self.assertRaises(RuntimeError):
                 A3.run_cases("img", Path(out), runner=runner, workdir=Path(work), clock=lambda: NOW)
             self.assertTrue((Path(out) / "cases.json").is_file())

@@ -467,29 +467,48 @@ def _force_remove(runner, name: str) -> None:
         pass
 
 
-def _settle_remove(runner, name: str, sleep=None, monotonic=None, budget: float = 10.0, interval: float = 0.5) -> None:
-    """After a client-side timeout the daemon may still be creating the container: remove until absent twice in a row.
+def _settle(runner, names, ps_filter, sleep=None, monotonic=None, budget: float = 12.0, interval: float = 0.5,
+            quiet: float = 3.0) -> None:
+    """Remove containers until none match for `quiet` seconds (and >= 6 consecutive probes at 0.5 s).
 
-    Raises RuntimeError if the container is still present when the time budget is spent.
+    After a client-side timeout the daemon may still create the container later, so absence must persist.
+    Raises RuntimeError if that is not reached within `budget` seconds.
     """
     sleep = sleep or time.sleep
     monotonic = monotonic or time.monotonic
-    deadline = monotonic() + budget
+    needed = max(2, int(quiet / interval + 0.999))
+    start = monotonic()
+    quiet_since = None
     absent_in_a_row = 0
     while True:
         try:
-            runner(["docker", "rm", "-f", name], capture_output=True, text=True, timeout=60)
-            probe = runner(["docker", "ps", "-aq", "--filter", f"name=^/{name}$"],
+            for name in names:
+                runner(["docker", "rm", "-f", name], capture_output=True, text=True, timeout=60)
+            probe = runner(["docker", "ps", "-aq", "--filter", ps_filter],
                            capture_output=True, text=True, timeout=60)
             present = probe.returncode != 0 or bool(_text(probe.stdout).strip())
         except Exception:  # noqa: BLE001 - treat as still present
             present = True
-        absent_in_a_row = 0 if present else absent_in_a_row + 1
-        if absent_in_a_row >= 2:
-            return
-        if monotonic() >= deadline:
-            raise RuntimeError(f"container {name} still present after timeout cleanup budget")
+        now = monotonic()
+        if present:
+            absent_in_a_row, quiet_since = 0, None
+        else:
+            absent_in_a_row += 1
+            quiet_since = now if quiet_since is None else quiet_since
+            if absent_in_a_row >= needed and now - quiet_since >= quiet:
+                return
+        if now - start >= budget:
+            raise RuntimeError(f"containers {list(names)} still present or not quiet after cleanup budget")
         sleep(interval)
+
+
+def _settle_remove(runner, name: str, sleep=None, monotonic=None, **kw) -> None:
+    _settle(runner, [name], f"name=^/{name}$", sleep=sleep, monotonic=monotonic, **kw)
+
+
+def _settle_all(runner, names, sleep=None, monotonic=None, **kw) -> None:
+    """Final pass over every container name this run used, before the global `docker ps -aq` assertion."""
+    _settle(runner, sorted(set(names)), "name=^/sebaverse-a3-", sleep=sleep, monotonic=monotonic, **kw)
 
 
 # ---------------------------------------------------------------- cases
@@ -592,6 +611,7 @@ def run_version_probe(image: str, runner=None, sleep=None) -> dict:
         else:
             _force_remove(runner, name)
     return {
+        "container_name": name, "mount_source": tmp,
         "command": cmd, "exit_code": exit_code, "stdout": out[:MAX_CAPTURE], "stderr": err[:MAX_CAPTURE],
         "timed_out": timed_out, "duration_seconds": round(duration, 3),
         "ok": exit_code == 0 and out.startswith("ClamAV"),
@@ -606,21 +626,73 @@ def docker_ps_all(runner=None) -> list[str]:
     return [line for line in _text(proc.stdout).split() if line]
 
 
-def derive_run_flags(commands: list[list[str]]) -> dict:
-    """Derive safety flags from the docker commands actually recorded, not from constants."""
-    flat = [arg for cmd in commands for arg in cmd]
-    databases = {a.split("=", 1)[1] for a in flat if a.startswith("--database=")}
+def derive_run_flags(commands: list[list[str]], image: str | None = None, allowed_sources=None) -> dict:
+    """Derive safety flags from the docker commands actually recorded. Unsafe/unknown shapes report the unsafe state.
+
+    Returns official_databases_used, freshclam_invoked, network_enabled, unexpected_mounts (True = unsafe).
+    Only `--database` values /sigs and the deliberately nonexistent /sigs-does-not-exist are treated as authored.
+    """
     allowed_db = {"/sigs", "/sigs-does-not-exist"}
-    no_net = all(
-        any(cmd[i:i + 2] == ["--network", "none"] for i in range(len(cmd) - 1)) for cmd in commands
-    ) if commands else False
-    return {
-        "official_databases_used": bool(commands) and (
-            bool(databases - allowed_db) or any(re.search(r"\.c[vl]d\b", a) for a in flat)
-        ),
-        "freshclam_invoked": any("freshclam" in a for a in flat),
-        "network_enabled": not no_net,
-    }
+    flags = {"official_databases_used": False, "freshclam_invoked": False, "network_enabled": False,
+             "unexpected_mounts": False}
+    if not commands or image is None:
+        return {k: True for k in flags}
+    for cmd in commands:
+        if not isinstance(cmd, list) or not all(isinstance(a, str) for a in cmd) or image not in cmd:
+            return {k: True for k in flags}
+        idx = cmd.index(image)
+        pre = cmd[:idx]
+        # network: exactly one network flag in the whole command, before the image, spelled `--network none`/`=none`
+        net_flags = [a for a in cmd if a in {"--net", "--network"} or a.startswith(("--net=", "--network="))]
+        ok_net = (
+            len(net_flags) == 1
+            and ((pre.count("--network") == 1 and "--network" in pre
+                  and pre[pre.index("--network") + 1:pre.index("--network") + 2] == ["none"])
+                 or "--network=none" in pre)
+        )
+        if not ok_net:
+            flags["network_enabled"] = True
+        # databases
+        for n, arg in enumerate(cmd):
+            value = None
+            if arg.startswith("--database="):
+                value = arg.split("=", 1)[1]
+            elif arg in {"-d", "--database"}:
+                value = cmd[n + 1] if n + 1 < len(cmd) else ""
+            elif re.fullmatch(r"-d.+", arg) and not arg.startswith("--"):
+                value = arg[2:]
+            if value is not None and value not in allowed_db:
+                flags["official_databases_used"] = True
+            if re.search(r"\.(?:cvd|cld|cud)\b", arg, re.IGNORECASE):
+                flags["official_databases_used"] = True
+            if "freshclam" in arg or arg == "update" or arg.startswith("--" + "update"):
+                flags["freshclam_invoked"] = True
+        # mounts: only `-v <host>:/in:ro` and `-v <host>:/sigs:ro` from authored sources
+        n = 0
+        while n < len(cmd):
+            arg = cmd[n]
+            if arg in {"--mount", "--volumes-from"} or arg.startswith(("--mount=", "--volumes-from=")):
+                flags["unexpected_mounts"] = True
+            vol = None
+            if arg in {"-v", "--volume"}:
+                vol = cmd[n + 1] if n + 1 < len(cmd) else ""
+                n += 1
+            elif arg.startswith("--volume="):
+                vol = arg.split("=", 1)[1]
+            elif arg.startswith("-v") and len(arg) > 2 and not arg.startswith("--"):
+                vol = arg[2:]
+            if vol is not None:
+                parts = vol.split(":")
+                if (
+                    len(parts) != 3 or parts[1] not in {"/in", "/sigs"} or parts[2] != "ro"
+                    or (allowed_sources is not None and parts[0] not in allowed_sources)
+                ):
+                    flags["unexpected_mounts"] = True
+            n += 1
+        if sum(1 for a in cmd if a in {"-v", "--volume"} or a.startswith("--volume=")) != 2 or any(
+                a.startswith("-v") and len(a) > 2 and not a.startswith("--") for a in cmd):
+            flags["unexpected_mounts"] = True
+    return flags
 
 
 def run_cases(image: str, out_dir: Path, runner=None, clock=time.time, workdir: Path | None = None,
@@ -641,11 +713,13 @@ def run_cases(image: str, out_dir: Path, runner=None, clock=time.time, workdir: 
     version: dict = {}
     remaining: list[str] = ["unchecked"]
     error: str | None = None
+    meta = None
     try:
         meta = materialize_fixtures(base, clock=clock)
         version = run_version_probe(image, runner, sleep=sleep)
         for case in build_cases():
             results.append(run_case(case, image=image, meta=meta, runner=runner, clock=clock, sleep=sleep))
+        _settle_all(runner, [version["container_name"]] + [r["container_name"] for r in results], sleep=sleep)
         remaining = docker_ps_all(runner)
     except BaseException as exc:
         error = f"{type(exc).__name__}: {exc}"
@@ -658,6 +732,7 @@ def run_cases(image: str, out_dir: Path, runner=None, clock=time.time, workdir: 
             error is None and bool(results) and len(results) == len(build_cases()) and not failed
             and bool(version.get("ok")) and remaining == []
         )
+        allowed_sources = set(meta["dirs"].values()) | {version.get("mount_source")} if meta else None
         commands = ([version["command"]] if version.get("command") else []) + [r["command"] for r in results]
         cases_doc = {
             "schema_version": 1,
@@ -694,7 +769,7 @@ def run_cases(image: str, out_dir: Path, runner=None, clock=time.time, workdir: 
             "containers_remaining_after_run": remaining,
             "error": error,
             "all_assertions_passed": passed,
-            **derive_run_flags(commands),
+            **derive_run_flags(commands, image, allowed_sources),
         }
         (out_dir / "cases.json").write_text(json.dumps(cases_doc, indent=2) + "\n", encoding="utf-8")
         (out_dir / "scan-a3-summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
