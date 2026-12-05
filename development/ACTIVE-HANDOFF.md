@@ -7,3 +7,6 @@ Founder authorized AUTH-036. Mapper fix (limit alert counted as infected -> inco
 
 ## AUTH-036 outcome — 5 December 2026
 Run 47572788335 (commit 543c253) success, 10/10, independent verdict ACCEPT WITH CORRECTIONS ([record](evidence/scanner-a3-run-47572788335.md)). Scanner still NOT qualified; approved-assets.json empty; F3 held. No native budget remains. Next unit (software only, needs no new authorization): typed scan verdicts replacing the dict in `record_clean_scan` and removal of caller-supplied `assets` (see runtime-bypass-audit), binding the scan command line. Founder decisions still open: official definitions rights, glibc PDF worker base, Rust crate inventory, isolation qualification, R039 fidelity.
+
+## Typed scan verdict checkpoint — 5 December 2026
+Branch `codex/ingestion-typed-scan-verdict-2026-12-05` (stacked on the A3 branch): typed `ScanVerdict`, bridge refuses dict verdicts ([record](evidence/ingestion-typed-scan-verdict-2026-12-05.md)). Local: 10 pure tests pass; backend pytest/PostgreSQL probe NOT run locally (CI first). Next: read CI on this branch, fix from actual logs; then finding 1 (remove caller-supplied assets) as its own CI cycle.

@@ -29,7 +29,13 @@ from modules.ingestion.cleanup import run_batch
 from modules.operations.models import ConsentCleanupIntent
 from modules.ingestion import cleanup as cleanup_module, service as service_module
 from modules.ingestion.storage import PrivateObjects
+from workers.parser.scan_verdict import ScanVerdict
 from modules.ingestion.service import allocate,accept_bytes,process,approve,resolve,withdraw,RuntimeAssets,Denied,Conflict,review_manifest
+
+
+def _typed_verdict(result):
+    """Authored fixture dict -> typed verdict; the bridge refuses plain dicts."""
+    return ScanVerdict(result['asset_id'], result['sha256'], result['status'], 'd' * 64, 'e' * 64)
 
 
 class FixtureScanner:
@@ -181,7 +187,7 @@ def authority_bridge_checks():
                 self.compute(self)
             assert captured == [payload]
             result = super().scan(captured[0])
-            self.authority.record_clean_scan(self.claim.pk, result,
+            self.authority.record_clean_scan(self.claim.pk, _typed_verdict(result),
                 timezone.now() + timedelta(seconds=60))
             return result
 
@@ -386,8 +392,8 @@ def authority_bridge_checks():
             gate, authority = bridge()
             claim, source = manual(case, authority)
             release(authority, claim, source, [])
-            authority.record_clean_scan(claim.pk, {'asset_id': FixtureScanner.asset_id,
-                'sha256': digest, 'status': 'clean'}, timezone.now() + timedelta(seconds=60))
+            authority.record_clean_scan(claim.pk, _typed_verdict({'asset_id': FixtureScanner.asset_id,
+                'sha256': digest, 'status': 'clean'}), timezone.now() + timedelta(seconds=60))
             with transaction.atomic():
                 _, upload = service_module.locked(case.upload.pk)
                 parser_claim = record_parser_claim(upload, claim, FixtureParser.asset_id)
@@ -411,8 +417,8 @@ def authority_bridge_checks():
         other_captures = []
         release(authority, other_claim, other_source, other_captures)
         assert other_captures == ['captured']
-        authority.record_clean_scan(other_claim.pk, {'asset_id': FixtureScanner.asset_id,
-            'sha256': digest, 'status': 'clean'}, timezone.now() + timedelta(seconds=60))
+        authority.record_clean_scan(other_claim.pk, _typed_verdict({'asset_id': FixtureScanner.asset_id,
+            'sha256': digest, 'status': 'clean'}), timezone.now() + timedelta(seconds=60))
         assert Upload.objects.get(pk=unrelated.upload.pk).status == 'processing'
         checks.append('bridge-upload-withdraw-selective-object-fence')
 
@@ -890,9 +896,9 @@ def authority_bridge_checks():
             raise AssertionError('Expected PinnedWitnesses to be frozen')
         captures = []
         release(authority, claim, source, captures)
-        authority.record_clean_scan(claim.pk, {
+        authority.record_clean_scan(claim.pk, _typed_verdict({
             'asset_id': FixtureScanner.asset_id, 'sha256': digest, 'status': 'clean',
-        }, timezone.now() + timedelta(seconds=60))
+        }), timezone.now() + timedelta(seconds=60))
         with transaction.atomic():
             _, upload = service_module.locked(case.upload.pk)
             parser_claim = record_parser_claim(upload, claim, FixtureParser.asset_id)

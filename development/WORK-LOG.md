@@ -328,3 +328,4 @@ Terms read (official database terms unclear). Built A3 harness with worker, thre
 - 2026-12-05 — AUTH-036: A3 mapper precedence fix, replay tests (65 pass), independent prep review ACCEPT WITH CORRECTIONS; activation push to `codex/scanner-a3-authorized-20261205-r2` follows.
 
 - 2026-12-05 — AUTH-036 run 47572788335 success (10/10), post-run review ACCEPT WITH CORRECTIONS; recorded. Scanner not qualified.
+- 2026-12-05 — typed ScanVerdict at authority bridge (review ACCEPT WITH CORRECTIONS); backend tests CI-only.

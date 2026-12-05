@@ -22,6 +22,7 @@ from modules.access.service import authorized_witnesses
 from modules.identity import consent
 from workers.parser.digital_pdf import _SCANNER_ID, _matches
 from workers.parser.dispatch_deadline import DispatchDeadline
+from workers.parser.scan_verdict import ScanVerdict
 from workers.parser.release_gate import (
     REASON_CODES, BrokerCommitOutcome, ReleaseGate, ReleaseGateError, ScanAttestation, SourceIdentity,
 )
@@ -371,20 +372,21 @@ class SyntheticAuthorityBridge:
         )
 
     @_command
-    def record_clean_scan(self, scanner_claim_id, result, scan_expires_at):
-        """Bind a trusted authored fixture verdict to its original scanner release."""
-        if type(result) is not dict or len(result) != 3:
-            raise ReleaseGateError('invalid_argument')
-        verdict = result.copy()
-        if (any(type(key) is not str or type(value) is not str for key, value in verdict.items())
-                or verdict.keys() != {'asset_id', 'sha256', 'status'}):
+    def record_clean_scan(self, scanner_claim_id, verdict, scan_expires_at):
+        """Bind a typed clean scan verdict to its original scanner release.
+
+        Only a `ScanVerdict` is accepted; plain dicts are refused. The verdict's definitions identity and command
+        digest are validated by the type but are not yet cross-checked here: the qualified scanner controller that
+        produces them does not exist (scanner not qualified; see development/evidence/scanner-a3-run-47572788335.md).
+        """
+        if type(verdict) is not ScanVerdict or not verdict.is_clean:
             raise ReleaseGateError('invalid_argument')
         claim = _committed_claim(scanner_claim_id)
         registration = self._registrations.get(claim.dispatch_id)
         if registration is None or not registration.matches_scanner(claim):
             raise ReleaseGateError('authority_denied')
-        if verdict != {'asset_id': registration.scanner_id,
-                       'sha256': registration.expected['source_sha256'], 'status': 'clean'}:
+        if (verdict.scanner_id != registration.scanner_id
+                or verdict.source_sha256 != registration.expected['source_sha256']):
             raise ReleaseGateError('invalid_argument')
         attestation = ScanAttestation(
             dispatch_id=str(claim.dispatch_id), scanner_id=registration.scanner_id,
