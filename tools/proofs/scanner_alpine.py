@@ -275,6 +275,37 @@ def _installed_pairs(fs: dict[str, dict], label: str) -> list[tuple[str, str]]:
     return _parse_apk_installed(entry["content"].decode("utf-8"))
 
 
+def _stale_owned_paths(installed_text: str, stale_names: set[str]) -> tuple[set[str], set[str]]:
+    """Files and directories that /lib/apk/db/installed (F:/R: lines) assigns to the stale packages."""
+    files: set[str] = set()
+    dirs: set[str] = set()
+    pkg: str | None = None
+    cur_dir = ""
+    for line in installed_text.splitlines() + [""]:
+        if not line.strip():
+            pkg, cur_dir = None, ""
+        elif line.startswith("P:"):
+            pkg = line[2:].strip()
+        elif line.startswith("F:"):
+            cur_dir = line[2:].strip().strip("/")
+            if pkg in stale_names and cur_dir:
+                dirs.add(cur_dir)
+        elif line.startswith("R:") and pkg in stale_names:
+            name = line[2:].strip()
+            files.add(f"{cur_dir}/{name}" if cur_dir else name)
+    return files, dirs
+
+
+def _whiteout_allowed(target: str, parent_fs: dict[str, dict], owned_files: set[str], owned_dirs: set[str]) -> bool:
+    if target in owned_files:
+        return True
+    if target in owned_dirs:
+        prefix = target + "/"
+        below = [k for k in parent_fs if k.startswith(prefix)]
+        return all(k in owned_files or k in owned_dirs for k in below)
+    return False
+
+
 def scan_embedded_components(files: dict[str, bytes]) -> list[dict]:
     """Sorted unique Rust crate name/version pairs found in cargo registry path strings (heuristic)."""
     found: set[tuple[str, str]] = set()
@@ -305,11 +336,13 @@ def build_embedded_inventory(fs: dict[str, dict]) -> dict:
     scan_paths = sorted(
         p for p in hashed if p.startswith("usr/lib/libclamav.so") or p in {"usr/bin/clamscan", "usr/bin/freshclam"}
     )
+    components = scan_embedded_components({p: contents[p] for p in scan_paths})
     return {
         "schema_version": 1,
         "heuristic": True,
         "note": EMBEDDED_NOTE,
-        "components": scan_embedded_components({p: contents[p] for p in scan_paths}),
+        "components": components,
+        "inventory_inconclusive": not components,
         "scanned_files": [
             {"path": p, "sha256": hashed[p], "size": len(contents[p])} for p in scan_paths
         ],
@@ -455,6 +488,9 @@ def inspect_oci_archive(
     leftover_apks = sorted({norm for norm, _, _ in apk_layer_records if norm.endswith(".apk")})
     apk_log_verified = False
     whiteouts: list[str] = []
+    stale_files, stale_dirs = _stale_owned_paths(
+        parent_fs["lib/apk/db/installed"]["content"].decode("utf-8"), set(parent_info["base_installed_stale"])
+    )
     non_root_dirs: dict[str, str] = {}
     for norm, member, _ in apk_layer_records:
         base = norm.rsplit("/", 1)[-1]
@@ -463,6 +499,10 @@ def inspect_oci_archive(
         if base.startswith(".wh."):
             target = norm.rsplit("/", 1)[0] + "/" + base[4:] if "/" in norm else base[4:]
             _require(target in parent_fs, f"Whiteout of path absent from parent: {target}")
+            _require(
+                _whiteout_allowed(target, parent_fs, stale_files, stale_dirs),
+                f"Whiteout not covered by a replaced stale package: {target}",
+            )
             whiteouts.append(target)
             continue
         _require(
@@ -704,6 +744,7 @@ def build_and_inspect(root: Path = ROOT, out_dir: Path = DEFAULT_OUT) -> dict:
         "inspection_path": str(out_dir / "inspection.json"),
         "embedded_components_path": str(out_dir / "embedded-components.json"),
         "image_executed": False,
+        "imported_helper_sha256": _sha256_file(Path(__file__).resolve().parent / "postgres_option_c.py"),
     }
     (out_dir / "build-receipt.json").write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
     return receipt
@@ -727,6 +768,7 @@ def summarize_scan(
     kev_ids: set[str] | None = None,
     inspection_path: Path | None = None,
     manifest: dict | None = None,
+    embedded_path: Path | None = None,
 ) -> dict:
     """Summarize Syft SBOM + Grype results. Fails closed on missing/malformed inputs; never claims qualification."""
     sbom_path, cves_path, out_path = Path(sbom_path), Path(cves_path), Path(out_path)
@@ -741,6 +783,11 @@ def summarize_scan(
         "Grype report descriptor missing or not grype",
     )
     inspection = _load_json_object(inspection_path, "inspection.json") if inspection_path is not None else None
+    ignored = cves_doc.get("ignoredMatches")
+    ignored_count = len(ignored) if isinstance(ignored, list) else (0 if ignored in (None, []) else 1)
+    embedded_inconclusive = None
+    if embedded_path is not None and Path(embedded_path).is_file():
+        embedded_inconclusive = _load_json_object(embedded_path, "embedded-components.json").get("inventory_inconclusive")
     active_kev = _fetch_kev_ids() if kev_ids is None else set(kev_ids)
 
     by_severity = {s: 0 for s in SEVERITIES}
@@ -797,7 +844,9 @@ def summarize_scan(
         )
         if hit
     ]
-    if pipeline_verdict != "VERIFIED_PASS":
+    if ignored_count:
+        clearance = "NOT_CLEARED_BLOCKED_IGNORED_MATCHES"
+    elif pipeline_verdict != "VERIFIED_PASS":
         clearance = "NOT_CLEARED_PIPELINE_NOT_VERIFIED"
     elif reasons:
         clearance = "NOT_CLEARED_BLOCKED_" + "_".join(reasons)
@@ -817,6 +866,8 @@ def summarize_scan(
         "pipeline_verdict": pipeline_verdict,
         "pipeline_problems": pipeline_problems,
         "security_clearance_verdict": clearance,
+        "ignored_matches": ignored_count,
+        "embedded_inventory_inconclusive": embedded_inconclusive,
         "scanner_qualified": False,
         "qualification_note": (
             "This summary is a point-in-time vulnerability-match result for a synthetic CI build only. "
@@ -856,6 +907,7 @@ def main(argv: list[str] | None = None) -> int:
             args.cves or (args.out_dir / "image-cves.json"),
             args.out or (args.out_dir / "scan-summary.json"),
             inspection_path=args.out_dir / "inspection.json",
+            embedded_path=args.out_dir / "embedded-components.json",
         )
     else:
         parser.error(f"Unknown command: {args.command}")

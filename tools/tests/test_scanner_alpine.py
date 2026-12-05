@@ -370,6 +370,15 @@ class EmbeddedInventoryTests(unittest.TestCase):
             ],
         )
 
+    def test_empty_components_flags_inconclusive(self):
+        def f(c):
+            return {"type": "file", "uid": 0, "gid": 0, "mode": 0o755, "content": c}
+        fs = {"usr/lib/libclamav.so.12.0.1": f(b"none"), "usr/bin/clamscan": f(b"a"), "usr/bin/freshclam": f(b"b")}
+        inv = self.m.build_embedded_inventory(fs)
+        self.assertIs(inv["inventory_inconclusive"], True)
+        fs["usr/lib/libclamav.so.12.0.1"] = f(CRATE_BLOB)
+        self.assertIs(self.m.build_embedded_inventory(fs)["inventory_inconclusive"], False)
+
     def test_no_markers_gives_empty_list(self):
         self.assertEqual(self.m.scan_embedded_components({"a": b"nothing here registry/src/ no"}), [])
 
@@ -417,7 +426,9 @@ class OciArchiveInspectionTests(unittest.TestCase):
         blocks = ["P:musl\nV:1.2.5-r21\n\n", "P:ca-certificates-bundle\nV:20260101-r0\n\n"]
         blocks += [f"P:{n}\nV:{v}\n\n" for n, v in parent_extra]
         if stale:
-            blocks += [f"P:{n}\nV:{v}\n\n" for n, v in self.real_manifest["parent"]["base_installed_stale"].items()]
+            for n, v in self.real_manifest["parent"]["base_installed_stale"].items():
+                extra_f = "F:etc\nR:securetty\n" if n == "busybox" else ""
+                blocks.append(f"P:{n}\nV:{v}\n{extra_f}\n")
         else:
             for pkg in self.real_manifest["packages"]:
                 if pkg["name"] in drop:
@@ -438,6 +449,9 @@ class OciArchiveInspectionTests(unittest.TestCase):
             ("bin/sh", "/bin/busybox", "symlink", 0o777),
             ("usr/lib/libcrypto.so.3", b"old", "file", 0o755),
             ("usr/lib/libssl.so.3", b"old", "file", 0o755),
+            ("etc", "", "dir", 0o755),
+            ("etc/securetty", b"tty", "file", 0o644),
+            ("etc/passwd", b"root", "file", 0o644),
         ])
         parent_gz = gzip.compress(parent_tar, mtime=0)
         parent_config = {
@@ -593,6 +607,23 @@ class OciArchiveInspectionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "recipe manifest"):
             self.m.inspect_oci_archive(self.archive_path, pm, pc, pl, manifest, expected)
 
+    def test_helpers_whiteout_directory_coverage(self):
+        files = {"bin/busybox"}
+        self.assertTrue(self.m._whiteout_allowed("bin", {"bin/busybox": {}}, files, {"bin"}))
+        self.assertFalse(self.m._whiteout_allowed("bin", {"bin/busybox": {}, "bin/other": {}}, files, {"bin"}))
+
+    def test_whiteout_of_stale_package_file_accepted(self):
+        result = self._inspect(run_entries=[("etc/.wh.securetty", b"", "file", 0o644)])
+        self.assertEqual(result["apk_layer_whiteouts"], ["etc/securetty"])
+
+    def test_whiteout_of_etc_passwd_rejected(self):
+        with self.assertRaisesRegex(ValueError, "Whiteout of path absent|not covered"):
+            self._inspect(run_entries=[("etc/.wh.passwd", b"", "file", 0o644)])
+
+    def test_opaque_whiteout_rejected(self):
+        with self.assertRaisesRegex(ValueError, "Opaque whiteout forbidden"):
+            self._inspect(run_entries=[("usr/lib/.wh..wh..opq", b"", "file", 0o644)])
+
     def test_missing_clamscan_fails(self):
         with self.assertRaisesRegex(ValueError, "missing regular file: usr/bin/clamscan"):
             self._inspect(omit=("usr/bin/clamscan",))
@@ -747,6 +778,21 @@ class ScanSummaryTests(unittest.TestCase):
         self.inspection.unlink()
         with self.assertRaisesRegex(ValueError, "Missing"):
             self._run()
+
+    def test_ignored_matches_fail_closed(self):
+        self.cves.write_text(json.dumps({"matches": [], "ignoredMatches": [{"vulnerability": {"id": "CVE-1"}}],
+                                         "descriptor": {"name": "grype"}}), encoding="utf-8")
+        s = self._run()
+        self.assertEqual(s["security_clearance_verdict"], "NOT_CLEARED_BLOCKED_IGNORED_MATCHES")
+        self.assertEqual(s["ignored_matches"], 1)
+
+    def test_inconclusive_inventory_surfaced_not_failed(self):
+        self._cves([])
+        emb = self.root / "embedded-components.json"
+        emb.write_text(json.dumps({"inventory_inconclusive": True, "components": []}), encoding="utf-8")
+        s = self.m.summarize_scan(self.sbom, self.cves, self.out, kev_ids=set(), inspection_path=self.inspection, embedded_path=emb)
+        self.assertIs(s["embedded_inventory_inconclusive"], True)
+        self.assertEqual(s["pipeline_verdict"], "VERIFIED_PASS")
 
     def test_cli_defaults_and_kev_fetch(self):
         self._cves([self._match("CVE-5", "High")])
