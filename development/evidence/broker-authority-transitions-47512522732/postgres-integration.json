@@ -1,0 +1,20 @@
+{
+  "status": "pass",
+  "task": "DEV-006",
+  "database": "PostgreSQL17 real instance",
+  "image": "sha256:a50c2e0e08cb4515482cc23fd0f1f714ad2ed8eb533b8395565819a2d2f9f54d",
+  "source_reference": "oci-archive:work/f2-security/postgres-derived.oci.tar",
+  "platform_manifest_digest": "sha256:a50c2e0e08cb4515482cc23fd0f1f714ad2ed8eb533b8395565819a2d2f9f54d",
+  "network": "task-owned internal Docker bridge; verified endpoint exposed only through owned127.0.0.1 relay",
+  "native_preuse_report": "work/f2-security/preuse-result.json",
+  "native_preuse_sha256": "31b5cd9a753bb38ba46c9c57f784d1c53dac7ee5e999aebe6c56b1c8f5245d51",
+  "binding": "PSYCOPG_IMPL=python with reviewed system libpq",
+  "checks": [
+    "actual framework migrations",
+    "server major17",
+    "no pending migrations",
+    "synthetic session roundtrip/cleanup",
+    "database readiness200"
+  ],
+  "teardown": "task-owned relay/container/volumes/internal network removed; synthetic env removed; static imported image cache remains only on disposable runner"
+}
