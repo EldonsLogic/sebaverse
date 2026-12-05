@@ -312,3 +312,6 @@ Closing foundation 301/document validation/arithmetic/diff checks passed; all ei
 
 ## 2026-12-05 — Scanner/PDF recovery decision and bypass audit
 Verified PR 32 head 2e1027d, six checks green. Wrote recovery proposal (Unit A1 go/no-go on one Alpine ClamAV set; PDF engine already decided by AUTH-013; glibc worker base flagged) with independent read-only review ACCEPT WITH CORRECTIONS applied. Two read-only agents audited callable bypasses: no scanner-error-as-clean path; open medium findings recorded, no code changed. Branch codex/scanner-pdf-recovery-decision-2026-12-05, records only. Not run: product tests, native anything.
+
+## 2026-12-05 — Scanner Unit A1
+Founder authorized A1. Fetched and verified (RSA, pinned key) Alpine v3.24 main/community APKINDEX; ClamAV 1.4.7-r0, 32-package closure resolved, fixed OpenSSL/libxml2 versions present. GO to A2 (conditional). No downloads, installs or execution.
