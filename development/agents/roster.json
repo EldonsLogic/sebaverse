@@ -12,7 +12,7 @@
         "Orchestrator",
         "Records"
       ],
-      "status": "active",
+      "status": "completed",
       "files": [
         "development shared records",
         "workers/parser contracts and invalidation map"
@@ -25,7 +25,7 @@
       ],
       "model": "gpt-6.1-sol",
       "reasoning_effort": "high",
-      "status": "preparation_completed",
+      "status": "completed",
       "files": [
         "read-only source/test/runtime review"
       ]
@@ -38,13 +38,13 @@
       ],
       "model": "gpt-6.1-sol",
       "reasoning_effort": "medium",
-      "status": "preparation_completed",
+      "status": "completed",
       "files": [
         "read-only PostgreSQL fixture audit"
       ]
     }
   ],
-  "run_status": "preparation_accepted_runtime_pending",
+  "run_status": "bounded_cleanup_runtime_accepted",
   "scope": "DEV-010 R040/R046 timed-expiry witness pinning across dispatches (register_claim and release_stage authority_check)",
   "previous_run_authors": [
     {
