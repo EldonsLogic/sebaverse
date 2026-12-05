@@ -246,6 +246,9 @@ def map_scan_result(
 ) -> dict:
     """Host-side fail-closed verdict. status == 'clean' ONLY if every positive condition holds.
 
+    NOTE: the mapper does not bind the scanned command line (e.g. --alert-exceeds-max=yes); bind it when wiring into
+    ingestion.
+
     Everything else maps to infected / incomplete / error / stale with machine reasons; any malformed or unknown
     input shape yields status 'error'.
     """
@@ -464,12 +467,39 @@ def _force_remove(runner, name: str) -> None:
         pass
 
 
+def _settle_remove(runner, name: str, sleep=None, monotonic=None, budget: float = 10.0, interval: float = 0.5) -> None:
+    """After a client-side timeout the daemon may still be creating the container: remove until absent twice in a row.
+
+    Raises RuntimeError if the container is still present when the time budget is spent.
+    """
+    sleep = sleep or time.sleep
+    monotonic = monotonic or time.monotonic
+    deadline = monotonic() + budget
+    absent_in_a_row = 0
+    while True:
+        try:
+            runner(["docker", "rm", "-f", name], capture_output=True, text=True, timeout=60)
+            probe = runner(["docker", "ps", "-aq", "--filter", f"name=^/{name}$"],
+                           capture_output=True, text=True, timeout=60)
+            present = probe.returncode != 0 or bool(_text(probe.stdout).strip())
+        except Exception:  # noqa: BLE001 - treat as still present
+            present = True
+        absent_in_a_row = 0 if present else absent_in_a_row + 1
+        if absent_in_a_row >= 2:
+            return
+        if monotonic() >= deadline:
+            raise RuntimeError(f"container {name} still present after timeout cleanup budget")
+        sleep(interval)
+
+
 # ---------------------------------------------------------------- cases
 
 def build_cases() -> list[dict]:
     t = {"incomplete", "error"}
     return [
         {"id": "clean_pdf", "input": INPUT_FILES["clean"], "sigs": "sigs", "expected": {"clean"}},
+        {"id": "outer_timeout", "input": INPUT_FILES["clean"], "sigs": "sigs", "expected": {"incomplete"},
+         "timeout": 0.05},
         {"id": "hdb_detection_target_pdf", "input": INPUT_FILES["target"], "sigs": "sigs", "expected": {"infected"},
          "signature": by_name_rule_name(build_synthetic_fixture_bundle())},
         {"id": "hdb_runtime_eicar", "input": INPUT_FILES["eicar"], "sigs": "sigs", "expected": {"infected"},
@@ -477,17 +507,16 @@ def build_cases() -> list[dict]:
         {"id": "ndb_marker_file", "input": INPUT_FILES["marker"], "sigs": "sigs", "expected": {"infected"},
          "signature": NDB_SIGNATURE_NAME},
         {"id": "over_limit_file", "input": INPUT_FILES["large"], "sigs": "sigs", "expected": {"incomplete", "error"}},
-        {"id": "db_dir_missing", "input": INPUT_FILES["clean"], "sigs": "sigs", "database": "/sigs-does-not-exist",
+        {"id": "db_dir_missing", "observed_only": True, "input": INPUT_FILES["clean"], "sigs": "sigs", "database": "/sigs-does-not-exist",
          "observed_defs": "none", "expected": {"error"}},
-        {"id": "db_dir_empty", "input": INPUT_FILES["clean"], "sigs": "sigs-empty", "expected": {"error"}},
-        {"id": "db_corrupt", "input": INPUT_FILES["clean"], "sigs": "sigs-corrupt", "expected": {"error"}},
-        {"id": "input_nonexistent", "input": ABSENT_INPUT, "sigs": "sigs", "expected": {"error"}},
-        {"id": "outer_timeout", "input": INPUT_FILES["clean"], "sigs": "sigs", "expected": {"incomplete"},
-         "timeout": 0.05},
+        {"id": "db_dir_empty", "observed_only": True, "input": INPUT_FILES["clean"], "sigs": "sigs-empty", "expected": {"error"}},
+        {"id": "db_corrupt", "observed_only": True, "input": INPUT_FILES["clean"], "sigs": "sigs-corrupt", "expected": {"error"}},
+        {"id": "input_nonexistent", "observed_only": True, "input": ABSENT_INPUT, "sigs": "sigs", "expected": {"error"}},
     ]
 
 
-def run_case(case: dict, *, image: str, meta: dict, runner=None, clock=time.time, default_timeout=60) -> dict:
+def run_case(case: dict, *, image: str, meta: dict, runner=None, clock=time.time, default_timeout=60,
+             sleep=None) -> dict:
     runner = runner or subprocess.run
     dirs = meta["dirs"]
     name = f"sebaverse-a3-{case['id'].replace('_', '-')}-{uuid.uuid4().hex[:8]}"
@@ -500,7 +529,12 @@ def run_case(case: dict, *, image: str, meta: dict, runner=None, clock=time.time
     )
     try:
         exit_code, out, err, timed_out, duration = _docker_run(runner, cmd, case.get("timeout", default_timeout))
-    finally:
+    except BaseException:
+        _force_remove(runner, name)
+        raise
+    if timed_out:
+        _settle_remove(runner, name, sleep=sleep)
+    else:
         _force_remove(runner, name)
     after = sha256_file(host_input)
     if case.get("observed_defs") == "none":
@@ -528,6 +562,8 @@ def run_case(case: dict, *, image: str, meta: dict, runner=None, clock=time.time
         "expected_statuses": sorted(case["expected"]),
         "expected_signature": case.get("signature"),
         "exit_code": exit_code,
+        "observed_exit_code": exit_code,
+        "observed_only": bool(case.get("observed_only")),
         "timed_out": timed_out,
         "duration_seconds": round(duration, 3),
         "stdout": out[:MAX_CAPTURE],
@@ -540,7 +576,7 @@ def run_case(case: dict, *, image: str, meta: dict, runner=None, clock=time.time
     }
 
 
-def run_version_probe(image: str, runner=None) -> dict:
+def run_version_probe(image: str, runner=None, sleep=None) -> dict:
     runner = runner or subprocess.run
     name = f"sebaverse-a3-version-{uuid.uuid4().hex[:8]}"
     # Same restrictions as scan cases; bind sources are empty temp dirs because --version needs no inputs.
@@ -548,7 +584,12 @@ def run_version_probe(image: str, runner=None) -> dict:
         cmd = build_scan_command(image, name, tmp, tmp, ["--version"])
         try:
             exit_code, out, err, timed_out, duration = _docker_run(runner, cmd, 60)
-        finally:
+        except BaseException:
+            _force_remove(runner, name)
+            raise
+        if timed_out:
+            _settle_remove(runner, name, sleep=sleep)
+        else:
             _force_remove(runner, name)
     return {
         "command": cmd, "exit_code": exit_code, "stdout": out[:MAX_CAPTURE], "stderr": err[:MAX_CAPTURE],
@@ -565,7 +606,32 @@ def docker_ps_all(runner=None) -> list[str]:
     return [line for line in _text(proc.stdout).split() if line]
 
 
-def run_cases(image: str, out_dir: Path, runner=None, clock=time.time, workdir: Path | None = None) -> dict:
+def derive_run_flags(commands: list[list[str]]) -> dict:
+    """Derive safety flags from the docker commands actually recorded, not from constants."""
+    flat = [arg for cmd in commands for arg in cmd]
+    databases = {a.split("=", 1)[1] for a in flat if a.startswith("--database=")}
+    allowed_db = {"/sigs", "/sigs-does-not-exist"}
+    no_net = all(
+        any(cmd[i:i + 2] == ["--network", "none"] for i in range(len(cmd) - 1)) for cmd in commands
+    ) if commands else False
+    return {
+        "official_databases_used": bool(commands) and (
+            bool(databases - allowed_db) or any(re.search(r"\.c[vl]d\b", a) for a in flat)
+        ),
+        "freshclam_invoked": any("freshclam" in a for a in flat),
+        "network_enabled": not no_net,
+    }
+
+
+def run_cases(image: str, out_dir: Path, runner=None, clock=time.time, workdir: Path | None = None,
+              sleep=None) -> dict:
+    """Run all cases; receipts are written in a finally block so evidence survives exceptions (which re-raise).
+
+    Verdicts for the missing/empty/corrupt database and nonexistent input cases are host-mapper outcomes; the
+    engine's observed exit code is recorded but not asserted as proof the engine failed closed.
+    The mapper does not bind the scanned command line (for example --alert-exceeds-max=yes); that binding is for the
+    ingestion wiring unit.
+    """
     runner = runner or subprocess.run
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -574,46 +640,64 @@ def run_cases(image: str, out_dir: Path, runner=None, clock=time.time, workdir: 
     results: list[dict] = []
     version: dict = {}
     remaining: list[str] = ["unchecked"]
+    error: str | None = None
     try:
         meta = materialize_fixtures(base, clock=clock)
-        version = run_version_probe(image, runner)
+        version = run_version_probe(image, runner, sleep=sleep)
         for case in build_cases():
-            results.append(run_case(case, image=image, meta=meta, runner=runner, clock=clock))
+            results.append(run_case(case, image=image, meta=meta, runner=runner, clock=clock, sleep=sleep))
         remaining = docker_ps_all(runner)
+    except BaseException as exc:
+        error = f"{type(exc).__name__}: {exc}"
+        raise
     finally:
         if owns_tmp:
             shutil.rmtree(base, ignore_errors=True)
-    failed = [r["case"] for r in results if not r["ok"]]
-    passed = bool(results) and not failed and bool(version.get("ok")) and remaining == []
-    cases_doc = {
-        "schema_version": 1,
-        "authority": EXPECTED_AUTHORITY,
-        "image": image,
-        "version_probe": version,
-        "cases": results,
-        "containers_remaining_after_run": remaining,
-    }
-    summary = {
-        "schema_version": 1,
-        "authority": EXPECTED_AUTHORITY,
-        "scanner_qualified": False,
-        "note": (
-            "Results show fail-closed behaviour and engine execution on authored data only (test signatures and "
-            "synthetic fixtures, no official database); they are not detection-quality evidence and do not qualify "
-            "the scanner."
-        ),
-        "created_at_utc": datetime.now(timezone.utc).isoformat(),
-        "case_count": len(results),
-        "failed_cases": failed,
-        "version_probe_ok": bool(version.get("ok")),
-        "containers_remaining_after_run": remaining,
-        "all_assertions_passed": passed,
-        "official_databases_used": False,
-        "freshclam_invoked": False,
-        "network_enabled": False,
-    }
-    (out_dir / "cases.json").write_text(json.dumps(cases_doc, indent=2) + "\n", encoding="utf-8")
-    (out_dir / "scan-a3-summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+        failed = [r["case"] for r in results if not r["ok"]]
+        passed = (
+            error is None and bool(results) and len(results) == len(build_cases()) and not failed
+            and bool(version.get("ok")) and remaining == []
+        )
+        commands = ([version["command"]] if version.get("command") else []) + [r["command"] for r in results]
+        cases_doc = {
+            "schema_version": 1,
+            "authority": EXPECTED_AUTHORITY,
+            "image": image,
+            "version_probe": version,
+            "cases": results,
+            "containers_remaining_after_run": remaining,
+            "error": error,
+        }
+        summary = {
+            "schema_version": 1,
+            "authority": EXPECTED_AUTHORITY,
+            "scanner_qualified": False,
+            "note": (
+                "Results show fail-closed behaviour and engine execution on authored data only (test signatures and "
+                "synthetic fixtures, no official database); they are not detection-quality evidence and do not "
+                "qualify the scanner."
+            ),
+            "host_mapper_outcome_cases": [c["id"] for c in build_cases() if c.get("observed_only")],
+            "host_mapper_outcome_note": (
+                "For these cases the verdict is a host-mapper outcome; clamscan's exit code is recorded as observed, "
+                "not asserted as proof that the engine failed closed."
+            ),
+            "mapper_binds_command_line": False,
+            "mapper_binding_note": (
+                "The mapper does not bind the scanned command line (for example --alert-exceeds-max=yes); to be "
+                "bound when wiring into ingestion."
+            ),
+            "created_at_utc": datetime.now(timezone.utc).isoformat(),
+            "case_count": len(results),
+            "failed_cases": failed,
+            "version_probe_ok": bool(version.get("ok")),
+            "containers_remaining_after_run": remaining,
+            "error": error,
+            "all_assertions_passed": passed,
+            **derive_run_flags(commands),
+        }
+        (out_dir / "cases.json").write_text(json.dumps(cases_doc, indent=2) + "\n", encoding="utf-8")
+        (out_dir / "scan-a3-summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     return summary
 
 

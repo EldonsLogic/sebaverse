@@ -344,7 +344,18 @@ class RunCasesTests(unittest.TestCase):
             self.assertEqual(by["clean_pdf"]["parser_invocations"], 1)
             self.assertEqual(by["over_limit_file"]["verdict"]["status"], "incomplete")
             self.assertTrue(by["over_limit_file"]["ok"])
-            self.assertTrue(by["outer_timeout"]["ok"] or by["outer_timeout"]["verdict"]["status"] == "clean")
+            # Fake docker never times out, so the 0.05 s case maps clean and must be flagged as failed.
+            self.assertFalse(by["outer_timeout"]["timed_out"])
+            self.assertFalse(by["outer_timeout"]["ok"])
+            self.assertIn("outer_timeout", summary["failed_cases"])
+            self.assertTrue(by["db_dir_missing"]["observed_only"])
+            self.assertEqual(by["db_dir_missing"]["observed_exit_code"], 0)
+            self.assertIn("db_corrupt", summary["host_mapper_outcome_cases"])
+            self.assertFalse(summary["mapper_binds_command_line"])
+            self.assertEqual(
+                (summary["official_databases_used"], summary["freshclam_invoked"], summary["network_enabled"]),
+                (False, False, False))
+            self.assertEqual(list(by)[1], "outer_timeout")
         runs = [c for c in log if c[:2] == ["docker", "run"]]
         removes = [c for c in log if c[:3] == ["docker", "rm", "-f"]]
         self.assertEqual(len(runs), 11)
@@ -364,7 +375,8 @@ class RunCasesTests(unittest.TestCase):
             return subprocess.CompletedProcess(cmd, 2, "", "ERROR: x\n")
 
         with tempfile.TemporaryDirectory() as out, tempfile.TemporaryDirectory() as work:
-            A3.run_cases("img", Path(out), runner=fake_runner(log, behaviour), workdir=Path(work), clock=lambda: NOW)
+            A3.run_cases("img", Path(out), runner=fake_runner(log, behaviour), workdir=Path(work), clock=lambda: NOW,
+                         sleep=lambda s: None)
             cases = {c["case"]: c for c in json.loads((Path(out) / "cases.json").read_text())["cases"]}
         t = cases["outer_timeout"]
         self.assertTrue(t["timed_out"])
@@ -392,6 +404,74 @@ class RunCasesTests(unittest.TestCase):
                 with mock.patch("builtins.print"):
                     rc = A3.main(["run-cases", "--image", "img", "--out-dir", out])
             self.assertEqual(rc, 1)
+            self.assertTrue((Path(out) / "cases.json").is_file())
+            self.assertTrue((Path(out) / "scan-a3-summary.json").is_file())
+
+
+class SettleRemoveTests(unittest.TestCase):
+    def make(self, present_polls):
+        """ps reports the container for the first `present_polls` probes (None = forever)."""
+        state = {"polls": 0, "clock": 0.0, "log": []}
+
+        def runner(cmd, **kw):
+            state["log"].append(list(cmd))
+            if cmd[:3] == ["docker", "ps", "-aq"]:
+                state["polls"] += 1
+                here = present_polls is None or state["polls"] <= present_polls
+                return subprocess.CompletedProcess(cmd, 0, "cid\n" if here else "", "")
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+
+        def sleep(sec):
+            state["clock"] += sec
+
+        return state, runner, sleep, lambda: state["clock"]
+
+    def test_leftover_appears_late_then_removed(self):
+        state, runner, sleep, mono = self.make(3)
+        A3._settle_remove(runner, "ctr", sleep=sleep, monotonic=mono)
+        self.assertEqual(state["polls"], 5)  # 3 present, then two consecutive absent
+        rms = [c for c in state["log"] if c[:3] == ["docker", "rm", "-f"]]
+        self.assertEqual(len(rms), 5)
+        self.assertIn("name=^/ctr$", state["log"][1])
+
+    def test_never_removed_fails(self):
+        state, runner, sleep, mono = self.make(None)
+        with self.assertRaises(RuntimeError):
+            A3._settle_remove(runner, "ctr", sleep=sleep, monotonic=mono)
+        self.assertGreaterEqual(state["clock"], 10.0)
+
+    def test_run_cases_records_evidence_when_settle_fails(self):
+        state, base_runner, sleep, mono = self.make(None)
+
+        def behaviour(cmd, kw):
+            if kw["timeout"] < 1:
+                raise subprocess.TimeoutExpired(cmd, kw["timeout"])
+            return good_scan(cmd, kw)
+
+        inner = fake_runner([], behaviour)
+
+        def runner(cmd, **kw):
+            if cmd[:3] == ["docker", "ps", "-aq"] or cmd[:2] == ["docker", "rm"]:
+                return base_runner(cmd, **kw)
+            return inner(cmd, **kw)
+
+        with tempfile.TemporaryDirectory() as out, tempfile.TemporaryDirectory() as work:
+            with mock.patch.object(A3.time, "monotonic", mono), self.assertRaises(RuntimeError):
+                A3.run_cases("img", Path(out), runner=runner, workdir=Path(work), clock=lambda: NOW, sleep=sleep)
+            summary = json.loads((Path(out) / "scan-a3-summary.json").read_text())
+            self.assertFalse(summary["all_assertions_passed"])
+            self.assertIn("RuntimeError", summary["error"])
+            self.assertTrue((Path(out) / "cases.json").is_file())
+
+    def test_ps_failure_still_writes_receipts(self):
+        def runner(cmd, **kw):
+            if cmd[:3] == ["docker", "ps", "-aq"]:
+                return subprocess.CompletedProcess(cmd, 1, "", "")
+            return fake_runner([], good_scan)(cmd, **kw)
+
+        with tempfile.TemporaryDirectory() as out, tempfile.TemporaryDirectory() as work:
+            with self.assertRaises(RuntimeError):
+                A3.run_cases("img", Path(out), runner=runner, workdir=Path(work), clock=lambda: NOW)
             self.assertTrue((Path(out) / "cases.json").is_file())
             self.assertTrue((Path(out) / "scan-a3-summary.json").is_file())
 
