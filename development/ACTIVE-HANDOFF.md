@@ -4,3 +4,6 @@ Branch codex/scanner-a3-test-signatures-prep-2026-12-05 (stacked on PR 34/33/32 
 
 ## AUTH-036 checkpoint — 5 December 2026 (A3 re-run activated)
 Founder authorized AUTH-036. Mapper fix (limit alert counted as infected -> incomplete) + 5 tests; independent preparation review ACCEPT WITH CORRECTIONS, correction applied ([review](evidence/scanner-a3-rerun-preparation-review-2026-12-05.md)). Exactly one push of the activation commit to `codex/scanner-a3-authorized-20261205-r2`; one CI attempt, NO retry. Next: record outcome in `development/evidence/scanner-a3-run-<id>.md`, APPROVALS, CURRENT-STATE, WORK-LOG; independent post-run review. Scanner remains NOT qualified; approved-assets.json empty; F3 held.
+
+## AUTH-036 outcome — 5 December 2026
+Run 47572788335 (commit 543c253) success, 10/10, independent verdict ACCEPT WITH CORRECTIONS ([record](evidence/scanner-a3-run-47572788335.md)). Scanner still NOT qualified; approved-assets.json empty; F3 held. No native budget remains. Next unit (software only, needs no new authorization): typed scan verdicts replacing the dict in `record_clean_scan` and removal of caller-supplied `assets` (see runtime-bypass-audit), binding the scan command line. Founder decisions still open: official definitions rights, glibc PDF worker base, Rust crate inventory, isolation qualification, R039 fidelity.

@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "authority": "AUTH-036",
+  "scanner_qualified": false,
+  "note": "Results show fail-closed behaviour and engine execution on authored data only (test signatures and synthetic fixtures, no official database); they are not detection-quality evidence and do not qualify the scanner.",
+  "host_mapper_outcome_cases": [
+    "db_dir_missing",
+    "db_dir_empty",
+    "db_corrupt",
+    "input_nonexistent"
+  ],
+  "host_mapper_outcome_note": "For these cases the verdict is a host-mapper outcome; clamscan's exit code is recorded as observed, not asserted as proof that the engine failed closed.",
+  "mapper_binds_command_line": false,
+  "mapper_binding_note": "The mapper does not bind the scanned command line (for example --alert-exceeds-max=yes); to be bound when wiring into ingestion.",
+  "created_at_utc": "2026-12-05T21:44:14.368634+00:00",
+  "case_count": 10,
+  "failed_cases": [],
+  "version_probe_ok": true,
+  "containers_remaining_after_run": [],
+  "error": null,
+  "all_assertions_passed": true,
+  "official_databases_used": false,
+  "freshclam_invoked": false,
+  "network_enabled": false,
+  "unexpected_mounts": false
+}

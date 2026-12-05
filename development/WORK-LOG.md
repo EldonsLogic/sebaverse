@@ -326,3 +326,5 @@ Research agent read primary ClamAV sources: no licence text or commercial grant 
 Terms read (official database terms unclear). Built A3 harness with worker, three independent reviews, two correction cycles, one push, run 47562863991: first execution of the candidate scanner; 9/10 cases as expected, over-limit case classified infected instead of incomplete (clamscan counts limit alerts as infected). Fail-closed property held; independent verdict FAILED_ASSERTION_FAIL_CLOSED_PROPERTY_HELD_NOT_ACCEPTED. Scanner not qualified.
 
 - 2026-12-05 — AUTH-036: A3 mapper precedence fix, replay tests (65 pass), independent prep review ACCEPT WITH CORRECTIONS; activation push to `codex/scanner-a3-authorized-20261205-r2` follows.
+
+- 2026-12-05 — AUTH-036 run 47572788335 success (10/10), post-run review ACCEPT WITH CORRECTIONS; recorded. Scanner not qualified.

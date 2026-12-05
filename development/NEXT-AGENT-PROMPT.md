@@ -1,3 +1,6 @@
 # Continue Sebaverse after scanner A3
 
 Use /Users/eldon/Documents/Sebaverse. Read AGENTS, CURRENT-STATE, QUALITY-BAR, ACTIVE-HANDOFF; verify Git/remote/PRs 32-34 and the A3 branch, then python3 tools/brief.py DEV-010. Read development/evidence/scanner-a3-run-47562863991.md. A3 failed one classification assertion; fail-closed property held. Do nothing native or re-run until the founder decides (AUTH-036). If re-run is authorized: fix tools/proofs/scanner_a3.py mapper precedence so Heuristics.Limits.Exceeded.* is incomplete even with Infected files: 1, add the replay and mixed tests, independent preparation review, new absent reserved ref, one push. Never reuse consumed refs; no official definitions; no held PR merges.
+
+
+Update (AUTH-036): A3 re-run passed on authored data (run 47572788335); no native budget left. Next software unit: typed scan verdicts + remove caller-supplied assets + bind scan command line. Do not claim scanner qualified.
