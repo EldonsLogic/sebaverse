@@ -162,7 +162,7 @@ class RuntimeAssets:
                    and row.get('scope')=='authored_fixture_only' and source_hash in row.get('source_hashes',[]) for row in self.records)
 
 
-# Server-owned registry. No caller can pass a registry: process()/process_upload() read this module value, which is
+# Server-owned registry (module state, not a same-process security boundary). No caller can pass a registry: process()/process_upload() read this module value, which is
 # empty until a scanner and parser are independently qualified and cleared (infra/scanner/approved-assets.json is
 # empty). Empty means every upload stays quarantined with scanner_unavailable. Tests grant fixture assets by
 # monkeypatching this name, never through a parameter.

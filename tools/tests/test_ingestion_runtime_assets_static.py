@@ -29,12 +29,22 @@ class RuntimeAssetsStaticTests(unittest.TestCase):
         self.assertNotIn("DEFAULT_ASSETS", src)
         self.assertNotIn("DEFAULT_ASSETS", (ROOT / "backend/modules/ingestion/authority_bridge.py").read_text())
 
-    def test_default_registry_is_empty_in_source(self):
-        self.assertEqual(src_line("backend/modules/ingestion/service.py", "RUNTIME_ASSETS="), "RUNTIME_ASSETS=RuntimeAssets()")
-
-
-def src_line(path, prefix):
-    return next(l for l in (ROOT / path).read_text().splitlines() if l.startswith(prefix))
+    def test_no_production_code_assigns_runtime_assets(self):
+        for path in (ROOT / "backend").rglob("*.py"):
+            rel = path.relative_to(ROOT).as_posix()
+            if rel.startswith("backend/tests/") or "/migrations/" in rel or "/.venv/" in rel:
+                continue
+            for node in ast.walk(ast.parse(path.read_text())):
+                targets = []
+                if isinstance(node, ast.Assign):
+                    targets = node.targets
+                elif isinstance(node, (ast.AugAssign, ast.AnnAssign)):
+                    targets = [node.target]
+                for t in targets:
+                    name = t.id if isinstance(t, ast.Name) else getattr(t, "attr", None)
+                    if name == "RUNTIME_ASSETS":
+                        self.assertEqual((rel, node.lineno), ("backend/modules/ingestion/service.py", node.lineno), rel)
+                        self.assertEqual(rel, "backend/modules/ingestion/service.py")
 
 
 if __name__ == "__main__":

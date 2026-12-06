@@ -37,12 +37,13 @@ from modules.ingestion.service import allocate,accept_bytes,approve,resolve,with
 @contextmanager
 def _granted(assets):
     """Fixture-only grant: the registry is server-owned module state, never a process()/process_upload() argument."""
-    previous = service_module.RUNTIME_ASSETS
+    # Always restore to the empty server default (never to a "previous" value): two concurrent calls could
+    # otherwise leave a stale fixture grant behind. _process snapshots the registry once at its start.
     service_module.RUNTIME_ASSETS = assets if assets is not None else RuntimeAssets()
     try:
         yield
     finally:
-        service_module.RUNTIME_ASSETS = previous
+        service_module.RUNTIME_ASSETS = RuntimeAssets()
 
 
 def process(upload_id, store, scanner, parser, assets=None):

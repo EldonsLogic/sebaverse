@@ -12,3 +12,8 @@ Software-only unit; no scanner run, no native budget, `infra/scanner/approved-as
 - The caller still supplies the `scanner` and `parser` objects and the inline scan dict (`service._process`): typed verdicts are not yet consumed there. The parser still runs in-process in the legacy path.
 - `postgres_probe.py` is executed only by the privileged native workflow: the shim edits are verified by `py_compile` only.
 - Legacy `process()` still skips the release gate (finding 1 remainder) and findings 3-5 stay open.
+
+## Independent review (opus, read-only): ACCEPT WITH CORRECTIONS, applied
+- Probe `_granted` could leave a stale fixture grant after two concurrent calls (restoring a "previous" value); it now always restores the empty server default. No probe assertion was affected.
+- Comment now says module state is not a same-process boundary; static test gained a check that no production code assigns `RUNTIME_ASSETS` and lost a duplicate check.
+- Reviewer confirmed: no remaining caller injects a registry, behaviour is equivalent (registry read once at `_process` start), shim preserves every call's meaning. Not executed by the reviewer: Django tests and the privileged probe.
