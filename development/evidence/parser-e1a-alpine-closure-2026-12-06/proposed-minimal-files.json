@@ -1,0 +1,1678 @@
+{
+  "schema": "sebaverse.parser-alpine-minimal-proposal.v1",
+  "authority": "AUTH-041",
+  "status": "DATA_ONLY_PROPOSAL_NOT_BUILT_NOT_RUNTIME_TESTED",
+  "date": "2026-12-06",
+  "inputs": {
+    "manifest_verified": {
+      "path": "development/evidence/parser-e1a-alpine-closure-2026-12-06/manifest-verified.json",
+      "sha256": "844a066e72fa6e60b4520e6cca36f114218c6b5dfa09f7524ecd70474cd59bc1"
+    },
+    "apk_details": {
+      "path": "work/e1a-extract/apk-details.json",
+      "sha256": "99fbc6d18a7cd23e12facb6a76f8d6389b88027b7595865a19ddb4bf46645305"
+    },
+    "wheel_details": {
+      "path": "work/e1a-extract/wheel-details.json",
+      "sha256": "d56a479e65eeb1bea8cab40be53d9b02b6eb1cb02a8d00ac9f9b553cee90f2dc"
+    },
+    "wheel_texts": {
+      "path": "work/e1a-extract/wheel-texts.json",
+      "sha256": "e9b0161e5a08fb4b26fa4b11cce305ed923694fdc3d26b31adfc6eccb6e5c849"
+    }
+  },
+  "baseline_full_closure_summary": {
+    "alpine_branch": "v3.24",
+    "alpine_repo": "main",
+    "arch": "x86_64",
+    "alpine_index_description": "v3.24.4-272-g271f7eddc5f",
+    "package_count": 17,
+    "total_apk_bytes": 13873904,
+    "total_installed_bytes": 36850259,
+    "total_alpine_files": 764,
+    "total_alpine_symlinks": 17,
+    "total_alpine_elfs": 96,
+    "total_wheel_elfs": 3,
+    "total_elfs_with_wheel": 99,
+    "control_scripts_count": 0,
+    "triggers_count": 0,
+    "special_mode_bits_count": 0
+  },
+  "proposed_profile": "minimal-4pkg",
+  "retained_alpine_packages": [
+    {
+      "name": "musl",
+      "version": "1.2.6-r3",
+      "license": "MIT",
+      "apk_size": 415466,
+      "installed_size": 670312,
+      "sha256": "e142255d0fa397f14318996bc10378093dcc069dc3dd1b6818c8f28a789c21da",
+      "original_file_count": 1,
+      "retained_file_count": 1,
+      "pruned_file_count": 0,
+      "retained_symlink_count": 1,
+      "original_elf_count": 1,
+      "retained_elf_count": 1,
+      "role": "Dynamic linker (ld-musl-x86_64.so.1) and C/math library (libc.musl-x86_64.so.1) required by all Alpine and wheel ELFs."
+    },
+    {
+      "name": "python3",
+      "version": "3.14.10-r2",
+      "license": "PSF-2.0",
+      "apk_size": 8482165,
+      "installed_size": 23909184,
+      "sha256": "ef4c4688fa4360e7b544aa723374fb202af25ff662b0b6adef2cd34f03254c7b",
+      "original_file_count": 698,
+      "retained_file_count": 687,
+      "pruned_file_count": 11,
+      "retained_symlink_count": 3,
+      "original_elf_count": 75,
+      "retained_elf_count": 64,
+      "role": "CPython 3.14.10 interpreter, libpython3.14.so.1.0, stdlib, and musl/ffi/zlib C extensions (with 11 unused/dep-broken lib-dynload extensions pruned)."
+    },
+    {
+      "name": "libffi",
+      "version": "3.8.2-r0",
+      "license": "MIT",
+      "apk_size": 21171,
+      "installed_size": 43056,
+      "sha256": "626b8ca00072038446b7d3a369fa466e185f1d0de10125c00873768a65eeb368",
+      "original_file_count": 1,
+      "retained_file_count": 1,
+      "pruned_file_count": 0,
+      "retained_symlink_count": 1,
+      "original_elf_count": 1,
+      "retained_elf_count": 1,
+      "role": "Foreign function interface library (libffi.so.8) required by _ctypes, which pypdfium2 uses to call libpdfium.so."
+    },
+    {
+      "name": "zlib",
+      "version": "1.4-r0",
+      "license": "Zlib",
+      "apk_size": 56761,
+      "installed_size": 108376,
+      "sha256": "7b05bc778b8b25cd880835b40114182bd4d1581717504d0129c810c0a14291cb",
+      "original_file_count": 1,
+      "retained_file_count": 1,
+      "pruned_file_count": 0,
+      "retained_symlink_count": 1,
+      "original_elf_count": 1,
+      "retained_elf_count": 1,
+      "role": "Compression library (libz.so.1) required by zlib and binascii (used by stdlib base64/zipfile/email/etc.)."
+    }
+  ],
+  "omitted_alpine_packages": [
+    {
+      "name": "libbz2",
+      "version": "1.0.8-r6",
+      "license": "bzip2-1.0.6",
+      "apk_size": 35467,
+      "installed_size": 78480,
+      "sha256": "2737e2b23ed08d4911ee62cd0163b5f4bf0379cacf4dc35b23a00209584c98fd",
+      "file_count": 1,
+      "symlink_count": 1,
+      "elf_count": 1,
+      "reason": "Only linked by _bz2; zero bzip2 usage in parser worker or pypdfium2.",
+      "what_breaks": "bz2 and compression.bz2 fail on import."
+    },
+    {
+      "name": "libcrypto3",
+      "version": "3.5.10-r0",
+      "license": "Apache-2.0",
+      "apk_size": 1981271,
+      "installed_size": 5226070,
+      "sha256": "4d83ddbbfb98473a7a203abcef0388a1ded210d9e08d9605cc3efb1f5904c817",
+      "file_count": 10,
+      "symlink_count": 0,
+      "elf_count": 6,
+      "reason": "Only linked by _hashlib, _ssl, and libssl3; CPython 3.14 retains HACL* _sha2/_sha1/_sha3/_md5/_blake2/_hmac (musl-only) for parser worker hashlib.sha256 and hmac.",
+      "what_breaks": "_hashlib and OpenSSL-only hashlib features (e.g. scrypt, OpenSSL-specific algorithms, fast OpenSSL pbkdf2_hmac) unavailable; ssl unavailable."
+    },
+    {
+      "name": "libexpat",
+      "version": "2.11.0-r0",
+      "license": "MIT",
+      "apk_size": 65235,
+      "installed_size": 149184,
+      "sha256": "3779d8b0dfac33f82fd4ca0749318066e6beabe77cd788aa2d9f502e74a87b07",
+      "file_count": 1,
+      "symlink_count": 1,
+      "elf_count": 1,
+      "reason": "Only linked by pyexpat.cpython-314-x86_64-linux-musl.so; neither parser worker nor pypdfium2 nor CPython startup parses XML.",
+      "what_breaks": "xml.parsers.expat, xml.etree.ElementTree, xml.dom, xml.sax, plistlib XML parsing, xmlrpc, and pydoc XML helpers fail on import/use."
+    },
+    {
+      "name": "libgcc",
+      "version": "15.2.0-r5",
+      "license": "GPL-2.0-or-later AND LGPL-2.1-or-later",
+      "apk_size": 80348,
+      "installed_size": 173920,
+      "sha256": "393dcd32629f06d7d85409c272d142d0c082772d10b87ef55ee82f47de3be637",
+      "file_count": 1,
+      "symlink_count": 0,
+      "elf_count": 1,
+      "reason": "Only pulled into Alpine closure by mpdecimal and libstdc++; pypdfium2 wheel bundles its own libgcc_s-0cd532bd.so.1 via RPATH.",
+      "what_breaks": "No retained Alpine or wheel ELF links system libgcc_s.so.1."
+    },
+    {
+      "name": "libncursesw",
+      "version": "6.6_p20260516-r0",
+      "license": "X11",
+      "apk_size": 159438,
+      "installed_size": 342888,
+      "sha256": "cf8caa8a88bc4ce9d9e395567fefaf9ef7fbd55c50ae6155b35c1b58f3755023",
+      "file_count": 1,
+      "symlink_count": 1,
+      "elf_count": 1,
+      "reason": "Only linked by _curses, libpanelw, and readline; non-interactive worker.",
+      "what_breaks": "curses terminal UI fails on import."
+    },
+    {
+      "name": "libpanelw",
+      "version": "6.6_p20260516-r0",
+      "license": "X11",
+      "apk_size": 5563,
+      "installed_size": 17960,
+      "sha256": "057be8b1b788580f4cb72c382a6dcc03467d15bd69700f32192bd709e7a57a12",
+      "file_count": 1,
+      "symlink_count": 1,
+      "elf_count": 1,
+      "reason": "Only linked by _curses_panel; non-interactive worker.",
+      "what_breaks": "curses.panel fails on import."
+    },
+    {
+      "name": "libssl3",
+      "version": "3.5.10-r0",
+      "license": "Apache-2.0",
+      "apk_size": 383411,
+      "installed_size": 851832,
+      "sha256": "f854b75592662f5cf4057386deda2af70b88cf24c688ab516c45bb08039534a4",
+      "file_count": 1,
+      "symlink_count": 0,
+      "elf_count": 1,
+      "reason": "Only linked by _ssl; parser worker runs offline (--network=none) with zero TLS/SSL connections.",
+      "what_breaks": "ssl module and HTTPS/TLS clients (urllib.request HTTPS, http.client.HTTPSConnection) fail on import/use."
+    },
+    {
+      "name": "libstdc++",
+      "version": "15.2.0-r5",
+      "license": "GPL-2.0-or-later AND LGPL-2.1-or-later",
+      "apk_size": 961295,
+      "installed_size": 2804104,
+      "sha256": "14c987b556f5385a5db18376e788c75f37d85321b8dc1920d926ea7daac1d6f6",
+      "file_count": 1,
+      "symlink_count": 1,
+      "elf_count": 1,
+      "reason": "Only pulled into Alpine closure by mpdecimal (libmpdec++.so.4); pypdfium2 wheel bundles its own libstdc++-5d72f927.so.6.0.33 via RPATH.",
+      "what_breaks": "No retained Alpine or wheel ELF links system libstdc++.so.6."
+    },
+    {
+      "name": "mpdecimal",
+      "version": "4.0.1-r0",
+      "license": "BSD-2-Clause",
+      "apk_size": 78803,
+      "installed_size": 196552,
+      "sha256": "1278f374bbc8b4aad674244458cca5fc63e0780a921138eef400d5db64381a31",
+      "file_count": 2,
+      "symlink_count": 2,
+      "elf_count": 2,
+      "reason": "Only linked by _decimal; zero decimal usage in parser worker or pypdfium2. Removing mpdecimal also removes the only closure dependency on Alpine libstdc++ and libgcc.",
+      "what_breaks": "C-accelerated _decimal unavailable (pure-Python _pydecimal fallback remains in stdlib)."
+    },
+    {
+      "name": "ncurses-terminfo-base",
+      "version": "6.6_p20260516-r0",
+      "license": "X11",
+      "apk_size": 22172,
+      "installed_size": 103017,
+      "sha256": "ce83be6d0bd10584a53c3a5868cc1595ce5f0f8e0b621f8f7f70b6144e521fc9",
+      "file_count": 40,
+      "symlink_count": 1,
+      "elf_count": 0,
+      "reason": "Terminfo database only needed by libncursesw/libpanelw.",
+      "what_breaks": "Terminal capability lookups for ncurses unavailable."
+    },
+    {
+      "name": "readline",
+      "version": "8.3.3-r1",
+      "license": "GPL-3.0-or-later",
+      "apk_size": 127194,
+      "installed_size": 299476,
+      "sha256": "766911ecb986a6c5cf0841a6b556cd1e9dbbf22b3559726de32416486cd15c81",
+      "file_count": 2,
+      "symlink_count": 1,
+      "elf_count": 1,
+      "reason": "Only linked by readline; non-interactive worker. Also removes GPL-3.0-or-later package.",
+      "what_breaks": "readline interactive line editing fails on import."
+    },
+    {
+      "name": "sqlite-libs",
+      "version": "3.53.4-r0",
+      "license": "blessing",
+      "apk_size": 877769,
+      "installed_size": 1640464,
+      "sha256": "a8a216e53d22faa3f04d2e3650c1991af66f8d0b42fadff5afcdb9afb60b19e5",
+      "file_count": 1,
+      "symlink_count": 1,
+      "elf_count": 1,
+      "reason": "Only linked by _sqlite3; zero SQLite usage in parser worker or pypdfium2.",
+      "what_breaks": "sqlite3 and dbm.sqlite3 fail on import."
+    },
+    {
+      "name": "xz-libs",
+      "version": "5.8.5-r0",
+      "license": "GPL-2.0-or-later AND 0BSD AND Public-Domain AND LGPL-2.1-or-later",
+      "apk_size": 120375,
+      "installed_size": 235384,
+      "sha256": "5cd1ac132a17db86562fa5858331739d54e07186981595dd7e878e25f9f7af2c",
+      "file_count": 1,
+      "symlink_count": 1,
+      "elf_count": 1,
+      "reason": "Only linked by _lzma; zero lzma/xz usage in parser worker or pypdfium2.",
+      "what_breaks": "lzma and compression.lzma fail on import."
+    }
+  ],
+  "pruned_paths_in_python3": [
+    {
+      "path": "usr/lib/python3.14/lib-dynload/_bz2.cpython-314-x86_64-linux-musl.so",
+      "size": 27224,
+      "unmet_dt_needed": [
+        "libbz2.so.1"
+      ],
+      "omitted_provider_package": "libbz2",
+      "reason": "DT_NEEDED provider libbz2 omitted"
+    },
+    {
+      "path": "usr/lib/python3.14/lib-dynload/_curses.cpython-314-x86_64-linux-musl.so",
+      "size": 122048,
+      "unmet_dt_needed": [
+        "libncursesw.so.6"
+      ],
+      "omitted_provider_package": "libncursesw",
+      "reason": "DT_NEEDED provider libncursesw omitted"
+    },
+    {
+      "path": "usr/lib/python3.14/lib-dynload/_curses_panel.cpython-314-x86_64-linux-musl.so",
+      "size": 23432,
+      "unmet_dt_needed": [
+        "libpanelw.so.6"
+      ],
+      "omitted_provider_package": "libpanelw",
+      "reason": "DT_NEEDED provider libpanelw omitted"
+    },
+    {
+      "path": "usr/lib/python3.14/lib-dynload/_decimal.cpython-314-x86_64-linux-musl.so",
+      "size": 169904,
+      "unmet_dt_needed": [
+        "libmpdec.so.4"
+      ],
+      "omitted_provider_package": "mpdecimal",
+      "reason": "DT_NEEDED provider mpdecimal omitted"
+    },
+    {
+      "path": "usr/lib/python3.14/lib-dynload/_elementtree.cpython-314-x86_64-linux-musl.so",
+      "size": 75424,
+      "unmet_dt_needed": [],
+      "omitted_provider_package": "libexpat",
+      "reason": "Runtime PyCapsule_Import(pyexpat.expat_CAPI) dependency on pruned pyexpat"
+    },
+    {
+      "path": "usr/lib/python3.14/lib-dynload/_hashlib.cpython-314-x86_64-linux-musl.so",
+      "size": 63320,
+      "unmet_dt_needed": [
+        "libcrypto.so.3"
+      ],
+      "omitted_provider_package": "libcrypto3",
+      "reason": "DT_NEEDED provider libcrypto3 omitted; CPython 3.14 HACL* _sha2/_sha1/_sha3/_md5/_blake2/_hmac retained"
+    },
+    {
+      "path": "usr/lib/python3.14/lib-dynload/_lzma.cpython-314-x86_64-linux-musl.so",
+      "size": 40032,
+      "unmet_dt_needed": [
+        "liblzma.so.5"
+      ],
+      "omitted_provider_package": "xz-libs",
+      "reason": "DT_NEEDED provider xz-libs omitted"
+    },
+    {
+      "path": "usr/lib/python3.14/lib-dynload/_sqlite3.cpython-314-x86_64-linux-musl.so",
+      "size": 130632,
+      "unmet_dt_needed": [
+        "libsqlite3.so.0"
+      ],
+      "omitted_provider_package": "sqlite-libs",
+      "reason": "DT_NEEDED provider sqlite-libs omitted"
+    },
+    {
+      "path": "usr/lib/python3.14/lib-dynload/_ssl.cpython-314-x86_64-linux-musl.so",
+      "size": 176536,
+      "unmet_dt_needed": [
+        "libssl.so.3",
+        "libcrypto.so.3"
+      ],
+      "omitted_provider_package": "libssl3,libcrypto3",
+      "reason": "DT_NEEDED providers libssl3 and libcrypto3 omitted"
+    },
+    {
+      "path": "usr/lib/python3.14/lib-dynload/pyexpat.cpython-314-x86_64-linux-musl.so",
+      "size": 65720,
+      "unmet_dt_needed": [
+        "libexpat.so.1"
+      ],
+      "omitted_provider_package": "libexpat",
+      "reason": "DT_NEEDED provider libexpat omitted"
+    },
+    {
+      "path": "usr/lib/python3.14/lib-dynload/readline.cpython-314-x86_64-linux-musl.so",
+      "size": 39568,
+      "unmet_dt_needed": [
+        "libreadline.so.8"
+      ],
+      "omitted_provider_package": "readline",
+      "reason": "DT_NEEDED provider readline omitted"
+    }
+  ],
+  "optional_secondary_pruning_candidates": [
+    {
+      "path": "usr/lib/python3.14/lib-dynload/_ctypes_test.cpython-314-x86_64-linux-musl.so",
+      "size": 125144,
+      "dt_needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "reason": "CPython internal test/fuzz/example C extension; not used by parser worker or pypdfium2 (not pruned in minimal-4pkg baseline; optional hardening candidate)"
+    },
+    {
+      "path": "usr/lib/python3.14/lib-dynload/_testbuffer.cpython-314-x86_64-linux-musl.so",
+      "size": 45176,
+      "dt_needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "reason": "CPython internal test/fuzz/example C extension; not used by parser worker or pypdfium2 (not pruned in minimal-4pkg baseline; optional hardening candidate)"
+    },
+    {
+      "path": "usr/lib/python3.14/lib-dynload/_testcapi.cpython-314-x86_64-linux-musl.so",
+      "size": 306144,
+      "dt_needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "reason": "CPython internal test/fuzz/example C extension; not used by parser worker or pypdfium2 (not pruned in minimal-4pkg baseline; optional hardening candidate)"
+    },
+    {
+      "path": "usr/lib/python3.14/lib-dynload/_testclinic.cpython-314-x86_64-linux-musl.so",
+      "size": 92024,
+      "dt_needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "reason": "CPython internal test/fuzz/example C extension; not used by parser worker or pypdfium2 (not pruned in minimal-4pkg baseline; optional hardening candidate)"
+    },
+    {
+      "path": "usr/lib/python3.14/lib-dynload/_testclinic_limited.cpython-314-x86_64-linux-musl.so",
+      "size": 14336,
+      "dt_needed": [],
+      "reason": "CPython internal test/fuzz/example C extension; not used by parser worker or pypdfium2 (not pruned in minimal-4pkg baseline; optional hardening candidate)"
+    },
+    {
+      "path": "usr/lib/python3.14/lib-dynload/_testimportmultiple.cpython-314-x86_64-linux-musl.so",
+      "size": 14432,
+      "dt_needed": [],
+      "reason": "CPython internal test/fuzz/example C extension; not used by parser worker or pypdfium2 (not pruned in minimal-4pkg baseline; optional hardening candidate)"
+    },
+    {
+      "path": "usr/lib/python3.14/lib-dynload/_testinternalcapi.cpython-314-x86_64-linux-musl.so",
+      "size": 80392,
+      "dt_needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "reason": "CPython internal test/fuzz/example C extension; not used by parser worker or pypdfium2 (not pruned in minimal-4pkg baseline; optional hardening candidate)"
+    },
+    {
+      "path": "usr/lib/python3.14/lib-dynload/_testlimitedcapi.cpython-314-x86_64-linux-musl.so",
+      "size": 178800,
+      "dt_needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "reason": "CPython internal test/fuzz/example C extension; not used by parser worker or pypdfium2 (not pruned in minimal-4pkg baseline; optional hardening candidate)"
+    },
+    {
+      "path": "usr/lib/python3.14/lib-dynload/_testmultiphase.cpython-314-x86_64-linux-musl.so",
+      "size": 27240,
+      "dt_needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "reason": "CPython internal test/fuzz/example C extension; not used by parser worker or pypdfium2 (not pruned in minimal-4pkg baseline; optional hardening candidate)"
+    },
+    {
+      "path": "usr/lib/python3.14/lib-dynload/_testsinglephase.cpython-314-x86_64-linux-musl.so",
+      "size": 15608,
+      "dt_needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "reason": "CPython internal test/fuzz/example C extension; not used by parser worker or pypdfium2 (not pruned in minimal-4pkg baseline; optional hardening candidate)"
+    },
+    {
+      "path": "usr/lib/python3.14/lib-dynload/_xxtestfuzz.cpython-314-x86_64-linux-musl.so",
+      "size": 18368,
+      "dt_needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "reason": "CPython internal test/fuzz/example C extension; not used by parser worker or pypdfium2 (not pruned in minimal-4pkg baseline; optional hardening candidate)"
+    },
+    {
+      "path": "usr/lib/python3.14/lib-dynload/xxlimited.cpython-314-x86_64-linux-musl.so",
+      "size": 14680,
+      "dt_needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "reason": "CPython internal test/fuzz/example C extension; not used by parser worker or pypdfium2 (not pruned in minimal-4pkg baseline; optional hardening candidate)"
+    },
+    {
+      "path": "usr/lib/python3.14/lib-dynload/xxlimited_35.cpython-314-x86_64-linux-musl.so",
+      "size": 14648,
+      "dt_needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "reason": "CPython internal test/fuzz/example C extension; not used by parser worker or pypdfium2 (not pruned in minimal-4pkg baseline; optional hardening candidate)"
+    },
+    {
+      "path": "usr/lib/python3.14/lib-dynload/xxsubtype.cpython-314-x86_64-linux-musl.so",
+      "size": 15512,
+      "dt_needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "reason": "CPython internal test/fuzz/example C extension; not used by parser worker or pypdfium2 (not pruned in minimal-4pkg baseline; optional hardening candidate)"
+    }
+  ],
+  "alternative_profile": {
+    "name": "minimal-5pkg-with-libcrypto3",
+    "delta_from_minimal_4pkg": "Retain libcrypto3 (3.5.10-r0, 5,226,070 installed bytes, 6 ELFs) and retain usr/lib/python3.14/lib-dynload/_hashlib.cpython-314-x86_64-linux-musl.so (63,320 bytes).",
+    "when_to_use": "Only if runtime testing shows a requirement for OpenSSL-backed hashlib features not provided by CPython 3.14 HACL* _sha2/_sha1/_sha3/_md5/_blake2/_hmac."
+  },
+  "wheel": {
+    "package": "pypdfium2",
+    "version": "5.15.2",
+    "filename": "pypdfium2-5.15.2-py3-none-musllinux_1_2_x86_64.whl",
+    "size": 5193509,
+    "sha256": "ef452a7178744196d4ff97029f46b56a13817346fc7ee0473c75643512276b3a",
+    "member_count": 93,
+    "record_members_verified": 92,
+    "elf_count": 3,
+    "alpine_system_sonames_required": [
+      "libc.musl-x86_64.so.1"
+    ]
+  },
+  "retained_counts_summary": {
+    "retained_alpine_packages": 4,
+    "omitted_alpine_packages": 13,
+    "retained_alpine_apk_bytes": 8975563,
+    "omitted_alpine_apk_bytes": 4898341,
+    "retained_alpine_file_count": 690,
+    "retained_alpine_symlink_count": 6,
+    "pruned_python3_file_count": 11,
+    "retained_alpine_elf_count": 67,
+    "retained_wheel_elf_count": 3,
+    "total_retained_elf_count": 70
+  },
+  "dt_needed_verification": {
+    "checked_elf_count": 70,
+    "retained_alpine_elf_count": 67,
+    "retained_wheel_elf_count": 3,
+    "unmet_dt_needed_count": 0,
+    "unmet_pt_interp_count": 0,
+    "unmet_entries": [],
+    "provided_system_sonames": [
+      "libc.musl-x86_64.so.1",
+      "libffi.so.8",
+      "libpython3.14.so.1.0",
+      "libpython3.so",
+      "libz.so.1"
+    ],
+    "provided_wheel_sonames": [
+      "libgcc_s-0cd532bd.so.1",
+      "libpdfium.so",
+      "libstdc++-5d72f927.so.6.0.33"
+    ],
+    "status": "PASS_ZERO_UNMET_DEPENDENCIES"
+  },
+  "retained_elf_inventory": [
+    {
+      "source": "musl",
+      "path": "lib/ld-musl-x86_64.so.1",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": "libc.musl-x86_64.so.1",
+      "rpath": [],
+      "runpath": [],
+      "needed": [],
+      "resolved_needed": {}
+    },
+    {
+      "source": "python3",
+      "path": "usr/bin/python3.14",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": "/lib/ld-musl-x86_64.so.1",
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libpython3.14.so.1.0",
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libpython3.14.so.1.0": "python3:usr/lib/libpython3.14.so.1.0",
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/libpython3.14.so.1.0",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": "libpython3.14.so.1.0",
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/libpython3.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": "libpython3.so",
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libpython3.14.so.1.0",
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libpython3.14.so.1.0": "python3:usr/lib/libpython3.14.so.1.0",
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_asyncio.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_bisect.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_blake2.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_codecs_cn.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_codecs_hk.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_codecs_iso2022.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_codecs_jp.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_codecs_kr.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_codecs_tw.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_csv.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_ctypes.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libffi.so.8",
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libffi.so.8": "libffi:usr/lib/libffi.so.8.5.2",
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_ctypes_test.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_heapq.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [],
+      "resolved_needed": {}
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_hmac.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_interpchannels.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_interpqueues.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_interpreters.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_json.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_lsprof.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_md5.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_multibytecodec.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_multiprocessing.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_pickle.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_posixshmem.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_posixsubprocess.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_queue.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_random.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_remote_debugging.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_sha1.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_sha2.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_sha3.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_socket.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_statistics.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_struct.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_testbuffer.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_testcapi.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_testclinic.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_testclinic_limited.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [],
+      "resolved_needed": {}
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_testimportmultiple.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [],
+      "resolved_needed": {}
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_testinternalcapi.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_testlimitedcapi.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_testmultiphase.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_testsinglephase.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_xxtestfuzz.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/_zoneinfo.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/array.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/binascii.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libz.so.1",
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libz.so.1": "zlib:usr/lib/libz.so.1.4",
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/cmath.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/fcntl.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/grp.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/math.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/mmap.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/resource.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/select.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/syslog.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/termios.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/unicodedata.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/xxlimited.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/xxlimited_35.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/xxsubtype.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "python3",
+      "path": "usr/lib/python3.14/lib-dynload/zlib.cpython-314-x86_64-linux-musl.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": null,
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libz.so.1",
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libz.so.1": "zlib:usr/lib/libz.so.1.4",
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "libffi",
+      "path": "usr/lib/libffi.so.8.5.2",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": "libffi.so.8",
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "zlib",
+      "path": "usr/lib/libz.so.1.4",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": "libz.so.1",
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "wheel:pypdfium2",
+      "path": "pypdfium2.libs/libgcc_s-0cd532bd.so.1",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": "libgcc_s-0cd532bd.so.1",
+      "rpath": [],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    },
+    {
+      "source": "wheel:pypdfium2",
+      "path": "pypdfium2.libs/libstdc++-5d72f927.so.6.0.33",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": "libstdc++-5d72f927.so.6.0.33",
+      "rpath": [
+        "$ORIGIN"
+      ],
+      "runpath": [],
+      "needed": [
+        "libc.musl-x86_64.so.1",
+        "libgcc_s-0cd532bd.so.1"
+      ],
+      "resolved_needed": {
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1",
+        "libgcc_s-0cd532bd.so.1": "wheel:pypdfium2.libs/libgcc_s-0cd532bd.so.1"
+      }
+    },
+    {
+      "source": "wheel:pypdfium2",
+      "path": "pypdfium2_raw/libpdfium.so",
+      "e_type": "DYN",
+      "e_machine": "x86_64",
+      "interp": null,
+      "soname": "libpdfium.so",
+      "rpath": [
+        "$ORIGIN/../pypdfium2.libs"
+      ],
+      "runpath": [],
+      "needed": [
+        "libstdc++-5d72f927.so.6.0.33",
+        "libgcc_s-0cd532bd.so.1",
+        "libc.musl-x86_64.so.1"
+      ],
+      "resolved_needed": {
+        "libstdc++-5d72f927.so.6.0.33": "wheel:pypdfium2.libs/libstdc++-5d72f927.so.6.0.33",
+        "libgcc_s-0cd532bd.so.1": "wheel:pypdfium2.libs/libgcc_s-0cd532bd.so.1",
+        "libc.musl-x86_64.so.1": "musl:lib/ld-musl-x86_64.so.1"
+      }
+    }
+  ],
+  "sbom_and_apk_db_requirements": {
+    "apk_db_path": "/lib/apk/db/installed",
+    "os_release_path": "/etc/os-release",
+    "rules": [
+      "Include /lib/apk/db/installed entries ONLY for the 4 actually retained Alpine packages (musl, python3, libffi, zlib) with their exact upstream P, V, A, L, S, I, o, c, t metadata from the signed APKINDEX/.PKGINFO.",
+      "NEVER include omitted packages (such as libexpat, libcrypto3, libssl3, sqlite-libs, etc.) in /lib/apk/db/installed, and NEVER strip retained packages from /lib/apk/db/installed to hide them from scanners.",
+      "In the python3 /lib/apk/db/installed file list (F:/R: records), omit the 11 pruned lib-dynload/*.so entries so the APK DB file list matches the actual files on disk, while preserving python3 package identity (P:python3, V:3.14.10-r2) so Syft/Grype accurately scan CPython 3.14.10-r2.",
+      "Include /etc/os-release identifying Alpine Linux v3.24 so Grype selects the Alpine v3.24 SecDB feed rather than falling back to uncontextualized CPE matching.",
+      "Retain the pypdfium2-5.15.2.dist-info/METADATA and RECORD in site-packages so Syft/Grype accurately catalog pypdfium2 5.15.2 as a Python package, and document the bundled libpdfium.so, libstdc++-5d72f927.so.6.0.33, and libgcc_s-0cd532bd.so.1 in the owned SBOM/manifest (since wheel-bundled native libraries are not in APK DB)."
+    ]
+  },
+  "limitations_and_runtime_gate": [
+    "Data-only static analysis under AUTH-041; NO package was installed, NO binary was executed, NO wheel was imported, and NO container image was built.",
+    "Pruning is NOT proven safe until verified in a future authorized runtime stage (isolated container startup, pypdfium2 PDF text extraction probe, parser worker smoke tests, and scanner verification).",
+    "Omitting a package such as libexpat removes only that specific uncalled code surface; it does NOT prove security of the remaining runtime (musl, python3, libffi, zlib, and wheel-bundled libpdfium.so / libstdc++ / libgcc_s remain in scope)."
+  ]
+}

@@ -1,20 +1,16 @@
-# Current checkpoint — 5 December 2026 (scanner A3)
+# Current state — 6 December 2026 (DEV-010, F3 held)
 
-Branch `codex/scanner-a3-test-signatures-prep-2026-12-05`, stacked on the A2 branch (PR 34), PR 33 and the PR 32 branch (head 2e1027d, tested source acb14fc). A2: candidate image zero High/Critical/Unknown/KEV match build (run 47560170696 success). Terms: official ClamAV database commercial terms unclear; held. A3 (AUTH-035): one run, 47562863991, **failed** one assertion (over-limit file classified infected not incomplete); fail-closed property held (9 non-clean cases, zero parser releases; clean only for the authored clean PDF). First execution of the candidate scanner under restricted docker flags with authored test signatures only. Independent verdict FAILED_ASSERTION_FAIL_CLOSED_PROPERTY_HELD_NOT_ACCEPTED. Reserved ref consumed; nine consumed refs now listed in APPROVALS/WORK-LOG.
+Snapshot only. History lives in `development/evidence/`, `WORK-LOG.md`, `APPROVALS.md` and Git. Last refreshed after Alpine E1a (AUTH-041).
 
-Scanner NOT qualified; approved-assets.json empty; F3 held. No official definitions. Decision needed: AUTH-036 re-run with mapper precedence fix, or accept as partial and wire typed verdicts into ingestion, or defer. Open audit findings (legacy process assets, dict clean-scan verdict) not implemented. No product tests run this session beyond helper suites (a3 60, alpine 54, postgres helper 43, fixtures 4) and document/foundation checks.
+## Where ingestion stands
+- **Built and CI-tested (synthetic):** broker, fences, authority bridge, release gate, typed `ScanVerdict` with registry-pinned digests, server-owned `RUNTIME_ASSETS` (empty), no public ungated `process()`; `process_upload` is the only entry. The PostgreSQL ingestion probe (90 cases) runs in the skeleton workflow (`skeleton.yml` → `tools/run_postgres_smoke.py` → `test_postgres_integration.py` → `ingestion/postgres_probe.py`) and passed on the tested source `6f60359` (run 47628794254, 1 passed in 34.69 s); earlier "not executed" records carry dated corrections.
+- **Scanner:** Alpine v3.24 ClamAV 1.4.7 candidate image: zero High/Critical/Unknown/KEV match build (A2, run 47560170696); executed on authored signatures only, fail-closed mapper proved 10/10 (A3 re-run 47572788335; first run 47562863991 failed one classification assertion). **NOT qualified.** Official signature database rights unclear and never downloaded.
+- **Parser:** PyPDFium2 5.15.2 wheel needs glibc. Parser P1 done (read-only, independently reviewed ACCEPT WITH CORRECTIONS): Debian 13.8 "trixie" closure 25 packages (V2, all `main`, 14.5 MB) plus security overlay (libssl3t64, openssl-provider-legacy 3.5.10, libzstd1); wheel max `GLIBC_2.16`, `syscall` imported; OpenSSL fixed-status and maintainer scripts OPEN. See `evidence/parser-p1-result-and-p2-proposal-2026-12-06.md`.
+- `infra/scanner/approved-assets.json` is empty. Scanner qualification, official definitions, real uploads, isolation qualification, R039 fidelity and F3 remain held.
 
+## Branch stack (all draft PRs, nothing merged; held PRs #20–23 untouched)
+PR 32 `codex/registration-authority-fence-2026-12-05` (2e1027d) ← 33 `…scanner-pdf-recovery-decision-2026-12-05` ← 34 `…scanner-a2-alpine-clamav-prep-2026-12-05` ← 35 `…scanner-a3-test-signatures-prep-2026-12-05` (8fb2bef) ← 36 `…ingestion-typed-scan-verdict-2026-12-05` (e7b67ce) ← 37 `…ingestion-server-owned-assets-2026-12-06` (4a3dd19) ← 38 `…ingestion-verdict-digest-binding-2026-12-06` (ec6d1d8) ← 39 `…ingestion-remove-legacy-process-2026-12-06` (6f60359) ← 40 `codex/pdf-worker-glibc-base-proposal-2026-12-06` (current branch; head = latest commit).
+Consumed reserved refs (never reuse): all earlier ones plus `codex/scanner-a2-authorized-20261205` @3fa7d5e, `codex/scanner-a3-authorized-20261205` @1aa7682, `codex/scanner-a3-authorized-20261205-r2` @543c253.
 
-**AUTH-036 (5 Dec 2026):** A3 re-run `47572788335` succeeded 10/10 on authored data (commit 543c253); independent verdict ACCEPT WITH CORRECTIONS; scanner NOT qualified, approved-assets.json empty, F3 held. See development/evidence/scanner-a3-run-47572788335.md.
-
-
-**Typed scan verdict (5 Dec 2026):** bridge refuses dict verdicts; see development/evidence/ingestion-typed-scan-verdict-2026-12-05.md. Backend tests CI-only.
-
-
-**Server-owned assets (6 Dec 2026):** process/process_upload take no registry; see development/evidence/ingestion-server-owned-assets-2026-12-06.md.
-
-
-**Verdict digest binding (6 Dec 2026):** see development/evidence/ingestion-verdict-digest-binding-2026-12-06.md.
-
-
-**Legacy process removed (6 Dec 2026):** see development/evidence/ingestion-remove-legacy-process-2026-12-06.md.
+## Open
+Parser: P1, P2-1, P2-2 (AUTH-039, run 47640820899 stopped at scan gate: 3 Critical, 28 High, 0 KEV; ref consumed), and P2-3 (AUTH-040) done. Alpine E1a (AUTH-041, data-only, independent review ACCEPT WITH CORRECTIONS) is complete (`evidence/parser-e1a-alpine-closure-2026-12-06/README.md`): all 17 Alpine `v3.24/main/x86_64` `.apk`s (0 scripts/triggers) and `pypdfium2 5.15.2` `musllinux_1_2_x86_64` wheel verified; minimal 4-package owned filesystem (`musl`, `python3`, `libffi`, `zlib`) omits `libexpat` and GPL-3 `readline` (11 `lib-dynload/*.so` pruned, 0 unmet `DT_NEEDED` across 70 ELFs, runtime-untested), **but** the musllinux wheel vendors Alpine GCC `14.2.0-r6` `libstdc++-5d72f927.so.6.0.33` and `libgcc_s-0cd532bd.so.1` (`auditwheel.cdx.json`, `DT_RPATH=$ORIGIN/../pypdfium2.libs`), which Alpine v3.24 cannot patch (`CVE-2026-95619`, `CVE-2026-102010`). **Recommendation: hold E1b on this wheel.** KEV provenance control (save KEV JSON + URL/version/date/count/sha256 + fail-closed gate) remains mandatory before any future CI scan. Founder decision pending: hold E1b and assess alternate route (Wolfi/manylinux or wait for rebuilt wheel), run diagnostic E1b anyway after KEV-control/builder prep, or stop parser image work. Software (needs no authorization): KEV-provenance builder/gate control and production scan-verdict controller from the A3 mapper. Official definitions rights, Rust crate inventory, Python 3.14 worker compatibility, and notice assembly remain open.

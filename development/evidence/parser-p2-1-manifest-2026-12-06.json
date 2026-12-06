@@ -1,0 +1,264 @@
+{
+  "schema": "sebaverse.parser-p2-1-manifest.v1",
+  "authority": "AUTH-037",
+  "date": "2026-12-06",
+  "recorded_before_download": true,
+  "source": "development/evidence/parser-p1-debian-closure-2026-12-06.json (closures.V2 + security_overlay.V2.newer_in_security); hashes from the signed Release->Packages.xz chain verified in P1 and independently re-verified by the P1 reviewer",
+  "count": 25,
+  "total_size": 14515624,
+  "packages": [
+    {
+      "name": "debconf",
+      "version": "1.5.91",
+      "architecture": "all",
+      "filename": "pool/main/d/debconf/debconf_1.5.91_all.deb",
+      "base_url": "https://deb.debian.org/debian/",
+      "size": 121088,
+      "sha256": "1ddc7e6c5925f748eefb7ca811d98e049f18c158bb21fbc7e122262ce6011e49",
+      "suite": "trixie"
+    },
+    {
+      "name": "gcc-14-base",
+      "version": "14.2.0-19",
+      "architecture": "amd64",
+      "filename": "pool/main/g/gcc-14/gcc-14-base_14.2.0-19_amd64.deb",
+      "base_url": "https://deb.debian.org/debian/",
+      "size": 49432,
+      "sha256": "5b6825de4263824b78c4c51f6476414f3b4e89c2ab63e81dc8b9b5501e867cf6",
+      "suite": "trixie"
+    },
+    {
+      "name": "libbz2-1.0",
+      "version": "1.0.8-6",
+      "architecture": "amd64",
+      "filename": "pool/main/b/bzip2/libbz2-1.0_1.0.8-6_amd64.deb",
+      "base_url": "https://deb.debian.org/debian/",
+      "size": 37912,
+      "sha256": "cba4cda04244b5e481bb15524bc3c983a7d1b6f330013b9b381706a2fcb65310",
+      "suite": "trixie"
+    },
+    {
+      "name": "libc6",
+      "version": "2.41-12+deb13u5",
+      "architecture": "amd64",
+      "filename": "pool/main/g/glibc/libc6_2.41-12+deb13u5_amd64.deb",
+      "base_url": "https://deb.debian.org/debian/",
+      "size": 2850108,
+      "sha256": "b59b0625cd1a791375d40dab23a4d5d3d0641e3d0a773501becdc3725b7f99cf",
+      "suite": "trixie"
+    },
+    {
+      "name": "libdb5.3t64",
+      "version": "5.3.28+dfsg2-9",
+      "architecture": "amd64",
+      "filename": "pool/main/d/db5.3/libdb5.3t64_5.3.28+dfsg2-9_amd64.deb",
+      "base_url": "https://deb.debian.org/debian/",
+      "size": 703676,
+      "sha256": "18d02510ee78b67e4504ba050176797a200ff24214a7cd318082ab60ad7bf3fc",
+      "suite": "trixie"
+    },
+    {
+      "name": "libexpat1",
+      "version": "2.9.0-1~deb13u1",
+      "architecture": "amd64",
+      "filename": "pool/main/e/expat/libexpat1_2.9.0-1~deb13u1_amd64.deb",
+      "base_url": "https://deb.debian.org/debian/",
+      "size": 125744,
+      "sha256": "feff874772cae904ae4d24e917b35664952bec4b4ae9100a4edda5a7fa746832",
+      "suite": "trixie"
+    },
+    {
+      "name": "libffi8",
+      "version": "3.4.8-2",
+      "architecture": "amd64",
+      "filename": "pool/main/libf/libffi/libffi8_3.4.8-2_amd64.deb",
+      "base_url": "https://deb.debian.org/debian/",
+      "size": 24144,
+      "sha256": "0ebdc340de33333639c3c63874cd4b15ac2e83dfa1ef3053b7eefaf4919f4f68",
+      "suite": "trixie"
+    },
+    {
+      "name": "libgcc-s1",
+      "version": "14.2.0-19",
+      "architecture": "amd64",
+      "filename": "pool/main/g/gcc-14/libgcc-s1_14.2.0-19_amd64.deb",
+      "base_url": "https://deb.debian.org/debian/",
+      "size": 72772,
+      "sha256": "3c71917b490d1a17aed43196a2787a256ecf060526cdb20216a74bedc061b150",
+      "suite": "trixie"
+    },
+    {
+      "name": "liblzma5",
+      "version": "5.8.1-1+deb13u2",
+      "architecture": "amd64",
+      "filename": "pool/main/x/xz-utils/liblzma5_5.8.1-1+deb13u2_amd64.deb",
+      "base_url": "https://deb.debian.org/debian/",
+      "size": 309696,
+      "sha256": "b38acab30f295bf1066a6632e31cbd0a1980f2924b38040cda131d5dea5384ec",
+      "suite": "trixie"
+    },
+    {
+      "name": "libncursesw6",
+      "version": "6.5+20250216-2",
+      "architecture": "amd64",
+      "filename": "pool/main/n/ncurses/libncursesw6_6.5+20250216-2_amd64.deb",
+      "base_url": "https://deb.debian.org/debian/",
+      "size": 135484,
+      "sha256": "47baa2e11579583654583a066b69bd5a5d2f22423081f707ed6c0c3ba6d538b7",
+      "suite": "trixie"
+    },
+    {
+      "name": "libpython3.13-minimal",
+      "version": "3.13.5-2+deb13u5",
+      "architecture": "amd64",
+      "filename": "pool/main/p/python3.13/libpython3.13-minimal_3.13.5-2+deb13u5_amd64.deb",
+      "base_url": "https://deb.debian.org/debian/",
+      "size": 863168,
+      "sha256": "a4aa6a9a8c77f87bfe545e1d14ec42c001d189ace90e3aa75deec882b39dee49",
+      "suite": "trixie"
+    },
+    {
+      "name": "libpython3.13-stdlib",
+      "version": "3.13.5-2+deb13u5",
+      "architecture": "amd64",
+      "filename": "pool/main/p/python3.13/libpython3.13-stdlib_3.13.5-2+deb13u5_amd64.deb",
+      "base_url": "https://deb.debian.org/debian/",
+      "size": 1958624,
+      "sha256": "db161322a3481d2c0c3b9a3b9a03c3ab0e2b1718f54b88755fb4a3f939165b84",
+      "suite": "trixie"
+    },
+    {
+      "name": "libreadline8t64",
+      "version": "8.2-6",
+      "architecture": "amd64",
+      "filename": "pool/main/r/readline/libreadline8t64_8.2-6_amd64.deb",
+      "base_url": "https://deb.debian.org/debian/",
+      "size": 168832,
+      "sha256": "eeadf2b5e755c9f183883feea2d9b5b28560284275d5f54d3e55d0923b1d0967",
+      "suite": "trixie"
+    },
+    {
+      "name": "libsqlite3-0",
+      "version": "3.46.1-7+deb13u2",
+      "architecture": "amd64",
+      "filename": "pool/main/s/sqlite3/libsqlite3-0_3.46.1-7+deb13u2_amd64.deb",
+      "base_url": "https://deb.debian.org/debian/",
+      "size": 914584,
+      "sha256": "0a459adaffd901109f7811ab65f58e7a957b4907d05539cf3d1184efdcde0468",
+      "suite": "trixie"
+    },
+    {
+      "name": "libssl3t64",
+      "version": "3.5.10-1~deb13u1",
+      "architecture": "amd64",
+      "filename": "pool/updates/main/o/openssl/libssl3t64_3.5.10-1~deb13u1_amd64.deb",
+      "base_url": "https://deb.debian.org/debian-security/",
+      "size": 2472404,
+      "sha256": "0637cf06d62cb22ef7b285b2e9b43a2ad6c27efcd6cc477e4b17115ded573031",
+      "suite": "trixie-security",
+      "replaces_release_version": "3.5.9-1~deb13u1"
+    },
+    {
+      "name": "libtinfo6",
+      "version": "6.5+20250216-2",
+      "architecture": "amd64",
+      "filename": "pool/main/n/ncurses/libtinfo6_6.5+20250216-2_amd64.deb",
+      "base_url": "https://deb.debian.org/debian/",
+      "size": 348380,
+      "sha256": "8b9f6a7983e9418564e48a627518de4c03917b56efe68d7f3e93bd8fffa1cc10",
+      "suite": "trixie"
+    },
+    {
+      "name": "libuuid1",
+      "version": "2.41.5-0+deb13u1",
+      "architecture": "amd64",
+      "filename": "pool/main/u/util-linux/libuuid1_2.41.5-0+deb13u1_amd64.deb",
+      "base_url": "https://deb.debian.org/debian/",
+      "size": 37848,
+      "sha256": "c1bf4c4c3ff48c57fabf93307dfb56996b60cfa33927afc4158b5db36fb2721e",
+      "suite": "trixie"
+    },
+    {
+      "name": "libzstd1",
+      "version": "1.5.7+dfsg-1+deb13u1",
+      "architecture": "amd64",
+      "filename": "pool/updates/main/libz/libzstd/libzstd1_1.5.7+dfsg-1+deb13u1_amd64.deb",
+      "base_url": "https://deb.debian.org/debian-security/",
+      "size": 304140,
+      "sha256": "23a6f8a774d5dceda5f759b4ecdcdd652dfbefbf8271912e6a7ab0ee3250dc75",
+      "suite": "trixie-security",
+      "replaces_release_version": "1.5.7+dfsg-1"
+    },
+    {
+      "name": "media-types",
+      "version": "13.0.0",
+      "architecture": "all",
+      "filename": "pool/main/m/media-types/media-types_13.0.0_all.deb",
+      "base_url": "https://deb.debian.org/debian/",
+      "size": 29336,
+      "sha256": "0788e4b0b72db1bcf74a19cb24c3511e7770ad0b341f0f30e361701c3072f53e",
+      "suite": "trixie"
+    },
+    {
+      "name": "netbase",
+      "version": "6.5",
+      "architecture": "all",
+      "filename": "pool/main/n/netbase/netbase_6.5_all.deb",
+      "base_url": "https://deb.debian.org/debian/",
+      "size": 12436,
+      "sha256": "76bafa92947ebd37b0a6f9ec6570412041f56edebc1c66d323731216d318471e",
+      "suite": "trixie"
+    },
+    {
+      "name": "openssl-provider-legacy",
+      "version": "3.5.10-1~deb13u1",
+      "architecture": "amd64",
+      "filename": "pool/updates/main/o/openssl/openssl-provider-legacy_3.5.10-1~deb13u1_amd64.deb",
+      "base_url": "https://deb.debian.org/debian-security/",
+      "size": 325656,
+      "sha256": "15c713d20c7a6793d71cd1fc701410d4dd263ca4dd993361387dce1d48bb0bda",
+      "suite": "trixie-security",
+      "replaces_release_version": "3.5.9-1~deb13u1"
+    },
+    {
+      "name": "python3.13-minimal",
+      "version": "3.13.5-2+deb13u5",
+      "architecture": "amd64",
+      "filename": "pool/main/p/python3.13/python3.13-minimal_3.13.5-2+deb13u5_amd64.deb",
+      "base_url": "https://deb.debian.org/debian/",
+      "size": 2224552,
+      "sha256": "c1fda9e7b1bf15b2fa75a238d8a8710e142fe14c722fc650c5fc614f078c9073",
+      "suite": "trixie"
+    },
+    {
+      "name": "readline-common",
+      "version": "8.2-6",
+      "architecture": "all",
+      "filename": "pool/main/r/readline/readline-common_8.2-6_all.deb",
+      "base_url": "https://deb.debian.org/debian/",
+      "size": 69360,
+      "sha256": "f77e8aa0bf0de618f11cb0b21658a4ed60f177d63b3cf26d7fc3706b6d0eaaa9",
+      "suite": "trixie"
+    },
+    {
+      "name": "tzdata",
+      "version": "2026f-0+deb13u1",
+      "architecture": "all",
+      "filename": "pool/main/t/tzdata/tzdata_2026f-0+deb13u1_all.deb",
+      "base_url": "https://deb.debian.org/debian/",
+      "size": 267528,
+      "sha256": "2c1c561091402883430d0d47c57a3c0aa00b44afc8a6239265065a87211a5c11",
+      "suite": "trixie"
+    },
+    {
+      "name": "zlib1g",
+      "version": "1:1.3.dfsg+really1.3.1-1+deb13u1",
+      "architecture": "amd64",
+      "filename": "pool/main/z/zlib/zlib1g_1.3.dfsg+really1.3.1-1+deb13u1_amd64.deb",
+      "base_url": "https://deb.debian.org/debian/",
+      "size": 88720,
+      "sha256": "8c27c342230503b73dfde629642c3b352e87b554e06d60cf58772f236a305ceb",
+      "suite": "trixie"
+    }
+  ]
+}

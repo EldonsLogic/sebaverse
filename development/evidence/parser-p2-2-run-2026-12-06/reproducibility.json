@@ -1,0 +1,16 @@
+{
+  "authority": "AUTH-038",
+  "checks": {
+    "diff_id_equal": true,
+    "image_digest_equal": true,
+    "oci_archive_sha256_equal": true,
+    "plan_digest_equal": true,
+    "rootfs_tar_sha256_equal": true
+  },
+  "command": "compare-builds",
+  "diff_id": "sha256:7d4fc0c715c4c427b958ae397dfc924c01cc615661c6458bc849a1a1ed3731c5",
+  "image_digest": "sha256:38646592737c03301505b8ef7ea1777315283ee45a6ad7ae04b1689d6f10207b",
+  "reproducible": true,
+  "rootfs_tar_sha256": "7d4fc0c715c4c427b958ae397dfc924c01cc615661c6458bc849a1a1ed3731c5",
+  "schema": "sebaverse.parser-p2-2.v1"
+}

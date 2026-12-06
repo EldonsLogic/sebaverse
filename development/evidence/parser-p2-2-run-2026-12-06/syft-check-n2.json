@@ -1,0 +1,30 @@
+{
+  "archive_sha256": "9fe48916b41523f833b95cef5b1a2c290b8f83655174fc47aebfedc23c5863b5",
+  "authority": "AUTH-038",
+  "binary_artifacts_recorded_not_gated": [],
+  "bound_by": [
+    "source.metadata.manifestDigest",
+    "source.metadata.imageID"
+  ],
+  "command": "syft-check",
+  "deb_count": 16,
+  "error_codes": [
+    "E_SYFT_DEB_EXTRA"
+  ],
+  "errors": [
+    {
+      "code": "E_SYFT_DEB_EXTRA",
+      "message": "unexpected deb sebaverse-negative-control-fake in SBOM"
+    }
+  ],
+  "image_digest": "sha256:36910c692304d4daaeeedb6cee29feb02ff0bde0e30aecc51f2608c010d30c90",
+  "python": [
+    [
+      "pypdfium2",
+      "5.15.2"
+    ]
+  ],
+  "sbom_sha256": "0d3900e302bd84fb79ec675f5c1b403fc5591ab4837e7c58b025fa2a2782dd3e",
+  "schema": "sebaverse.parser-p2-2.v1",
+  "verdict": "fail"
+}

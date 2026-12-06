@@ -1,0 +1,35 @@
+{
+  "archive_sha256": "d7af861056f195fb2cdeeb28229404b9e04e1d437bb002a2e64f6663d544a0d1",
+  "authority": "AUTH-038",
+  "binary_artifacts_recorded_not_gated": [],
+  "bound_by": [
+    "source.metadata.manifestDigest",
+    "source.metadata.imageID"
+  ],
+  "command": "syft-check",
+  "deb_count": 15,
+  "error_codes": [
+    "E_SYFT_DEB_EXTRA",
+    "E_SYFT_DEB_MISSING"
+  ],
+  "errors": [
+    {
+      "code": "E_SYFT_DEB_MISSING",
+      "message": "deb libuuid1 missing from SBOM"
+    },
+    {
+      "code": "E_SYFT_DEB_EXTRA",
+      "message": "unexpected deb util-linux in SBOM"
+    }
+  ],
+  "image_digest": "sha256:d62695ab554c167570f1c94850b8210db402affb03bd813beb34990600dd93db",
+  "python": [
+    [
+      "pypdfium2",
+      "5.15.2"
+    ]
+  ],
+  "sbom_sha256": "728d409489718776d7983fb802db6c919da1c86a27972c7d8f92b7a8a49a1ce5",
+  "schema": "sebaverse.parser-p2-2.v1",
+  "verdict": "fail"
+}

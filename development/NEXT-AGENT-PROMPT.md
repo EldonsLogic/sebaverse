@@ -1,15 +1,33 @@
-# Continue Sebaverse after scanner A3
+# Continue Sebaverse (DEV-010 parser route) after Alpine E1a (AUTH-041)
 
-Use /Users/eldon/Documents/Sebaverse. Read AGENTS, CURRENT-STATE, QUALITY-BAR, ACTIVE-HANDOFF; verify Git/remote/PRs 32-34 and the A3 branch, then python3 tools/brief.py DEV-010. Read development/evidence/scanner-a3-run-47562863991.md. A3 failed one classification assertion; fail-closed property held. Do nothing native or re-run until the founder decides (AUTH-036). If re-run is authorized: fix tools/proofs/scanner_a3.py mapper precedence so Heuristics.Limits.Exceeded.* is incomplete even with Infected files: 1, add the replay and mixed tests, independent preparation review, new absent reserved ref, one push. Never reuse consumed refs; no official definitions; no held PR merges.
+Self-contained prompt for Antigravity, Codex or Claude; no chat history needed.
 
+## Setup
+- Repo `/Users/eldon/Documents/Sebaverse`, branch `codex/pdf-worker-glibc-base-proposal-2026-12-06` (PR 40, stacked on PRs 32-39). Never push to `main`, never force-push, feature branches only, no attribution lines in commits or PR text. Do not merge held PRs #20-23.
+- Read `AGENTS.md`, `development/CURRENT-STATE.md`, `development/QUALITY-BAR.md`, `development/ACTIVE-HANDOFF.md`; run `python3 tools/brief.py DEV-010`. Verify Git state and CI yourself; do not trust this file. Run Python on downloaded data with `-I`, in new empty directories.
 
-Update (AUTH-036): A3 re-run passed on authored data (run 47572788335); no native budget left. Next software unit: typed scan verdicts + remove caller-supplied assets + bind scan command line. Do not claim scanner qualified.
+## State (6 December 2026)
+- Ingestion broker and bridge: built, CI-tested (`6f60359`), typed registry-pinned scan verdicts. Scanner and parser images are NOT qualified. Official definitions, real uploads and F3 are held. `infra/scanner/approved-assets.json` is empty. Pins, thresholds (`critical=0, high=0, unknown=0, kev=0, ignored=0`) and review bindings are unchanged and must stay so.
+- Parser route history:
+  - P1, P2-1, P2-2 (AUTH-039, run 47640820899, ref `codex/parser-p2-2-authorized-20261206` **consumed**, stopped at scan gate: 3 Critical, 28 High, 0 KEV; image never loaded/run), P2-3 (AUTH-040) done.
+  - **Alpine E1a (AUTH-041, data-only)** is complete: `development/evidence/parser-e1a-alpine-closure-2026-12-06/README.md` (pre-download manifest committed at `7a88b3a`; all 17 Alpine `v3.24/main/x86_64` `.apk`s and `pypdfium2 5.15.2` `musllinux_1_2_x86_64` wheel verified; concurrent disjoint inspection; independent review **ACCEPT WITH CORRECTIONS**, both minor corrections applied).
+  - Key E1a result: minimal 4-package Alpine owned filesystem (`musl`, `python3`, `libffi`, `zlib`) cleanly omits `libexpat` and GPL-3 `readline` (11 `lib-dynload/*.so` pruned, 0 unmet `DT_NEEDED` across 70 ELFs, 0 control scripts/triggers, runtime-untested), **but** `auditwheel 6.8.2` bundled **Alpine GCC `14.2.0-r6` `libstdc++-5d72f927.so.6.0.33` and `libgcc_s-0cd532bd.so.1`** inside `pypdfium2.libs/` (declared in `dist-info/sboms/auditwheel.cdx.json`, loaded via `DT_RPATH=$ORIGIN/../pypdfium2.libs`). Alpine v3.24 cannot patch this vendored C++ runtime (`CVE-2026-95619`, `CVE-2026-102010`). **Recommendation: E1b is NOT justified on this wheel; hold E1b.**
+- KEV gap: AUTH-039 fetched CISA KEV at runtime without saving it. Before ANY future CI scan (E1b or otherwise), the builder/gate must save the KEV JSON as an artifact and record `source_url`, `catalogVersion`, `dateReleased`, `count`, and `sha256` in the scan summary, and fail closed if missing or mismatched.
 
+## Approvals still needed (founder only; none is granted)
+1. **Option A (Recommended):** Hold E1b on the musllinux wheel; evaluate Candidate B (Wolfi glibc + `manylinux_2_17_x86_64` wheel, read-only security feed & static C++ runtime provenance check) or wait for an upstream `pypdfium2` musllinux wheel rebuilt on a patched GCC toolchain.
+2. **Option B:** Authorize a diagnostic E1b scan-only attempt (only after KEV-provenance control + Alpine 4-package builder prep & independent review), knowing upfront that even a 0-High scan would not clear the known vendored GCC `14.2.0-r6` `libstdc++` finding.
+3. **Option C:** Stop parser image work for now and keep the parser worker held.
+(Any future native probe requires a separate authorization after a clean scan.)
 
-Update: typed ScanVerdict branch codex/ingestion-typed-scan-verdict-2026-12-05; check its CI first. Open: remove caller-supplied assets (finding 1), bind digests in bridge.
+## You may do without new authorization
+Software-only work:
+1. Implement and unit-test the **KEV-provenance capture & fail-closed gate control** (no candidate execution or CI scan on a new ref).
+2. Implement and unit-test the **production scan-verdict controller** from the A3 mapper and `ScanVerdict.from_run`.
+3. Keep handover records current and read CI.
 
-Update: branch codex/ingestion-server-owned-assets-2026-12-06 removes caller-supplied assets; check CI first. Open: in-process parser, inline scan dict in _process, legacy process skips gate.
+## Never without a new authorization
+Reuse a consumed ref, retry AUTH-039, activate E1b or native probes, download new packages/images/wheels, install or run any candidate, download official definitions, use real uploads, edit `approved-assets.json`/pins/gates/thresholds, or make qualification claims.
 
-Update: branch codex/ingestion-verdict-digest-binding-2026-12-06; check CI first. Open: scanner controller producing verdicts via from_run, in-process parser, legacy path skips gate.
-
-Update: branch codex/ingestion-remove-legacy-process-2026-12-06; check CI first. Open: scanner controller via from_run, isolated parser worker wiring (held), probe unexecuted.
+## Checkpoint rules
+After each unit update `CURRENT-STATE.md`, `ACTIVE-HANDOFF.md`, this file, `WORK-LOG.md`, `tasks.json` evidence, `APPROVALS.md`; commit, push, verify the remote SHA; append `Decisions.md` and `Log.md` in `/Users/eldon/Documents/SecondBrain/01-Projects/Sebaverse/` (no secrets). Run `python3 tools/validate_project.py`, `python3 tools/model_economics.py` (when docs change), and `python3 tools/check_foundation.py` + negative-fixture tests for record/foundation changes.
