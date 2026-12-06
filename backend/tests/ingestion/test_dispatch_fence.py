@@ -11,6 +11,10 @@ import pytest
 
 from modules.ingestion import service
 from modules.ingestion.storage import PrivateObjects
+from workers.parser.scan_verdict import ScanVerdict
+
+DEFINITIONS = 'd' * 64
+SCAN_ARGS = 'e' * 64
 
 
 @pytest.fixture
@@ -61,7 +65,7 @@ def broker(tmp_path, monkeypatch):
     store = PrivateObjects(tmp_path / "private")
     store.put(str(row.id), [data], len(data))
     scanner = Mock(asset_id="fixture-scanner.v1")
-    scanner.scan.return_value = {"asset_id": scanner.asset_id, "sha256": row.source_sha256, "status": "clean"}
+    scanner.scan.return_value = ScanVerdict(scanner.asset_id, row.source_sha256, "clean", DEFINITIONS, SCAN_ARGS)
     parser = Mock(asset_id="fixture-parser.v1")
 
     def result_for(source, expected):
@@ -71,7 +75,8 @@ def broker(tmp_path, monkeypatch):
     parser.parse.side_effect = result_for
     assets = service.RuntimeAssets(tuple(
         {"kind": kind, "id": adapter.asset_id, "reviewed": True,
-         "scope": "authored_fixture_only", "source_hashes": [row.source_sha256]}
+         "scope": "authored_fixture_only", "source_hashes": [row.source_sha256],
+         "definitions_sha256": DEFINITIONS, "scan_args_sha256": SCAN_ARGS}
         for kind, adapter in [("scanner", scanner), ("parser", parser)]
     ))
     monkeypatch.setattr(service, "RUNTIME_ASSETS", assets)
@@ -283,3 +288,19 @@ def test_failed_manifest_keeps_obligation_until_closed_durable_withdrawal(broker
     assert broker.row.manifest_binding is None and broker.row.purge_confirmed
     service.withdraw(broker.actor, broker.row.id, broker.store)
     assert broker.quota.used_bytes == broker.quota.reserved_bytes == 0
+
+
+@pytest.mark.parametrize("case", ["dict", "infected", "wrong_scanner", "wrong_source", "wrong_definitions", "wrong_args"])
+def test_scan_result_must_be_the_registered_typed_clean_verdict(broker, case):
+    good = broker.scanner.scan.return_value
+    bad = {
+        "dict": {"asset_id": good.scanner_id, "sha256": good.source_sha256, "status": "clean"},
+        "infected": ScanVerdict(good.scanner_id, good.source_sha256, "infected", DEFINITIONS, SCAN_ARGS),
+        "wrong_scanner": ScanVerdict("other-scanner.v1", good.source_sha256, "clean", DEFINITIONS, SCAN_ARGS),
+        "wrong_source": ScanVerdict(good.scanner_id, "f" * 64, "clean", DEFINITIONS, SCAN_ARGS),
+        "wrong_definitions": ScanVerdict(good.scanner_id, good.source_sha256, "clean", "1" * 64, SCAN_ARGS),
+        "wrong_args": ScanVerdict(good.scanner_id, good.source_sha256, "clean", DEFINITIONS, "2" * 64),
+    }[case]
+    broker.scanner.scan.return_value = bad
+    assert broker.run().status == "quarantined"
+    broker.parser.parse.assert_not_called()

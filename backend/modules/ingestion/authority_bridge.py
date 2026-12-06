@@ -28,6 +28,7 @@ from workers.parser.release_gate import (
 )
 
 from . import cleanup
+from . import service as _service
 from .contracts import canonical
 from .models import DispatchStageClaim
 from .service import (
@@ -375,9 +376,10 @@ class SyntheticAuthorityBridge:
     def record_clean_scan(self, scanner_claim_id, verdict, scan_expires_at):
         """Bind a typed clean scan verdict to its original scanner release.
 
-        Only a `ScanVerdict` is accepted; plain dicts are refused. The verdict's definitions identity and command
-        digest are validated by the type but are not yet cross-checked here: the qualified scanner controller that
-        produces them does not exist (scanner not qualified; see development/evidence/scanner-a3-run-47572788335.md).
+        Only a clean `ScanVerdict` is accepted; plain dicts are refused. Its scanner id and source hash must match
+        the registration, and its definitions and command digests must equal the server-owned registry row
+        (`service.RUNTIME_ASSETS`, empty until a scanner is qualified). The type only format-checks the digests; no
+        qualified scanner controller produces them yet (see development/evidence/scanner-a3-run-47572788335.md).
         """
         if type(verdict) is not ScanVerdict or not verdict.is_clean:
             raise ReleaseGateError('invalid_argument')
@@ -387,6 +389,9 @@ class SyntheticAuthorityBridge:
             raise ReleaseGateError('authority_denied')
         if (verdict.scanner_id != registration.scanner_id
                 or verdict.source_sha256 != registration.expected['source_sha256']):
+            raise ReleaseGateError('invalid_argument')
+        # Server-owned registry binds the definitions identity and the validated command shape.
+        if not _service.RUNTIME_ASSETS.accepts_verdict(verdict, registration.expected['source_sha256']):
             raise ReleaseGateError('invalid_argument')
         attestation = ScanAttestation(
             dispatch_id=str(claim.dispatch_id), scanner_id=registration.scanner_id,

@@ -17,3 +17,6 @@ CI for typed verdict (PR 36): green; probe wrapper not executed, edits to postgr
 Branch `codex/ingestion-server-owned-assets-2026-12-06` (stacked on typed-verdict branch): `assets` parameter removed from process/process_upload; registry is `service.RUNTIME_ASSETS` ([record](evidence/ingestion-server-owned-assets-2026-12-06.md)). Local: AST test passes; backend pytest and probe NOT run locally. Next: read CI from logs.
 
 CI for server-owned assets (PR 37, df3f59e): green; probe wrapper not executed.
+
+## Verdict digest binding checkpoint — 6 December 2026
+Branch `codex/ingestion-verdict-digest-binding-2026-12-06` (stacked on PR 37): `_process` and the bridge require a typed verdict pinned by registry digests ([record](evidence/ingestion-verdict-digest-binding-2026-12-06.md)). Local: AST guard passes; backend pytest/probe NOT run locally. Next: CI logs, review.

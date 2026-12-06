@@ -51,9 +51,19 @@ def process(upload_id, store, scanner, parser, assets=None):
         return _service_process(upload_id, store, scanner, parser)
 
 
+FIXTURE_DEFINITIONS_SHA256 = 'd' * 64
+FIXTURE_SCAN_ARGS_SHA256 = 'e' * 64
+
+
 def _typed_verdict(result):
     """Authored fixture dict -> typed verdict; the bridge refuses plain dicts."""
-    return ScanVerdict(result['asset_id'], result['sha256'], result['status'], 'd' * 64, 'e' * 64)
+    return ScanVerdict(result['asset_id'], result['sha256'], result['status'],
+                       FIXTURE_DEFINITIONS_SHA256, FIXTURE_SCAN_ARGS_SHA256)
+
+
+def _record_clean(assets, authority, claim_pk, verdict, expires):
+    with _granted(assets):
+        authority.record_clean_scan(claim_pk, verdict, expires)
 
 
 class FixtureScanner:
@@ -66,7 +76,7 @@ class FixtureScanner:
     def scan(self,data):
         self.calls+=1
         if self.status=='timeout':raise TimeoutError('fixture failure')
-        result = {'asset_id':self.asset_id,'sha256':hashlib.sha256(data).hexdigest(),'status':self.status}
+        result = _typed_verdict({'asset_id':self.asset_id,'sha256':hashlib.sha256(data).hexdigest(),'status':self.status})
         if self.before_return is not None:
             self.before_return()
         return result
@@ -205,7 +215,7 @@ def authority_bridge_checks():
                 self.compute(self)
             assert captured == [payload]
             result = super().scan(captured[0])
-            self.authority.record_clean_scan(self.claim.pk, _typed_verdict(result),
+            self.authority.record_clean_scan(self.claim.pk, result,
                 timezone.now() + timedelta(seconds=60))
             return result
 
@@ -230,7 +240,8 @@ def authority_bridge_checks():
             return super().parse(captured[0], expected)
 
     assets = RuntimeAssets(tuple({'kind': kind, 'id': asset, 'reviewed': True,
-        'scope': 'authored_fixture_only', 'source_hashes': [digest]}
+        'scope': 'authored_fixture_only', 'source_hashes': [digest],
+        'definitions_sha256': FIXTURE_DEFINITIONS_SHA256, 'scan_args_sha256': FIXTURE_SCAN_ARGS_SHA256}
         for kind, asset in [('scanner', FixtureScanner.asset_id), ('parser', FixtureParser.asset_id)]))
 
     with tempfile.TemporaryDirectory() as directory:
@@ -410,7 +421,7 @@ def authority_bridge_checks():
             gate, authority = bridge()
             claim, source = manual(case, authority)
             release(authority, claim, source, [])
-            authority.record_clean_scan(claim.pk, _typed_verdict({'asset_id': FixtureScanner.asset_id,
+            _record_clean(assets, authority, claim.pk, _typed_verdict({'asset_id': FixtureScanner.asset_id,
                 'sha256': digest, 'status': 'clean'}), timezone.now() + timedelta(seconds=60))
             with transaction.atomic():
                 _, upload = service_module.locked(case.upload.pk)
@@ -435,7 +446,7 @@ def authority_bridge_checks():
         other_captures = []
         release(authority, other_claim, other_source, other_captures)
         assert other_captures == ['captured']
-        authority.record_clean_scan(other_claim.pk, _typed_verdict({'asset_id': FixtureScanner.asset_id,
+        _record_clean(assets, authority, other_claim.pk, _typed_verdict({'asset_id': FixtureScanner.asset_id,
             'sha256': digest, 'status': 'clean'}), timezone.now() + timedelta(seconds=60))
         assert Upload.objects.get(pk=unrelated.upload.pk).status == 'processing'
         checks.append('bridge-upload-withdraw-selective-object-fence')
@@ -914,7 +925,7 @@ def authority_bridge_checks():
             raise AssertionError('Expected PinnedWitnesses to be frozen')
         captures = []
         release(authority, claim, source, captures)
-        authority.record_clean_scan(claim.pk, _typed_verdict({
+        _record_clean(assets, authority, claim.pk, _typed_verdict({
             'asset_id': FixtureScanner.asset_id, 'sha256': digest, 'status': 'clean',
         }), timezone.now() + timedelta(seconds=60))
         with transaction.atomic():
@@ -1462,7 +1473,8 @@ def main():
         raise AssertionError('Expected '+error.__name__)
     def assets(payload):
         sha=hashlib.sha256(payload).hexdigest()
-        return RuntimeAssets(tuple({'kind':kind,'id':id,'reviewed':True,'scope':'authored_fixture_only','source_hashes':[sha]}
+        return RuntimeAssets(tuple({'kind':kind,'id':id,'reviewed':True,'scope':'authored_fixture_only','source_hashes':[sha],
+            'definitions_sha256':FIXTURE_DEFINITIONS_SHA256,'scan_args_sha256':FIXTURE_SCAN_ARGS_SHA256}
             for kind,id in [('scanner','fixture-scanner.v1'),('parser','fixture-parser.v1')]))
     trace_case('migration-roundtrip')
     # Actual additive migration roundtrip, using an old-schema authored row.
