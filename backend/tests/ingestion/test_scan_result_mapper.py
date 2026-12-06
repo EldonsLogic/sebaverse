@@ -2,21 +2,48 @@
 
 tools.proofs.scanner_a3 is imported only as a parity oracle for the A3 outcomes.
 """
+import atexit
+import copy
 import dataclasses
 from datetime import datetime
+import hashlib
 import importlib.util
+import os
 from pathlib import Path
+import pickle
+import shutil
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
-from workers.parser.scan_result_mapper import ScanRunResult, map_scan_run
+from workers.parser.scan_result_mapper import (
+    DefinitionsMeasurementError, DefinitionsSnapshot, ScanRunResult, map_scan_run, measure_definitions)
 from workers.parser.scan_verdict import ScanVerdict
 
 ROOT = Path(__file__).resolve().parents[3]
 H = "a" * 64
 CREATED = "2027-01-15T08:00:00+00:00"
 NOW = datetime.fromisoformat(CREATED).timestamp() + 60
-DEFS = {"files": {"a.hdb": H, "a.ndb": "b" * 64}}
+_TMP = Path(tempfile.mkdtemp(prefix="mapper-defs-"))
+atexit.register(shutil.rmtree, _TMP, ignore_errors=True)
+SIGS_BYTES = {"a.hdb": b"hdb-content\n", "a.ndb": b"ndb-content\n"}
+
+
+def mkdir(name, files=SIGS_BYTES):
+    d = _TMP / name
+    d.mkdir()
+    for fname, data in files.items():
+        (d / fname).write_bytes(data)
+    return d
+
+
+SIGS = mkdir("sigs")
+DEFS = {"files": {n: hashlib.sha256(b).hexdigest() for n, b in SIGS_BYTES.items()}}
+
+
+def snap(created=CREATED, scan_path="/sigs", host=SIGS):
+    return measure_definitions(host, scan_path=scan_path, created_at=created)
 ARGV = ["--database=/sigs", "--max-filesize=1M", "--max-scansize=1M", "--max-scantime=5000",
         "--alert-exceeds-max=yes", "--stdout", "/in/clean.pdf"]
 OK = ("/in/clean.pdf: OK\n\n----------- SCAN SUMMARY -----------\nKnown viruses: 3\nEngine version: 1.4.7\n"
@@ -28,7 +55,7 @@ FOUND = OK.replace("clean.pdf: OK", "clean.pdf: Sebaverse.Test FOUND").replace("
 def kw(**over):
     base = dict(scanner_id="clamscan-test", exit_code=0, stdout=OK, stderr="", timed_out=False, argv=ARGV,
                 expected_path="/in/clean.pdf", input_size=700, claimed_sha256=H, sha256_before=H, sha256_after=H,
-                definitions_observed={**DEFS, "created_at": CREATED}, definitions_expected=DEFS,
+                definitions_before=snap(), definitions_after=snap(), definitions_expected=DEFS,
                 max_definitions_age_seconds=3600, clock=lambda: NOW)
     base.update(over)
     return base
@@ -115,21 +142,170 @@ class MapScanRunTests(unittest.TestCase):
         self.assertTrue(run(input_size=1024 * 1024).is_clean)
 
     def test_definitions(self):
-        old = {**DEFS, "created_at": "2027-01-14T00:00:00+00:00"}
-        self.assertNotClean(run(definitions_observed=old), "stale", "definitions_stale")
-        self.assertNotClean(run(definitions_observed={**DEFS, "created_at": "2027-01-15T09:00:00+00:00"}),
-                            "error", "definitions_created_in_future")
-        for bad in ("nope", "2027-01-15T08:00:00", None, 5):
-            self.assertNotClean(run(definitions_observed={**DEFS, "created_at": bad}), "error")
-        drift = {"files": {"a.hdb": "c" * 64, "a.ndb": "b" * 64}, "created_at": CREATED}
-        self.assertNotClean(run(definitions_observed=drift), "error", "definitions_hash_mismatch")
-        for obs, exp in ((None, DEFS), ({"created_at": CREATED}, DEFS),
-                         ({**DEFS, "created_at": CREATED}, {"files": {}}),
-                         ({**DEFS, "created_at": CREATED}, {"files": {"a": "zz"}})):
-            r = run(definitions_observed=obs, definitions_expected=exp)
-            self.assertNotClean(r, "error", "definitions_identity_unknown")
-            if obs is None or "files" not in obs:
-                self.assertIsNone(r.verdict)
+        old = snap("2027-01-14T00:00:00+00:00")
+        self.assertNotClean(run(definitions_before=old, definitions_after=old), "stale", "definitions_stale")
+        fut = snap("2027-01-15T09:00:00+00:00")
+        self.assertNotClean(run(definitions_before=fut, definitions_after=fut), "error",
+                            "definitions_created_in_future")
+        other = mkdir("other-hash", {"a.hdb": b"x", "a.ndb": b"y"})
+        o = snap(host=other)
+        self.assertNotClean(run(definitions_before=o, definitions_after=o), "error", "definitions_hash_mismatch")
+        for exp in ({"files": {}}, {"files": {"a": "zz"}}, {}, None):
+            self.assertNotClean(run(definitions_expected=exp), "error", "definitions_identity_unknown")
+
+    def test_snapshot_dict_or_none_is_not_measured(self):
+        fake = {**DEFS, "created_at": CREATED}
+        for b, a in ((fake, fake), (None, None), (snap(), None), (fake, snap()), (snap(), fake), ("x", "x")):
+            r = run(definitions_before=b, definitions_after=a)
+            self.assertNotClean(r, "error", "definitions_not_measured")
+            self.assertIsNone(r.verdict)
+
+    def test_database_path_must_match_snapshot(self):
+        evil = ["--database=/evil" if a.startswith("--database") else a for a in ARGV]
+        self.assertNotClean(run(argv=evil), "error", "definitions_path_mismatch")
+        self.assertNotClean(run(argv=evil, definitions_before=snap(), definitions_after=snap()),
+                            "error", "definitions_path_mismatch")
+        # snapshot taken for /evil and argv /evil is internally consistent, but files are the pinned ones
+        # (only a launcher that really mounts that dir there can claim this); the other direction must fail:
+        self.assertNotClean(run(definitions_before=snap(scan_path="/evil"), definitions_after=snap(scan_path="/evil")),
+                            "error", "definitions_path_mismatch")
+        self.assertNotClean(run(definitions_after=snap(scan_path="/other")), "error", "definitions_path_mismatch")
+        for argv in ([*ARGV, "--database=/sigs"], [a for a in ARGV if not a.startswith("--database")]):
+            self.assertNotClean(run(argv=argv), "error")
+
+    def test_drift_between_before_and_after(self):
+        before = snap()
+        drift = mkdir("drift", {"a.hdb": SIGS_BYTES["a.hdb"], "a.ndb": b"changed"})
+        r = run(definitions_before=before, definitions_after=snap(host=drift))
+        self.assertNotClean(r, "error", "definitions_drift")
+        extra = mkdir("extra", {**SIGS_BYTES, "c.hdb": b"c"})
+        self.assertNotClean(run(definitions_before=before, definitions_after=snap(host=extra)), "error",
+                            "definitions_drift")
+
+    def test_digest_derived_from_snapshot(self):
+        r = run()
+        self.assertEqual(r.verdict.definitions_sha256, snap().files_sha256)
+
+    def test_snapshot_cannot_be_forged(self):
+        s0 = snap()
+        with self.assertRaises(TypeError):
+            DefinitionsSnapshot((("a.hdb", H),), CREATED, "/sigs")
+        with self.assertRaises(TypeError):
+            DefinitionsSnapshot((("a.hdb", H),), CREATED, "/sigs", _mint=object())
+        with self.assertRaises(TypeError):
+            copy.copy(s0)
+        with self.assertRaises(TypeError):
+            pickle.dumps(s0)
+        with self.assertRaises(AttributeError):
+            s0.scan_path = "/evil"
+        with self.assertRaises(TypeError):
+            type("Sub", (DefinitionsSnapshot,), {})
+        # raw object.__new__ bypass leaves unset slots: not measured
+        raw = object.__new__(DefinitionsSnapshot)
+        self.assertNotClean(run(definitions_before=raw, definitions_after=raw), "error", "definitions_not_measured")
+        # in-place tampering via object.__setattr__ breaks the seal
+        t = snap()
+        object.__setattr__(t, "scan_path", "/evil")
+        evil = ["--database=/evil" if a.startswith("--database") else a for a in ARGV]
+        self.assertNotClean(run(argv=evil, definitions_before=t, definitions_after=t), "error",
+                            "definitions_not_measured")
+
+    def test_measure_rejections(self):
+        def bad(**kwargs):
+            args = dict(host_dir=SIGS, scan_path="/sigs", created_at=CREATED)
+            args.update(kwargs)
+            with self.assertRaises(DefinitionsMeasurementError):
+                measure_definitions(args.pop("host_dir"), **args)
+        for sp in ("sigs", "", None, "/a/../b", "/", "/sigs/", "/si\x00gs"):
+            bad(scan_path=sp)
+        for ca in ("nope", "2027-01-15T08:00:00", None, 5):
+            bad(created_at=ca)
+        empty = _TMP / "empty"
+        empty.mkdir()
+        bad(host_dir=empty)
+        bad(host_dir=_TMP / "missing")
+        bad(host_dir="relative/dir")
+        bad(host_dir=SIGS / "a.hdb")
+        sub = mkdir("withsub")
+        (sub / "nested").mkdir()
+        bad(host_dir=sub)
+        link = mkdir("withlink")
+        os.symlink(str(SIGS / "a.hdb"), str(link / "l.hdb"))
+        bad(host_dir=link)
+        dirlink = _TMP / "dirlink"
+        os.symlink(str(SIGS), str(dirlink))
+        bad(host_dir=dirlink)
+        fifo = mkdir("withfifo")
+        os.mkfifo(str(fifo / "p"))
+        bad(host_dir=fifo)
+        huge = mkdir("huge", {"big.cvd": b"x" * 100})
+        with self.assertRaises(DefinitionsMeasurementError):
+            measure_definitions(huge, scan_path="/sigs", created_at=CREATED, max_file_bytes=50)
+        many = mkdir("many")
+        with self.assertRaises(DefinitionsMeasurementError):
+            measure_definitions(many, scan_path="/sigs", created_at=CREATED, max_files=1)
+        if os.geteuid() != 0:
+            unread = mkdir("unreadable")
+            (unread / "a.hdb").chmod(0)
+            bad(host_dir=unread)
+            (unread / "a.hdb").chmod(0o644)
+
+    def test_huge_or_overflowing_limits(self):
+        for lim in (10**400, 1e308, 31 * 24 * 3600, float("inf")):
+            self.assertNotClean(run(max_definitions_age_seconds=lim), "error", "malformed_input")
+        self.assertTrue(run(max_definitions_age_seconds=30 * 24 * 3600).is_clean)
+        for clk in (10**400, -(10**400)):
+            self.assertNotClean(run(clock=lambda c=clk: c), "error", "clock_failure")
+
+    def test_argv_snapshot_against_mutation(self):
+        argv = list(ARGV)
+
+        def clock():
+            argv.append("--allmatch")
+            argv[0] = "--database=/evil"
+            return NOW
+        r = run(argv=argv, clock=clock)
+        self.assertTrue(r.is_clean)
+        self.assertEqual(r.verdict.scan_args_sha256, run().verdict.scan_args_sha256)
+
+    def test_infected_with_invalid_scanner_id_stays_infected(self):
+        r = run(scanner_id="bad id!", exit_code=1, stdout=FOUND)
+        self.assertNotClean(r, "infected", "signature_found")
+        self.assertIn("invalid_verdict_fields", r.reasons)
+        self.assertIsNone(r.verdict)
+
+    def test_double_slash_scan_path_rejected(self):
+        with self.assertRaises(DefinitionsMeasurementError):
+            measure_definitions(SIGS, scan_path="//sigs", created_at=CREATED)
+
+    def test_total_byte_cap(self):
+        d = mkdir("total", {"a": b"x" * 10, "b": b"y" * 10})
+        with self.assertRaises(DefinitionsMeasurementError):
+            measure_definitions(d, scan_path="/sigs", created_at=CREATED, max_total_bytes=15)
+        measure_definitions(d, scan_path="/sigs", created_at=CREATED, max_total_bytes=20)
+
+    def test_file_changing_while_measured_is_rejected(self):
+        d = mkdir("changing", {"a": b"x" * 10})
+        real_read = os.read
+        state = {"n": 0}
+
+        def read(fd, n):
+            data = real_read(fd, n)
+            if state["n"] == 0:
+                state["n"] = 1
+                with open(d / "a", "ab") as fh:
+                    fh.write(b"more")
+            return data
+        with mock.patch.object(os, "read", read), self.assertRaises(DefinitionsMeasurementError):
+            measure_definitions(d, scan_path="/sigs", created_at=CREATED)
+
+    def test_measure_is_deterministic_and_content_bound(self):
+        a, b = snap(), snap()
+        self.assertEqual((a.files, a.files_sha256), (b.files, b.files_sha256))
+        self.assertEqual(list(a.files), sorted(a.files))
+        self.assertEqual((a.scan_path, a.created_at), ("/sigs", CREATED))
+        other = mkdir("other-content", {"a.hdb": b"zz", "a.ndb": SIGS_BYTES["a.ndb"]})
+        self.assertNotEqual(snap(host=other).files_sha256, a.files_sha256)
 
     def test_clock_failure_and_types(self):
         def boom():
@@ -140,12 +316,13 @@ class MapScanRunTests(unittest.TestCase):
 
     def test_nonfinite_limit_and_clock(self):
         nan, inf = float("nan"), float("inf")
-        stale = {**DEFS, "created_at": "2027-01-14T00:00:00+00:00"}
+        stale = snap("2027-01-14T00:00:00+00:00")
         for lim in (nan, inf, -inf, 0):
-            self.assertNotClean(run(max_definitions_age_seconds=lim, definitions_observed=stale), "error",
-                                "malformed_input")
+            self.assertNotClean(run(max_definitions_age_seconds=lim, definitions_before=stale,
+                                    definitions_after=stale), "error", "malformed_input")
         for clk in (nan, inf, -inf):
-            self.assertNotClean(run(clock=lambda c=clk: c, definitions_observed=stale), "error", "clock_failure")
+            self.assertNotClean(run(clock=lambda c=clk: c, definitions_before=stale, definitions_after=stale),
+                                "error", "clock_failure")
         self.assertNotClean(run(clock=lambda: nan), "error", "clock_failure")
 
     def test_invalid_argv_has_no_size_reason(self):
@@ -225,7 +402,7 @@ A3 = _oracle()
 @unittest.skipIf(A3 is None, "A3 oracle not importable")
 class A3ParityTests(unittest.TestCase):
     def test_status_and_reason_parity(self):
-        stale = {**DEFS, "created_at": "2027-01-14T00:00:00+00:00"}
+        stale = snap("2027-01-14T00:00:00+00:00")
         cases = [
             kw(), kw(exit_code=1, stdout=FOUND), kw(stdout=FOUND), kw(exit_code=2), kw(exit_code=1),
             kw(exit_code=None), kw(exit_code=None, timed_out=True, stdout=""), kw(stderr="boom"),
@@ -236,14 +413,17 @@ class A3ParityTests(unittest.TestCase):
             kw(stdout=OK.replace("Time:", "Total errors: 1\nTime:")),
             kw(stdout=OK.replace("/in/clean.pdf: OK", "/in/z.pdf: OK")),
             kw(exit_code=1, stdout=FOUND.replace("Sebaverse.Test", "Heuristics.Limits.Exceeded")),
-            kw(input_size=2 * 1024 * 1024), kw(definitions_observed=stale),
-            kw(definitions_observed={**DEFS, "created_at": "bad"}), kw(clock=lambda: 1 / 0),
+            kw(input_size=2 * 1024 * 1024), kw(definitions_before=stale, definitions_after=stale),
+            kw(clock=lambda: 1 / 0),
             kw(sha256_after="b" * 64), kw(sha256_before=None), kw(definitions_expected={"files": {}}),
             kw(exit_code=True), kw(timed_out=1),
         ]
         for c in cases:
-            theirs = A3.map_scan_result(
-                **{k: v for k, v in c.items() if k not in ("scanner_id", "argv")}, max_filesize=1024 * 1024)
+            oracle_kw = {k: v for k, v in c.items()
+                         if k not in ("scanner_id", "argv", "definitions_before", "definitions_after")}
+            oracle_kw["definitions_observed"] = {"files": c["definitions_before"].files,
+                                                 "created_at": c["definitions_before"].created_at}
+            theirs = A3.map_scan_result(**oracle_kw, max_filesize=1024 * 1024)
             ours = map_scan_run(**c)
             self.assertEqual(ours.status, theirs["status"], c)
             self.assertEqual(ours.is_clean, theirs["clean"], c)

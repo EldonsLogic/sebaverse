@@ -39,6 +39,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(ROOT))
 
+import kev_provenance as kp  # noqa: E402
 import scanner_alpine  # noqa: E402  (unchanged threshold logic: summarize_scan)
 from scanner_a3 import _settle, _force_remove, docker_ps_all, _text  # noqa: E402
 from infra.scanner.synthetic_fixtures import _authored_pdf  # noqa: E402
@@ -1290,7 +1291,8 @@ def _grype_source_target(cves: Path):
 
 
 def summarize_scan(sbom: Path, cves: Path, archive: Path, out: Path, inspection: Path, manifest_path: Path,
-                   kev_ids: set[str] | None = None) -> dict:
+                   kev_bytes: bytes | None = None, kev_fetched_at: str | None = None,
+                   now: datetime | None = None) -> dict:
     """Wrap scanner_alpine.summarize_scan UNCHANGED (its standard critical/high/unknown/KEV thresholds) for this image."""
     ident = archive_identity(archive)
     insp = _load_json(inspection, "E_SCAN_INPUT", "inspection")
@@ -1306,7 +1308,8 @@ def summarize_scan(sbom: Path, cves: Path, archive: Path, out: Path, inspection:
         "merged_permissions_verified": bool(insp_ok and sbom_bound),
         "image_digest": ident["image_digest"],
     })
-    summary = scanner_alpine.summarize_scan(sbom, cves, out, kev_ids=kev_ids, inspection_path=adapter,
+    summary = scanner_alpine.summarize_scan(sbom, cves, out, kev_bytes=kev_bytes, kev_fetched_at=kev_fetched_at, now=now,
+                                            inspection_path=adapter,
                                             manifest=load_manifest(manifest_path), embedded_path=None)
     summary.update({
         "summarizer": "tools/proofs/scanner_alpine.py summarize_scan (unchanged thresholds)",
@@ -1325,7 +1328,29 @@ def summarize_scan(sbom: Path, cves: Path, archive: Path, out: Path, inspection:
     return summary
 
 
-def scan_gate(archive: Path, inspection: Path, syft: Path, components: Path, scan_summary: Path) -> dict:
+def _kev_problem(summary: dict, scan_summary: Path, now: datetime | None) -> str | None:
+    """None when the summary's KEV provenance verifies against the saved kev.json and its kev_matches
+    is recomputed from the scanned findings' ids; otherwise the reason (fail closed)."""
+    try:
+        cves_path = Path(str(summary.get("cves_path")))
+        if not cves_path.is_file():
+            cves_path = Path(scan_summary).with_name(cves_path.name)
+        raw = cves_path.read_bytes()
+        if hashlib.sha256(raw).hexdigest() != summary.get("cves_sha256"):
+            return "KEV check: Grype report differs from the one the scan summary was computed from"
+        matches = json.loads(raw).get("matches")
+        if not isinstance(matches, list):
+            return "KEV check: Grype report matches must be a list"
+        kp.require_kev_for_gate(summary, Path(scan_summary).with_name(kp.RAW_NAME),
+                                scanned_id_groups=scanner_alpine.match_id_groups(matches),
+                                max_age_days=scanner_alpine.KEV_MAX_AGE_DAYS, now=now)
+    except (ValueError, OSError, AttributeError, TypeError, RecursionError) as exc:
+        return f"KEV provenance not verified: {exc}"
+    return None
+
+
+def scan_gate(archive: Path, inspection: Path, syft: Path, components: Path, scan_summary: Path,
+              now: datetime | None = None) -> dict:
     """Fail closed unless I, C, K, G all pass and all carry the archive's image digest."""
     ident = archive_identity(archive)
     problems: list[str] = []
@@ -1346,7 +1371,7 @@ def scan_gate(archive: Path, inspection: Path, syft: Path, components: Path, sca
     if not sbom_chain:
         problems.append("syft-check SBOM hash differs from the SBOM the scan summary was computed from")
     gsrc = g.get("grype_source_target")
-    grype_bound = gsrc is None or (isinstance(gsrc, dict) and (gsrc.get("manifestDigest") == ident["image_digest"]
+    grype_bound = (isinstance(gsrc, dict) and (gsrc.get("manifestDigest") == ident["image_digest"]
                                                                 or gsrc.get("imageID") == ident["config_digest"]))
     if not grype_bound:
         problems.append("Grype report source target is bound to a different image")
@@ -1359,7 +1384,11 @@ def scan_gate(archive: Path, inspection: Path, syft: Path, components: Path, sca
         and g.get("sbom_bound_to_archive") is True
         and sbom_chain and grype_bound
     )
+    kev_problem = _kev_problem(g, scan_summary, now)
+    if kev_problem:
+        problems.append(kev_problem)
     flags = {
+        "kev_provenance_verified": kev_problem is None,
         "inspection_pass": docs["inspection"].get("verdict") == "pass" and docs["inspection"].get("error_codes") == [],
         "syft_check_pass": docs["syft_check"].get("verdict") == "pass" and docs["syft_check"].get("error_codes") == [],
         "components_pass": docs["components"].get("verdict") == "pass" and docs["components"].get("incomplete") == [],
@@ -1390,7 +1419,7 @@ def _valid_gate(gate_path: Path, archive: Path) -> dict:
     ok = (
         gate.get("schema") == SCHEMA and gate.get("verdict") == "pass" and gate.get("problems") == []
         and all(gate.get(k) is True for k in ("inspection_pass", "syft_check_pass", "components_pass", "scan_pass",
-                                              "digests_match"))
+                                              "digests_match", "kev_provenance_verified"))
         and gate.get("image_digest") == ident["image_digest"] and gate.get("archive_sha256") == ident["archive_sha256"]
         and gate.get("config_digest") == ident["config_digest"] and gate.get("diff_ids") == ident["diff_ids"]
     )

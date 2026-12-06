@@ -31,7 +31,10 @@ from postgres_option_c import (  # noqa: E402
     MAX_JSON,
     SHA,
     _apply_layer_to_fs,
-    _fetch_kev_ids,
+    KEV_MAX_AGE_DAYS,
+    _fetch_kev_bytes,
+    kp,
+    resolve_kev,
     _https_get,
     _normalize_layer_path,
     _parse_apk_installed,
@@ -761,11 +764,25 @@ def _load_json_object(path: Path, label: str) -> dict:
     return doc
 
 
+def match_id_groups(matches: list) -> list[set[str]]:
+    """One id set per Grype match (vulnerability id plus related ids), as summarize_scan counts KEV hits."""
+    groups = []
+    for match in matches:
+        _require(isinstance(match, dict) and isinstance(match.get("vulnerability"), dict), "Malformed Grype match entry")
+        vuln_id = str(match["vulnerability"].get("id", ""))
+        related = match.get("relatedVulnerabilities", [])
+        ids = {str(r["id"]) for r in related if isinstance(r, dict) and r.get("id")} if isinstance(related, list) else set()
+        groups.append(({vuln_id} if vuln_id else set()) | ids)
+    return groups
+
+
 def summarize_scan(
     sbom_path: Path,
     cves_path: Path,
     out_path: Path,
-    kev_ids: set[str] | None = None,
+    kev_bytes: bytes | None = None,
+    kev_fetched_at: str | None = None,
+    now: datetime | None = None,
     inspection_path: Path | None = None,
     manifest: dict | None = None,
     embedded_path: Path | None = None,
@@ -788,7 +805,7 @@ def summarize_scan(
     embedded_inconclusive = None
     if embedded_path is not None and Path(embedded_path).is_file():
         embedded_inconclusive = _load_json_object(embedded_path, "embedded-components.json").get("inventory_inconclusive")
-    active_kev = _fetch_kev_ids() if kev_ids is None else set(kev_ids)
+    kev_raw, kev_prov, active_kev = resolve_kev(kev_bytes, kev_fetched_at, now, _fetch_kev_bytes)
 
     by_severity = {s: 0 for s in SEVERITIES}
     kev_matches = 0
@@ -863,6 +880,7 @@ def summarize_scan(
         "total_matches": len(matches),
         "by_severity": by_severity,
         "kev_matches": kev_matches,
+        "kev_provenance": kev_prov.to_record(),
         "pipeline_verdict": pipeline_verdict,
         "pipeline_problems": pipeline_problems,
         "security_clearance_verdict": clearance,
@@ -876,6 +894,7 @@ def summarize_scan(
         "remaining_actionable": remaining_actionable,
     }
     out_path.parent.mkdir(parents=True, exist_ok=True)
+    kp.save_kev_artifact(kev_raw, kev_prov, out_path.parent)
     out_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     return summary
 

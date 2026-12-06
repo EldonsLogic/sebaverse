@@ -11,11 +11,16 @@ from pathlib import Path, PurePosixPath
 import re
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 from urllib.parse import urlsplit
 import urllib.request
 import zlib
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import kev_provenance as kp  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 SHA = re.compile(r"sha256:([0-9a-f]{64})")
@@ -870,29 +875,49 @@ def build_and_inspect(root: Path = ROOT, out_dir: Path = ROOT / "work/option-c")
     return receipt
 
 
-def _fetch_kev_ids() -> set[str]:
-    doc = json.loads(_https_get(KEV_URL, max_bytes=16 * 1024 * 1024, timeout=30))
-    return {
-        str(item["cveID"])
-        for item in doc.get("vulnerabilities", [])
-        if isinstance(item, dict) and item.get("cveID")
-    }
+KEV_MAX_AGE_DAYS = 7
+
+
+def _fetch_kev_bytes() -> bytes:
+    """Fetch the raw KEV catalog (overridable; tests mock this or pass kev_bytes)."""
+    return _https_get(KEV_URL, max_bytes=kp.MAX_KEV_BYTES, timeout=30)
+
+
+def resolve_kev(kev_bytes: bytes | None, kev_fetched_at: str | None, now: datetime | None = None, fetcher=None):
+    """Return (raw, KevProvenance, verified id set). Fetches only when kev_bytes is None.
+
+    Bytes passed in must say when they were fetched. The parsed result is re-verified (hash, counts,
+    allowlisted URL, size, freshness) so a summary can never carry unverified KEV data.
+    """
+    now = now or datetime.now(timezone.utc)
+    if kev_bytes is None:
+        raw, fetched_at = (fetcher or _fetch_kev_bytes)(), now.isoformat()
+    else:
+        _require(bool(kev_fetched_at), "kev_fetched_at is required when kev_bytes is supplied")
+        raw, fetched_at = kev_bytes, kev_fetched_at
+    prov = kp.parse_kev_bytes(raw, source_url=KEV_URL, fetched_at=fetched_at)
+    ids = kp.verify_kev_provenance(prov.to_record(), raw, max_age_days=KEV_MAX_AGE_DAYS, now=now)
+    return bytes(raw), prov, ids
 
 
 def summarize_scan(
     sbom_path: Path,
     cves_path: Path,
     out_path: Path,
-    kev_ids: set[str] | None = None,
+    kev_bytes: bytes | None = None,
+    kev_fetched_at: str | None = None,
+    now: datetime | None = None,
 ) -> dict:
-    """Summarize Syft SBOM + Grype CVE scan results against CISA KEV and prior blocking CVEs."""
+    """Summarize Syft SBOM + Grype CVE scan results against CISA KEV and prior blocking CVEs.
+
+    KEV bytes are verified by kev_provenance, saved next to the output, and recorded as kev_provenance."""
     sbom_path = Path(sbom_path)
     cves_path = Path(cves_path)
     out_path = Path(out_path)
 
     sbom_doc = json.loads(sbom_path.read_text(encoding="utf-8"))
     cves_doc = json.loads(cves_path.read_text(encoding="utf-8"))
-    active_kev = _fetch_kev_ids() if kev_ids is None else set(kev_ids)
+    kev_raw, kev_prov, active_kev = resolve_kev(kev_bytes, kev_fetched_at, now)
 
     by_severity = {
         "critical": 0,
@@ -950,11 +975,13 @@ def summarize_scan(
         "total_matches": len(matches),
         "by_severity": by_severity,
         "kev_matches": kev_matches,
+        "kev_provenance": kev_prov.to_record(),
         "previous_5_blocking_cleared": all(cve not in seen_ids for cve in PREVIOUS_5_BLOCKING_CVES),
         "auth_007_openssl_cleared": all(cve not in seen_ids for cve in AUTH_007_OPENSSL_CVES),
         "remaining_actionable": remaining_actionable,
     }
     out_path.parent.mkdir(parents=True, exist_ok=True)
+    kp.save_kev_artifact(kev_raw, kev_prov, out_path.parent)
     out_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     return summary
 

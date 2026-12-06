@@ -4,6 +4,7 @@ All fixtures are synthetic and run strictly offline without Docker, image
 execution, or network access.
 """
 import copy
+from datetime import datetime, timedelta, timezone
 import gzip
 import hashlib
 import importlib.util
@@ -26,6 +27,15 @@ HELPER = ROOT / "tools" / "proofs" / "postgres_option_c.py"
 WORKFLOW = ROOT / ".github" / "workflows" / "postgres-option-c-scan.yml"
 RECIPE_DIR = ROOT / "infra" / "local" / "postgres-option-c"
 GOSU_SOURCE = ROOT / "infra" / "local" / "postgres" / "gosu-disabled.sh"
+
+
+def synthetic_kev(extra=(), n=600, released_days_ago=1, fetched_days_ago=0):
+    """Offline synthetic KEV catalog (>= min_count ids) as (bytes, fetched_at) kwargs for summarize_scan."""
+    now = datetime.now(timezone.utc)
+    ids = [f"CVE-2025-{1000 + i}" for i in range(n)] + list(extra)
+    doc = {"catalogVersion": "2026.12.05", "dateReleased": (now - timedelta(days=released_days_ago)).isoformat(),
+           "count": len(ids), "vulnerabilities": [{"cveID": i} for i in ids]}
+    return {"kev_bytes": json.dumps(doc).encode(), "kev_fetched_at": (now - timedelta(days=fetched_days_ago)).isoformat()}
 
 
 def load_helper():
@@ -864,7 +874,7 @@ class ScanSummaryTests(unittest.TestCase):
             self.sbom_path,
             self.cves_path,
             self.out_path,
-            kev_ids={"CVE-2026-999999"},
+            **synthetic_kev(("CVE-2026-999999",)),
         )
         self.assertTrue(self.out_path.is_file())
         summary = json.loads(self.out_path.read_text(encoding="utf-8"))
@@ -888,7 +898,7 @@ class ScanSummaryTests(unittest.TestCase):
             self._match("CVE-2026-140044", "High", "busybox", "1.37.0-r32"),
             self._match("CVE-2026-95692", "Critical", "libcrypto3", "3.5.10-r0"),
         ])
-        summary = self.m.summarize_scan(self.sbom_path, self.cves_path, self.out_path, kev_ids=set())
+        summary = self.m.summarize_scan(self.sbom_path, self.cves_path, self.out_path, **synthetic_kev())
         self.assertIs(summary["previous_5_blocking_cleared"], False)
         self.assertIs(summary["auth_007_openssl_cleared"], False)
         self.assertEqual(summary["by_severity"]["critical"], 1)
@@ -905,7 +915,7 @@ class ScanSummaryTests(unittest.TestCase):
                 related_ids=("CVE-2026-107496",),
             ),
         ])
-        summary = self.m.summarize_scan(self.sbom_path, self.cves_path, self.out_path, kev_ids=set())
+        summary = self.m.summarize_scan(self.sbom_path, self.cves_path, self.out_path, **synthetic_kev())
         self.assertIs(summary["previous_5_blocking_cleared"], True)
         self.assertIs(summary["auth_007_openssl_cleared"], False)
         self.assertEqual(summary["by_severity"]["high"], 1)
@@ -921,7 +931,7 @@ class ScanSummaryTests(unittest.TestCase):
             self.sbom_path,
             self.cves_path,
             self.out_path,
-            kev_ids={"CVE-2026-999999"},
+            **synthetic_kev(("CVE-2026-999999",)),
         )
         self.assertEqual(summary["total_matches"], 4)
         self.assertEqual(summary["by_severity"], {
@@ -938,10 +948,44 @@ class ScanSummaryTests(unittest.TestCase):
         self.assertTrue(actionable_by_id["CVE-2026-999999"]["kev"])
         self.assertFalse(actionable_by_id["CVE-2026-400001"]["kev"])
 
+    def test_summary_carries_verified_kev_provenance_and_saved_artifact(self):
+        self._write_cves([self._match("CVE-2026-999999", "Medium", "ssl_client", "1.37.0-r32")])
+        kev = synthetic_kev(("CVE-2026-999999",))
+        summary = self.m.summarize_scan(self.sbom_path, self.cves_path, self.out_path, **kev)
+        kp = self.m.kp
+        raw = (self.root / "kev.json").read_bytes()
+        self.assertEqual(raw, kev["kev_bytes"])
+        record = json.loads((self.root / "kev.provenance.json").read_text(encoding="utf-8"))
+        self.assertEqual(record, summary["kev_provenance"])
+        ids = kp.verify_kev_provenance(record, raw, max_age_days=self.m.KEV_MAX_AGE_DAYS)
+        self.assertIn("CVE-2026-999999", ids)
+        self.assertEqual(summary["kev_matches"], 1)
+
+    def test_summary_cannot_be_produced_without_verified_kev(self):
+        self._write_cves([self._match("CVE-2026-100001", "Low", "postgresql17", "17.12-r0")])
+        with self.assertRaises(TypeError):  # the unverified kev_ids path no longer exists
+            self.m.summarize_scan(self.sbom_path, self.cves_path, self.out_path, kev_ids=set())
+        good = synthetic_kev()
+        cases = {
+            "no fetched_at": {"kev_bytes": good["kev_bytes"]},
+            "stale": synthetic_kev(released_days_ago=40, fetched_days_ago=40),
+            "too small": synthetic_kev(n=10),
+            "garbage": {"kev_bytes": b"{}", "kev_fetched_at": good["kev_fetched_at"]},
+        }
+        for label, kw in cases.items():
+            with self.subTest(label=label), self.assertRaises(ValueError):
+                self.m.summarize_scan(self.sbom_path, self.cves_path, self.out_path, **kw)
+            self.assertFalse(self.out_path.exists())
+            self.assertFalse((self.root / "kev.json").exists())
+        with mock.patch.object(self.m, "_fetch_kev_bytes", return_value=b"not json"), self.assertRaises(ValueError):
+            self.m.summarize_scan(self.sbom_path, self.cves_path, self.out_path)
+        self.assertFalse(self.out_path.exists())
+
     def test_summarize_scan_cli_defaults_to_image_sbom_and_image_cves(self):
         self._write_cves([self._match("CVE-2026-999999", "High", "postgresql17", "17.12-r0")])
         stdout = io.StringIO()
-        with mock.patch.object(self.m, "_fetch_kev_ids", return_value={"CVE-2026-999999"}) as fetch_kev, \
+        kev = synthetic_kev(("CVE-2026-999999",))
+        with mock.patch.object(self.m, "_fetch_kev_bytes", return_value=kev["kev_bytes"]) as fetch_kev, \
              mock.patch.object(sys, "stdout", stdout):
             rc = self.m.main(["summarize-scan", "--out-dir", str(self.root)])
         self.assertEqual(rc, 0)

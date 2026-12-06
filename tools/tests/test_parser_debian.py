@@ -10,6 +10,7 @@ from __future__ import annotations
 import ast
 import base64
 import copy
+from datetime import datetime, timedelta, timezone
 import hashlib
 import importlib.util
 import io
@@ -33,6 +34,17 @@ WORKFLOW = ROOT / ".github/workflows/parser-p2-2-run.yml"
 MANIFEST = ROOT / "workers/parser/image/manifest.json"
 P21_MANIFEST = ROOT / "development/evidence/parser-p2-1-manifest-2026-12-06.json"
 NOTICES_MODULES = ROOT / "development/evidence/parser-p2-1-notices-modules-2026-12-06.json"
+
+KEV_URL = "https://raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json"
+
+
+def synthetic_kev(extra=(), n=600, released_days_ago=1, fetched_days_ago=0):
+    """Offline synthetic KEV catalog (>= min_count ids) as (bytes, fetched_at) kwargs for summarize_scan."""
+    now = datetime.now(timezone.utc)
+    ids = [f"CVE-2025-{1000 + i}" for i in range(n)] + list(extra)
+    doc = {"catalogVersion": "2026.12.05", "dateReleased": (now - timedelta(days=released_days_ago)).isoformat(),
+           "count": len(ids), "vulnerabilities": [{"cveID": i} for i in ids]}
+    return {"kev_bytes": json.dumps(doc).encode(), "kev_fetched_at": (now - timedelta(days=fetched_days_ago)).isoformat()}
 
 
 def _no_network(*_a, **_k):
@@ -642,6 +654,14 @@ class SyftComponentsGate(NetGuard):
                      "kev_matches": 0, "ignored_matches": 0, "sbom_bound_to_archive": True,
                      "sbom_sha256": "a" * 64},
         }
+        # KEV artifacts exactly as summarize_scan saves them: kev.json + a provenance record bound to a Grype report.
+        kev = synthetic_kev()
+        prov = P.kp.parse_kev_bytes(kev["kev_bytes"], source_url=KEV_URL, fetched_at=kev["kev_fetched_at"])
+        (self.tmp / "kev.json").write_bytes(kev["kev_bytes"])
+        (self.tmp / "cves.json").write_text(json.dumps({"matches": [{"vulnerability": {"id": "CVE-2026-0001"}}]}))
+        docs["scan"].update({"kev_provenance": prov.to_record(), "cves_path": str(self.tmp / "cves.json"),
+                             "cves_sha256": P.sha256_file(self.tmp / "cves.json"),
+                             "grype_source_target": {"manifestDigest": self.ident["image_digest"]}})
         for key, patch in over.items():
             if patch is None:
                 docs[key] = None
@@ -672,16 +692,109 @@ class SyftComponentsGate(NetGuard):
             "missing scan": {"scan": None},
             "scan high": {"scan": {"by_severity": {"critical": 0, "high": 1, "unknown": 0}}},
             "scan kev": {"scan": {"kev_matches": 1}},
+            "kev claimed 0 but absent provenance": {"scan": {"kev_provenance": None}},
             "scan not cleared": {"scan": {"security_clearance_verdict": "NOT_CLEARED_BLOCKED_HIGH"}},
             "mismatched digest": {"syft": {"image_digest": "sha256:" + "0" * 64}},
             "stale archive": {"components": {"archive_sha256": "0" * 64}},
             "sbom hash differs between syft-check and scan": {"scan": {"sbom_sha256": "b" * 64}},
             "syft-check lacks sbom hash": {"syft": {"sbom_sha256": ""}},
+            "grype binding absent": {"scan": {"grype_source_target": None}},
             "grype scanned another image": {"scan": {"grype_source_target": {"manifestDigest": "sha256:" + "1" * 64}}},
         }
         for label, over in cases.items():
             with self.subTest(label=label):
                 self.assertEqual(self.gate(**over)["verdict"], "fail")
+
+    def _gate_problems(self, mutate):
+        p = self.write_inputs()
+        mutate(p)
+        gate = P.scan_gate(self.archive, p["inspection"], p["syft"], p["components"], p["scan"])
+        self.assertEqual(gate["verdict"], "fail")
+        self.assertIs(gate["kev_provenance_verified"], False)
+        return " ".join(gate["problems"])
+
+    def _edit_scan(self, p, **patch):
+        doc = json.loads(p["scan"].read_text())
+        doc.update(patch)
+        p["scan"].write_text(json.dumps(doc))
+
+    def test_gate_refuses_unverifiable_kev(self):
+        def drop_block(p):
+            doc = json.loads(p["scan"].read_text())
+            del doc["kev_provenance"]
+            p["scan"].write_text(json.dumps(doc))
+
+        def tamper(p):
+            raw = (self.tmp / "kev.json").read_bytes()
+            (self.tmp / "kev.json").write_bytes(raw.replace(b"CVE-2025-1000", b"CVE-2025-1001", 1))
+
+        def swap_hit_in(p):  # catalog replaced by one that really lists the scanned id; claimed 0 stays
+            kev = synthetic_kev(("CVE-2026-0001",))
+            prov = P.kp.parse_kev_bytes(kev["kev_bytes"], source_url=KEV_URL,
+                                        fetched_at=kev["kev_fetched_at"])
+            (self.tmp / "kev.json").write_bytes(kev["kev_bytes"])
+            self._edit_scan(p, kev_provenance=prov.to_record())
+
+        def stale(p):
+            kev = synthetic_kev(released_days_ago=40, fetched_days_ago=40)
+            prov = P.kp.parse_kev_bytes(kev["kev_bytes"], source_url=KEV_URL,
+                                        fetched_at=kev["kev_fetched_at"])
+            (self.tmp / "kev.json").write_bytes(kev["kev_bytes"])
+            self._edit_scan(p, kev_provenance=prov.to_record())
+
+        def off_allowlist(p):
+            self._edit_scan(p, kev_provenance={**json.loads(p["scan"].read_text())["kev_provenance"],
+                                               "source_url": "https://example.invalid/kev.json"})
+
+        cases = {
+            "no provenance block": (drop_block, "no kev_provenance"),
+            "missing saved artifact": (lambda p: (self.tmp / "kev.json").unlink(), "saved KEV file"),
+            "tampered kev.json": (tamper, "sha256 mismatch"),
+            "claimed 0 with a real hit": (swap_hit_in, "kev_matches 0 != 1"),
+            "stale catalog": (stale, "stale"),
+            "off-allowlist url": (off_allowlist, "allowlist"),
+            "grype report swapped": (lambda p: (self.tmp / "cves.json").write_text('{"matches": []}'), "Grype report differs"),
+            "grype report missing": (lambda p: (self.tmp / "cves.json").unlink(), "KEV provenance not verified"),
+        }
+        for label, (mutate, expect) in cases.items():
+            with self.subTest(label=label):
+                self.assertIn(expect, self._gate_problems(mutate))
+
+    def test_gate_refuses_summary_with_nonzero_kev_matches_even_if_consistent(self):
+        def real_hit(p):
+            kev = synthetic_kev(("CVE-2026-0001",))
+            prov = P.kp.parse_kev_bytes(kev["kev_bytes"], source_url=KEV_URL,
+                                        fetched_at=kev["kev_fetched_at"])
+            (self.tmp / "kev.json").write_bytes(kev["kev_bytes"])
+            self._edit_scan(p, kev_provenance=prov.to_record(), kev_matches=1)
+        p = self.write_inputs()
+        real_hit(p)
+        gate = P.scan_gate(self.archive, p["inspection"], p["syft"], p["components"], p["scan"])
+        self.assertEqual(gate["verdict"], "fail")  # provenance verifies, but the unchanged kev=0 threshold blocks
+        self.assertIs(gate["kev_provenance_verified"], True)
+        self.assertIs(gate["scan_pass"], False)
+
+    def test_gate_refuses_deeply_nested_json_without_crashing(self):
+        deep = "[" * 200000 + "]" * 200000
+        def deep_cves(p):
+            (self.tmp / "cves.json").write_text(deep)
+            self._edit_scan(p, cves_sha256=P.sha256_file(self.tmp / "cves.json"))
+
+        self.assertIn("KEV provenance not verified", self._gate_problems(deep_cves))
+        self.assertIn("KEV provenance not verified", self._gate_problems(
+            lambda p: (self.tmp / "kev.json").write_text(deep)))
+
+    def test_valid_gate_requires_kev_flag(self):
+        p = self.write_inputs()
+        gate = P.scan_gate(self.archive, p["inspection"], p["syft"], p["components"], p["scan"])
+        self.assertEqual(gate["verdict"], "pass")
+        gp = self.tmp / "gate.json"
+        gp.write_text(json.dumps(gate))
+        P._valid_gate(gp, self.archive)
+        del gate["kev_provenance_verified"]
+        gp.write_text(json.dumps(gate))
+        with self.assertRaises(P.BuildError):
+            P._valid_gate(gp, self.archive)
 
     def test_gate_accepts_grype_target_bound_to_this_image(self):
         over = {"scan": {"grype_source_target": {"manifestDigest": self.ident["image_digest"]}}}
@@ -696,12 +809,14 @@ class SyftComponentsGate(NetGuard):
         cves.write_text(json.dumps({"descriptor": {"name": "grype"}, "matches": [
             {"vulnerability": {"id": "CVE-1", "severity": "High"}, "artifact": {"name": "libssl3t64"}}]}))
         with mock.patch.object(P.scanner_alpine, "summarize_scan", wraps=P.scanner_alpine.summarize_scan) as spy:
-            doc = P.summarize_scan(sbom, cves, self.archive, self.tmp / "sum.json", insp, self.env.manifest, kev_ids=set())
+            doc = P.summarize_scan(sbom, cves, self.archive, self.tmp / "s1/sum.json", insp, self.env.manifest, **synthetic_kev())
         spy.assert_called_once()
+        self.assertEqual(doc["kev_provenance"]["count"], 600)
+        self.assertTrue((self.tmp / "s1/kev.json").is_file())
         self.assertEqual(doc["security_clearance_verdict"], "NOT_CLEARED_BLOCKED_HIGH")
         self.assertEqual(doc["image_digest"], self.ident["image_digest"])
         cves.write_text(json.dumps({"descriptor": {"name": "grype"}, "matches": []}))
-        doc = P.summarize_scan(sbom, cves, self.archive, self.tmp / "sum.json", insp, self.env.manifest, kev_ids=set())
+        doc = P.summarize_scan(sbom, cves, self.archive, self.tmp / "s2/sum.json", insp, self.env.manifest, **synthetic_kev())
         self.assertEqual(doc["security_clearance_verdict"], "CANDIDATE_ZERO_HIGH_CRITICAL_UNKNOWN_KEV")
 
 

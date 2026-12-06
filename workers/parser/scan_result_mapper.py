@@ -10,8 +10,24 @@ error / stale (all representable in `ScanVerdict.STATUSES`; no gap). Where a `Sc
 all (invalid argv, or a missing/malformed source or definitions hash) `ScanRunResult.verdict` is None and the status
 is 'error'; that result is never clean. Callers must use `ScanRunResult.verdict`, never a dict.
 
-Not bound here: the caller must derive `definitions_observed` from the same database directory named by argv
---database, and --max-scansize / --max-scantime are validated for shape only, not interpreted.
+Definitions binding. The launcher measures the signature directory with `measure_definitions(host_dir,
+scan_path=..., created_at=...)` immediately before and after the scan and passes both `DefinitionsSnapshot`s. A
+snapshot can only be minted by that function (sealed with a process-local secret; dicts, hand-built or copied
+objects are refused as `definitions_not_measured`). `map_scan_run` then requires: both snapshots equal in files
+(`definitions_drift`), argv carries exactly one --database whose value equals the snapshot `scan_path`
+(`definitions_path_mismatch`), and the files equal the pinned `definitions_expected`. What IS bound: the regular-file
+content of `host_dir` at the two measurement instants, and that the scanner was told to read `scan_path`. What is NOT
+bound and stays a launcher contract: that the launcher actually mounts `host_dir` read-only at `scan_path` (mapping
+host_dir -> scan_path is unverifiable here), that nothing changed between the measurements and the scanner's reads
+beyond the before/after equality, and that the seal secret is not read by in-process hostile code.
+--max-scansize / --max-scantime are validated for shape only, not interpreted.
+
+Trust boundary: the runner-supplied run facts (exit code, stdout, stderr, timed_out, argv, before/after input
+hashes, input size) are trusted facts from the launcher; only invocation binding (argv digest, target, --database),
+the source hash, and the pinned definitions are controller-owned checks. `created_at` is launcher-asserted (not
+derived from file mtimes), so freshness is only as honest as the launcher. `max_definitions_age_seconds` must be
+finite, positive and at most 30 days (else `malformed_input`). `argv` is copied once at entry. An invalid
+`scanner_id` yields verdict None; the status is kept if already non-clean (infected stays infected), else 'error'.
 
 This is a pure function: it runs no scanner, touches no files or network, and is not wired into the broker. It is
 NOT a malware clearance or scanner qualification.
@@ -23,7 +39,11 @@ from datetime import datetime
 import hashlib
 import json
 import math
+import os
+import posixpath
 import re
+import secrets
+import stat
 import time
 
 from workers.parser.scan_verdict import ScanVerdict, ScanVerdictError, clamscan_args_digest
@@ -47,6 +67,177 @@ INT_SUMMARY_KEYS = ("Scanned files", "Infected files", "Total errors", "Scanned 
 _SIZE_ARG = re.compile(r"([1-9][0-9]{0,9})([KkMm]?)")
 
 
+MAX_DEFINITIONS_FILE_BYTES = 1 << 30
+MAX_DEFINITIONS_FILES = 64
+MAX_DEFINITIONS_TOTAL_BYTES = 2 << 30
+MAX_DEFINITIONS_AGE_CAP_SECONDS = 30 * 24 * 3600
+_SEAL_SECRET = secrets.token_bytes(32)
+_MINT = object()
+
+
+class DefinitionsMeasurementError(Exception):
+    """The signature directory could not be measured safely."""
+
+
+def _files_digest(files: dict) -> str:
+    return hashlib.sha256(json.dumps(files, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+
+
+def _seal(files_items, created_at, scan_path) -> str:
+    payload = json.dumps([list(files_items), created_at, scan_path], separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(_SEAL_SECRET + payload).hexdigest()
+
+
+class DefinitionsSnapshot:
+    """Measured identity of a signature directory. Mintable only by `measure_definitions`."""
+
+    __slots__ = ("_files", "created_at", "scan_path", "_seal_value")
+
+    def __new__(cls, *args, **kwargs):
+        if cls is not DefinitionsSnapshot or kwargs.get("_mint") is not _MINT:
+            raise TypeError("DefinitionsSnapshot can only be created by measure_definitions()")
+        return object.__new__(cls)
+
+    def __init_subclass__(cls, **kw):
+        raise TypeError("DefinitionsSnapshot cannot be subclassed")
+
+    def __init__(self, files_items, created_at, scan_path, *, _mint=None):
+        for name, value in (("_files", tuple(files_items)), ("created_at", created_at), ("scan_path", scan_path),
+                            ("_seal_value", _seal(tuple(files_items), created_at, scan_path))):
+            object.__setattr__(self, name, value)
+
+    def __setattr__(self, name, value):
+        raise AttributeError("DefinitionsSnapshot is immutable")
+
+    def __delattr__(self, name):
+        raise AttributeError("DefinitionsSnapshot is immutable")
+
+    def __reduce__(self):
+        raise TypeError("DefinitionsSnapshot cannot be copied or pickled")
+
+    @property
+    def files(self) -> dict:
+        return dict(self._files)
+
+    @property
+    def files_sha256(self) -> str:
+        return _files_digest(dict(self._files))
+
+    def __repr__(self):
+        return f"DefinitionsSnapshot(files={len(self._files)}, scan_path={self.scan_path!r})"
+
+
+def _snapshot_valid(snap) -> bool:
+    """True only for an untampered snapshot minted by `measure_definitions` in this process."""
+    if type(snap) is not DefinitionsSnapshot:
+        return False
+    try:
+        items, created, path, seal = snap._files, snap.created_at, snap.scan_path, snap._seal_value
+        return (
+            type(items) is tuple and items and all(
+                type(i) is tuple and len(i) == 2 and type(i[0]) is str and _valid_sha(i[1]) for i in items)
+            and _parse_iso_epoch(created) is not None and _scan_path_ok(path)
+            and type(seal) is str and secrets.compare_digest(seal, _seal(items, created, path)))
+    except Exception:  # noqa: BLE001 - unset slots / tampering
+        return False
+
+
+def _scan_path_ok(path) -> bool:
+    return type(path) is str and path.startswith("/") and "\x00" not in path and path == posixpath.normpath(path) \
+        and path != "/" and not path.startswith("//")
+
+
+def measure_definitions(host_dir, *, scan_path, created_at, max_file_bytes=MAX_DEFINITIONS_FILE_BYTES,
+                        max_files=MAX_DEFINITIONS_FILES,
+                        max_total_bytes=MAX_DEFINITIONS_TOTAL_BYTES) -> DefinitionsSnapshot:
+    """Hash every regular file in `host_dir` (each read once, size-bounded) into a sealed snapshot.
+
+    `host_dir` is opened with O_DIRECTORY|O_NOFOLLOW and its entries are listed and opened relative to that
+    descriptor (dir_fd, O_NOFOLLOW|O_NONBLOCK); each file's (dev, ino, size, mtime_ns) must be identical before and
+    after it is read. Rejects (DefinitionsMeasurementError): relative/odd/'//'-prefixed `scan_path`, bad
+    `created_at`, a `host_dir` that is a symlink or not a directory, symlinks, subdirectories or other non-regular
+    entries, an empty directory, too many files, unreadable, oversized or changing files, and a total over
+    `max_total_bytes`. Ordering is by file name. Runs no scanner and uses no network.
+
+    `created_at` is launcher-asserted, not derived from file mtimes: freshness is only as honest as the launcher.
+    """
+    if not _scan_path_ok(scan_path):
+        raise DefinitionsMeasurementError("scan_path must be a normalized absolute POSIX path")
+    if _parse_iso_epoch(created_at) is None:
+        raise DefinitionsMeasurementError("created_at must be a timezone-aware ISO-8601 string")
+    if any(type(v) is not int or v <= 0 for v in (max_file_bytes, max_files, max_total_bytes)):
+        raise DefinitionsMeasurementError("invalid limits")
+    try:
+        host = os.fspath(host_dir)
+    except TypeError:
+        raise DefinitionsMeasurementError("host_dir must be a path") from None
+    if type(host) is not str or not os.path.isabs(host) or "\x00" in host:
+        raise DefinitionsMeasurementError("host_dir must be an absolute path")
+    try:
+        dfd = os.open(host, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | getattr(os, "O_CLOEXEC", 0))
+    except OSError as exc:
+        raise DefinitionsMeasurementError(f"cannot open host_dir: {type(exc).__name__}") from None
+    try:
+        try:
+            with os.scandir(dfd) as it:
+                entries = sorted(it, key=lambda e: e.name)
+        except OSError as exc:
+            raise DefinitionsMeasurementError(f"cannot list host_dir: {type(exc).__name__}") from None
+        if not entries:
+            raise DefinitionsMeasurementError("host_dir is empty")
+        if len(entries) > max_files:
+            raise DefinitionsMeasurementError("too many entries")
+        items, grand_total = [], 0
+        for entry in entries:
+            name = entry.name
+            try:
+                if entry.is_symlink() or not entry.is_file(follow_symlinks=False):
+                    raise DefinitionsMeasurementError(f"non-regular entry: {name}")
+                fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | getattr(os, "O_NONBLOCK", 0)
+                             | getattr(os, "O_CLOEXEC", 0), dir_fd=dfd)
+            except DefinitionsMeasurementError:
+                raise
+            except OSError as exc:
+                raise DefinitionsMeasurementError(f"cannot open {name}: {type(exc).__name__}") from None
+            try:
+                st0 = os.fstat(fd)
+                if not stat.S_ISREG(st0.st_mode):
+                    raise DefinitionsMeasurementError(f"non-regular entry: {name}")
+                digest, total = hashlib.sha256(), 0
+                while True:
+                    chunk = os.read(fd, 1 << 20)
+                    if not chunk:
+                        break
+                    total += len(chunk)
+                    grand_total += len(chunk)
+                    if total > max_file_bytes:
+                        raise DefinitionsMeasurementError(f"file too large: {name}")
+                    if grand_total > max_total_bytes:
+                        raise DefinitionsMeasurementError("definitions total too large")
+                    digest.update(chunk)
+                st1 = os.fstat(fd)
+            except DefinitionsMeasurementError:
+                raise
+            except OSError as exc:
+                raise DefinitionsMeasurementError(f"cannot read {name}: {type(exc).__name__}") from None
+            finally:
+                os.close(fd)
+            key = lambda st: (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns)  # noqa: E731
+            if key(st0) != key(st1) or total != st1.st_size:
+                raise DefinitionsMeasurementError(f"file changed while measuring: {name}")
+            items.append((name, digest.hexdigest()))
+    finally:
+        os.close(dfd)
+    return DefinitionsSnapshot(tuple(items), created_at, scan_path, _mint=_MINT)
+
+
+def _database_values(argv):
+    if type(argv) is not list:
+        return None
+    return [a[len("--database="):] if a.startswith("--database=") else a for a in argv
+            if type(a) is str and (a == "--database" or a.startswith("--database"))]
+
+
 @dataclass(frozen=True, slots=True)
 class ScanRunResult:
     status: str
@@ -57,6 +248,13 @@ class ScanRunResult:
     def is_clean(self) -> bool:
         return self.status == "clean" and not self.reasons and type(self.verdict) is ScanVerdict \
             and self.verdict.status == "clean"
+
+
+def _finite(value) -> bool:
+    try:
+        return math.isfinite(value)
+    except (OverflowError, TypeError, ValueError):
+        return False
 
 
 def _valid_sha(value) -> bool:
@@ -107,16 +305,9 @@ def _argv_facts(argv):
     return target, int(m.group(1)) * mult
 
 
-def _definitions_digest(observed):
-    files = observed.get("files") if type(observed) is dict else None
-    if type(files) is not dict or not files or not all(type(k) is str and _valid_sha(v) for k, v in files.items()):
-        return None
-    return hashlib.sha256(json.dumps(files, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
-
-
 def _classify(*, exit_code, stdout, stderr, timed_out, expected_path, input_size, max_filesize, claimed_sha256,
-              sha256_before, sha256_after, definitions_observed, definitions_expected,
-              max_definitions_age_seconds, clock) -> list:
+              sha256_before, sha256_after, definitions_before, definitions_after,
+              definitions_expected, argv, max_definitions_age_seconds, clock) -> list:
     reasons: list = []
 
     def bad(status, reason):
@@ -129,7 +320,8 @@ def _classify(*, exit_code, stdout, stderr, timed_out, expected_path, input_size
         or type(expected_path) is not str or not expected_path
         or type(input_size) is not int or input_size < 0
         or type(max_definitions_age_seconds) not in (int, float)
-        or not math.isfinite(max_definitions_age_seconds) or max_definitions_age_seconds <= 0
+        or not _finite(max_definitions_age_seconds) or max_definitions_age_seconds <= 0
+        or max_definitions_age_seconds > MAX_DEFINITIONS_AGE_CAP_SECONDS
         or not callable(clock)
     ):
         return [("error", "malformed_input")]
@@ -209,30 +401,42 @@ def _classify(*, exit_code, stdout, stderr, timed_out, expected_path, input_size
     if max_filesize is not None and input_size > max_filesize:
         bad("incomplete", "input_over_max_filesize")
 
+    if not (_snapshot_valid(definitions_before) and _snapshot_valid(definitions_after)):
+        bad("error", "definitions_not_measured")
+        measured = False
+    else:
+        measured = True
+        if definitions_before.files != definitions_after.files:
+            bad("error", "definitions_drift")
+        if definitions_before.scan_path != definitions_after.scan_path:
+            bad("error", "definitions_path_mismatch")
+        dbs = _database_values(argv)
+        if dbs is None or len(dbs) != 1 or dbs[0] != definitions_before.scan_path:
+            if "definitions_path_mismatch" not in [r for _, r in reasons]:
+                bad("error", "definitions_path_mismatch")
     if not (
-        type(definitions_observed) is dict and type(definitions_expected) is dict
-        and type(definitions_observed.get("files")) is dict and type(definitions_expected.get("files")) is dict
+        type(definitions_expected) is dict and type(definitions_expected.get("files")) is dict
         and definitions_expected["files"]
-        and all(_valid_sha(v) for v in definitions_expected["files"].values())
+        and all(type(k) is str and _valid_sha(v) for k, v in definitions_expected["files"].items())
     ):
         bad("error", "definitions_identity_unknown")
-    else:
-        if definitions_observed["files"] != definitions_expected["files"]:
-            bad("error", "definitions_hash_mismatch")
-        created = _parse_iso_epoch(definitions_observed.get("created_at"))
-        if created is None:
-            bad("error", "definitions_created_at_invalid")
-        else:
+    elif measured and definitions_before.files != definitions_expected["files"]:
+        bad("error", "definitions_hash_mismatch")
+    if measured:
+        for snap in (definitions_before, definitions_after):
+            created = _parse_iso_epoch(snap.created_at)
             try:
                 age = clock() - created
             except Exception:  # noqa: BLE001 - injectable clock must not break fail-closed
                 age = None
-            if type(age) not in (int, float) or not math.isfinite(age):
+            if type(age) not in (int, float) or not _finite(age):
                 bad("error", "clock_failure")
             elif age < -60:
                 bad("error", "definitions_created_in_future")
             elif age > max_definitions_age_seconds:
                 bad("stale", "definitions_stale")
+        seen = []
+        reasons[:] = [r for r in reasons if not (r in seen or seen.append(r))]
 
     if not (_valid_sha(claimed_sha256) and _valid_sha(sha256_before) and _valid_sha(sha256_after)):
         bad("error", "input_hash_missing_or_malformed")
@@ -254,12 +458,15 @@ def map_scan_run(
     claimed_sha256=None,
     sha256_before=None,
     sha256_after=None,
-    definitions_observed=None,
+    definitions_before=None,
+    definitions_after=None,
     definitions_expected=None,
     max_definitions_age_seconds=MAX_DEFINITIONS_AGE_SECONDS,
     clock=time.time,
 ) -> ScanRunResult:
     """Fail-closed mapping of one clamscan run to a `ScanRunResult` (see module docstring)."""
+    if type(argv) in (list, tuple):  # snapshot once: validation, digest and verdict must see the same args
+        argv = list(argv)
     facts = _argv_facts(argv)
     reasons: list = []
     if facts is None:
@@ -272,23 +479,30 @@ def map_scan_run(
     reasons += _classify(
         exit_code=exit_code, stdout=stdout, stderr=stderr, timed_out=timed_out, expected_path=expected_path,
         input_size=input_size, max_filesize=max_filesize, claimed_sha256=claimed_sha256,
-        sha256_before=sha256_before, sha256_after=sha256_after, definitions_observed=definitions_observed,
-        definitions_expected=definitions_expected, max_definitions_age_seconds=max_definitions_age_seconds,
+        sha256_before=sha256_before, sha256_after=sha256_after, definitions_before=definitions_before,
+        definitions_after=definitions_after, definitions_expected=definitions_expected, argv=argv,
+        max_definitions_age_seconds=max_definitions_age_seconds,
         clock=clock)
     if not reasons:
         status = "clean"
     else:
         statuses = {s for s, _ in reasons}
         status = next(s for s in STATUS_PRIORITY if s in statuses)
-    defs_sha = _definitions_digest(definitions_observed)
+    defs_sha = definitions_before.files_sha256 \
+        if _snapshot_valid(definitions_before) and _snapshot_valid(definitions_after) else None
     verdict = None
     if facts is not None and _valid_sha(sha256_before) and defs_sha is not None:
         try:
             verdict = ScanVerdict.from_run(scanner_id=scanner_id, source_sha256=sha256_before, status=status,
                                            definitions_sha256=defs_sha, argv=argv)
         except ScanVerdictError:
+            # No typed verdict can be built (e.g. invalid scanner_id), but a non-clean status already earned is
+            # kept (an infected run stays 'infected' with its signature reason, verdict None); only a would-be
+            # clean run is downgraded to 'error'.
             reasons.append(("error", "invalid_verdict_fields"))
-            status, verdict = "error", None
+            verdict = None
+            if status == "clean":
+                status = "error"
     elif status == "clean":  # unreachable guard: clean implies valid argv, hash and definitions
         reasons.append(("error", "verdict_unconstructible"))
         status = "error"

@@ -22,7 +22,7 @@ Self-contained prompt for Antigravity, Codex or Claude; no chat history needed.
 
 ## You may do without new authorization
 Software-only work:
-1. DONE (6 Dec): KEV provenance control (`tools/proofs/kev_provenance.py`) and `workers/parser/scan_result_mapper.py`; both unwired. Remaining software: wire them in small reviewed changes (no CI run, no consumed ref) and get a second review of the post-review corrections.
+1. DONE (6 Dec, incl. integration into summaries/gate/controller; launcher change and KEV pin awaiting founder): KEV provenance control (`tools/proofs/kev_provenance.py`) and `workers/parser/scan_result_mapper.py`; both unwired. Remaining software: wire them in small reviewed changes (no CI run, no consumed ref) and get a second review of the post-review corrections.
 2. Keep handover records current and read CI.
 
 ## Never without a new authorization

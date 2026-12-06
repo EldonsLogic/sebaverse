@@ -3,6 +3,9 @@ import copy
 import hashlib
 import importlib.util
 import json
+import os
+import signal
+import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import tempfile
@@ -11,6 +14,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 _spec = importlib.util.spec_from_file_location("kev_provenance", ROOT / "tools" / "proofs" / "kev_provenance.py")
 kp = importlib.util.module_from_spec(_spec)
+sys.modules[_spec.name] = kp
 _spec.loader.exec_module(kp)
 
 NOW = datetime(2026, 12, 6, 12, 0, tzinfo=timezone.utc)
@@ -72,8 +76,11 @@ class KevProvenanceTests(unittest.TestCase):
             "huge": b" " * (kp.MAX_KEV_BYTES + 1),
         }
         for name, raw in bad.items():
-            with self.subTest(name), self.assertRaises(kp.KevProvenanceError):
-                self.parse(raw)
+            low = {"bad_cve", "cve_not_str", "item_not_dict"}
+            with self.subTest(name), self.assertRaises(kp.KevProvenanceError) as cm:
+                self.parse(raw, min_count=1 if name in low else kp.DEFAULT_MIN_COUNT)
+            if name in low:
+                self.assertNotIn("min_count", str(cm.exception))
 
     def test_bad_url_and_fetched_at(self):
         for url in ("http://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json", "ftp://x/k", "https://user:pw@example.invalid/k", "https:///k", 5, "https://example.invalid/kev.json", URL + "?x=1"):
@@ -218,7 +225,117 @@ class KevProvenanceTests(unittest.TestCase):
         for i, (summary, data, g) in enumerate(refused):
             with self.subTest(i), self.assertRaises(kp.KevProvenanceError):
                 gate(summary, data, g)
-        self.assertEqual(len(gate({"kev_matches": 0, "kev_provenance": rec}, raw, [["CVE-2030-1"]])), 600)
+        self.assertEqual(len(gate({"kev_matches": 0, "kev_provenance": rec}, raw, [["CVE-2030-0001"]])), 600)
+
+
+class HardeningTests(unittest.TestCase):
+    def setUp(self):
+        self.td = tempfile.TemporaryDirectory()
+        self.addCleanup(self.td.cleanup)
+        self.dir = Path(self.td.name)
+        self.raw = enc(doc())
+        self.prov = kp.parse_kev_bytes(self.raw, source_url=URL, fetched_at=FETCHED)
+        self.rec = self.prov.to_record()
+
+    def verify(self, src, **kw):
+        return kp.verify_kev_provenance(self.rec, src, max_age_days=7, now=NOW, **kw)
+
+    def with_alarm(self, fn):
+        signal.signal(signal.SIGALRM, lambda *a: (_ for _ in ()).throw(AssertionError("hung")))
+        signal.alarm(5)
+        try:
+            return fn()
+        finally:
+            signal.alarm(0)
+
+    def test_fifo_refused_without_hanging(self):
+        fifo = self.dir / "fifo"
+        os.mkfifo(fifo)
+        with self.assertRaisesRegex(kp.KevProvenanceError, "not a regular file"):
+            self.with_alarm(lambda: self.verify(fifo))
+
+    def test_symlink_and_dir_and_nul_refused(self):
+        real = self.dir / "real.json"
+        real.write_bytes(self.raw)
+        self.assertEqual(self.verify(real), self.prov.cve_ids)
+        link = self.dir / "link.json"
+        link.symlink_to(real)
+        for bad in (link, self.dir, str(real) + "\0x", 12345.5):
+            with self.subTest(repr(bad)), self.assertRaises(kp.KevProvenanceError):
+                self.verify(bad)
+
+    def test_gate_str_group_matches_and_malformed_groups(self):
+        summary = {"kev_matches": 1, "kev_provenance": self.rec}
+
+        def gate(groups, matches=1):
+            return kp.require_kev_for_gate({**summary, "kev_matches": matches}, self.raw,
+                                           scanned_id_groups=groups, max_age_days=7, now=NOW)
+        self.assertEqual(len(gate(["CVE-2024-0001", "CVE-2030-0001"])), 600)  # str group in KEV counted
+        self.assertEqual(len(gate(["CVE-2024-0001", "CVE-2024-0001"], 2)), 600)
+        # Non-CVE advisory ids (Grype primary ids such as GHSA) are ignored, not fatal; KEV lists only CVEs.
+        self.assertEqual(len(gate([{"GHSA-xxxx-yyyy-zzzz", "CVE-2024-0001"}, {"GHSA-aaaa-bbbb-cccc"}])), 600)
+        self.assertEqual(len(gate([{"GHSA-aaaa-bbbb-cccc"}], 0)), 600)
+        for g in ([["GHSA bad"]], [[""]], [["cve_2024_1"]], [["CVE-24-1"]]):
+            with self.subTest(repr(g)), self.assertRaises(kp.KevProvenanceError):
+                gate(g)
+        def boom():
+            yield ["CVE-2024-0001"]
+            raise RuntimeError("x")
+        bad = [[[b"CVE-2024-0001"]], [["cve-2024-0001"]], [[" CVE-2024-0001"]], [[["CVE-2024-0001"]]],
+               [5], [None], [[1]], 7, [{"CVE-2024-0001": 1}], [b"CVE-2024-0001"], ["CVE-2024-0001\n"]]
+        for g in bad:
+            with self.subTest(repr(g)), self.assertRaises(kp.KevProvenanceError):
+                gate(g)
+        with self.assertRaises(RuntimeError):  # generator's own error is not a provenance claim
+            gate(boom())
+
+    def test_typed_errors_for_odd_inputs(self):
+        e = kp.KevProvenanceError
+        with self.assertRaises(e):
+            kp.verify_kev_provenance(self.rec, self.raw, max_age_days=7, now=datetime(2026, 12, 6))
+        for now in ("2026-12-06", 5):
+            with self.subTest(repr(now)), self.assertRaises(e):
+                kp.verify_kev_provenance(self.rec, self.raw, max_age_days=7, now=now)
+        with self.assertRaises(e):
+            self.verify(self.raw, allowed_urls=5)
+        with self.assertRaises(e):
+            kp.parse_kev_bytes(self.raw, source_url=URL, fetched_at="9999-12-31T23:59:59-23:59")
+        with self.assertRaises(e):
+            kp.parse_kev_bytes(self.raw, source_url=URL, fetched_at="0001-01-01T00:00:00+23:59")
+        with self.assertRaises(e):
+            kp.parse_kev_bytes(b"[" * 100000, source_url=URL, fetched_at=FETCHED)
+        with self.assertRaises(e):
+            kp.capture_kev(lambda u: None, source_url=URL, fetched_at=FETCHED)
+        with self.assertRaises(e):
+            kp.capture_kev(lambda u: 12, source_url=URL, fetched_at=FETCHED)
+        with self.assertRaises(e):
+            kp.save_kev_artifact(self.raw, self.rec, self.dir)
+        rec = dict(self.rec, fetched_at=None)
+        with self.assertRaises(e):
+            kp.verify_kev_provenance(rec, self.raw, max_age_days=7, now=NOW)
+
+    def test_save_rejects_mismatched_provenance_and_leaves_nothing(self):
+        other = enc(doc(ids=IDS[:-1] + ("CVE-2031-0001",)))
+        with self.assertRaises(kp.KevProvenanceError):
+            kp.save_kev_artifact(other, self.prov, self.dir)
+        self.assertEqual(os.listdir(self.dir), [])
+
+    def test_save_no_partial_pair(self):
+        (self.dir / kp.RECORD_NAME).write_text("pre-existing")
+        with self.assertRaises(kp.KevProvenanceError):
+            kp.save_kev_artifact(self.raw, self.prov, self.dir)
+        self.assertEqual(os.listdir(self.dir), [kp.RECORD_NAME])
+        d2 = self.dir / "race"
+        d2.mkdir()
+        real_link = os.link
+        def flaky(src, dst, *a, **k):
+            if str(dst).endswith(kp.RECORD_NAME):
+                raise FileExistsError(dst)
+            return real_link(src, dst, *a, **k)
+        from unittest import mock
+        with mock.patch.object(kp.os, "link", flaky), self.assertRaises(kp.KevProvenanceError):
+            kp.save_kev_artifact(self.raw, self.prov, d2)
+        self.assertEqual(os.listdir(d2), [])
 
 
 if __name__ == "__main__":

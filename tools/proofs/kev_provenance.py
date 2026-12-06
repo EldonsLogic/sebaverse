@@ -6,13 +6,19 @@ re-verified later. Nothing here fetches; callers pass bytes or an injected fetch
 Scope: a verified record proves the saved bytes are self-consistent (hash, counts, schema), large
 enough, and fresh, and that the recorded URL is on an allowlist. It does NOT prove origin: nothing
 is signed and the URL/fetched_at are unauthenticated metadata.
+The default min_count floor (500) is only a sanity floor; release config should pin a floor near
+the real catalog size or a specific catalogVersion/count. Every failure is a KevProvenanceError.
 """
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
 import math
+import os
 import re
+import stat
+import tempfile
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -20,6 +26,9 @@ from urllib.parse import urlsplit
 
 MAX_KEV_BYTES = 16 * 1024 * 1024
 CVE_RE = re.compile(r"CVE-[0-9]{4}-[0-9]{4,}")
+# Grype groups also carry non-CVE advisory ids (GHSA-...): KEV lists only CVEs, so those are ignored when matching.
+_ADVISORY_ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/+-]{0,127}")
+_CVE_LIKE_RE = re.compile(r"(?i)cve")
 SHA_RE = re.compile(r"[0-9a-f]{64}")
 DEFAULT_ALLOWED_URLS = frozenset({
     "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
@@ -62,6 +71,20 @@ class KevProvenance:
 
 def _fail(msg: str):
     raise KevProvenanceError(msg)
+
+
+def _typed_errors(fn):
+    """Convert any stray parsing/typing error from odd inputs into KevProvenanceError."""
+    @functools.wraps(fn)
+    def wrapper(*a, **kw):
+        try:
+            return fn(*a, **kw)
+        except KevProvenanceError:
+            raise
+        except (OverflowError, ValueError, TypeError, AttributeError, KeyError, RecursionError,
+                OSError, UnicodeError) as exc:
+            raise KevProvenanceError(f"{fn.__name__}: {type(exc).__name__}: {exc}") from exc
+    return wrapper
 
 
 def _is_int(v) -> bool:
@@ -108,6 +131,7 @@ def _check_min_count(min_count) -> int:
     return min_count
 
 
+@_typed_errors
 def parse_kev_bytes(raw: bytes, *, source_url: str, fetched_at: str, allowed_urls=None,
                     min_count: int = DEFAULT_MIN_COUNT) -> KevProvenance:
     if not isinstance(raw, (bytes, bytearray)):
@@ -149,6 +173,7 @@ def parse_kev_bytes(raw: bytes, *, source_url: str, fetched_at: str, allowed_url
     )
 
 
+@_typed_errors
 def capture_kev(fetcher, *, source_url: str, fetched_at: str, allowed_urls=None,
                 min_count: int = DEFAULT_MIN_COUNT) -> tuple[bytes, KevProvenance]:
     """Run an injected `fetcher(url) -> bytes` and parse the result. No default fetcher."""
@@ -159,20 +184,66 @@ def capture_kev(fetcher, *, source_url: str, fetched_at: str, allowed_urls=None,
                                        allowed_urls=allowed_urls, min_count=min_count)
 
 
-def save_kev_artifact(raw: bytes, provenance: KevProvenance, out_dir) -> tuple[Path, Path]:
-    if hashlib.sha256(raw).hexdigest() != provenance.sha256:
-        _fail("raw bytes do not match provenance sha256")
+@_typed_errors
+def save_kev_artifact(raw: bytes, provenance: KevProvenance, out_dir, *, allowed_urls=None,
+                      min_count: int = DEFAULT_MIN_COUNT) -> tuple[Path, Path]:
+    """Write raw bytes + record atomically (no partial pair); refuses to overwrite either file."""
+    if not isinstance(provenance, KevProvenance):
+        _fail("provenance must be a KevProvenance")
+    parsed = parse_kev_bytes(raw, source_url=provenance.source_url, fetched_at=provenance.fetched_at,
+                             allowed_urls=allowed_urls, min_count=min_count)
+    if parsed != provenance:
+        _fail("provenance does not match the parse of the supplied bytes")
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    raw_path, rec_path = out / RAW_NAME, out / RECORD_NAME
-    for p in (raw_path, rec_path):
+    finals = (out / RAW_NAME, out / RECORD_NAME)
+    for p in finals:
         if p.exists() or p.is_symlink():
             _fail(f"refusing to overwrite {p}")
-    with open(raw_path, "xb") as fh:
-        fh.write(raw)
-    with open(rec_path, "x", encoding="utf-8") as fh:
-        fh.write(json.dumps(provenance.to_record(), indent=2, sort_keys=True) + "\n")
-    return raw_path, rec_path
+    payloads = (bytes(raw), (json.dumps(provenance.to_record(), indent=2, sort_keys=True) + "\n").encode())
+    temps, linked = [], []
+    try:
+        for final, data in zip(finals, payloads):
+            fd, name = tempfile.mkstemp(dir=out, prefix=f".{final.name}.", suffix=".tmp")
+            tmp = Path(name)
+            temps.append(tmp)
+            with os.fdopen(fd, "wb") as fh:
+                fh.write(data)
+        for tmp, final in zip(temps, finals):
+            os.link(tmp, final)  # fails if final exists: no clobber
+            linked.append(final)
+    except BaseException:
+        for f in linked:
+            f.unlink(missing_ok=True)
+        raise
+    finally:
+        for t in temps:
+            t.unlink(missing_ok=True)
+    return finals
+
+
+def _read_regular_file(path) -> bytes:
+    """Open once without following symlinks or blocking on FIFOs; require a regular file."""
+    try:
+        fd = os.open(os.fspath(path), os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
+    except OSError as exc:
+        _fail(f"cannot open saved KEV file: {exc}")
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            _fail("saved KEV path is not a regular file")
+        chunks, total = [], 0
+        while total <= MAX_KEV_BYTES:
+            chunk = os.read(fd, min(1 << 20, MAX_KEV_BYTES + 1 - total))
+            if not chunk:
+                break
+            chunks.append(chunk)
+            total += len(chunk)
+    finally:
+        os.close(fd)
+    raw = b"".join(chunks)
+    if len(raw) > MAX_KEV_BYTES:
+        _fail("saved KEV file exceeds size cap")
+    return raw
 
 
 def _check_max_age(v) -> float:
@@ -184,6 +255,7 @@ def _check_max_age(v) -> float:
     return v
 
 
+@_typed_errors
 def verify_kev_provenance(record, raw_bytes_or_path, *, max_age_days, now: datetime | None = None,
                           allowed_urls=None, min_count: int = DEFAULT_MIN_COUNT) -> frozenset:
     """Re-verify a record against the saved bytes; returns the verified CVE id set or raises."""
@@ -197,12 +269,7 @@ def verify_kev_provenance(record, raw_bytes_or_path, *, max_age_days, now: datet
     if isinstance(raw_bytes_or_path, (bytes, bytearray)):
         raw = bytes(raw_bytes_or_path)
     else:
-        path = Path(raw_bytes_or_path)
-        try:
-            with open(path, "rb") as fh:
-                raw = fh.read(MAX_KEV_BYTES + 1)
-        except OSError as exc:
-            _fail(f"cannot read saved KEV file: {exc}")
+        raw = _read_regular_file(raw_bytes_or_path)
         if len(raw) > MAX_KEV_BYTES:
             _fail("saved KEV file exceeds size cap")
     sha = record["sha256"]
@@ -221,7 +288,11 @@ def verify_kev_provenance(record, raw_bytes_or_path, *, max_age_days, now: datet
     for key in sorted(RECORD_KEYS):
         if record[key] != expected[key] or type(record[key]) is not type(expected[key]):
             _fail(f"record field {key} does not match the saved bytes")
-    now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    if now is None:
+        now = datetime.now(timezone.utc)
+    if not isinstance(now, datetime) or now.tzinfo is None:
+        _fail("now must be a timezone-aware datetime")
+    now = now.astimezone(timezone.utc)
     limit = timedelta(days=max_age_days)
     released, fetched = _parse_ts(fresh.dateReleased, "dateReleased"), _parse_ts(fresh.fetched_at, "fetched_at")
     if fetched > now + CLOCK_SKEW or released > fetched + CLOCK_SKEW:
@@ -233,6 +304,7 @@ def verify_kev_provenance(record, raw_bytes_or_path, *, max_age_days, now: datet
     return fresh.cve_ids
 
 
+@_typed_errors
 def require_kev_for_gate(summary, raw_bytes_or_path, *, scanned_id_groups, max_age_days,
                          now: datetime | None = None, allowed_urls=None,
                          min_count: int = DEFAULT_MIN_COUNT) -> frozenset:
@@ -258,8 +330,15 @@ def require_kev_for_gate(summary, raw_bytes_or_path, *, scanned_id_groups, max_a
         _fail("scanned_id_groups must be an iterable of id collections")
     actual = 0
     for group in scanned_id_groups:
-        ids = {group} if isinstance(group, str) else set(group)
-        actual += 1 if ids & kev else 0
+        ids = {group} if isinstance(group, str) else group
+        if not isinstance(ids, (set, frozenset, list, tuple)):
+            _fail("each scanned id group must be a str or a list/tuple/set of str")
+        for cid in ids:
+            if not isinstance(cid, str) or not _ADVISORY_ID_RE.fullmatch(cid):
+                _fail(f"malformed scanned id: {cid!r}")
+            if _CVE_LIKE_RE.match(cid) and not CVE_RE.fullmatch(cid):
+                _fail(f"malformed scanned CVE id: {cid!r}")  # a mangled CVE must not silently miss KEV
+        actual += 1 if kev.intersection(ids) else 0
     if claimed != actual:
         _fail(f"kev_matches {claimed} != {actual} recomputed from scanned ids and verified KEV")
     return kev

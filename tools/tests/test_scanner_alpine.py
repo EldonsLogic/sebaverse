@@ -3,6 +3,7 @@
 All fixtures are synthetic. No Docker, no network, no scanner or container execution.
 """
 import copy
+from datetime import datetime, timedelta, timezone
 import gzip
 import hashlib
 import importlib.util
@@ -29,6 +30,15 @@ CRATE_BLOB = (
     b"rustls-0.23.1/src/lib.rs\x00registry/src/index.crates.io-6f17d22bba15001f/serde_json-1.0.140/src/x.rs\x00"
     b"registry/src/github.com-1ecc6299db9ec823/zip-0.6.6-beta.1+x/src/y.rs"
 )
+
+
+def synthetic_kev(extra=(), n=600, released_days_ago=1, fetched_days_ago=0):
+    """Offline synthetic KEV catalog (>= min_count ids) as (bytes, fetched_at) kwargs for summarize_scan."""
+    now = datetime.now(timezone.utc)
+    ids = [f"CVE-2025-{1000 + i}" for i in range(n)] + list(extra)
+    doc = {"catalogVersion": "2026.12.05", "dateReleased": (now - timedelta(days=released_days_ago)).isoformat(),
+           "count": len(ids), "vulnerabilities": [{"cveID": i} for i in ids]}
+    return {"kev_bytes": json.dumps(doc).encode(), "kev_fetched_at": (now - timedelta(days=fetched_days_ago)).isoformat()}
 
 
 def load_helper():
@@ -701,11 +711,17 @@ class ScanSummaryTests(unittest.TestCase):
             "relatedVulnerabilities": [{"id": r} for r in related],
         }
 
+    def _clean_kev(self):
+        # KEV artifacts are write-once; tests that summarize repeatedly in one directory reset them.
+        for name in ("kev.json", "kev.provenance.json"):
+            (self.root / name).unlink(missing_ok=True)
+
     def _run(self, kev=frozenset()):
-        return self.m.summarize_scan(self.sbom, self.cves, self.out, kev_ids=set(kev), inspection_path=self.inspection)
+        self._clean_kev()
+        return self.m.summarize_scan(self.sbom, self.cves, self.out, **synthetic_kev(kev), inspection_path=self.inspection)
 
     def test_zero_findings(self):
-        self._cves([self._match("CVE-1", "Low"), self._match("CVE-2", "Negligible"), self._match("CVE-3", "Medium")])
+        self._cves([self._match("CVE-1", "Low"), self._match("CVE-2", "Negligible"), self._match("CVE-2026-0003", "Medium")])
         s = self._run()
         self.assertEqual(s["pipeline_verdict"], "VERIFIED_PASS")
         self.assertEqual(s["security_clearance_verdict"], "CANDIDATE_ZERO_HIGH_CRITICAL_UNKNOWN_KEV")
@@ -725,15 +741,15 @@ class ScanSummaryTests(unittest.TestCase):
                 self.assertEqual(s["security_clearance_verdict"], "NOT_CLEARED_BLOCKED_" + label)
                 self.assertEqual(s["pipeline_verdict"], "VERIFIED_PASS")
                 self.assertEqual(len(s["remaining_actionable"]), 1)
-        self._cves([self._match("GHSA-x", "Low", related=("CVE-77",))])
-        s = self._run(kev={"CVE-77"})
+        self._cves([self._match("GHSA-x", "Low", related=("CVE-2026-0077",))])
+        s = self._run(kev={"CVE-2026-0077"})
         self.assertEqual(s["kev_matches"], 1)
         self.assertEqual(s["security_clearance_verdict"], "NOT_CLEARED_BLOCKED_KEV")
         self.assertTrue(s["remaining_actionable"][0]["kev"])
 
     def test_combined_reasons_ordered(self):
-        self._cves([self._match("CVE-1", "Critical"), self._match("CVE-2", "High"), self._match("CVE-3", "Medium")])
-        s = self._run(kev={"CVE-3"})
+        self._cves([self._match("CVE-1", "Critical"), self._match("CVE-2", "High"), self._match("CVE-2026-0003", "Medium")])
+        s = self._run(kev={"CVE-2026-0003"})
         self.assertEqual(s["security_clearance_verdict"], "NOT_CLEARED_BLOCKED_CRITICAL_HIGH_KEV")
 
     def test_malformed_and_missing_inputs_fail_closed(self):
@@ -765,7 +781,8 @@ class ScanSummaryTests(unittest.TestCase):
 
     def test_pipeline_not_verified_cases(self):
         self._cves([])
-        s = self.m.summarize_scan(self.sbom, self.cves, self.out, kev_ids=set(), inspection_path=None)
+        self._clean_kev()
+        s = self.m.summarize_scan(self.sbom, self.cves, self.out, **synthetic_kev(), inspection_path=None)
         self.assertEqual(s["pipeline_verdict"], "PIPELINE_NOT_VERIFIED")
         self.assertEqual(s["security_clearance_verdict"], "NOT_CLEARED_PIPELINE_NOT_VERIFIED")
         self._sbom(names=["musl"])
@@ -790,14 +807,38 @@ class ScanSummaryTests(unittest.TestCase):
         self._cves([])
         emb = self.root / "embedded-components.json"
         emb.write_text(json.dumps({"inventory_inconclusive": True, "components": []}), encoding="utf-8")
-        s = self.m.summarize_scan(self.sbom, self.cves, self.out, kev_ids=set(), inspection_path=self.inspection, embedded_path=emb)
+        s = self.m.summarize_scan(self.sbom, self.cves, self.out, **synthetic_kev(), inspection_path=self.inspection, embedded_path=emb)
         self.assertIs(s["embedded_inventory_inconclusive"], True)
         self.assertEqual(s["pipeline_verdict"], "VERIFIED_PASS")
 
+    def test_summary_carries_verified_kev_provenance_and_saved_artifact(self):
+        self._cves([self._match("GHSA-x", "Low", related=("CVE-2026-0077",))])
+        s = self._run(kev={"CVE-2026-0077"})
+        record = json.loads((self.root / "kev.provenance.json").read_text(encoding="utf-8"))
+        self.assertEqual(record, s["kev_provenance"])
+        ids = self.m.kp.verify_kev_provenance(record, self.root / "kev.json", max_age_days=self.m.KEV_MAX_AGE_DAYS)
+        self.assertIn("CVE-2026-0077", ids)
+        self.assertEqual(s["kev_matches"], 1)
+
+    def test_summary_cannot_be_produced_without_verified_kev(self):
+        self._cves([])
+        with self.assertRaises(TypeError):  # the unverified kev_ids path no longer exists
+            self.m.summarize_scan(self.sbom, self.cves, self.out, kev_ids=set(), inspection_path=self.inspection)
+        good = synthetic_kev()
+        for label, kw in {
+            "no fetched_at": {"kev_bytes": good["kev_bytes"]},
+            "stale": synthetic_kev(released_days_ago=40, fetched_days_ago=40),
+            "too small": synthetic_kev(n=10),
+        }.items():
+            with self.subTest(label=label), self.assertRaises(ValueError):
+                self.m.summarize_scan(self.sbom, self.cves, self.out, inspection_path=self.inspection, **kw)
+            self.assertFalse(self.out.exists())
+            self.assertFalse((self.root / "kev.json").exists())
+
     def test_cli_defaults_and_kev_fetch(self):
-        self._cves([self._match("CVE-5", "High")])
+        self._cves([self._match("CVE-2026-0005", "High")])
         stdout = io.StringIO()
-        with mock.patch.object(self.m, "_fetch_kev_ids", return_value={"CVE-5"}) as fetch, \
+        with mock.patch.object(self.m, "_fetch_kev_bytes", return_value=synthetic_kev(("CVE-2026-0005",))["kev_bytes"]) as fetch, \
              mock.patch.object(sys, "stdout", stdout):
             rc = self.m.main(["summarize-scan", "--out-dir", str(self.root)])
         self.assertEqual(rc, 0)

@@ -48,6 +48,8 @@ from .dispatch_deadline import (
 from .dispatch_provisioner import RegistryBinding
 from .keyless_transport import _snapshot_expected
 from .release_gate import ScanAttestation, SourceIdentity
+from .scan_result_mapper import map_scan_run
+from .scan_verdict import ScanVerdict
 
 __all__ = (
     "REASON_CODES",
@@ -55,6 +57,7 @@ __all__ = (
     "ScannerController",
     "ScannerControllerError",
     "ScannerVerdict",
+    "ScanRunRecord",
     "SignedScanResult",
 )
 
@@ -80,11 +83,16 @@ REASON_CODES: frozenset[str] = frozenset(
 class ScannerControllerError(ValueError):
     """Scanner controller denial with a fixed, content-free reason code."""
 
-    def __init__(self, code: str) -> None:
+    def __init__(
+        self, code: str, *, scan_status: str | None = None, scan_reasons: tuple = ()
+    ) -> None:
         if type(code) is not str or code not in REASON_CODES:
             raise ValueError("invalid_reason_code")
         super().__init__(code)
         self.code = code
+        # Fixed-vocabulary mapper outcome (never scanner text); empty unless the mapper rejected a run.
+        self.scan_status = scan_status
+        self.scan_reasons = tuple(scan_reasons)
 
 
 def _check_epoch_arg(supervisor_epoch: object) -> int:
@@ -224,6 +232,31 @@ class ScannerVerdict:
 
 
 @dataclass(frozen=True, slots=True)
+class ScanRunRecord:
+    """Raw, untrusted facts of one scanner run. Carries no verdict; the controller maps it itself.
+
+    The runner is STILL TRUSTED for every run fact here (exit code, stdout/stderr, argv, expected_path, before/after
+    hashes, definitions snapshots including their created_at). `invocation_id` must echo the opaque token the
+    controller passed to the runner. Fields are deliberately unvalidated: `map_scan_run` fails closed on anything
+    malformed. `definitions_before/after` must be `DefinitionsSnapshot`s minted by `measure_definitions`.
+    """
+
+    invocation_id: object
+    exit_code: object
+    stdout: object
+    stderr: object
+    timed_out: object
+    argv: object
+    expected_path: object
+    input_size: object
+    sha256_before: object
+    sha256_after: object
+    claimed_sha256: object
+    definitions_before: object
+    definitions_after: object
+
+
+@dataclass(frozen=True, slots=True)
 class SignedScanResult:
     """Immutable signed scan envelope and release-gate attestation."""
 
@@ -277,10 +310,26 @@ class ScannerController:
         "_consumed_dispatches",
         "_last_wall",
         "_last_monotonic_ns",
+        "_definitions_expected",
     )
 
-    def __init__(self, *, supervisor_epoch: int) -> None:
+    def __init__(
+        self, *, supervisor_epoch: int, definitions_expected: Mapping[str, object] | None = None
+    ) -> None:
+        """`definitions_expected` is the controller-owned pin ({"files": {name: sha256}}) used by
+        attest_scan_run; without it that path fails closed. It is never taken from a runner."""
         self._supervisor_epoch = _check_epoch_arg(supervisor_epoch)
+        pin: dict[str, object] | None = None
+        if definitions_expected is not None:
+            files = (
+                definitions_expected.get("files")
+                if isinstance(definitions_expected, Mapping)
+                else None
+            )
+            if not isinstance(files, Mapping):
+                raise ScannerControllerError("invalid_argument")
+            pin = {"files": dict(files)}
+        self._definitions_expected = pin
         self._lock = threading.Lock()
         self._consumed_dispatches: set[str] = set()
         self._last_wall: datetime | None = None
@@ -332,7 +381,143 @@ class ScannerController:
         now_after: datetime,
         now_after_monotonic_ns: int,
     ) -> SignedScanResult:
-        """Measure source bytes, supervise one scan invocation, and sign only clean verdicts."""
+        """Measure source bytes, supervise one scan invocation, and sign only clean verdicts.
+
+        DEPRECATED: signs from a runner-asserted ScannerVerdict (no mapper, no definitions pin). It has no
+        production callers; use attest_scan_run. Not renamed or removed because its ~32 test call sites in
+        test_scanner_controller.py would need rewriting (follow-up).
+        """
+
+        def check(result: object, invocation_id: str, measured_bytes: int, measured_sha256: str) -> None:
+            if type(result) is not ScannerVerdict:
+                raise ScannerControllerError("runner_failed")
+            verdict = result
+            if (
+                not hmac.compare_digest(verdict.invocation_id, invocation_id)
+                or verdict.scanner_id != grant.registry.scanner_id
+                or not hmac.compare_digest(
+                    verdict.rules_digest, grant.expected_rules_digest
+                )
+                or verdict.status != "clean"
+                or verdict.complete is not True
+                or verdict.timed_out is not False
+                or verdict.skipped is not False
+                or verdict.unsupported is not False
+                or verdict.native_error is not False
+                or verdict.bytes_scanned != measured_bytes
+            ):
+                raise ScannerControllerError("verdict_rejected")
+
+        return self._attest(
+            supervisor_epoch=supervisor_epoch,
+            grant=grant,
+            scan_key=scan_key,
+            source_reader=source_reader,
+            scan_runner=scan_runner,
+            check=check,
+            now_before=now_before,
+            now_before_monotonic_ns=now_before_monotonic_ns,
+            now_after=now_after,
+            now_after_monotonic_ns=now_after_monotonic_ns,
+        )
+
+    def attest_scan_run(
+        self,
+        *,
+        supervisor_epoch: int,
+        grant: ScanGrant,
+        scan_key: bytes,
+        source_reader: Callable[[], bytes],
+        scan_run_runner: Callable[[str], ScanRunRecord],
+        now_before: datetime,
+        now_before_monotonic_ns: int,
+        now_after: datetime,
+        now_after_monotonic_ns: int,
+    ) -> SignedScanResult:
+        """Like attest_scan, but the controller maps raw run facts itself instead of trusting a runner verdict.
+
+        Controller-owned: invocation binding, source size/sha256 (independently measured), scanner_id (grant
+        registry), rules digest (grant), definitions pin (constructor) and clock (now_after). The runner is still
+        trusted for run facts (exit code, output, argv, expected_path, before/after hashes, snapshots incl.
+        created_at). The mapper pre-validates the definitions snapshots, but that the launcher mounts the measured
+        directory read-only at scan_path remains a launcher contract. Signs only when the mapper result is clean
+        AND its verdict binds the measured source hash, registry scanner_id and the grant rules digest.
+        """
+
+        def check(result: object, invocation_id: str, measured_bytes: int, measured_sha256: str) -> None:
+            if type(result) is not ScanRunRecord:
+                raise ScannerControllerError("runner_failed")
+            token = result.invocation_id
+            if type(token) is not str or not hmac.compare_digest(
+                token.encode("utf-8", "surrogatepass"), invocation_id.encode("ascii")
+            ):
+                raise ScannerControllerError(
+                    "verdict_rejected", scan_status="error", scan_reasons=("invocation_mismatch",)
+                )
+            outcome = None
+            try:
+                outcome = map_scan_run(
+                    scanner_id=grant.registry.scanner_id,
+                    exit_code=result.exit_code,
+                    stdout=result.stdout,
+                    stderr=result.stderr,
+                    timed_out=result.timed_out,
+                    argv=result.argv,
+                    expected_path=result.expected_path,
+                    input_size=measured_bytes,
+                    claimed_sha256=result.claimed_sha256,
+                    sha256_before=result.sha256_before,
+                    sha256_after=result.sha256_after,
+                    definitions_before=result.definitions_before,
+                    definitions_after=result.definitions_after,
+                    definitions_expected=self._definitions_expected,
+                    clock=now_after.timestamp,
+                )
+            except Exception:
+                outcome = None
+            if outcome is None:
+                raise ScannerControllerError("verdict_rejected", scan_status="error", scan_reasons=("mapper_failed",))
+            verdict = outcome.verdict
+            if not outcome.is_clean:
+                raise ScannerControllerError(
+                    "verdict_rejected", scan_status=outcome.status, scan_reasons=outcome.reasons
+                )
+            if (
+                type(verdict) is not ScanVerdict
+                or not verdict.is_clean
+                or verdict.scanner_id != grant.registry.scanner_id
+                or not hmac.compare_digest(verdict.source_sha256, measured_sha256)
+                or not hmac.compare_digest(verdict.definitions_sha256, grant.expected_rules_digest)
+            ):
+                raise ScannerControllerError("verdict_rejected", scan_status="error", scan_reasons=("verdict_binding_mismatch",))
+
+        return self._attest(
+            supervisor_epoch=supervisor_epoch,
+            grant=grant,
+            scan_key=scan_key,
+            source_reader=source_reader,
+            scan_runner=scan_run_runner,
+            check=check,
+            now_before=now_before,
+            now_before_monotonic_ns=now_before_monotonic_ns,
+            now_after=now_after,
+            now_after_monotonic_ns=now_after_monotonic_ns,
+        )
+
+    def _attest(
+        self,
+        *,
+        supervisor_epoch: int,
+        grant: ScanGrant,
+        scan_key: bytes,
+        source_reader: Callable[[], bytes],
+        scan_runner: Callable[[str], object],
+        check: Callable[[object, str, int, str], None],
+        now_before: datetime,
+        now_before_monotonic_ns: int,
+        now_after: datetime,
+        now_after_monotonic_ns: int,
+    ) -> SignedScanResult:
         with self._lock:
             # 1. Validate supervisor epoch, grant, key, and callbacks.
             _check_epoch_arg(supervisor_epoch)
@@ -409,31 +594,17 @@ class ScannerController:
 
             # 5. Invoke supervised scanner runner with a fresh opaque invocation ID.
             invocation_id = secrets.token_hex(16)
-            verdict: object = None
+            result: object = None
             runner_failed = False
             try:
-                verdict = scan_runner(invocation_id)
+                result = scan_runner(invocation_id)
             except Exception:
                 runner_failed = True
-            if runner_failed or type(verdict) is not ScannerVerdict:
+            if runner_failed:
                 raise ScannerControllerError("runner_failed")
 
-            # 6. Strictly validate verdict; fail closed on any anomaly.
-            if (
-                not hmac.compare_digest(verdict.invocation_id, invocation_id)
-                or verdict.scanner_id != grant.registry.scanner_id
-                or not hmac.compare_digest(
-                    verdict.rules_digest, grant.expected_rules_digest
-                )
-                or verdict.status != "clean"
-                or verdict.complete is not True
-                or verdict.timed_out is not False
-                or verdict.skipped is not False
-                or verdict.unsupported is not False
-                or verdict.native_error is not False
-                or verdict.bytes_scanned != measured_bytes
-            ):
-                raise ScannerControllerError("verdict_rejected")
+            # 6. Strictly validate the runner result; fail closed on any anomaly.
+            check(result, invocation_id, measured_bytes, measured_sha256)
 
             # 7. Re-check deadline at post-scan sample and advance clock watermarks.
             remaining_after: int | None = None
