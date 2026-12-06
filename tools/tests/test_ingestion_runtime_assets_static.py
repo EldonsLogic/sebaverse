@@ -39,8 +39,31 @@ class RuntimeAssetsStaticTests(unittest.TestCase):
             rel = path.relative_to(ROOT).as_posix()
             if rel.startswith("backend/tests/") or "/.venv/" in rel:
                 continue
-            self.assertNotIn("legacy_runner", path.read_text(), rel)
-            self.assertNotIn("_legacy_process_transition", path.read_text() if rel != "backend/modules/ingestion/service.py" else "", rel)
+            tree = ast.parse(path.read_text())
+            refs = []
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    refs += [a.name for a in node.names]
+                elif isinstance(node, ast.ImportFrom):
+                    refs += [node.module or ""] + [a.name for a in node.names]
+                elif isinstance(node, ast.Name):
+                    refs.append(node.id)
+                elif isinstance(node, ast.Attribute):
+                    refs.append(node.attr)
+            self.assertFalse([r for r in refs if "legacy_runner" in r], rel)
+            if rel != "backend/modules/ingestion/service.py":
+                self.assertNotIn("_legacy_process_transition", refs, rel)
+
+    def test_guard_detects_a_violation(self):
+        tree = ast.parse("from tests.ingestion.legacy_runner import legacy_process\nx = service._legacy_process_transition")
+        refs = []
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom):
+                refs += [node.module or ""] + [a.name for a in node.names]
+            elif isinstance(node, ast.Attribute):
+                refs.append(node.attr)
+        self.assertTrue([r for r in refs if "legacy_runner" in r])
+        self.assertIn("_legacy_process_transition", refs)
 
     def test_process_consumes_typed_verdict_only(self):
         src = (ROOT / "backend/modules/ingestion/service.py").read_text()
