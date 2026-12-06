@@ -22,9 +22,8 @@ Self-contained prompt for Antigravity, Codex or Claude; no chat history needed.
 
 ## You may do without new authorization
 Software-only work:
-1. Implement and unit-test the **KEV-provenance capture & fail-closed gate control** (no candidate execution or CI scan on a new ref).
-2. Implement and unit-test the **production scan-verdict controller** from the A3 mapper and `ScanVerdict.from_run`.
-3. Keep handover records current and read CI.
+1. DONE (6 Dec): KEV provenance control (`tools/proofs/kev_provenance.py`) and `workers/parser/scan_result_mapper.py`; both unwired. Remaining software: wire them in small reviewed changes (no CI run, no consumed ref) and get a second review of the post-review corrections.
+2. Keep handover records current and read CI.
 
 ## Never without a new authorization
 Reuse a consumed ref, retry AUTH-039, activate E1b or native probes, download new packages/images/wheels, install or run any candidate, download official definitions, use real uploads, edit `approved-assets.json`/pins/gates/thresholds, or make qualification claims.
