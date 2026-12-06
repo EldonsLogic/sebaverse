@@ -240,7 +240,7 @@ def test_process_upload_commit_cancellation_clears_both_guards_and_fences_gate(m
         on_commit=lambda callback: pytest.fail('Cancellation reached a commit witness'),
     ))
     monkeypatch.setattr(module, 'locked', lambda upload_id: (object(), object()))
-    def cancelled_orchestration(upload_id, store, scanner, parser, assets, runner, *, abort_errors):
+    def cancelled_orchestration(upload_id, store, scanner, parser, runner, *, abort_errors):
         def cancelled_mutation(quota, upload):
             raise KeyboardInterrupt('authored-broker-mutation-cancellation')
         return runner(_ProcessTransition.START_SCANNER, cancelled_mutation)

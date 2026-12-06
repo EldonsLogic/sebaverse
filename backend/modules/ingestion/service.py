@@ -162,7 +162,11 @@ class RuntimeAssets:
                    and row.get('scope')=='authored_fixture_only' and source_hash in row.get('source_hashes',[]) for row in self.records)
 
 
-DEFAULT_ASSETS=RuntimeAssets()
+# Server-owned registry (module state, not a same-process security boundary). No caller can pass a registry: process()/process_upload() read this module value, which is
+# empty until a scanner and parser are independently qualified and cleared (infra/scanner/approved-assets.json is
+# empty). Empty means every upload stays quarantined with scanner_unavailable. Tests grant fixture assets by
+# monkeypatching this name, never through a parameter.
+RUNTIME_ASSETS=RuntimeAssets()
 
 
 def _continue_dispatch(upload, generation, dispatch):
@@ -212,14 +216,15 @@ def _legacy_process_transition(upload_id, transition, mutation, *, attempt=None,
         return mutation(quota, current)
 
 
-def process(upload_id,store,scanner,parser,assets=DEFAULT_ASSETS):
+def process(upload_id,store,scanner,parser):
     _require_autocommit_io()
-    return _process(upload_id, store, scanner, parser, assets,
+    return _process(upload_id, store, scanner, parser,
                     partial(_legacy_process_transition, upload_id))
 
 
-def _process(upload_id, store, scanner, parser, assets, run_transition, *, abort_errors=()):
+def _process(upload_id, store, scanner, parser, run_transition, *, abort_errors=()):
     """Orchestrate storage and engines outside the broker transaction runner."""
+    assets = RUNTIME_ASSETS
     scanner_id = scanner.asset_id
     transition = _ProcessTransition
 

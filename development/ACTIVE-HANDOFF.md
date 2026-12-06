@@ -12,3 +12,8 @@ Run 47572788335 (commit 543c253) success, 10/10, independent verdict ACCEPT WITH
 Branch `codex/ingestion-typed-scan-verdict-2026-12-05` (stacked on the A3 branch): typed `ScanVerdict`, bridge refuses dict verdicts ([record](evidence/ingestion-typed-scan-verdict-2026-12-05.md)). Local: 10 pure tests pass; backend pytest/PostgreSQL probe NOT run locally (CI first). Next: read CI on this branch, fix from actual logs; then finding 1 (remove caller-supplied assets) as its own CI cycle.
 
 CI for typed verdict (PR 36): green; probe wrapper not executed, edits to postgres_probe.py unverified by execution.
+
+## Server-owned assets checkpoint — 6 December 2026
+Branch `codex/ingestion-server-owned-assets-2026-12-06` (stacked on typed-verdict branch): `assets` parameter removed from process/process_upload; registry is `service.RUNTIME_ASSETS` ([record](evidence/ingestion-server-owned-assets-2026-12-06.md)). Local: AST test passes; backend pytest and probe NOT run locally. Next: read CI from logs.
+
+CI for server-owned assets (PR 37, df3f59e): green; probe wrapper not executed.
