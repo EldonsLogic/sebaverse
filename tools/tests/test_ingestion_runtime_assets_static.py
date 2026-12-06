@@ -6,6 +6,33 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def references(source):
+    refs = []
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Import):
+            refs += [a.name for a in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            refs += [node.module or ""] + [a.name for a in node.names]
+        elif isinstance(node, ast.Name):
+            refs.append(node.id)
+        elif isinstance(node, ast.Attribute):
+            refs.append(node.attr)
+        elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+            refs.append(node.value)
+    return refs
+
+
+def violations(rel, source):
+    """References production code may not make: the test-only runner, or the ungated orchestration seam."""
+    refs = references(source)
+    found = [r for r in refs if "legacy_runner" in r]
+    if rel != "backend/modules/ingestion/service.py":
+        found += [r for r in refs if "_legacy_process_transition" in r]
+    if rel not in ("backend/modules/ingestion/service.py", "backend/modules/ingestion/authority_bridge.py"):
+        found += [r for r in refs if r == "_process"]
+    return found
+
+
 def params(path, name):
     tree = ast.parse((ROOT / path).read_text())
     for node in ast.walk(tree):
@@ -17,8 +44,7 @@ def params(path, name):
 
 class RuntimeAssetsStaticTests(unittest.TestCase):
     def test_entry_points_have_no_asset_parameter(self):
-        for path, name in (("backend/modules/ingestion/service.py", "process"),
-                           ("backend/modules/ingestion/service.py", "_process"),
+        for path, name in (("backend/modules/ingestion/service.py", "_process"),
                            ("backend/modules/ingestion/authority_bridge.py", "process_upload")):
             with self.subTest(name=name):
                 self.assertFalse([p for p in params(path, name) if "asset" in p.lower()], params(path, name))
@@ -28,6 +54,36 @@ class RuntimeAssetsStaticTests(unittest.TestCase):
         self.assertIn("RUNTIME_ASSETS=RuntimeAssets()", src)
         self.assertNotIn("DEFAULT_ASSETS", src)
         self.assertNotIn("DEFAULT_ASSETS", (ROOT / "backend/modules/ingestion/authority_bridge.py").read_text())
+
+    def test_no_public_ungated_process_function(self):
+        for rel in ("backend/modules/ingestion/service.py", "backend/modules/ingestion/authority_bridge.py"):
+            tree = ast.parse((ROOT / rel).read_text())
+            top = [n.name for n in tree.body if isinstance(n, ast.FunctionDef)]
+            self.assertNotIn("process", top, rel)
+
+    def test_legacy_runner_and_private_process_are_not_used_by_production_code(self):
+        files = [p for top in ("backend", "workers", "tools", "infra") for p in (ROOT / top).rglob("*.py")]
+        for path in files:
+            rel = path.relative_to(ROOT).as_posix()
+            if rel.startswith(("backend/tests/", "tools/tests/")) or "/.venv/" in rel or "/node_modules/" in rel:
+                continue
+            self.assertEqual(violations(rel, path.read_text()), [], rel)
+
+    def test_guard_detects_violations(self):
+        for source in ("from tests.ingestion.legacy_runner import legacy_process",
+                       "import importlib\nimportlib.import_module('tests.ingestion.legacy_runner')",
+                       "x = service._legacy_process_transition",
+                       "getattr(service, '_legacy_process_transition')",
+                       "from modules.ingestion.service import _process",
+                       "service._process(1, None, None, None, runner)",
+                       "run = getattr(service, '_process')"):
+            with self.subTest(source=source):
+                self.assertTrue(violations("backend/modules/other/x.py", source), source)
+        self.assertEqual(violations("backend/modules/ingestion/authority_bridge.py",
+                                    "from .service import _process\n_process(1)"), [])
+        self.assertEqual(violations("backend/modules/ingestion/service.py",
+                                    "def _process(): pass\npartial(_legacy_process_transition, 1)"), [])
+        self.assertEqual(violations("backend/modules/other/x.py", "def process_upload(): pass"), [])
 
     def test_process_consumes_typed_verdict_only(self):
         src = (ROOT / "backend/modules/ingestion/service.py").read_text()

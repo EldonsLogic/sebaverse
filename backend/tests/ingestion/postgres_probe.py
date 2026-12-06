@@ -30,7 +30,7 @@ from modules.operations.models import ConsentCleanupIntent
 from modules.ingestion import cleanup as cleanup_module, service as service_module
 from modules.ingestion.storage import PrivateObjects
 from workers.parser.scan_verdict import ScanVerdict
-from modules.ingestion.service import process as _service_process
+from tests.ingestion.legacy_runner import legacy_process as _service_process
 from modules.ingestion.service import allocate,accept_bytes,approve,resolve,withdraw,RuntimeAssets,Denied,Conflict,review_manifest
 
 
