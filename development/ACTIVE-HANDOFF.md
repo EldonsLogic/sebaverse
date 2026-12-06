@@ -25,3 +25,5 @@ CI for verdict digest binding (PR 38, ec730d8): green; probe wrapper not execute
 
 ## Legacy process removal checkpoint — 6 December 2026
 Branch `codex/ingestion-remove-legacy-process-2026-12-06` (stacked on PR 38): public `service.process` removed; test-only `legacy_runner` ([record](evidence/ingestion-remove-legacy-process-2026-12-06.md)). Local: AST guard passes; backend pytest/probe NOT run locally. Next: CI logs, review.
+
+CI for legacy process removal (PR 39, 6a5e2a6): green; probe wrapper not executed.
