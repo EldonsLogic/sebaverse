@@ -1,0 +1,985 @@
+{
+  "schema": "parser-p1-debian-closure/1",
+  "date": "2026-12-06",
+  "status": "METADATA ONLY; nothing downloaded except index/key files; no package/image fetched or run",
+  "suite": {
+    "alias": "stable",
+    "codename": "trixie",
+    "version": "13.8",
+    "release_date": "Sat, 21 Nov 2026 09:15:44 UTC",
+    "valid_until": null,
+    "component": "main",
+    "arch": "amd64 (+ arch:all indexes for Architecture: all dependencies)"
+  },
+  "signatures": {
+    "verified": true,
+    "tool": "gpgv in isolated keyring (work/p1-debian/r3/keyring.gpg)",
+    "release_signers": [
+      {
+        "keyid": "6ED0E7B82643E131",
+        "fpr": "4CB50190207B4758A3F73A796ED0E7B82643E131",
+        "primary": "B8B80B5B623EAB6AD8775C45B7C5D7D6350947F8",
+        "name": "Debian Archive Automatic Signing Key (12/bookworm)"
+      },
+      {
+        "keyid": "78DBA3BC47EF2265",
+        "fpr": "B8E5F13176D2A7A75220028078DBA3BC47EF2265",
+        "primary": "04B54C3CDCA79751B16BC6B5225629DF75B188BD",
+        "name": "Debian Archive Automatic Signing Key (13/trixie)"
+      },
+      {
+        "keyid": "762F67A0B2C39DE4",
+        "fpr": "41587F7DB8C774BCCF131416762F67A0B2C39DE4",
+        "primary": "41587F7DB8C774BCCF131416762F67A0B2C39DE4",
+        "name": "Debian Stable Release Key (13/trixie)"
+      }
+    ],
+    "security_signers": [
+      {
+        "fpr": "B0CAB9266E8C3929798B3EEEBDE6D2B9216EC7A8",
+        "primary": "05AB90340C0C5E797F44A8C8254CF3B5AEC0A8F0",
+        "name": "Debian Security Archive Automatic Signing Key (12/bookworm)"
+      },
+      {
+        "fpr": "89C87ACEA5DD6B8E6A7068808E9F831205B4BA95",
+        "primary": "5E04A1E3223A19A20706E20F9904613D4CCE68C6",
+        "name": "Debian Security Archive Automatic Signing Key (13/trixie)"
+      }
+    ],
+    "crosscheck": "Fingerprints (primary keys) match between ftp-master.debian.org/keys/*.asc, the fingerprint text on ftp-master.debian.org/keys.html and the key blocks in debian-archive-keyring 2025.1 source (sources.debian.org). All three are Debian-controlled hosts reached over TLS; NOT cross-checked against an out-of-band source (local installed keyring package, signed mail, web of trust)."
+  },
+  "packages_index_hashes_verified_against_release": true,
+  "closures": {
+    "V1": {
+      "roots": [
+        "libc6",
+        "libgcc-s1",
+        "python3.13-minimal",
+        "libpython3.13-minimal"
+      ],
+      "count": 10,
+      "total_size": 9365508,
+      "packages": [
+        {
+          "name": "gcc-14-base",
+          "version": "14.2.0-19",
+          "architecture": "amd64",
+          "filename": "pool/main/g/gcc-14/gcc-14-base_14.2.0-19_amd64.deb",
+          "size": 49432,
+          "sha256": "5b6825de4263824b78c4c51f6476414f3b4e89c2ab63e81dc8b9b5501e867cf6",
+          "section": "libs",
+          "priority": "optional",
+          "essential": "no",
+          "source": "gcc-14",
+          "depends": null,
+          "predepends": null,
+          "in_security": null,
+          "in_updates": null
+        },
+        {
+          "name": "libc6",
+          "version": "2.41-12+deb13u5",
+          "architecture": "amd64",
+          "filename": "pool/main/g/glibc/libc6_2.41-12+deb13u5_amd64.deb",
+          "size": 2850108,
+          "sha256": "b59b0625cd1a791375d40dab23a4d5d3d0641e3d0a773501becdc3725b7f99cf",
+          "section": "libs",
+          "priority": "optional",
+          "essential": "no",
+          "source": "glibc",
+          "depends": "libgcc-s1",
+          "predepends": null,
+          "in_security": null,
+          "in_updates": null
+        },
+        {
+          "name": "libexpat1",
+          "version": "2.9.0-1~deb13u1",
+          "architecture": "amd64",
+          "filename": "pool/main/e/expat/libexpat1_2.9.0-1~deb13u1_amd64.deb",
+          "size": 125744,
+          "sha256": "feff874772cae904ae4d24e917b35664952bec4b4ae9100a4edda5a7fa746832",
+          "section": "libs",
+          "priority": "optional",
+          "essential": "no",
+          "source": "expat",
+          "depends": null,
+          "predepends": "libc6 (>= 2.36)",
+          "in_security": "2.9.0-1~deb13u1",
+          "in_updates": null
+        },
+        {
+          "name": "libgcc-s1",
+          "version": "14.2.0-19",
+          "architecture": "amd64",
+          "filename": "pool/main/g/gcc-14/libgcc-s1_14.2.0-19_amd64.deb",
+          "size": 72772,
+          "sha256": "3c71917b490d1a17aed43196a2787a256ecf060526cdb20216a74bedc061b150",
+          "section": "libs",
+          "priority": "optional",
+          "essential": "no",
+          "source": "gcc-14",
+          "depends": "gcc-14-base (= 14.2.0-19), libc6 (>= 2.35)",
+          "predepends": null,
+          "in_security": null,
+          "in_updates": null
+        },
+        {
+          "name": "libpython3.13-minimal",
+          "version": "3.13.5-2+deb13u5",
+          "architecture": "amd64",
+          "filename": "pool/main/p/python3.13/libpython3.13-minimal_3.13.5-2+deb13u5_amd64.deb",
+          "size": 863168,
+          "sha256": "a4aa6a9a8c77f87bfe545e1d14ec42c001d189ace90e3aa75deec882b39dee49",
+          "section": "python",
+          "priority": "optional",
+          "essential": "no",
+          "source": "python3.13",
+          "depends": "libc6 (>= 2.14), libssl3t64 (>= 3.4.0)",
+          "predepends": null,
+          "in_security": null,
+          "in_updates": null
+        },
+        {
+          "name": "libssl3t64",
+          "version": "3.5.9-1~deb13u1",
+          "architecture": "amd64",
+          "filename": "pool/main/o/openssl/libssl3t64_3.5.9-1~deb13u1_amd64.deb",
+          "size": 2464736,
+          "sha256": "ffefb9af363e0e4592251b2533eb06453c8e470f7772e40263c4b2129251a6d5",
+          "section": "libs",
+          "priority": "optional",
+          "essential": "no",
+          "source": "openssl",
+          "depends": "libc6 (>= 2.38), libzstd1 (>= 1.5.5), zlib1g (>= 1:1.1.4), openssl-provider-legacy",
+          "predepends": null,
+          "in_security": "3.5.10-1~deb13u1",
+          "in_updates": null
+        },
+        {
+          "name": "libzstd1",
+          "version": "1.5.7+dfsg-1",
+          "architecture": "amd64",
+          "filename": "pool/main/libz/libzstd/libzstd1_1.5.7+dfsg-1_amd64.deb",
+          "size": 303836,
+          "sha256": "2f6a2aeacfc925eba8b00ac9139bc4bfccf8cacb09eb93de067074b26948eef9",
+          "section": "libs",
+          "priority": "optional",
+          "essential": "no",
+          "source": "libzstd",
+          "depends": "libc6 (>= 2.34)",
+          "predepends": null,
+          "in_security": "1.5.7+dfsg-1+deb13u1",
+          "in_updates": null
+        },
+        {
+          "name": "openssl-provider-legacy",
+          "version": "3.5.9-1~deb13u1",
+          "architecture": "amd64",
+          "filename": "pool/main/o/openssl/openssl-provider-legacy_3.5.9-1~deb13u1_amd64.deb",
+          "size": 322440,
+          "sha256": "67c70904c8d494b4631e136a6bdb692cbb44515757d63c55e7bd1d2016f9f09f",
+          "section": "utils",
+          "priority": "optional",
+          "essential": "no",
+          "source": "openssl",
+          "depends": "libc6 (>= 2.14), libssl3t64 (>= 3.0.3)",
+          "predepends": null,
+          "in_security": "3.5.10-1~deb13u1",
+          "in_updates": null
+        },
+        {
+          "name": "python3.13-minimal",
+          "version": "3.13.5-2+deb13u5",
+          "architecture": "amd64",
+          "filename": "pool/main/p/python3.13/python3.13-minimal_3.13.5-2+deb13u5_amd64.deb",
+          "size": 2224552,
+          "sha256": "c1fda9e7b1bf15b2fa75a238d8a8710e142fe14c722fc650c5fc614f078c9073",
+          "section": "python",
+          "priority": "optional",
+          "essential": "no",
+          "source": "python3.13",
+          "depends": "libpython3.13-minimal (= 3.13.5-2+deb13u5), libexpat1 (>= 2.6.0), zlib1g (>= 1:1.2.0)",
+          "predepends": "libc6 (>= 2.38)",
+          "in_security": null,
+          "in_updates": null
+        },
+        {
+          "name": "zlib1g",
+          "version": "1:1.3.dfsg+really1.3.1-1+deb13u1",
+          "architecture": "amd64",
+          "filename": "pool/main/z/zlib/zlib1g_1.3.dfsg+really1.3.1-1+deb13u1_amd64.deb",
+          "size": 88720,
+          "sha256": "8c27c342230503b73dfde629642c3b352e87b554e06d60cf58772f236a305ceb",
+          "section": "libs",
+          "priority": "optional",
+          "essential": "no",
+          "source": "zlib",
+          "depends": "libc6 (>= 2.14)",
+          "predepends": null,
+          "in_security": "1:1.3.dfsg+really1.3.1-1+deb13u1",
+          "in_updates": null
+        }
+      ],
+      "choices": [],
+      "unsatisfied": []
+    },
+    "V2": {
+      "roots": [
+        "libc6",
+        "libgcc-s1",
+        "python3.13-minimal",
+        "libpython3.13-minimal",
+        "libpython3.13-stdlib"
+      ],
+      "count": 25,
+      "total_size": 14504436,
+      "packages": [
+        {
+          "name": "debconf",
+          "version": "1.5.91",
+          "architecture": "all",
+          "filename": "pool/main/d/debconf/debconf_1.5.91_all.deb",
+          "size": 121088,
+          "sha256": "1ddc7e6c5925f748eefb7ca811d98e049f18c158bb21fbc7e122262ce6011e49",
+          "section": "admin",
+          "priority": "required",
+          "essential": "no",
+          "source": "debconf",
+          "depends": null,
+          "predepends": null,
+          "in_security": null,
+          "in_updates": null
+        },
+        {
+          "name": "gcc-14-base",
+          "version": "14.2.0-19",
+          "architecture": "amd64",
+          "filename": "pool/main/g/gcc-14/gcc-14-base_14.2.0-19_amd64.deb",
+          "size": 49432,
+          "sha256": "5b6825de4263824b78c4c51f6476414f3b4e89c2ab63e81dc8b9b5501e867cf6",
+          "section": "libs",
+          "priority": "optional",
+          "essential": "no",
+          "source": "gcc-14",
+          "depends": null,
+          "predepends": null,
+          "in_security": null,
+          "in_updates": null
+        },
+        {
+          "name": "libbz2-1.0",
+          "version": "1.0.8-6",
+          "architecture": "amd64",
+          "filename": "pool/main/b/bzip2/libbz2-1.0_1.0.8-6_amd64.deb",
+          "size": 37912,
+          "sha256": "cba4cda04244b5e481bb15524bc3c983a7d1b6f330013b9b381706a2fcb65310",
+          "section": "libs",
+          "priority": "optional",
+          "essential": "no",
+          "source": "bzip2",
+          "depends": "libc6 (>= 2.4)",
+          "predepends": null,
+          "in_security": null,
+          "in_updates": null
+        },
+        {
+          "name": "libc6",
+          "version": "2.41-12+deb13u5",
+          "architecture": "amd64",
+          "filename": "pool/main/g/glibc/libc6_2.41-12+deb13u5_amd64.deb",
+          "size": 2850108,
+          "sha256": "b59b0625cd1a791375d40dab23a4d5d3d0641e3d0a773501becdc3725b7f99cf",
+          "section": "libs",
+          "priority": "optional",
+          "essential": "no",
+          "source": "glibc",
+          "depends": "libgcc-s1",
+          "predepends": null,
+          "in_security": null,
+          "in_updates": null
+        },
+        {
+          "name": "libdb5.3t64",
+          "version": "5.3.28+dfsg2-9",
+          "architecture": "amd64",
+          "filename": "pool/main/d/db5.3/libdb5.3t64_5.3.28+dfsg2-9_amd64.deb",
+          "size": 703676,
+          "sha256": "18d02510ee78b67e4504ba050176797a200ff24214a7cd318082ab60ad7bf3fc",
+          "section": "libs",
+          "priority": "optional",
+          "essential": "no",
+          "source": "db5.3",
+          "depends": "libc6 (>= 2.38)",
+          "predepends": null,
+          "in_security": null,
+          "in_updates": null
+        },
+        {
+          "name": "libexpat1",
+          "version": "2.9.0-1~deb13u1",
+          "architecture": "amd64",
+          "filename": "pool/main/e/expat/libexpat1_2.9.0-1~deb13u1_amd64.deb",
+          "size": 125744,
+          "sha256": "feff874772cae904ae4d24e917b35664952bec4b4ae9100a4edda5a7fa746832",
+          "section": "libs",
+          "priority": "optional",
+          "essential": "no",
+          "source": "expat",
+          "depends": null,
+          "predepends": "libc6 (>= 2.36)",
+          "in_security": "2.9.0-1~deb13u1",
+          "in_updates": null
+        },
+        {
+          "name": "libffi8",
+          "version": "3.4.8-2",
+          "architecture": "amd64",
+          "filename": "pool/main/libf/libffi/libffi8_3.4.8-2_amd64.deb",
+          "size": 24144,
+          "sha256": "0ebdc340de33333639c3c63874cd4b15ac2e83dfa1ef3053b7eefaf4919f4f68",
+          "section": "libs",
+          "priority": "optional",
+          "essential": "no",
+          "source": "libffi",
+          "depends": "libc6 (>= 2.34)",
+          "predepends": null,
+          "in_security": null,
+          "in_updates": null
+        },
+        {
+          "name": "libgcc-s1",
+          "version": "14.2.0-19",
+          "architecture": "amd64",
+          "filename": "pool/main/g/gcc-14/libgcc-s1_14.2.0-19_amd64.deb",
+          "size": 72772,
+          "sha256": "3c71917b490d1a17aed43196a2787a256ecf060526cdb20216a74bedc061b150",
+          "section": "libs",
+          "priority": "optional",
+          "essential": "no",
+          "source": "gcc-14",
+          "depends": "gcc-14-base (= 14.2.0-19), libc6 (>= 2.35)",
+          "predepends": null,
+          "in_security": null,
+          "in_updates": null
+        },
+        {
+          "name": "liblzma5",
+          "version": "5.8.1-1+deb13u2",
+          "architecture": "amd64",
+          "filename": "pool/main/x/xz-utils/liblzma5_5.8.1-1+deb13u2_amd64.deb",
+          "size": 309696,
+          "sha256": "b38acab30f295bf1066a6632e31cbd0a1980f2924b38040cda131d5dea5384ec",
+          "section": "libs",
+          "priority": "optional",
+          "essential": "no",
+          "source": "xz-utils",
+          "depends": "libc6 (>= 2.34)",
+          "predepends": null,
+          "in_security": "5.8.1-1+deb13u2",
+          "in_updates": null
+        },
+        {
+          "name": "libncursesw6",
+          "version": "6.5+20250216-2",
+          "architecture": "amd64",
+          "filename": "pool/main/n/ncurses/libncursesw6_6.5+20250216-2_amd64.deb",
+          "size": 135484,
+          "sha256": "47baa2e11579583654583a066b69bd5a5d2f22423081f707ed6c0c3ba6d538b7",
+          "section": "libs",
+          "priority": "optional",
+          "essential": "no",
+          "source": "ncurses",
+          "depends": "libtinfo6 (= 6.5+20250216-2), libc6 (>= 2.34)",
+          "predepends": null,
+          "in_security": null,
+          "in_updates": null
+        },
+        {
+          "name": "libpython3.13-minimal",
+          "version": "3.13.5-2+deb13u5",
+          "architecture": "amd64",
+          "filename": "pool/main/p/python3.13/libpython3.13-minimal_3.13.5-2+deb13u5_amd64.deb",
+          "size": 863168,
+          "sha256": "a4aa6a9a8c77f87bfe545e1d14ec42c001d189ace90e3aa75deec882b39dee49",
+          "section": "python",
+          "priority": "optional",
+          "essential": "no",
+          "source": "python3.13",
+          "depends": "libc6 (>= 2.14), libssl3t64 (>= 3.4.0)",
+          "predepends": null,
+          "in_security": null,
+          "in_updates": null
+        },
+        {
+          "name": "libpython3.13-stdlib",
+          "version": "3.13.5-2+deb13u5",
+          "architecture": "amd64",
+          "filename": "pool/main/p/python3.13/libpython3.13-stdlib_3.13.5-2+deb13u5_amd64.deb",
+          "size": 1958624,
+          "sha256": "db161322a3481d2c0c3b9a3b9a03c3ab0e2b1718f54b88755fb4a3f939165b84",
+          "section": "python",
+          "priority": "optional",
+          "essential": "no",
+          "source": "python3.13",
+          "depends": "libpython3.13-minimal (= 3.13.5-2+deb13u5), media-types | mime-support, netbase, tzdata, libbz2-1.0, libc6 (>= 2.38), libdb5.3t64, libffi8 (>= 3.4), liblzma5 (>= 5.1.1alpha+20120614), libncursesw6 (>= 6.1), libreadline8t64 (>= 7.0~beta), libsqlite3-0 (>= 3.36.0), libtinfo6 (>= 6), libuuid1 (>= 2.20.1)",
+          "predepends": null,
+          "in_security": null,
+          "in_updates": null
+        },
+        {
+          "name": "libreadline8t64",
+          "version": "8.2-6",
+          "architecture": "amd64",
+          "filename": "pool/main/r/readline/libreadline8t64_8.2-6_amd64.deb",
+          "size": 168832,
+          "sha256": "eeadf2b5e755c9f183883feea2d9b5b28560284275d5f54d3e55d0923b1d0967",
+          "section": "libs",
+          "priority": "optional",
+          "essential": "no",
+          "source": "readline",
+          "depends": "readline-common, libc6 (>= 2.38), libtinfo6 (>= 6)",
+          "predepends": null,
+          "in_security": null,
+          "in_updates": null
+        },
+        {
+          "name": "libsqlite3-0",
+          "version": "3.46.1-7+deb13u2",
+          "architecture": "amd64",
+          "filename": "pool/main/s/sqlite3/libsqlite3-0_3.46.1-7+deb13u2_amd64.deb",
+          "size": 914584,
+          "sha256": "0a459adaffd901109f7811ab65f58e7a957b4907d05539cf3d1184efdcde0468",
+          "section": "libs",
+          "priority": "optional",
+          "essential": "no",
+          "source": "sqlite3",
+          "depends": "libc6 (>= 2.38)",
+          "predepends": null,
+          "in_security": null,
+          "in_updates": null
+        },
+        {
+          "name": "libssl3t64",
+          "version": "3.5.9-1~deb13u1",
+          "architecture": "amd64",
+          "filename": "pool/main/o/openssl/libssl3t64_3.5.9-1~deb13u1_amd64.deb",
+          "size": 2464736,
+          "sha256": "ffefb9af363e0e4592251b2533eb06453c8e470f7772e40263c4b2129251a6d5",
+          "section": "libs",
+          "priority": "optional",
+          "essential": "no",
+          "source": "openssl",
+          "depends": "libc6 (>= 2.38), libzstd1 (>= 1.5.5), zlib1g (>= 1:1.1.4), openssl-provider-legacy",
+          "predepends": null,
+          "in_security": "3.5.10-1~deb13u1",
+          "in_updates": null
+        },
+        {
+          "name": "libtinfo6",
+          "version": "6.5+20250216-2",
+          "architecture": "amd64",
+          "filename": "pool/main/n/ncurses/libtinfo6_6.5+20250216-2_amd64.deb",
+          "size": 348380,
+          "sha256": "8b9f6a7983e9418564e48a627518de4c03917b56efe68d7f3e93bd8fffa1cc10",
+          "section": "libs",
+          "priority": "optional",
+          "essential": "no",
+          "source": "ncurses",
+          "depends": "libc6 (>= 2.34)",
+          "predepends": null,
+          "in_security": null,
+          "in_updates": null
+        },
+        {
+          "name": "libuuid1",
+          "version": "2.41.5-0+deb13u1",
+          "architecture": "amd64",
+          "filename": "pool/main/u/util-linux/libuuid1_2.41.5-0+deb13u1_amd64.deb",
+          "size": 37848,
+          "sha256": "c1bf4c4c3ff48c57fabf93307dfb56996b60cfa33927afc4158b5db36fb2721e",
+          "section": "libs",
+          "priority": "optional",
+          "essential": "no",
+          "source": "util-linux",
+          "depends": "libc6 (>= 2.38)",
+          "predepends": null,
+          "in_security": "2.41.5-0+deb13u1",
+          "in_updates": null
+        },
+        {
+          "name": "libzstd1",
+          "version": "1.5.7+dfsg-1",
+          "architecture": "amd64",
+          "filename": "pool/main/libz/libzstd/libzstd1_1.5.7+dfsg-1_amd64.deb",
+          "size": 303836,
+          "sha256": "2f6a2aeacfc925eba8b00ac9139bc4bfccf8cacb09eb93de067074b26948eef9",
+          "section": "libs",
+          "priority": "optional",
+          "essential": "no",
+          "source": "libzstd",
+          "depends": "libc6 (>= 2.34)",
+          "predepends": null,
+          "in_security": "1.5.7+dfsg-1+deb13u1",
+          "in_updates": null
+        },
+        {
+          "name": "media-types",
+          "version": "13.0.0",
+          "architecture": "all",
+          "filename": "pool/main/m/media-types/media-types_13.0.0_all.deb",
+          "size": 29336,
+          "sha256": "0788e4b0b72db1bcf74a19cb24c3511e7770ad0b341f0f30e361701c3072f53e",
+          "section": "net",
+          "priority": "standard",
+          "essential": "no",
+          "source": "media-types",
+          "depends": null,
+          "predepends": null,
+          "in_security": null,
+          "in_updates": null
+        },
+        {
+          "name": "netbase",
+          "version": "6.5",
+          "architecture": "all",
+          "filename": "pool/main/n/netbase/netbase_6.5_all.deb",
+          "size": 12436,
+          "sha256": "76bafa92947ebd37b0a6f9ec6570412041f56edebc1c66d323731216d318471e",
+          "section": "admin",
+          "priority": "important",
+          "essential": "no",
+          "source": "netbase",
+          "depends": null,
+          "predepends": null,
+          "in_security": null,
+          "in_updates": null
+        },
+        {
+          "name": "openssl-provider-legacy",
+          "version": "3.5.9-1~deb13u1",
+          "architecture": "amd64",
+          "filename": "pool/main/o/openssl/openssl-provider-legacy_3.5.9-1~deb13u1_amd64.deb",
+          "size": 322440,
+          "sha256": "67c70904c8d494b4631e136a6bdb692cbb44515757d63c55e7bd1d2016f9f09f",
+          "section": "utils",
+          "priority": "optional",
+          "essential": "no",
+          "source": "openssl",
+          "depends": "libc6 (>= 2.14), libssl3t64 (>= 3.0.3)",
+          "predepends": null,
+          "in_security": "3.5.10-1~deb13u1",
+          "in_updates": null
+        },
+        {
+          "name": "python3.13-minimal",
+          "version": "3.13.5-2+deb13u5",
+          "architecture": "amd64",
+          "filename": "pool/main/p/python3.13/python3.13-minimal_3.13.5-2+deb13u5_amd64.deb",
+          "size": 2224552,
+          "sha256": "c1fda9e7b1bf15b2fa75a238d8a8710e142fe14c722fc650c5fc614f078c9073",
+          "section": "python",
+          "priority": "optional",
+          "essential": "no",
+          "source": "python3.13",
+          "depends": "libpython3.13-minimal (= 3.13.5-2+deb13u5), libexpat1 (>= 2.6.0), zlib1g (>= 1:1.2.0)",
+          "predepends": "libc6 (>= 2.38)",
+          "in_security": null,
+          "in_updates": null
+        },
+        {
+          "name": "readline-common",
+          "version": "8.2-6",
+          "architecture": "all",
+          "filename": "pool/main/r/readline/readline-common_8.2-6_all.deb",
+          "size": 69360,
+          "sha256": "f77e8aa0bf0de618f11cb0b21658a4ed60f177d63b3cf26d7fc3706b6d0eaaa9",
+          "section": "utils",
+          "priority": "important",
+          "essential": "no",
+          "source": "readline",
+          "depends": null,
+          "predepends": null,
+          "in_security": null,
+          "in_updates": null
+        },
+        {
+          "name": "tzdata",
+          "version": "2026f-0+deb13u1",
+          "architecture": "all",
+          "filename": "pool/main/t/tzdata/tzdata_2026f-0+deb13u1_all.deb",
+          "size": 267528,
+          "sha256": "2c1c561091402883430d0d47c57a3c0aa00b44afc8a6239265065a87211a5c11",
+          "section": "localization",
+          "priority": "required",
+          "essential": "no",
+          "source": "tzdata",
+          "depends": "debconf (>= 0.5) | debconf-2.0",
+          "predepends": null,
+          "in_security": null,
+          "in_updates": "2026f-0+deb13u1"
+        },
+        {
+          "name": "zlib1g",
+          "version": "1:1.3.dfsg+really1.3.1-1+deb13u1",
+          "architecture": "amd64",
+          "filename": "pool/main/z/zlib/zlib1g_1.3.dfsg+really1.3.1-1+deb13u1_amd64.deb",
+          "size": 88720,
+          "sha256": "8c27c342230503b73dfde629642c3b352e87b554e06d60cf58772f236a305ceb",
+          "section": "libs",
+          "priority": "optional",
+          "essential": "no",
+          "source": "zlib",
+          "depends": "libc6 (>= 2.14)",
+          "predepends": null,
+          "in_security": "1:1.3.dfsg+really1.3.1-1+deb13u1",
+          "in_updates": null
+        }
+      ],
+      "choices": [
+        {
+          "pkg": "libpython3.13-stdlib",
+          "field": "Depends",
+          "dep": "media-types | mime-support",
+          "chosen": "media-types",
+          "kind": "first-alt"
+        },
+        {
+          "pkg": "tzdata",
+          "field": "Depends",
+          "dep": "debconf | debconf-2.0",
+          "chosen": "debconf",
+          "kind": "first-alt"
+        }
+      ],
+      "unsatisfied": []
+    }
+  },
+  "security_overlay": {
+    "V1": {
+      "newer_in_security": {
+        "libssl3t64": [
+          "3.5.9-1~deb13u1",
+          "3.5.10-1~deb13u1",
+          "pool/updates/main/o/openssl/libssl3t64_3.5.10-1~deb13u1_amd64.deb",
+          "0637cf06d62cb22ef7b285b2e9b43a2ad6c27efcd6cc477e4b17115ded573031",
+          2472404
+        ],
+        "libzstd1": [
+          "1.5.7+dfsg-1",
+          "1.5.7+dfsg-1+deb13u1",
+          "pool/updates/main/libz/libzstd/libzstd1_1.5.7+dfsg-1+deb13u1_amd64.deb",
+          "23a6f8a774d5dceda5f759b4ecdcdd652dfbefbf8271912e6a7ab0ee3250dc75",
+          304140
+        ],
+        "openssl-provider-legacy": [
+          "3.5.9-1~deb13u1",
+          "3.5.10-1~deb13u1",
+          "pool/updates/main/o/openssl/openssl-provider-legacy_3.5.10-1~deb13u1_amd64.deb",
+          "15c713d20c7a6793d71cd1fc701410d4dd263ca4dd993361387dce1d48bb0bda",
+          325656
+        ]
+      },
+      "same_in_security": [
+        "libexpat1",
+        "zlib1g"
+      ],
+      "newer_in_updates": {},
+      "same_in_updates": [],
+      "overlay_count": 10,
+      "overlay_unsat": [],
+      "overlay_versions": {
+        "gcc-14-base": "14.2.0-19",
+        "libc6": "2.41-12+deb13u5",
+        "libexpat1": "2.9.0-1~deb13u1",
+        "libgcc-s1": "14.2.0-19",
+        "libpython3.13-minimal": "3.13.5-2+deb13u5",
+        "libssl3t64": "3.5.10-1~deb13u1",
+        "libzstd1": "1.5.7+dfsg-1+deb13u1",
+        "openssl-provider-legacy": "3.5.10-1~deb13u1",
+        "python3.13-minimal": "3.13.5-2+deb13u5",
+        "zlib1g": "1:1.3.dfsg+really1.3.1-1+deb13u1"
+      }
+    },
+    "V2": {
+      "newer_in_security": {
+        "libssl3t64": [
+          "3.5.9-1~deb13u1",
+          "3.5.10-1~deb13u1",
+          "pool/updates/main/o/openssl/libssl3t64_3.5.10-1~deb13u1_amd64.deb",
+          "0637cf06d62cb22ef7b285b2e9b43a2ad6c27efcd6cc477e4b17115ded573031",
+          2472404
+        ],
+        "libzstd1": [
+          "1.5.7+dfsg-1",
+          "1.5.7+dfsg-1+deb13u1",
+          "pool/updates/main/libz/libzstd/libzstd1_1.5.7+dfsg-1+deb13u1_amd64.deb",
+          "23a6f8a774d5dceda5f759b4ecdcdd652dfbefbf8271912e6a7ab0ee3250dc75",
+          304140
+        ],
+        "openssl-provider-legacy": [
+          "3.5.9-1~deb13u1",
+          "3.5.10-1~deb13u1",
+          "pool/updates/main/o/openssl/openssl-provider-legacy_3.5.10-1~deb13u1_amd64.deb",
+          "15c713d20c7a6793d71cd1fc701410d4dd263ca4dd993361387dce1d48bb0bda",
+          325656
+        ]
+      },
+      "same_in_security": [
+        "libexpat1",
+        "liblzma5",
+        "libuuid1",
+        "zlib1g"
+      ],
+      "newer_in_updates": {},
+      "same_in_updates": [
+        "tzdata"
+      ],
+      "overlay_count": 25,
+      "overlay_unsat": [],
+      "overlay_versions": {
+        "debconf": "1.5.91",
+        "gcc-14-base": "14.2.0-19",
+        "libbz2-1.0": "1.0.8-6",
+        "libc6": "2.41-12+deb13u5",
+        "libdb5.3t64": "5.3.28+dfsg2-9",
+        "libexpat1": "2.9.0-1~deb13u1",
+        "libffi8": "3.4.8-2",
+        "libgcc-s1": "14.2.0-19",
+        "liblzma5": "5.8.1-1+deb13u2",
+        "libncursesw6": "6.5+20250216-2",
+        "libpython3.13-minimal": "3.13.5-2+deb13u5",
+        "libpython3.13-stdlib": "3.13.5-2+deb13u5",
+        "libreadline8t64": "8.2-6",
+        "libsqlite3-0": "3.46.1-7+deb13u2",
+        "libssl3t64": "3.5.10-1~deb13u1",
+        "libtinfo6": "6.5+20250216-2",
+        "libuuid1": "2.41.5-0+deb13u1",
+        "libzstd1": "1.5.7+dfsg-1+deb13u1",
+        "media-types": "13.0.0",
+        "netbase": "6.5",
+        "openssl-provider-legacy": "3.5.10-1~deb13u1",
+        "python3.13-minimal": "3.13.5-2+deb13u5",
+        "readline-common": "8.2-6",
+        "tzdata": "2026f-0+deb13u1",
+        "zlib1g": "1:1.3.dfsg+really1.3.1-1+deb13u1"
+      }
+    }
+  },
+  "receipts": [
+    {
+      "path": "work/p1-debian/r1/Release",
+      "size": 138611,
+      "sha256": "4a04448a82727a76452dbe2473b50f3d1f9ec5421fe7f3457b2b03b8673b1e8d"
+    },
+    {
+      "path": "work/p1-debian/r2/InRelease",
+      "size": 140420,
+      "sha256": "bfacad4ca61899ce20d4a0d439f29339f66541561b67506364efb88e27dee870"
+    },
+    {
+      "path": "work/p1-debian/r2/Release",
+      "size": 138611,
+      "sha256": "4a04448a82727a76452dbe2473b50f3d1f9ec5421fe7f3457b2b03b8673b1e8d"
+    },
+    {
+      "path": "work/p1-debian/r2/Release.gpg",
+      "size": 1760,
+      "sha256": "7ec70d2e520dc452a2412d044007ea6ca1cce24816bec944a896504a09e05883"
+    },
+    {
+      "path": "work/p1-debian/r3/archive-key-12-security.asc",
+      "size": 11873,
+      "sha256": "74f81645b4e3156d1e9a88c8dd9259271b89c7099d64af89a2a6996b592faa1f"
+    },
+    {
+      "path": "work/p1-debian/r3/archive-key-12.asc",
+      "size": 11861,
+      "sha256": "c2a9a16fde95e037bafd0fa6b7e31f41b4ff1e85851de5558f19a2a2f0e955e2"
+    },
+    {
+      "path": "work/p1-debian/r3/archive-key-13-security.asc",
+      "size": 11873,
+      "sha256": "844c07d242db37f283afab9d5531270a0550841e90f9f1a9c3bd599722b808b7"
+    },
+    {
+      "path": "work/p1-debian/r3/archive-key-13.asc",
+      "size": 11861,
+      "sha256": "6f1d277429dd7ffedcc6f8688a7ad9a458859b1139ffa026d1eeaadcbffb0da7"
+    },
+    {
+      "path": "work/p1-debian/r3/keyring.gpg",
+      "size": 35776,
+      "sha256": "d4a8871ace671a71a03c5804305fdb6d1c4c3245c06b719b51fe3b4fc92d8cde"
+    },
+    {
+      "path": "work/p1-debian/r3/release-13.asc",
+      "size": 1384,
+      "sha256": "4d097bb93f83d731f475c5b92a0c2fcf108cfce1d4932792fca72d00b48d198b"
+    },
+    {
+      "path": "work/p1-debian/r4/ak-add-bookworm-automatic",
+      "size": 12340,
+      "sha256": "b97f6dd96e39ed64071700df10eee7e6e297f49229975fda59de8ba7f4829c03"
+    },
+    {
+      "path": "work/p1-debian/r4/ak-add-bookworm-security-automatic",
+      "size": 12353,
+      "sha256": "a1fe07e47e3eab25fe1c58e2294924daf7c3f42e0ffdeea31c551a34d26916d8"
+    },
+    {
+      "path": "work/p1-debian/r4/ak-add-trixie-automatic",
+      "size": 12328,
+      "sha256": "30f4114d6b00212bd4dc3200ea5cef8cfc0dc0219e570dc85a33d21fa8c6bb26"
+    },
+    {
+      "path": "work/p1-debian/r4/ak-add-trixie-security-automatic",
+      "size": 12351,
+      "sha256": "c38dfb643ed402ee45d24bc78e9ff04271c80089076c83795ec7c010aab2544a"
+    },
+    {
+      "path": "work/p1-debian/r4/ak-add-trixie-stable",
+      "size": 1526,
+      "sha256": "c9057397844b0a67b7c8f3bf2b01e207b68eaa29fe52fdd0cc5ccb9ee1faebb9"
+    },
+    {
+      "path": "work/p1-debian/r4/ak-index",
+      "size": 876,
+      "sha256": "e32d77b9d513a0bb7c9116aa42e75fde03047382c26f306446a45f40ef62a2c2"
+    },
+    {
+      "path": "work/p1-debian/r4/key-add-bookworm-automatic.asc",
+      "size": 11861,
+      "sha256": "c2a9a16fde95e037bafd0fa6b7e31f41b4ff1e85851de5558f19a2a2f0e955e2"
+    },
+    {
+      "path": "work/p1-debian/r4/key-add-bookworm-security-automatic.asc",
+      "size": 11873,
+      "sha256": "74f81645b4e3156d1e9a88c8dd9259271b89c7099d64af89a2a6996b592faa1f"
+    },
+    {
+      "path": "work/p1-debian/r4/key-add-trixie-automatic.asc",
+      "size": 11861,
+      "sha256": "6f1d277429dd7ffedcc6f8688a7ad9a458859b1139ffa026d1eeaadcbffb0da7"
+    },
+    {
+      "path": "work/p1-debian/r4/key-add-trixie-security-automatic.asc",
+      "size": 11873,
+      "sha256": "844c07d242db37f283afab9d5531270a0550841e90f9f1a9c3bd599722b808b7"
+    },
+    {
+      "path": "work/p1-debian/r4/key-add-trixie-stable.asc",
+      "size": 1384,
+      "sha256": "4d097bb93f83d731f475c5b92a0c2fcf108cfce1d4932792fca72d00b48d198b"
+    },
+    {
+      "path": "work/p1-debian/r4/keys.html",
+      "size": 10718,
+      "sha256": "b271f4c351a3b54f6a6be9667bb834809d12ee514055b903ccb06839d274e3e0"
+    },
+    {
+      "path": "work/p1-debian/r4/secureapt.html",
+      "size": 65171,
+      "sha256": "8d595f89d71a7548fa371d7031dd36bc7b6dc368e1bf2fead8a0f89f90f5a746"
+    },
+    {
+      "path": "work/p1-debian/r4/src.json",
+      "size": 1823,
+      "sha256": "7e81769cccd76a18b78fb2c4c1f6c373ce6c6d99b58414d4048ea300d1470fba"
+    },
+    {
+      "path": "work/p1-debian/r4/trixie-keyring.html",
+      "size": 1143,
+      "sha256": "a9711e7843545f1d49092256d0b26eca2c19035f326cdbc4368fac88554ad63d"
+    },
+    {
+      "path": "work/p1-debian/r5/Packages-all.xz",
+      "size": 4534476,
+      "sha256": "bb4c324e01a19614b1731a55799c16919babb3f3bca0b472feffdbfb35f20526"
+    },
+    {
+      "path": "work/p1-debian/r5/Packages-amd64.xz",
+      "size": 9679304,
+      "sha256": "be3d7d96a040eda0505c1808cccc67f183bbc05dff0842c50f88e6c396557412"
+    },
+    {
+      "path": "work/p1-debian/r6/sec-InRelease",
+      "size": 43409,
+      "sha256": "3fe7c72f90d7c026cdf41da3f1e7f8f54d282d12377a4543743760d51c2a278e"
+    },
+    {
+      "path": "work/p1-debian/r6/sec-Packages-all",
+      "size": 804958,
+      "sha256": "a74d5d03313061b668450fea35e6fc5d430913e5f06b6ee39ca98f9ca34417d5"
+    },
+    {
+      "path": "work/p1-debian/r6/sec-Packages-all.xz",
+      "size": 120588,
+      "sha256": "b2da8bd70e218e87a14d66afb33e0ad4b850f6fba75701cfc53557a9f7f28e5d"
+    },
+    {
+      "path": "work/p1-debian/r6/sec-Packages-amd64",
+      "size": 2291031,
+      "sha256": "23fd273c3128a6b1febbf32e0c6851626b43b0115c0057a50f97b50a9ebf8b26"
+    },
+    {
+      "path": "work/p1-debian/r6/sec-Packages-amd64.xz",
+      "size": 315892,
+      "sha256": "bb9c0715a28d6e85ce607e1489b46f50e167185f10778f78a60a91a413ca97ca"
+    },
+    {
+      "path": "work/p1-debian/r6/sec-Release",
+      "size": 41759,
+      "sha256": "4f979445956c6a00320fc71281e5cad8f4564db1dae0c292a22909285b4326c8"
+    },
+    {
+      "path": "work/p1-debian/r6/sec-Release.gpg",
+      "size": 1601,
+      "sha256": "01f65c35c58a2cd2568640dd83a2c929964ddf754e4850abdbb4ff94fbcf787f"
+    },
+    {
+      "path": "work/p1-debian/r6/upd-InRelease",
+      "size": 47340,
+      "sha256": "2134db8a9626352628fb5c6f58c859e89da4ad4317ee8f3f920d669c4e94f398"
+    },
+    {
+      "path": "work/p1-debian/r6/upd-Packages-all",
+      "size": 2351,
+      "sha256": "7f1dd99bbd1a0416d39499892ec12ff38d80637029114d234c38972bba8ae041"
+    },
+    {
+      "path": "work/p1-debian/r6/upd-Packages-all.xz",
+      "size": 1108,
+      "sha256": "eea860c5dea11680e64299adb2736c2367c4235763a66f2b70ca61ce1b51978a"
+    },
+    {
+      "path": "work/p1-debian/r6/upd-Packages-amd64",
+      "size": 2351,
+      "sha256": "7f1dd99bbd1a0416d39499892ec12ff38d80637029114d234c38972bba8ae041"
+    },
+    {
+      "path": "work/p1-debian/r6/upd-Packages-amd64.xz",
+      "size": 1108,
+      "sha256": "eea860c5dea11680e64299adb2736c2367c4235763a66f2b70ca61ce1b51978a"
+    },
+    {
+      "path": "work/p1-debian/r6/upd-Release",
+      "size": 45690,
+      "sha256": "b17d714ec8279e3f06c513c766860d043aea4dd1943f5df9d43f6f5b0c352b1f"
+    },
+    {
+      "path": "work/p1-debian/r6/upd-Release.gpg",
+      "size": 1601,
+      "sha256": "cf984e1ac5ef74702a40a8bf584b7ea31357d0fae5c767a2bfab8ba6064b9aff"
+    }
+  ],
+  "not_done": [
+    "no .deb downloaded",
+    "maintainer scripts not read",
+    "file lists/Contents not read",
+    "security tracker JSON (97,636,577 bytes) not read (over 50 MB cap)",
+    "debian slim parent image digest not resolved (registry metadata not authorized)",
+    "wheel max GLIBC_ symbol version: done in parser-p1-wheel-glibc-2026-12-06 (2.16); runtime loadability untested"
+  ],
+  "review_correction_2026_12_06": "scope disclosure (extra suites/pages fetched as data), go/no-go split, stanza count 2567 (2530 unique)"
+}

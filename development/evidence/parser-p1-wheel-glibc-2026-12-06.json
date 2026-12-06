@@ -1,0 +1,582 @@
+{
+  "wheel_sha256": "dc31aea5b0fb9fefc9b537a65f4113980b2c40798445736a7e6565bc85161e37",
+  "members": [
+    [
+      "pypdfium2/__init__.py",
+      637
+    ],
+    [
+      "pypdfium2/__main__.py",
+      897
+    ],
+    [
+      "pypdfium2/_lazy.py",
+      843
+    ],
+    [
+      "pypdfium2/_library_scope.py",
+      2128
+    ],
+    [
+      "pypdfium2/raw.py",
+      268
+    ],
+    [
+      "pypdfium2/version.json",
+      161
+    ],
+    [
+      "pypdfium2/version.py",
+      2707
+    ],
+    [
+      "pypdfium2/_helpers/__init__.py",
+      0
+    ],
+    [
+      "pypdfium2/_helpers/attachment.py",
+      7522
+    ],
+    [
+      "pypdfium2/_helpers/bitmap.py",
+      20405
+    ],
+    [
+      "pypdfium2/_helpers/document.py",
+      29654
+    ],
+    [
+      "pypdfium2/_helpers/matrix.py",
+      6435
+    ],
+    [
+      "pypdfium2/_helpers/misc.py",
+      1538
+    ],
+    [
+      "pypdfium2/_helpers/page.py",
+      23581
+    ],
+    [
+      "pypdfium2/_helpers/pageobjects.py",
+      26785
+    ],
+    [
+      "pypdfium2/_helpers/sysfontinfo.py",
+      12204
+    ],
+    [
+      "pypdfium2/_helpers/textpage.py",
+      13724
+    ],
+    [
+      "pypdfium2/_helpers/unsupported.py",
+      2582
+    ],
+    [
+      "pypdfium2/internal/__init__.py",
+      236
+    ],
+    [
+      "pypdfium2/internal/bases.py",
+      6827
+    ],
+    [
+      "pypdfium2/internal/consts.py",
+      7871
+    ],
+    [
+      "pypdfium2/internal/utils.py",
+      2968
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/abseil.txt",
+      33
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/agg23.txt",
+      725
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/dragonbox-Apache2-LLVM.txt",
+      916
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/dragonbox-Boost.txt",
+      1338
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/fast_float.txt",
+      1079
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/freetype.txt",
+      6741
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/harfbuzz.txt",
+      1971
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/highway.txt",
+      32
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/icu.txt",
+      25185
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/lcms.txt",
+      1354
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/libjpeg_turbo.ijg",
+      12799
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/libjpeg_turbo.md",
+      5620
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/libopenjpeg.txt",
+      1794
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/libpng.txt",
+      5345
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/libtiff.txt",
+      1139
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/pdfium-binaries.txt",
+      1177
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/pdfium.txt",
+      1568
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/simdutf.txt",
+      1059
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/zlib.txt",
+      1328
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/SHARED/Apache-2.0.txt",
+      11360
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/all_except_musl/llvm-libc.txt",
+      3795
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/android/catapult.txt",
+      1483
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/android/cpu_features.txt",
+      1552
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/android/libunwind.txt",
+      5361
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/cibw_musl/libgcc_and_libstdc++.txt",
+      35867
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/pbin_and_sbuild/brotli.txt",
+      1084
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/pbin_and_sbuild/libyuv.txt",
+      1506
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/pbin_musl/musl.txt",
+      6196
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/v8_xfa/bigint.txt",
+      3367
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/v8_xfa/fdlibm.txt",
+      250
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/v8_xfa/fp16.txt",
+      1158
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/v8_xfa/inspector_protocol.txt",
+      1537
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/v8_xfa/strongtalk.txt",
+      1482
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/v8_xfa/v8.txt",
+      1527
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/licenses/LICENSES/Apache-2.0.txt",
+      11358
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/licenses/LICENSES/BSD-3-Clause.txt",
+      1459
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/licenses/LICENSES/CC-BY-4.0.txt",
+      14527
+    ],
+    [
+      "pypdfium2_cfg/__init__.py",
+      528
+    ],
+    [
+      "pypdfium2_cfg/stl.py",
+      166
+    ],
+    [
+      "pypdfium2_cfg/_shared/__init__.py",
+      156
+    ],
+    [
+      "pypdfium2_cfg/_shared/stl.py",
+      4992
+    ],
+    [
+      "pypdfium2_cli/__init__.py",
+      117
+    ],
+    [
+      "pypdfium2_cli/__main__.py",
+      3837
+    ],
+    [
+      "pypdfium2_cli/_parsers.py",
+      2954
+    ],
+    [
+      "pypdfium2_cli/_setup.py",
+      2254
+    ],
+    [
+      "pypdfium2_cli/_sysfonts.py",
+      3181
+    ],
+    [
+      "pypdfium2_cli/arrange.py",
+      1473
+    ],
+    [
+      "pypdfium2_cli/attachments.py",
+      3082
+    ],
+    [
+      "pypdfium2_cli/default_fonts.py",
+      1871
+    ],
+    [
+      "pypdfium2_cli/extract_images.py",
+      3005
+    ],
+    [
+      "pypdfium2_cli/extract_text.py",
+      1341
+    ],
+    [
+      "pypdfium2_cli/fonts.py",
+      2752
+    ],
+    [
+      "pypdfium2_cli/imgtopdf.py",
+      1962
+    ],
+    [
+      "pypdfium2_cli/pageobjects.py",
+      3906
+    ],
+    [
+      "pypdfium2_cli/pdfinfo.py",
+      1891
+    ],
+    [
+      "pypdfium2_cli/render.py",
+      20502
+    ],
+    [
+      "pypdfium2_cli/tile.py",
+      2242
+    ],
+    [
+      "pypdfium2_cli/toc.py",
+      2664
+    ],
+    [
+      "pypdfium2_raw/__init__.py",
+      826
+    ],
+    [
+      "pypdfium2_raw/bindings.py",
+      148551
+    ],
+    [
+      "pypdfium2_raw/libpdfium.so",
+      8271176
+    ],
+    [
+      "pypdfium2_raw/version.json",
+      151
+    ],
+    [
+      "pypdfium2_raw/version.py",
+      2573
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/METADATA",
+      64246
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/WHEEL",
+      145
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/entry_points.txt",
+      62
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/top_level.txt",
+      52
+    ],
+    [
+      "pypdfium2-5.15.2.dist-info/RECORD",
+      8986
+    ]
+  ],
+  "flags": {
+    "elf_members": [
+      "pypdfium2_raw/libpdfium.so"
+    ],
+    "pth": [],
+    "scripts_data_dir": [],
+    "py_members": 45
+  },
+  "metadata_headers": [
+    "Metadata-Version: 2.4",
+    "Name: pypdfium2",
+    "Version: 5.15.2",
+    "License: BSD-3-Clause, Apache-2.0, dependency licenses",
+    "Classifier: Development Status :: 5 - Production/Stable",
+    "Classifier: Intended Audience :: Developers",
+    "Classifier: Intended Audience :: Information Technology",
+    "Classifier: Programming Language :: Python :: 3",
+    "Classifier: Programming Language :: Python :: 3 :: Only",
+    "Classifier: Programming Language :: Python :: Implementation :: CPython",
+    "Classifier: Topic :: Multimedia :: Graphics",
+    "Classifier: Topic :: Software Development :: Libraries",
+    "Requires-Python: >= 3.6"
+  ],
+  "wheel_file": [
+    "Wheel-Version: 1.0",
+    "Generator: setuptools (84.2.1)",
+    "Root-Is-Purelib: false",
+    "Tag: py3-none-manylinux_2_17_x86_64",
+    "Tag: py3-none-manylinux2014_x86_64",
+    "",
+    ""
+  ],
+  "elf": [
+    {
+      "member": "pypdfium2_raw/libpdfium.so",
+      "sha256": "c76dc0f7839644bfa7c3e3107a6068df714e339c861bb7d4519907b821d427f9",
+      "size": 8271176,
+      "class_": "ELF64",
+      "endian": "LE",
+      "type": 3,
+      "machine": 62,
+      "osabi": 0,
+      "interp": [],
+      "program_header_types": [
+        6,
+        1,
+        1,
+        1,
+        1,
+        7,
+        2,
+        1685382482,
+        1685382480,
+        1685382481,
+        4
+      ],
+      "needed": [
+        "libpthread.so.0",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "soname": [
+        "libpdfium.so"
+      ],
+      "rpath": [],
+      "runpath": [],
+      "init_array_present": true,
+      "verneed": {
+        "libpthread.so.0": [
+          "GLIBC_2.2.5",
+          "GLIBC_2.3.2"
+        ],
+        "libm.so.6": [
+          "GLIBC_2.2.5"
+        ],
+        "libgcc_s.so.1": [
+          "GCC_3.0"
+        ],
+        "libc.so.6": [
+          "GLIBC_2.2.5",
+          "GLIBC_2.3",
+          "GLIBC_2.3.4",
+          "GLIBC_2.4",
+          "GLIBC_2.7",
+          "GLIBC_2.11",
+          "GLIBC_2.14",
+          "GLIBC_2.16"
+        ],
+        "ld-linux-x86-64.so.2": [
+          "GLIBC_2.3"
+        ]
+      },
+      "undef_total": 146,
+      "undef_unversioned": [
+        "__gmon_start__",
+        "_ITM_deregisterTMCloneTable",
+        "_ITM_registerTMCloneTable"
+      ],
+      "undef_weak": [
+        "__gmon_start__",
+        "_ITM_deregisterTMCloneTable",
+        "_ITM_registerTMCloneTable",
+        "__cxa_finalize"
+      ],
+      "flagged_imports": {},
+      "verneed_max": {
+        "GLIBC_": "GLIBC_2.16",
+        "GLIBCXX_": null,
+        "CXXABI_": null,
+        "GCC_": "GCC_3.0"
+      },
+      "used_versions_symbols": {
+        "GLIBC_2.2.5": [
+          "__cxa_finalize",
+          "memmove",
+          "memset",
+          "strlen",
+          "memchr",
+          "memcmp",
+          "snprintf",
+          "strcmp",
+          "bcmp",
+          "hypotf",
+          "floorf",
+          "ceilf",
+          "...+101"
+        ],
+        "GLIBC_2.3": [
+          "__ctype_tolower_loc",
+          "__ctype_toupper_loc",
+          "__tls_get_addr",
+          "__ctype_b_loc",
+          "newlocale",
+          "strftime_l",
+          "uselocale",
+          "freelocale",
+          "strtof_l",
+          "strtod_l",
+          "strtold_l"
+        ],
+        "GLIBC_2.3.2": [
+          "pthread_cond_wait",
+          "pthread_cond_broadcast",
+          "pthread_cond_destroy"
+        ],
+        "GLIBC_2.3.4": [
+          "__vsnprintf_chk",
+          "__memcpy_chk",
+          "__memset_chk"
+        ],
+        "GLIBC_2.4": [
+          "__stack_chk_fail"
+        ],
+        "GLIBC_2.7": [
+          "__isoc99_sscanf"
+        ],
+        "GLIBC_2.11": [
+          "__longjmp_chk"
+        ],
+        "GLIBC_2.14": [
+          "memcpy"
+        ],
+        "GLIBC_2.16": [
+          "aligned_alloc"
+        ],
+        "GCC_3.0": [
+          "_Unwind_Resume",
+          "_Unwind_RaiseException",
+          "_Unwind_DeleteException",
+          "_Unwind_SetGR",
+          "_Unwind_SetIP",
+          "_Unwind_GetLanguageSpecificData",
+          "_Unwind_GetIP",
+          "_Unwind_GetRegionStart"
+        ]
+      },
+      "section_names_present": true
+    }
+  ],
+  "meta": {
+    "date": "2026-12-06",
+    "task": "Parser P1 part (b)",
+    "method": "stdlib zipfile + struct ELF64 parse, in memory/plain bytes; cross-checked with /usr/bin/objdump -p (LLVM, data-only)",
+    "script": "work/p1-wheel-scripts/inspect.py (untracked scratch)",
+    "expected_sha256": "dc31aea5b0fb9fefc9b537a65f4113980b2c40798445736a7e6565bc85161e37",
+    "sha256_match": true,
+    "native_sha256_matches_alternate_candidate": true
+  },
+  "summary": {
+    "requires_python": ">= 3.6",
+    "requires_dist": [],
+    "tags": [
+      "py3-none-manylinux_2_17_x86_64",
+      "py3-none-manylinux2014_x86_64"
+    ],
+    "root_is_purelib": false,
+    "python_minors_allowed_by_tags_and_metadata": "any CPython/other 3.x (py3-none; abi-independent); 3.11, 3.12, 3.13 all permitted",
+    "max_glibc": "2.16",
+    "max_glibcxx": null,
+    "max_cxxabi": null,
+    "max_gcc": "3.0",
+    "le_2_17": true,
+    "flagged_imports": [],
+    "elf_machine": "EM_X86_64 (62)",
+    "elf_type": "ET_DYN",
+    "interp": null,
+    "other_notable_imports": [
+      {
+        "symbol": "syscall",
+        "version": "GLIBC_2.2.5",
+        "note": "direct dynamic import added after independent review; purpose is inference only; imply seccomp-based isolation, not import-table reasoning"
+      }
+    ]
+  },
+  "review_correction_2026_12_06": "syscall@GLIBC_2.2.5 is a direct dynamic import; listed in other_notable_imports"
+}

@@ -48,3 +48,7 @@ Three answers, asked together: **(1) authorize P1 only** (the two read-only data
 
 ## Status of review
 Independent review (opus, read-only, 6 December 2026): **ACCEPT WITH CORRECTIONS**; applied: the first draft's claim of reusing the Alpine method was false for the scratch-extraction design, so B1a (the faithful parent-plus-offline-install analogue) was added and made the default with the script-execution decision surfaced; outside-repo claims are now labelled inference; the closure and licence rows no longer understate Python's dependencies; the status-file acceptance checks, a closure threshold, the wheel read and network read in P1, the Bullseye sysroot evidence and the Python-minor wording notice were added; "not looked up" moved under incomplete evidence. Not verified by the reviewer or by me: dpkg and Debian packaging behaviour, current stable Python versions, Docker Official Image contents, musllinux availability, the real maximum `GLIBC_` version.
+
+
+## P1 follow-up (6 December 2026)
+Parser P1 was authorized and completed: see [parser-p1-result-and-p2-proposal-2026-12-06.md](parser-p1-result-and-p2-proposal-2026-12-06.md). Results: V2 closure 25 packages (Debian 13.8), Python 3.13 notice needed, wheel max GLIBC_2.16; B1a/B1b still deferred until P2-1 facts.
