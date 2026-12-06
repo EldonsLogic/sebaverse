@@ -2,7 +2,7 @@
 
 `service.process` was removed in DEV-010 so no public service entry point can process an upload without the
 release gate. Tests that exercise the orchestration itself (dispatch fences, quota, manifest and retry behaviour)
-call it through here. Never import this module from non-test code (an AST guard in tools/tests enforces that).
+call it through here. Never import this module from non-test code (an AST guard in tools/tests checks repo Python files for imports, names and string references; it cannot stop dynamic access in-process).
 """
 from functools import partial
 

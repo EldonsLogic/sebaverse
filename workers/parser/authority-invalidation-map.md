@@ -46,3 +46,6 @@ This note maps every live permission-revocation and ingestion-mutation path curr
 Registration revision is sampled before the bridge DB snapshot and compared under final gate insertion, closing the local snapshot→registration invalidation ordering gap. It does not replace stage live checks or qualify other processes. The existing source ledger and accepted cleanup/broker proofs remain separate. Test and acceptance status: [registration authority fence](../../development/evidence/registration-authority-fence-2026-12-05.md).
 
 Native recovery remains a separate scoped decision: current recorded scanner hold is [Fedora source rights disposition](../../development/evidence/fedora-source-rights-disposition-2026-12-01.md), and current PDF component hold is [independent review](component-independent-review.md) with direct-candidate.json disabled. Do not reuse exhausted assessment budgets or treat these local software fixes as native enablement.
+
+
+> Correction note (6 Dec 2026): the public legacy `service.process` described here was removed; see development/evidence/ingestion-remove-legacy-process-2026-12-06.md. The findings above are preserved unchanged.

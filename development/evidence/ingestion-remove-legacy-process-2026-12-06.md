@@ -4,7 +4,7 @@ Software-only unit; no scanner run, no native budget, `infra/scanner/approved-as
 
 ## Done
 - `service.process()` is deleted. Its only callers were tests. `SyntheticAuthorityBridge.process_upload` (gate-checked transitions, claim registration, live-authority recheck) is the only public processing entry point.
-- The ungated orchestration (`_process` + `_legacy_process_transition`) stays private for tests of the orchestration itself and is reachable only through `backend/tests/ingestion/legacy_runner.py`.
+- The ungated orchestration (`_process` + `_legacy_process_transition`) stays private for tests of the orchestration itself and is exposed to tests only through `backend/tests/ingestion/legacy_runner.py`; a shared AST guard (imports, names, attributes, string constants; backend, workers, tools, infra) also forbids non-test references to `_process` outside `service.py` and `authority_bridge.py`.
 - Guards: `tools/tests/test_ingestion_runtime_assets_static.py` (local AST: no top-level `process`, `legacy_runner` imported only from `backend/tests`, no non-test use of `_legacy_process_transition`) and `test_runtime_assets.py` (no `process` attribute on service or bridge modules; TypeError on a registry argument to the runner). `test_dispatch_fence.py` and the probe use the runner.
 
 ## Honest limits
@@ -12,3 +12,8 @@ Software-only unit; no scanner run, no native budget, `infra/scanner/approved-as
 - Python cannot prevent same-process code from calling `service._process` directly; the removal deletes the public ungated entry point, not a hostile same-process actor.
 - Older reviewed contract docs (`workers/parser/synthetic-authority-bridge-contract.md`, `authority-invalidation-map.md`) still describe the legacy `process`; they are historical reviewed records and were not rewritten. This record supersedes them for the current entry-point set.
 - `postgres_probe.py` is executed only by the privileged native workflow: compile and review only. The shim now imports the runner from `tests.ingestion` (`backend` is already on the probe's `sys.path`; an existing test imports the probe in isolation).
+
+## Independent review (opus, read-only): ACCEPT WITH CORRECTIONS, applied
+- Guard gaps closed: one shared `references`/`violations` helper used by both the production guard and its detection test; string constants (`importlib`, `getattr`) now count; `_process` may be referenced only from `service.py` and `authority_bridge.py`; `tools/` and `infra/` are scanned. Remaining false negatives: truly dynamic access (computed names, `exec`) and code outside the repo.
+- Comment/record wording changed from "reachable only through" to "exposed to tests only through".
+- Reviewer ran 47 tests locally (static guard, `test_runtime_assets`, `test_dispatch_fence`, `test_manifest_return_fence`, `test_resource_kind_fence`, isolated probe-import test): all passed. Not run: full backend suite, the probe against a real database.

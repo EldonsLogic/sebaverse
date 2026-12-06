@@ -41,3 +41,6 @@ The previous restricted-worker proof remains bound to its original staged source
 The bridge always supplies expected_revision; omission remains supported only for legacy direct gate callers. A valid token is an exact nonnegative integer sampled under the same gate mutex and supervisor epoch, not a credential or cross-process/restart proof. Every admitted explicit or internal invalidation advances it, including empty/nonmatching/repeated or uncertain fences. Committed starts advance even with no prior records; every reconciliation advances without resetting it. Successful healthy operations and known NO_CHANGE starts need not advance it.
 
 The revision is deliberately global to this gate: an unrelated fence may require an in-flight registration to retry, while existing selective record invalidation remains selective. A fresh retry must retain its originally bounded dispatch deadline; the mechanism does not renew it. Scope is registration causal ordering, not a newly proven first-capture or OS readability guarantee. See [unit evidence](../../development/evidence/registration-authority-fence-2026-12-05.md).
+
+
+> Correction note (6 Dec 2026): the public legacy `service.process` described here was removed; see development/evidence/ingestion-remove-legacy-process-2026-12-06.md. The findings above are preserved unchanged.
