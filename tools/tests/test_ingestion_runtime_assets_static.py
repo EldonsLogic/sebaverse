@@ -17,8 +17,7 @@ def params(path, name):
 
 class RuntimeAssetsStaticTests(unittest.TestCase):
     def test_entry_points_have_no_asset_parameter(self):
-        for path, name in (("backend/modules/ingestion/service.py", "process"),
-                           ("backend/modules/ingestion/service.py", "_process"),
+        for path, name in (("backend/modules/ingestion/service.py", "_process"),
                            ("backend/modules/ingestion/authority_bridge.py", "process_upload")):
             with self.subTest(name=name):
                 self.assertFalse([p for p in params(path, name) if "asset" in p.lower()], params(path, name))
@@ -28,6 +27,20 @@ class RuntimeAssetsStaticTests(unittest.TestCase):
         self.assertIn("RUNTIME_ASSETS=RuntimeAssets()", src)
         self.assertNotIn("DEFAULT_ASSETS", src)
         self.assertNotIn("DEFAULT_ASSETS", (ROOT / "backend/modules/ingestion/authority_bridge.py").read_text())
+
+    def test_no_public_ungated_process_function(self):
+        for rel in ("backend/modules/ingestion/service.py", "backend/modules/ingestion/authority_bridge.py"):
+            tree = ast.parse((ROOT / rel).read_text())
+            top = [n.name for n in tree.body if isinstance(n, ast.FunctionDef)]
+            self.assertNotIn("process", top, rel)
+
+    def test_legacy_runner_is_imported_only_by_tests(self):
+        for path in list((ROOT / "backend").rglob("*.py")) + list((ROOT / "workers").rglob("*.py")):
+            rel = path.relative_to(ROOT).as_posix()
+            if rel.startswith("backend/tests/") or "/.venv/" in rel:
+                continue
+            self.assertNotIn("legacy_runner", path.read_text(), rel)
+            self.assertNotIn("_legacy_process_transition", path.read_text() if rel != "backend/modules/ingestion/service.py" else "", rel)
 
     def test_process_consumes_typed_verdict_only(self):
         src = (ROOT / "backend/modules/ingestion/service.py").read_text()

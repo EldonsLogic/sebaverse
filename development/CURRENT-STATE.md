@@ -15,3 +15,6 @@ Scanner NOT qualified; approved-assets.json empty; F3 held. No official definiti
 
 
 **Verdict digest binding (6 Dec 2026):** see development/evidence/ingestion-verdict-digest-binding-2026-12-06.md.
+
+
+**Legacy process removed (6 Dec 2026):** see development/evidence/ingestion-remove-legacy-process-2026-12-06.md.

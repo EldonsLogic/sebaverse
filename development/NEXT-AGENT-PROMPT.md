@@ -11,3 +11,5 @@ Update: typed ScanVerdict branch codex/ingestion-typed-scan-verdict-2026-12-05; 
 Update: branch codex/ingestion-server-owned-assets-2026-12-06 removes caller-supplied assets; check CI first. Open: in-process parser, inline scan dict in _process, legacy process skips gate.
 
 Update: branch codex/ingestion-verdict-digest-binding-2026-12-06; check CI first. Open: scanner controller producing verdicts via from_run, in-process parser, legacy path skips gate.
+
+Update: branch codex/ingestion-remove-legacy-process-2026-12-06; check CI first. Open: scanner controller via from_run, isolated parser worker wiring (held), probe unexecuted.

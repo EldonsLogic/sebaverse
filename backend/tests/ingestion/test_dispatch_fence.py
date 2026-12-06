@@ -11,6 +11,7 @@ import pytest
 
 from modules.ingestion import service
 from modules.ingestion.storage import PrivateObjects
+from tests.ingestion.legacy_runner import legacy_process
 from workers.parser.scan_verdict import ScanVerdict
 
 DEFINITIONS = 'd' * 64
@@ -84,7 +85,7 @@ def broker(tmp_path, monkeypatch):
         actor=actor, row=row, resource=resource, quota=quota, authorization=authorization,
         scanner=scanner, parser=parser, store=store, result_for=result_for,
         claims=claims, scanner_claim=scanner_claim, parser_claim=parser_claim,
-        run=lambda: service.process(row.id, store, scanner, parser),
+        run=lambda: legacy_process(row.id, store, scanner, parser),
         manifest=store.path(str(row.id), "manifest"),
     )
 

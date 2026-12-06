@@ -1,0 +1,14 @@
+# DEV-010 — Public ungated `process()` removed (6 December 2026)
+
+Software-only unit; no scanner run, no native budget, `infra/scanner/approved-assets.json` unchanged (empty). Addresses the "legacy `process()` skips the release gate" remainder of runtime-bypass audit finding 1.
+
+## Done
+- `service.process()` is deleted. Its only callers were tests. `SyntheticAuthorityBridge.process_upload` (gate-checked transitions, claim registration, live-authority recheck) is the only public processing entry point.
+- The ungated orchestration (`_process` + `_legacy_process_transition`) stays private for tests of the orchestration itself and is reachable only through `backend/tests/ingestion/legacy_runner.py`.
+- Guards: `tools/tests/test_ingestion_runtime_assets_static.py` (local AST: no top-level `process`, `legacy_runner` imported only from `backend/tests`, no non-test use of `_legacy_process_transition`) and `test_runtime_assets.py` (no `process` attribute on service or bridge modules; TypeError on a registry argument to the runner). `test_dispatch_fence.py` and the probe use the runner.
+
+## Honest limits
+- `_process` itself is unchanged: callers of `process_upload` still pass `scanner`/`parser` objects and the parser still runs in the caller's process. Isolated-worker execution needs a qualified image and the process guard under real isolation (held), and is not wired here.
+- Python cannot prevent same-process code from calling `service._process` directly; the removal deletes the public ungated entry point, not a hostile same-process actor.
+- Older reviewed contract docs (`workers/parser/synthetic-authority-bridge-contract.md`, `authority-invalidation-map.md`) still describe the legacy `process`; they are historical reviewed records and were not rewritten. This record supersedes them for the current entry-point set.
+- `postgres_probe.py` is executed only by the privileged native workflow: compile and review only. The shim now imports the runner from `tests.ingestion` (`backend` is already on the probe's `sys.path`; an existing test imports the probe in isolation).

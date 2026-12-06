@@ -7,19 +7,23 @@ from modules.ingestion import authority_bridge, service
 
 
 def test_process_entry_points_take_no_registry_or_assets():
-    for fn in (service.process, authority_bridge.SyntheticAuthorityBridge.process_upload, service._process):
+    for fn in (authority_bridge.SyntheticAuthorityBridge.process_upload, service._process):
         params = inspect.signature(fn).parameters
         assert not any('asset' in name for name in params), fn
-    assert list(inspect.signature(service.process).parameters) == ['upload_id', 'store', 'scanner', 'parser']
+    assert list(inspect.signature(authority_bridge.SyntheticAuthorityBridge.process_upload).parameters) == [
+        'self', 'upload_id', 'store', 'scanner', 'parser']
 
 
 def test_extra_registry_argument_is_refused():
     with pytest.raises(TypeError):
-        service.process(1, None, None, None, service.RuntimeAssets())
-    with pytest.raises(TypeError):
         authority_bridge.SyntheticAuthorityBridge.process_upload(None, 1, None, None, None, service.RuntimeAssets())
+    from tests.ingestion.legacy_runner import legacy_process
     with pytest.raises(TypeError):
-        service.process(1, None, None, None, assets=service.RuntimeAssets())
+        legacy_process(1, None, None, None, service.RuntimeAssets())
+
+
+def test_no_public_ungated_process_entry_point_exists():
+    assert not hasattr(service, 'process') and not hasattr(authority_bridge, 'process')
 
 
 def test_server_registry_is_empty_by_default_and_old_default_name_is_gone():

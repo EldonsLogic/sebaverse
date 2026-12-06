@@ -215,6 +215,9 @@ class _ProcessAttempt:
     quota_id: object
 
 
+# TEST-ONLY seam: there is deliberately no public process(). The ungated orchestration below is reachable only
+# through backend/tests/ingestion/legacy_runner.py; production processing goes through
+# SyntheticAuthorityBridge.process_upload, which gates every transition on the release gate.
 def _legacy_process_transition(upload_id, transition, mutation, *, attempt=None, parser_id=None):
     with transaction.atomic():
         quota, current = locked(upload_id)
@@ -223,12 +226,6 @@ def _legacy_process_transition(upload_id, transition, mutation, *, attempt=None,
         ):
             return current
         return mutation(quota, current)
-
-
-def process(upload_id,store,scanner,parser):
-    _require_autocommit_io()
-    return _process(upload_id, store, scanner, parser,
-                    partial(_legacy_process_transition, upload_id))
 
 
 def _process(upload_id, store, scanner, parser, run_transition, *, abort_errors=()):
