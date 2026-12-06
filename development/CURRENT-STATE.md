@@ -18,3 +18,6 @@ Scanner NOT qualified; approved-assets.json empty; F3 held. No official definiti
 
 
 **Legacy process removed (6 Dec 2026):** see development/evidence/ingestion-remove-legacy-process-2026-12-06.md.
+
+
+**PDF worker glibc base (6 Dec 2026):** proposal only, awaiting founder answers; see development/evidence/pdf-worker-glibc-base-proposal-2026-12-06.md.

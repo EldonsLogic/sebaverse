@@ -13,3 +13,5 @@ Update: branch codex/ingestion-server-owned-assets-2026-12-06 removes caller-sup
 Update: branch codex/ingestion-verdict-digest-binding-2026-12-06; check CI first. Open: scanner controller producing verdicts via from_run, in-process parser, legacy path skips gate.
 
 Update: branch codex/ingestion-remove-legacy-process-2026-12-06; check CI first. Open: scanner controller via from_run, isolated parser worker wiring (held), probe unexecuted.
+
+Update: glibc PDF base proposal at development/evidence/pdf-worker-glibc-base-proposal-2026-12-06.md; do NOT start P1 until the founder answers (P1 authorization, distro/suite, B1a vs B1b).

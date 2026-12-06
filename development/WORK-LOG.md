@@ -336,3 +336,4 @@ Terms read (official database terms unclear). Built A3 harness with worker, thre
 - 2026-12-06 — PR 38 CI green (1474 DB-free); probe wrapper not executed.
 - 2026-12-06 — public service.process removed; ungated orchestration test-only via legacy_runner.
 - 2026-12-06 — PR 39 CI green; probe wrapper not executed.
+- 2026-12-06 — PDF worker glibc base proposal drafted and independently reviewed; awaiting founder answers.

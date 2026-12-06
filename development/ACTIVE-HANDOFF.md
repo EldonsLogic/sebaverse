@@ -27,3 +27,6 @@ CI for verdict digest binding (PR 38, ec730d8): green; probe wrapper not execute
 Branch `codex/ingestion-remove-legacy-process-2026-12-06` (stacked on PR 38): public `service.process` removed; test-only `legacy_runner` ([record](evidence/ingestion-remove-legacy-process-2026-12-06.md)). Local: AST guard passes; backend pytest/probe NOT run locally. Next: CI logs, review.
 
 CI for legacy process removal (PR 39, 6a5e2a6): green; probe wrapper not executed.
+
+## PDF worker glibc base proposal — 6 December 2026
+Branch `codex/pdf-worker-glibc-base-proposal-2026-12-06` (stacked on PR 39): proposal only, independently reviewed ACCEPT WITH CORRECTIONS ([record](evidence/pdf-worker-glibc-base-proposal-2026-12-06.md)). Awaiting three founder answers (authorize P1 read-only, distro/suite, scripts B1a vs B1b). Nothing downloaded, installed or executed.
