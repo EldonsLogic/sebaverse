@@ -12,3 +12,6 @@ Scanner NOT qualified; approved-assets.json empty; F3 held. No official definiti
 
 
 **Server-owned assets (6 Dec 2026):** process/process_upload take no registry; see development/evidence/ingestion-server-owned-assets-2026-12-06.md.
+
+
+**Verdict digest binding (6 Dec 2026):** see development/evidence/ingestion-verdict-digest-binding-2026-12-06.md.

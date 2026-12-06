@@ -8,6 +8,7 @@ import copy,hashlib,json,re,uuid
 from django.db import connection,transaction
 from django.utils import timezone
 from modules.access.service import authorized_resource
+from workers.parser.scan_verdict import ScanVerdict
 from modules.identity.models import Learner,Membership
 from .models import Upload,UploadQuota,ReviewGrant
 from .contracts import declaration,detect_type,canonical,validate_result,MAX_OUTPUT
@@ -161,6 +162,14 @@ class RuntimeAssets:
         return any(row.get('kind')==kind and row.get('id')==asset_id and row.get('reviewed') is True
                    and row.get('scope')=='authored_fixture_only' and source_hash in row.get('source_hashes',[]) for row in self.records)
 
+    def accepts_verdict(self,verdict,source_hash):
+        """Only a typed clean verdict bound to this scanner row, source hash, definitions and command digests."""
+        return (type(verdict) is ScanVerdict and verdict.is_clean and verdict.source_sha256==source_hash
+                and any(row.get('kind')=='scanner' and row.get('id')==verdict.scanner_id and row.get('reviewed') is True
+                        and row.get('scope')=='authored_fixture_only' and source_hash in row.get('source_hashes',[])
+                        and row.get('definitions_sha256')==verdict.definitions_sha256
+                        and row.get('scan_args_sha256')==verdict.scan_args_sha256 for row in self.records))
+
 
 # Server-owned registry (module state, not a same-process security boundary). No caller can pass a registry: process()/process_upload() read this module value, which is
 # empty until a scanner and parser are independently qualified and cleared (infra/scanner/approved-assets.json is
@@ -265,7 +274,7 @@ def _process(upload_id, store, scanner, parser, run_transition, *, abort_errors=
         if len(data) != attempt.scanner_claim.stored_bytes or hashlib.sha256(data).hexdigest() != upload.source_sha256:
             raise ValueError('Original source drift')
         scan=scanner.scan(data)
-        if type(scan) is not dict or set(scan)!={'asset_id','sha256','status'} or scan['asset_id']!=scanner_id or scan['sha256']!=upload.source_sha256 or scan['status']!='clean':raise ValueError('Scan did not clear')
+        if not assets.accepts_verdict(scan,upload.source_sha256) or scan.scanner_id!=scanner_id:raise ValueError('Scan did not clear')
         parser_id = parser.asset_id
         if not assets.permits('parser',parser_id,upload.source_sha256):raise ValueError('Parser not reviewed/available')
         expected={'object_id':str(upload.id),'source_sha256':upload.source_sha256,'generation':generation,

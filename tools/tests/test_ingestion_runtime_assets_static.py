@@ -29,6 +29,14 @@ class RuntimeAssetsStaticTests(unittest.TestCase):
         self.assertNotIn("DEFAULT_ASSETS", src)
         self.assertNotIn("DEFAULT_ASSETS", (ROOT / "backend/modules/ingestion/authority_bridge.py").read_text())
 
+    def test_process_consumes_typed_verdict_only(self):
+        src = (ROOT / "backend/modules/ingestion/service.py").read_text()
+        self.assertIn("assets.accepts_verdict(scan,upload.source_sha256)", src)
+        self.assertNotIn("set(scan)", src)
+        self.assertNotIn("scan['asset_id']", src)
+        bridge = (ROOT / "backend/modules/ingestion/authority_bridge.py").read_text()
+        self.assertIn("_service.RUNTIME_ASSETS.accepts_verdict(verdict, registration.expected['source_sha256'])", bridge)
+
     def test_no_production_code_assigns_runtime_assets(self):
         for path in (ROOT / "backend").rglob("*.py"):
             rel = path.relative_to(ROOT).as_posix()

@@ -693,3 +693,32 @@ def test_record_clean_scan_rejects_verdict_not_matching_registration(monkeypatch
     with pytest.raises(ReleaseGateError) as caught:
         bridge.record_clean_scan(1, ScanVerdict(scanner_id, sha, 'clean', 'b' * 64, 'c' * 64), None)
     assert caught.value.code == 'invalid_argument'
+
+
+@pytest.mark.parametrize('registry', ['empty', 'wrong_definitions', 'wrong_args', 'matching'])
+def test_record_clean_scan_requires_server_registry_to_pin_both_digests(monkeypatch, registry):
+    from modules.ingestion import authority_bridge as module, service
+    bridge = module.SyntheticAuthorityBridge(ReleaseGate(supervisor_epoch=1), 1)
+    monkeypatch.setattr(module, 'connection', SimpleNamespace(in_atomic_block=False))
+    monkeypatch.setattr(module.transaction, 'get_autocommit', lambda: True)
+    dispatch = uuid4()
+    bridge._registrations[dispatch] = SimpleNamespace(
+        scanner_id='fixture', expected={'source_sha256': 'a' * 64}, matches_scanner=lambda claim: True)
+    monkeypatch.setattr(module, '_committed_claim', lambda claim_id: SimpleNamespace(dispatch_id=dispatch))
+    row = {'kind': 'scanner', 'id': 'fixture', 'reviewed': True, 'scope': 'authored_fixture_only',
+           'source_hashes': ['a' * 64], 'definitions_sha256': 'b' * 64, 'scan_args_sha256': 'c' * 64}
+    if registry == 'wrong_definitions':
+        row['definitions_sha256'] = '1' * 64
+    elif registry == 'wrong_args':
+        row['scan_args_sha256'] = '2' * 64
+    monkeypatch.setattr(service, 'RUNTIME_ASSETS',
+                        service.RuntimeAssets() if registry == 'empty' else service.RuntimeAssets((row,)))
+    def reached_attestation(**kwargs):
+        raise RuntimeError('control: all verdict checks passed')
+    monkeypatch.setattr(module, 'ScanAttestation', reached_attestation)
+    bridge._registrations[dispatch].source_identity = None
+    with pytest.raises(ReleaseGateError) as caught:
+        bridge.record_clean_scan(1, ScanVerdict('fixture', 'a' * 64, 'clean', 'b' * 64, 'c' * 64), None)
+    # Passing control: a matching registry gets past every check and fails only at the patched attestation
+    # (content-free authority_denied); every mismatching registry is refused earlier with invalid_argument.
+    assert caught.value.code == ('authority_denied' if registry == 'matching' else 'invalid_argument')
