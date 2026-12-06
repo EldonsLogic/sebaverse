@@ -1,5 +1,5 @@
 """Actual broker/database/filesystem fixtures; NOT a scanner/OCR/isolation test."""
-import hashlib,importlib,json,os,sys,tempfile
+import hashlib,importlib,json,os,sys,tempfile,threading
 from io import StringIO
 from contextlib import contextmanager, nullcontext
 from concurrent.futures import ThreadPoolExecutor
@@ -34,16 +34,30 @@ from modules.ingestion.service import process as _service_process
 from modules.ingestion.service import allocate,accept_bytes,approve,resolve,withdraw,RuntimeAssets,Denied,Conflict,review_manifest
 
 
+_GRANT_LOCK = threading.Lock()
+_GRANT_DEPTH = 0
+
+
 @contextmanager
 def _granted(assets):
-    """Fixture-only grant: the registry is server-owned module state, never a process()/process_upload() argument."""
-    # Always restore to the empty server default (never to a "previous" value): two concurrent calls could
-    # otherwise leave a stale fixture grant behind. _process snapshots the registry once at its start.
-    service_module.RUNTIME_ASSETS = assets if assets is not None else RuntimeAssets()
+    """Fixture-only grant: the registry is server-owned module state, never a process()/process_upload() argument.
+
+    Reference-counted: concurrent or nested grants (all with equal registries in this probe) keep the registry in
+    place until the LAST holder leaves, then restore the empty server default. The broker reads it both when
+    _process starts and again when the bridge records the clean scan, so an early reset by a finished sibling call
+    must not be possible.
+    """
+    global _GRANT_DEPTH
+    with _GRANT_LOCK:
+        _GRANT_DEPTH += 1
+        service_module.RUNTIME_ASSETS = assets if assets is not None else RuntimeAssets()
     try:
         yield
     finally:
-        service_module.RUNTIME_ASSETS = RuntimeAssets()
+        with _GRANT_LOCK:
+            _GRANT_DEPTH -= 1
+            if _GRANT_DEPTH == 0:
+                service_module.RUNTIME_ASSETS = RuntimeAssets()
 
 
 def process(upload_id, store, scanner, parser, assets=None):
@@ -1755,7 +1769,7 @@ def main():
         withdraw(actor, clean_claims.pk, store)
         checks.append('durable-claims-sql-rollback-outer-atomic-and-nonempty-reverse-guard')
 
-        for status in ['infected','unavailable','timeout']:
+        for status in ['infected','error','incomplete','timeout']:
             candidate=allocate(actor,resource.pk,'scan-'+status,decl)
             accept_bytes(actor,candidate.pk,[data],store)
             parser=FixtureParser()

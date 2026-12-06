@@ -695,7 +695,7 @@ def test_record_clean_scan_rejects_verdict_not_matching_registration(monkeypatch
     assert caught.value.code == 'invalid_argument'
 
 
-@pytest.mark.parametrize('registry', ['empty', 'wrong_definitions', 'wrong_args'])
+@pytest.mark.parametrize('registry', ['empty', 'wrong_definitions', 'wrong_args', 'matching'])
 def test_record_clean_scan_requires_server_registry_to_pin_both_digests(monkeypatch, registry):
     from modules.ingestion import authority_bridge as module, service
     bridge = module.SyntheticAuthorityBridge(ReleaseGate(supervisor_epoch=1), 1)
@@ -713,6 +713,12 @@ def test_record_clean_scan_requires_server_registry_to_pin_both_digests(monkeypa
         row['scan_args_sha256'] = '2' * 64
     monkeypatch.setattr(service, 'RUNTIME_ASSETS',
                         service.RuntimeAssets() if registry == 'empty' else service.RuntimeAssets((row,)))
+    def reached_attestation(**kwargs):
+        raise RuntimeError('control: all verdict checks passed')
+    monkeypatch.setattr(module, 'ScanAttestation', reached_attestation)
+    bridge._registrations[dispatch].source_identity = None
     with pytest.raises(ReleaseGateError) as caught:
         bridge.record_clean_scan(1, ScanVerdict('fixture', 'a' * 64, 'clean', 'b' * 64, 'c' * 64), None)
-    assert caught.value.code == 'invalid_argument'
+    # Passing control: a matching registry gets past every check and fails only at the patched attestation
+    # (content-free authority_denied); every mismatching registry is refused earlier with invalid_argument.
+    assert caught.value.code == ('authority_denied' if registry == 'matching' else 'invalid_argument')

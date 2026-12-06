@@ -3,8 +3,9 @@
 A `ScanVerdict` replaces the plain dict that `record_clean_scan` used to accept. It is an in-process type that
 carries the scanner asset, the scanned source hash, the status, a definitions identity and a command digest.
 The constructor only format-checks the two digests (64 lowercase hex); the digest reflects a validated clamscan
-argument shape only when the verdict is built through `ScanVerdict.from_run`, and the authority bridge does not
-yet enforce either value. It is NOT a security boundary against hostile code in the same process and it
+argument shape only when the verdict is built through `ScanVerdict.from_run`. The broker (`service._process`) and
+the authority bridge accept a clean verdict only if both digests equal a server-owned registry row; no production
+code produces a verdict yet. It is NOT a security boundary against hostile code in the same process and it
 is NOT a malware clearance: only an independently qualified scanner may produce a `clean` verdict in production.
 Nothing in this module runs a scanner.
 """

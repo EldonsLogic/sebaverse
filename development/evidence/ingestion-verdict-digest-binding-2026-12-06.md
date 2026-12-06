@@ -11,3 +11,8 @@ Software-only unit; no scanner run, no native budget, `infra/scanner/approved-as
 - The digests are still opaque 64-hex values pinned in a registry that is empty. Nothing in production produces a `ScanVerdict`, so the real binding of the clamscan command (`from_run`/`clamscan_args_digest`) and of live definitions identity has no producer until a scanner controller exists.
 - Module state is not a same-process boundary; callers still pass `scanner`/`parser` objects; the legacy path still runs the parser in-process and skips the release gate.
 - `postgres_probe.py` runs only in the privileged native workflow: compile and review only.
+
+## Independent review (opus, read-only): ACCEPT WITH CORRECTIONS, applied
+- HIGH (read by inspection, probe not run): the bridge read `service.RUNTIME_ASSETS` at `record_clean_scan` time while `_process` snapshots it at start. In the probe's duplicate-dispatch case a sibling call's `_granted` exit could reset the registry to empty while the first call was paused, making its `record_clean_scan` fail. `_granted` is now reference-counted under a lock and restores the empty default only when the last holder leaves. Production semantics are unchanged (nothing resets the registry).
+- Stale docstring in `scan_verdict.py` corrected; probe loop uses valid non-clean statuses (`error`, `incomplete`) instead of the invalid `unavailable`; the bridge unit test gained a passing control (matching registry reaches the attestation step).
+- Not executed by the reviewer or by me: the privileged probe wrapper and Django suites (CI covers the DB-free ones).
