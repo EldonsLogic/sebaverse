@@ -1,0 +1,456 @@
+{
+  "authority": "AUTH-041",
+  "date": "2026-12-06",
+  "scope": "Alpine E1a data-only closure and musllinux wheel inspection; no installation, import, execution, image build, or CI.",
+  "alpine_signing_key": {
+    "repo_path": "infra/local/scanner-alpine/alpine-6165ee59.rsa.pub",
+    "signature_member": ".SIGN.RSA.alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub",
+    "sha256": "207e4696d3c05f7cb05966aee557307151f1f00217af4143c1bcaf33b8df733f"
+  },
+  "alpine_index": {
+    "branch": "v3.24",
+    "repo": "main",
+    "arch": "x86_64",
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/APKINDEX.tar.gz",
+    "description": "v3.24.4-272-g271f7eddc5f",
+    "size": 528786,
+    "sha256": "dc4a930053c4181b5294f0edf94384a759468f0d3afd634adf59f3bfc3b57c61",
+    "rsa_sha1_verified": true
+  },
+  "closure_root": [
+    "python3"
+  ],
+  "closure_note": "mpdecimal 4.0.1-r0 depends on so:libgcc_s.so.1 and so:libstdc++.so.6, so libgcc 15.2.0-r5 and libstdc++ 15.2.0-r5 are already in the exact 17-package python3 transitive closure (0 unresolved, 0 ambiguous).",
+  "total_apk_bytes": 13873904,
+  "package_count": 17,
+  "packages": [
+    {
+      "name": "libbz2",
+      "version": "1.0.8-r6",
+      "arch": "x86_64",
+      "origin": "bzip2",
+      "license_index": "bzip2-1.0.6",
+      "aports_commit": "33283848034c9885d984c8e8697c645c57324938",
+      "build_time": 1684120357,
+      "filename": "libbz2-1.0.8-r6.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libbz2-1.0.8-r6.apk",
+      "size": 35467,
+      "installed_size": 78480,
+      "apkindex_c_digest": "Q1CFZrpcevl8JUdL6LJOi0jwEWtn0=",
+      "control_stream_sha1": "08566ba5c7af97c25474be8b24e8b48f0116b67d",
+      "depends": [
+        "so:libc.musl-x86_64.so.1"
+      ],
+      "provides": [
+        "so:libbz2.so.1=1.0.8"
+      ],
+      "pre_download_whole_file_sha256": null,
+      "pre_download_hash_note": "Alpine APKINDEX commits to S (exact .apk size) and C (SHA-1 of RSA-signed control.tar.gz); .PKGINFO inside control.tar.gz commits to datahash (SHA-256 of data.tar.gz). Whole-file SHA-256 is recorded post-download after signature and datahash verification."
+    },
+    {
+      "name": "libcrypto3",
+      "version": "3.5.10-r0",
+      "arch": "x86_64",
+      "origin": "openssl",
+      "license_index": "Apache-2.0",
+      "aports_commit": "cfb6d6707229d0229667025f983ba271d3c02bec",
+      "build_time": 1796138875,
+      "filename": "libcrypto3-3.5.10-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libcrypto3-3.5.10-r0.apk",
+      "size": 1981271,
+      "installed_size": 5226070,
+      "apkindex_c_digest": "Q12DIotz1BRwXHvzuX/0smESEbadw=",
+      "control_stream_sha1": "d83228b73d414705c7bf3b97ff4b2611211b69dc",
+      "depends": [
+        "so:libc.musl-x86_64.so.1"
+      ],
+      "provides": [
+        "so:libcrypto.so.3=3"
+      ],
+      "pre_download_whole_file_sha256": null,
+      "pre_download_hash_note": "Alpine APKINDEX commits to S (exact .apk size) and C (SHA-1 of RSA-signed control.tar.gz); .PKGINFO inside control.tar.gz commits to datahash (SHA-256 of data.tar.gz). Whole-file SHA-256 is recorded post-download after signature and datahash verification."
+    },
+    {
+      "name": "libexpat",
+      "version": "2.11.0-r0",
+      "arch": "x86_64",
+      "origin": "expat",
+      "license_index": "MIT",
+      "aports_commit": "e3335f476c69ffe92817447e265ce2f18323e4ae",
+      "build_time": 1795611311,
+      "filename": "libexpat-2.11.0-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libexpat-2.11.0-r0.apk",
+      "size": 65235,
+      "installed_size": 149184,
+      "apkindex_c_digest": "Q1SIkwd1A0L0JkLzL6ZhtEEzKhlGg=",
+      "control_stream_sha1": "4889307750342f42642f32fa661b441332a19468",
+      "depends": [
+        "so:libc.musl-x86_64.so.1"
+      ],
+      "provides": [
+        "so:libexpat.so.1=1.14.0"
+      ],
+      "pre_download_whole_file_sha256": null,
+      "pre_download_hash_note": "Alpine APKINDEX commits to S (exact .apk size) and C (SHA-1 of RSA-signed control.tar.gz); .PKGINFO inside control.tar.gz commits to datahash (SHA-256 of data.tar.gz). Whole-file SHA-256 is recorded post-download after signature and datahash verification."
+    },
+    {
+      "name": "libffi",
+      "version": "3.8.2-r0",
+      "arch": "x86_64",
+      "origin": "libffi",
+      "license_index": "MIT",
+      "aports_commit": "984e08e9a209a4782964e2d926a3b76cf3b11908",
+      "build_time": 1795790498,
+      "filename": "libffi-3.8.2-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libffi-3.8.2-r0.apk",
+      "size": 21171,
+      "installed_size": 43056,
+      "apkindex_c_digest": "Q1bKq5LQdBTMkJVeuDKKTJ84ONzfc=",
+      "control_stream_sha1": "6caab92d07414cc90955eb8328a4c9f3838dcdf7",
+      "depends": [
+        "so:libc.musl-x86_64.so.1"
+      ],
+      "provides": [
+        "so:libffi.so.8=8.5.2"
+      ],
+      "pre_download_whole_file_sha256": null,
+      "pre_download_hash_note": "Alpine APKINDEX commits to S (exact .apk size) and C (SHA-1 of RSA-signed control.tar.gz); .PKGINFO inside control.tar.gz commits to datahash (SHA-256 of data.tar.gz). Whole-file SHA-256 is recorded post-download after signature and datahash verification."
+    },
+    {
+      "name": "libgcc",
+      "version": "15.2.0-r5",
+      "arch": "x86_64",
+      "origin": "gcc",
+      "license_index": "GPL-2.0-or-later AND LGPL-2.1-or-later",
+      "aports_commit": "423a8ad043d07f2c7546c8ec3e2b0384cda360ae",
+      "build_time": 1780084766,
+      "filename": "libgcc-15.2.0-r5.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libgcc-15.2.0-r5.apk",
+      "size": 80348,
+      "installed_size": 173920,
+      "apkindex_c_digest": "Q1N5wVbFPgzBQOh8ecCj3SK27lFVI=",
+      "control_stream_sha1": "379c156c53e0cc140e87c79c0a3dd22b6ee51552",
+      "depends": [
+        "so:libc.musl-x86_64.so.1"
+      ],
+      "provides": [
+        "so:libgcc_s.so.1=1"
+      ],
+      "pre_download_whole_file_sha256": null,
+      "pre_download_hash_note": "Alpine APKINDEX commits to S (exact .apk size) and C (SHA-1 of RSA-signed control.tar.gz); .PKGINFO inside control.tar.gz commits to datahash (SHA-256 of data.tar.gz). Whole-file SHA-256 is recorded post-download after signature and datahash verification."
+    },
+    {
+      "name": "libncursesw",
+      "version": "6.6_p20260516-r0",
+      "arch": "x86_64",
+      "origin": "ncurses",
+      "license_index": "X11",
+      "aports_commit": "2cee8a7328d061418336ad327b512d96bcd7bc5e",
+      "build_time": 1779608199,
+      "filename": "libncursesw-6.6_p20260516-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libncursesw-6.6_p20260516-r0.apk",
+      "size": 159438,
+      "installed_size": 342888,
+      "apkindex_c_digest": "Q1nzGObjJNaCcnSCkZTPasavut7RI=",
+      "control_stream_sha1": "9f318e6e324d6827274829194cf6ac6afbaded12",
+      "depends": [
+        "ncurses-terminfo-base=6.6_p20260516-r0",
+        "so:libc.musl-x86_64.so.1"
+      ],
+      "provides": [
+        "so:libncursesw.so.6=6.6"
+      ],
+      "pre_download_whole_file_sha256": null,
+      "pre_download_hash_note": "Alpine APKINDEX commits to S (exact .apk size) and C (SHA-1 of RSA-signed control.tar.gz); .PKGINFO inside control.tar.gz commits to datahash (SHA-256 of data.tar.gz). Whole-file SHA-256 is recorded post-download after signature and datahash verification."
+    },
+    {
+      "name": "libpanelw",
+      "version": "6.6_p20260516-r0",
+      "arch": "x86_64",
+      "origin": "ncurses",
+      "license_index": "X11",
+      "aports_commit": "2cee8a7328d061418336ad327b512d96bcd7bc5e",
+      "build_time": 1779608199,
+      "filename": "libpanelw-6.6_p20260516-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libpanelw-6.6_p20260516-r0.apk",
+      "size": 5563,
+      "installed_size": 17960,
+      "apkindex_c_digest": "Q1FJvcQ0Iy7RH8W7l1ulGaBxVKb1Y=",
+      "control_stream_sha1": "149bdc434232ed11fc5bb975ba519a07154a6f56",
+      "depends": [
+        "ncurses-terminfo-base=6.6_p20260516-r0",
+        "so:libc.musl-x86_64.so.1",
+        "so:libncursesw.so.6"
+      ],
+      "provides": [
+        "so:libpanelw.so.6=6.6"
+      ],
+      "pre_download_whole_file_sha256": null,
+      "pre_download_hash_note": "Alpine APKINDEX commits to S (exact .apk size) and C (SHA-1 of RSA-signed control.tar.gz); .PKGINFO inside control.tar.gz commits to datahash (SHA-256 of data.tar.gz). Whole-file SHA-256 is recorded post-download after signature and datahash verification."
+    },
+    {
+      "name": "libssl3",
+      "version": "3.5.10-r0",
+      "arch": "x86_64",
+      "origin": "openssl",
+      "license_index": "Apache-2.0",
+      "aports_commit": "cfb6d6707229d0229667025f983ba271d3c02bec",
+      "build_time": 1796138875,
+      "filename": "libssl3-3.5.10-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libssl3-3.5.10-r0.apk",
+      "size": 383411,
+      "installed_size": 851832,
+      "apkindex_c_digest": "Q1IFFMjb8Nw35w9C5uz7N2tpnl970=",
+      "control_stream_sha1": "20514c8dbf0dc37e70f42e6ecfb376b699e5f7bd",
+      "depends": [
+        "libcrypto3=3.5.10-r0",
+        "so:libc.musl-x86_64.so.1",
+        "so:libcrypto.so.3"
+      ],
+      "provides": [
+        "so:libssl.so.3=3"
+      ],
+      "pre_download_whole_file_sha256": null,
+      "pre_download_hash_note": "Alpine APKINDEX commits to S (exact .apk size) and C (SHA-1 of RSA-signed control.tar.gz); .PKGINFO inside control.tar.gz commits to datahash (SHA-256 of data.tar.gz). Whole-file SHA-256 is recorded post-download after signature and datahash verification."
+    },
+    {
+      "name": "libstdc++",
+      "version": "15.2.0-r5",
+      "arch": "x86_64",
+      "origin": "gcc",
+      "license_index": "GPL-2.0-or-later AND LGPL-2.1-or-later",
+      "aports_commit": "423a8ad043d07f2c7546c8ec3e2b0384cda360ae",
+      "build_time": 1780084766,
+      "filename": "libstdc++-15.2.0-r5.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libstdc++-15.2.0-r5.apk",
+      "size": 961295,
+      "installed_size": 2804104,
+      "apkindex_c_digest": "Q1X3oq12RhKLoCzA1vuUZytoRWSNU=",
+      "control_stream_sha1": "5f7a2ad7646128ba02cc0d6fb94672b6845648d5",
+      "depends": [
+        "so:libc.musl-x86_64.so.1",
+        "so:libgcc_s.so.1"
+      ],
+      "provides": [
+        "so:libstdc++.so.6=6.0.34"
+      ],
+      "pre_download_whole_file_sha256": null,
+      "pre_download_hash_note": "Alpine APKINDEX commits to S (exact .apk size) and C (SHA-1 of RSA-signed control.tar.gz); .PKGINFO inside control.tar.gz commits to datahash (SHA-256 of data.tar.gz). Whole-file SHA-256 is recorded post-download after signature and datahash verification."
+    },
+    {
+      "name": "mpdecimal",
+      "version": "4.0.1-r0",
+      "arch": "x86_64",
+      "origin": "mpdecimal",
+      "license_index": "BSD-2-Clause",
+      "aports_commit": "c0519b85456e9b838e3142e1d233aab0b433b476",
+      "build_time": 1747406985,
+      "filename": "mpdecimal-4.0.1-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/mpdecimal-4.0.1-r0.apk",
+      "size": 78803,
+      "installed_size": 196552,
+      "apkindex_c_digest": "Q1DIHOsOi1lms8MPVXtY2cb+RvbvY=",
+      "control_stream_sha1": "0c81ceb0e8b5966b3c30f557b58d9c6fe46f6ef6",
+      "depends": [
+        "so:libc.musl-x86_64.so.1",
+        "so:libgcc_s.so.1",
+        "so:libstdc++.so.6"
+      ],
+      "provides": [
+        "so:libmpdec++.so.4=4.0.1",
+        "so:libmpdec.so.4=4.0.1"
+      ],
+      "pre_download_whole_file_sha256": null,
+      "pre_download_hash_note": "Alpine APKINDEX commits to S (exact .apk size) and C (SHA-1 of RSA-signed control.tar.gz); .PKGINFO inside control.tar.gz commits to datahash (SHA-256 of data.tar.gz). Whole-file SHA-256 is recorded post-download after signature and datahash verification."
+    },
+    {
+      "name": "musl",
+      "version": "1.2.6-r3",
+      "arch": "x86_64",
+      "origin": "musl",
+      "license_index": "MIT",
+      "aports_commit": "8f79d39391b46d6dbf1800fb68b8212a21d5ee2e",
+      "build_time": 1792597816,
+      "filename": "musl-1.2.6-r3.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/musl-1.2.6-r3.apk",
+      "size": 415466,
+      "installed_size": 670312,
+      "apkindex_c_digest": "Q1dw6DBNlY3O2Y12mX356Podtcoy8=",
+      "control_stream_sha1": "770e8304d958dced98d76997df9e8fa1db5ca32f",
+      "depends": [],
+      "provides": [
+        "so:libc.musl-x86_64.so.1=1"
+      ],
+      "pre_download_whole_file_sha256": null,
+      "pre_download_hash_note": "Alpine APKINDEX commits to S (exact .apk size) and C (SHA-1 of RSA-signed control.tar.gz); .PKGINFO inside control.tar.gz commits to datahash (SHA-256 of data.tar.gz). Whole-file SHA-256 is recorded post-download after signature and datahash verification."
+    },
+    {
+      "name": "ncurses-terminfo-base",
+      "version": "6.6_p20260516-r0",
+      "arch": "x86_64",
+      "origin": "ncurses",
+      "license_index": "X11",
+      "aports_commit": "2cee8a7328d061418336ad327b512d96bcd7bc5e",
+      "build_time": 1779608199,
+      "filename": "ncurses-terminfo-base-6.6_p20260516-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/ncurses-terminfo-base-6.6_p20260516-r0.apk",
+      "size": 22172,
+      "installed_size": 103017,
+      "apkindex_c_digest": "Q1nVUdgo6cjuUsWAHB1gRoKOvxV1I=",
+      "control_stream_sha1": "9d551d828e9c8ee52c5801c1d6046828ebf15752",
+      "depends": [],
+      "provides": [],
+      "pre_download_whole_file_sha256": null,
+      "pre_download_hash_note": "Alpine APKINDEX commits to S (exact .apk size) and C (SHA-1 of RSA-signed control.tar.gz); .PKGINFO inside control.tar.gz commits to datahash (SHA-256 of data.tar.gz). Whole-file SHA-256 is recorded post-download after signature and datahash verification."
+    },
+    {
+      "name": "python3",
+      "version": "3.14.10-r2",
+      "arch": "x86_64",
+      "origin": "python3",
+      "license_index": "PSF-2.0",
+      "aports_commit": "179ee5469b64879728d220ccf91e5cc618fb4bd4",
+      "build_time": 1795472536,
+      "filename": "python3-3.14.10-r2.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/python3-3.14.10-r2.apk",
+      "size": 8482165,
+      "installed_size": 23909184,
+      "apkindex_c_digest": "Q11j4SGGwdoFQpa9HvZqKmABzpYq0=",
+      "control_stream_sha1": "d63e12186c1da054296bd1ef66a2a6001ce962ad",
+      "depends": [
+        "libssl3>=3.3.0",
+        "libexpat>=2.9.0",
+        "so:libbz2.so.1",
+        "so:libc.musl-x86_64.so.1",
+        "so:libcrypto.so.3",
+        "so:libexpat.so.1",
+        "so:libffi.so.8",
+        "so:liblzma.so.5",
+        "so:libmpdec.so.4",
+        "so:libncursesw.so.6",
+        "so:libpanelw.so.6",
+        "so:libreadline.so.8",
+        "so:libsqlite3.so.0",
+        "so:libssl.so.3",
+        "so:libz.so.1"
+      ],
+      "provides": [
+        "pythonispython3=3.14.10-r2",
+        "cmd:pydoc3.14=3.14.10-r2",
+        "cmd:pydoc3=3.14.10-r2",
+        "cmd:python3.14=3.14.10-r2",
+        "cmd:python3=3.14.10-r2",
+        "cmd:python=3.14.10-r2",
+        "so:libpython3.14.so.1.0=1.0",
+        "so:libpython3.so=0"
+      ],
+      "pre_download_whole_file_sha256": null,
+      "pre_download_hash_note": "Alpine APKINDEX commits to S (exact .apk size) and C (SHA-1 of RSA-signed control.tar.gz); .PKGINFO inside control.tar.gz commits to datahash (SHA-256 of data.tar.gz). Whole-file SHA-256 is recorded post-download after signature and datahash verification."
+    },
+    {
+      "name": "readline",
+      "version": "8.3.3-r1",
+      "arch": "x86_64",
+      "origin": "readline",
+      "license_index": "GPL-3.0-or-later",
+      "aports_commit": "a854c03acdac188901fb012f7acbee70a36e8041",
+      "build_time": 1769144791,
+      "filename": "readline-8.3.3-r1.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/readline-8.3.3-r1.apk",
+      "size": 127194,
+      "installed_size": 299476,
+      "apkindex_c_digest": "Q1lFsW43i8AORNidTegSS7p2R/300=",
+      "control_stream_sha1": "945b16e378bc00e44d89d4de8124bba7647fdf4d",
+      "depends": [
+        "so:libc.musl-x86_64.so.1",
+        "so:libncursesw.so.6"
+      ],
+      "provides": [
+        "so:libreadline.so.8=8.3"
+      ],
+      "pre_download_whole_file_sha256": null,
+      "pre_download_hash_note": "Alpine APKINDEX commits to S (exact .apk size) and C (SHA-1 of RSA-signed control.tar.gz); .PKGINFO inside control.tar.gz commits to datahash (SHA-256 of data.tar.gz). Whole-file SHA-256 is recorded post-download after signature and datahash verification."
+    },
+    {
+      "name": "sqlite-libs",
+      "version": "3.53.4-r0",
+      "arch": "x86_64",
+      "origin": "sqlite",
+      "license_index": "blessing",
+      "aports_commit": "a9c3ba8b9129ec0f294d0a9bf538c2f1632bb016",
+      "build_time": 1787333779,
+      "filename": "sqlite-libs-3.53.4-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/sqlite-libs-3.53.4-r0.apk",
+      "size": 877769,
+      "installed_size": 1640464,
+      "apkindex_c_digest": "Q192MM6zfCMrZgmGGuq2zbnNEg5vo=",
+      "control_stream_sha1": "f7630ceb37c232b6609861aeab6cdb9cd120e6fa",
+      "depends": [
+        "so:libc.musl-x86_64.so.1"
+      ],
+      "provides": [
+        "so:libsqlite3.so.0=3.53.4"
+      ],
+      "pre_download_whole_file_sha256": null,
+      "pre_download_hash_note": "Alpine APKINDEX commits to S (exact .apk size) and C (SHA-1 of RSA-signed control.tar.gz); .PKGINFO inside control.tar.gz commits to datahash (SHA-256 of data.tar.gz). Whole-file SHA-256 is recorded post-download after signature and datahash verification."
+    },
+    {
+      "name": "xz-libs",
+      "version": "5.8.5-r0",
+      "arch": "x86_64",
+      "origin": "xz",
+      "license_index": "GPL-2.0-or-later AND 0BSD AND Public-Domain AND LGPL-2.1-or-later",
+      "aports_commit": "5504df8c8b316d71b6c1aa4eae2d6f9665326536",
+      "build_time": 1796456540,
+      "filename": "xz-libs-5.8.5-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/xz-libs-5.8.5-r0.apk",
+      "size": 120375,
+      "installed_size": 235384,
+      "apkindex_c_digest": "Q1btLXdWB46JxnAGpZblb8wdCnwOg=",
+      "control_stream_sha1": "6ed2d7756078e89c67006a596e56fcc1d0a7c0e8",
+      "depends": [
+        "so:libc.musl-x86_64.so.1"
+      ],
+      "provides": [
+        "so:liblzma.so.5=5.8.5"
+      ],
+      "pre_download_whole_file_sha256": null,
+      "pre_download_hash_note": "Alpine APKINDEX commits to S (exact .apk size) and C (SHA-1 of RSA-signed control.tar.gz); .PKGINFO inside control.tar.gz commits to datahash (SHA-256 of data.tar.gz). Whole-file SHA-256 is recorded post-download after signature and datahash verification."
+    },
+    {
+      "name": "zlib",
+      "version": "1.4-r0",
+      "arch": "x86_64",
+      "origin": "zlib",
+      "license_index": "Zlib",
+      "aports_commit": "bdf501c870a92a05c097857401f69c48c4810384",
+      "build_time": 1793989322,
+      "filename": "zlib-1.4-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/zlib-1.4-r0.apk",
+      "size": 56761,
+      "installed_size": 108376,
+      "apkindex_c_digest": "Q14j+c5OMsvdJ78cidhOg7phxCkLw=",
+      "control_stream_sha1": "e23f9ce4e32cbdd27bf1c89d84e83ba61c4290bc",
+      "depends": [
+        "so:libc.musl-x86_64.so.1"
+      ],
+      "provides": [
+        "so:libz.so.1=1.4"
+      ],
+      "pre_download_whole_file_sha256": null,
+      "pre_download_hash_note": "Alpine APKINDEX commits to S (exact .apk size) and C (SHA-1 of RSA-signed control.tar.gz); .PKGINFO inside control.tar.gz commits to datahash (SHA-256 of data.tar.gz). Whole-file SHA-256 is recorded post-download after signature and datahash verification."
+    }
+  ],
+  "wheel": {
+    "package": "pypdfium2",
+    "version": "5.15.2",
+    "filename": "pypdfium2-5.15.2-py3-none-musllinux_1_2_x86_64.whl",
+    "url": "https://files.pythonhosted.org/packages/53/54/2936bc6b2887fd8bba6bfc641448d3820e56469e4a47e3aee8ef212bfc96/pypdfium2-5.15.2-py3-none-musllinux_1_2_x86_64.whl",
+    "size": 5193509,
+    "sha256": "ef452a7178744196d4ff97029f46b56a13817346fc7ee0473c75643512276b3a",
+    "upload_time_iso_8601": "2026-11-09T15:33:19.228021Z",
+    "yanked": false,
+    "source_metadata_url": "https://pypi.org/pypi/pypdfium2/5.15.2/json",
+    "requires_dist": null
+  }
+}
