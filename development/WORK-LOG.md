@@ -333,3 +333,4 @@ Terms read (official database terms unclear). Built A3 harness with worker, thre
 - 2026-12-06 — assets parameter removed from process/process_upload; registry is service.RUNTIME_ASSETS; probe unexecuted.
 - 2026-12-06 — PR 37 CI green; probe wrapper not executed.
 - 2026-12-06 — _process/bridge consume typed ScanVerdict; digests pinned by registry rows; probe unexecuted.
+- 2026-12-06 — PR 38 CI green (1474 DB-free); probe wrapper not executed.

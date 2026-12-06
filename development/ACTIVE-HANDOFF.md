@@ -20,3 +20,5 @@ CI for server-owned assets (PR 37, df3f59e): green; probe wrapper not executed.
 
 ## Verdict digest binding checkpoint — 6 December 2026
 Branch `codex/ingestion-verdict-digest-binding-2026-12-06` (stacked on PR 37): `_process` and the bridge require a typed verdict pinned by registry digests ([record](evidence/ingestion-verdict-digest-binding-2026-12-06.md)). Local: AST guard passes; backend pytest/probe NOT run locally. Next: CI logs, review.
+
+CI for verdict digest binding (PR 38, ec730d8): green; probe wrapper not executed.
