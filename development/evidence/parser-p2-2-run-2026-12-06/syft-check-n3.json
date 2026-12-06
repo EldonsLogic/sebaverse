@@ -1,0 +1,30 @@
+{
+  "archive_sha256": "78a2dabfd082f4378db292afc4af7cd79fa4e9cd9d50004e526fdf5edefdac8e",
+  "authority": "AUTH-038",
+  "binary_artifacts_recorded_not_gated": [],
+  "bound_by": [
+    "source.metadata.manifestDigest",
+    "source.metadata.imageID"
+  ],
+  "command": "syft-check",
+  "deb_count": 15,
+  "error_codes": [
+    "E_SYFT_DEB_VERSION"
+  ],
+  "errors": [
+    {
+      "code": "E_SYFT_DEB_VERSION",
+      "message": "deb libssl3t64 version ['3.0.0-0+sebaverse.negative'] != 3.5.10-1~deb13u1"
+    }
+  ],
+  "image_digest": "sha256:03bca510276e5e19393b79d56b4d7f684bd415dfe5f017b73ab36aecbad1c061",
+  "python": [
+    [
+      "pypdfium2",
+      "5.15.2"
+    ]
+  ],
+  "sbom_sha256": "fdfd42cbb7af1723351b87d9414ddfcf528f3d90a9a6735d5f060cdf7b1bf151",
+  "schema": "sebaverse.parser-p2-2.v1",
+  "verdict": "fail"
+}

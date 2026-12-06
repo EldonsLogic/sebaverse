@@ -15,3 +15,8 @@ Restart snapshot. Historical checkpoints are in Git history and `development/evi
 - Ownership: no agent running; no source ownership held.
 - Next: founder answer to the single activation question (ref `codex/parser-p2-2-authorized-20261206`, previously absent). If yes: verify the pushed SHA equals the recorded commit, push that SHA to the new ref once, read CI, record the outcome, no retry.
 - Do not: reuse a consumed ref, merge held PRs, change pins/thresholds/approved-assets.json, run anything native, claim qualification.
+
+## Checkpoint — P2-2 activation consumed, stopped at security gate (AUTH-039, 6 December 2026)
+- Done: one push of d91c105 to `codex/parser-p2-2-authorized-20261206`; run 47640820899 built twice (reproducible same-runner), inspected, rejected N1/N2/N3, passed Syft/components; Grype found 3 Critical + 28 High (0 KEV, no fixes) so `scan-gate` refused. Load and P1-P4 skipped; image never ran; no containers remained. Independent review ACCEPT WITH CORRECTIONS. Evidence: `development/evidence/parser-p2-2-run-2026-12-06/`.
+- Not run: docker load identity, P1-P4. Reserved ref consumed; do not reuse, retry or alter d91c105 files for it.
+- Next: founder chooses (stop; new fixed-package route with fresh authorization; or non-applicability evidence as a separate decision). Nothing native or any new ref without that authorization.

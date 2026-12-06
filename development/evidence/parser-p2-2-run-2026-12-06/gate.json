@@ -1,0 +1,27 @@
+{
+  "archive_sha256": "8fa8a9d04f9919b1e4f6acfb04a11c1f10bb8ea23962ac6b1e4781a9f282028a",
+  "authority": "AUTH-038",
+  "command": "scan-gate",
+  "components_pass": true,
+  "config_digest": "sha256:583bd02c9a8ba2aaa3e2ef5c624aff357a6843c00e3c4c0d5eeb819cf04b65b5",
+  "diff_ids": [
+    "sha256:7d4fc0c715c4c427b958ae397dfc924c01cc615661c6458bc849a1a1ed3731c5"
+  ],
+  "digests_match": true,
+  "image_digest": "sha256:38646592737c03301505b8ef7ea1777315283ee45a6ad7ae04b1689d6f10207b",
+  "input_sha256": {
+    "components": "3e5212dc450ac5426d5559f563adc9f0537c3675da94bc29e07b8dcf18cb9582",
+    "inspection": "3a84c069526bea98bb4e3e9c30613a77427806ccf962e3dc2d9b6d1a8f125805",
+    "scan_summary": "fc14a6f886f91305b6a020f36177cd28f8a7093188357e6d462cbbfedeadd0af",
+    "syft_check": "fd86f6201c5466e2cab06b8b52aae6606907d36f855b84b7a150ab1eefde6cb6"
+  },
+  "inspection_pass": true,
+  "problems": [
+    "scan_pass is false"
+  ],
+  "scan_pass": false,
+  "schema": "sebaverse.parser-p2-2.v1",
+  "syft_check_pass": true,
+  "threshold_source": "scanner_alpine.summarize_scan (unchanged); the gate defines no threshold of its own",
+  "verdict": "fail"
+}

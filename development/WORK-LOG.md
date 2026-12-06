@@ -342,3 +342,4 @@ Terms read (official database terms unclear). Built A3 harness with worker, thre
 - 6 December 2026 — Parser P2-1 (AUTH-037, data-only): 25/25 .deb hashes verified, 9 packages with maintainer scripts (none network/users/alternatives), 346 ELF, 0 setuid/devices, 0 unmet libs; review ACCEPT WITH CORRECTIONS. Recommend B1b; P2-2 proposal V3 (14+base-files) awaits founder.
 - 6 December 2026 — Parser P2-2 preparation (AUTH-038): V3 recomputed (5 stdlib extensions pruned), owned builder + 87 tests + workflow + manifest/plan (digest 58de6b27...), obligations reviewed; review ACCEPT WITH CORRECTIONS; nothing built or run; activation question pending.
 - 2026-12-06 AUTH-039 recorded: one P2-2 activation of d91c105 authorized; pushing to codex/parser-p2-2-authorized-20261206 (outcome pending).
+- 2026-12-06 AUTH-039 outcome: run 47640820899 stopped at scan gate (3 Critical, 28 High, 0 KEV); no load/probes; review ACCEPT WITH CORRECTIONS; ref consumed.

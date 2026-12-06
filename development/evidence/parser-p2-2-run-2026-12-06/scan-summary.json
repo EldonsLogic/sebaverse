@@ -1,0 +1,336 @@
+{
+  "archive_sha256": "8fa8a9d04f9919b1e4f6acfb04a11c1f10bb8ea23962ac6b1e4781a9f282028a",
+  "authority": "AUTH-038",
+  "by_severity": {
+    "critical": 3,
+    "high": 28,
+    "low": 16,
+    "medium": 56,
+    "negligible": 25,
+    "unknown": 0
+  },
+  "created_at_utc": "2026-12-06T10:54:38.639817+00:00",
+  "cves_path": "work/p2-2/evidence/image-cves.json",
+  "cves_sha256": "24a7b79258cc686ca29ab7dbbfde6765b074341cd63092cf4169c879ecce6416",
+  "embedded_inventory_inconclusive": null,
+  "grype_source_target": {
+    "architecture": "amd64",
+    "config": "eyJhcmNoaXRlY3R1cmUiOiJhbWQ2NCIsImNvbmZpZyI6eyJFbnYiOlsiUEFUSD0vdXNyL2xvY2FsL3NiaW46L3Vzci9sb2NhbC9iaW46L3Vzci9zYmluOi91c3IvYmluOi9zYmluOi9iaW4iXSwiVXNlciI6IjY1NTMyOjY1NTMyIn0sImNyZWF0ZWQiOiIyMDI2LTEyLTA2VDAwOjAwOjAwWiIsImhpc3RvcnkiOlt7ImNyZWF0ZWQiOiIyMDI2LTEyLTA2VDAwOjAwOjAwWiIsImNyZWF0ZWRfYnkiOiJzZWJhdmVyc2UgcGFyc2VyX2RlYmlhbi5weSBidWlsZC1jb250ZXh0IChCMWIgZGF0YS1vbmx5LCBubyBzY3JpcHRzKSJ9XSwib3MiOiJsaW51eCIsInJvb3RmcyI6eyJkaWZmX2lkcyI6WyJzaGEyNTY6N2Q0ZmMwYzcxNWM0YzQyN2I5NThhZTM5N2RmYzkyNGMwMWNjNjE1NjYxYzY0NThiYzg0OWExYTFlZDM3MzFjNSJdLCJ0eXBlIjoibGF5ZXJzIn19",
+    "imageID": "sha256:583bd02c9a8ba2aaa3e2ef5c624aff357a6843c00e3c4c0d5eeb819cf04b65b5",
+    "imageSize": 53661926,
+    "layers": [
+      {
+        "digest": "sha256:7d4fc0c715c4c427b958ae397dfc924c01cc615661c6458bc849a1a1ed3731c5",
+        "mediaType": "application/vnd.oci.image.layer.v1.tar",
+        "size": 53661926
+      }
+    ],
+    "manifest": "eyJjb25maWciOnsiZGlnZXN0Ijoic2hhMjU2OjU4M2JkMDJjOWE4YmEyYWFhM2UyZWY1YzYyNGFmZjM1N2E2ODQzYzAwZTNjNGMwZDVlZWI4MTljZjA0YjY1YjUiLCJtZWRpYVR5cGUiOiJhcHBsaWNhdGlvbi92bmQub2NpLmltYWdlLmNvbmZpZy52MStqc29uIiwic2l6ZSI6NDIzfSwibGF5ZXJzIjpbeyJkaWdlc3QiOiJzaGEyNTY6N2Q0ZmMwYzcxNWM0YzQyN2I5NThhZTM5N2RmYzkyNGMwMWNjNjE1NjYxYzY0NThiYzg0OWExYTFlZDM3MzFjNSIsIm1lZGlhVHlwZSI6ImFwcGxpY2F0aW9uL3ZuZC5vY2kuaW1hZ2UubGF5ZXIudjEudGFyIiwic2l6ZSI6NTQ3MDIwODB9XSwibWVkaWFUeXBlIjoiYXBwbGljYXRpb24vdm5kLm9jaS5pbWFnZS5tYW5pZmVzdC52MStqc29uIiwic2NoZW1hVmVyc2lvbiI6Mn0=",
+    "manifestDigest": "sha256:38646592737c03301505b8ef7ea1777315283ee45a6ad7ae04b1689d6f10207b",
+    "mediaType": "application/vnd.oci.image.manifest.v1+json",
+    "os": "linux",
+    "repoDigests": [],
+    "tags": [],
+    "userInput": "work/p2-2/build-a/image.oci.tar"
+  },
+  "ignored_matches": 0,
+  "image_digest": "sha256:38646592737c03301505b8ef7ea1777315283ee45a6ad7ae04b1689d6f10207b",
+  "inspection_sha256": "3a84c069526bea98bb4e3e9c30613a77427806ccf962e3dc2d9b6d1a8f125805",
+  "kev_matches": 0,
+  "pipeline_problems": [],
+  "pipeline_verdict": "VERIFIED_PASS",
+  "qualification_note": "Not a qualification. This summary reports vulnerability-match counts for the parser candidate image only; wording inherited from scanner_alpine about the scanner image does not apply.",
+  "remaining_actionable": [
+    {
+      "fix_state": "not-fixed",
+      "fix_versions": [],
+      "id": "CVE-2026-141595",
+      "kev": false,
+      "package": "libexpat1",
+      "severity": "high",
+      "version": "2.9.0-1~deb13u1"
+    },
+    {
+      "fix_state": "wont-fix",
+      "fix_versions": [],
+      "id": "CVE-2026-19445",
+      "kev": false,
+      "package": "libpython3.13-minimal",
+      "severity": "critical",
+      "version": "3.13.5-2+deb13u5"
+    },
+    {
+      "fix_state": "wont-fix",
+      "fix_versions": [],
+      "id": "CVE-2026-19445",
+      "kev": false,
+      "package": "libpython3.13-stdlib",
+      "severity": "critical",
+      "version": "3.13.5-2+deb13u5"
+    },
+    {
+      "fix_state": "wont-fix",
+      "fix_versions": [],
+      "id": "CVE-2026-19445",
+      "kev": false,
+      "package": "python3.13-minimal",
+      "severity": "critical",
+      "version": "3.13.5-2+deb13u5"
+    },
+    {
+      "fix_state": "wont-fix",
+      "fix_versions": [],
+      "id": "CVE-2026-15308",
+      "kev": false,
+      "package": "libpython3.13-minimal",
+      "severity": "high",
+      "version": "3.13.5-2+deb13u5"
+    },
+    {
+      "fix_state": "wont-fix",
+      "fix_versions": [],
+      "id": "CVE-2026-15308",
+      "kev": false,
+      "package": "libpython3.13-stdlib",
+      "severity": "high",
+      "version": "3.13.5-2+deb13u5"
+    },
+    {
+      "fix_state": "wont-fix",
+      "fix_versions": [],
+      "id": "CVE-2026-15308",
+      "kev": false,
+      "package": "python3.13-minimal",
+      "severity": "high",
+      "version": "3.13.5-2+deb13u5"
+    },
+    {
+      "fix_state": "not-fixed",
+      "fix_versions": [],
+      "id": "CVE-2026-141596",
+      "kev": false,
+      "package": "libexpat1",
+      "severity": "high",
+      "version": "2.9.0-1~deb13u1"
+    },
+    {
+      "fix_state": "wont-fix",
+      "fix_versions": [],
+      "id": "CVE-2026-7210",
+      "kev": false,
+      "package": "libpython3.13-minimal",
+      "severity": "high",
+      "version": "3.13.5-2+deb13u5"
+    },
+    {
+      "fix_state": "wont-fix",
+      "fix_versions": [],
+      "id": "CVE-2026-7210",
+      "kev": false,
+      "package": "libpython3.13-stdlib",
+      "severity": "high",
+      "version": "3.13.5-2+deb13u5"
+    },
+    {
+      "fix_state": "wont-fix",
+      "fix_versions": [],
+      "id": "CVE-2026-7210",
+      "kev": false,
+      "package": "python3.13-minimal",
+      "severity": "high",
+      "version": "3.13.5-2+deb13u5"
+    },
+    {
+      "fix_state": "not-fixed",
+      "fix_versions": [],
+      "id": "CVE-2026-137992",
+      "kev": false,
+      "package": "libexpat1",
+      "severity": "high",
+      "version": "2.9.0-1~deb13u1"
+    },
+    {
+      "fix_state": "wont-fix",
+      "fix_versions": [],
+      "id": "CVE-2026-95619",
+      "kev": false,
+      "package": "gcc-14-base",
+      "severity": "high",
+      "version": "14.2.0-19"
+    },
+    {
+      "fix_state": "wont-fix",
+      "fix_versions": [],
+      "id": "CVE-2026-95619",
+      "kev": false,
+      "package": "libgcc-s1",
+      "severity": "high",
+      "version": "14.2.0-19"
+    },
+    {
+      "fix_state": "wont-fix",
+      "fix_versions": [],
+      "id": "CVE-2026-19553",
+      "kev": false,
+      "package": "libpython3.13-minimal",
+      "severity": "high",
+      "version": "3.13.5-2+deb13u5"
+    },
+    {
+      "fix_state": "wont-fix",
+      "fix_versions": [],
+      "id": "CVE-2026-19553",
+      "kev": false,
+      "package": "libpython3.13-stdlib",
+      "severity": "high",
+      "version": "3.13.5-2+deb13u5"
+    },
+    {
+      "fix_state": "wont-fix",
+      "fix_versions": [],
+      "id": "CVE-2026-19553",
+      "kev": false,
+      "package": "python3.13-minimal",
+      "severity": "high",
+      "version": "3.13.5-2+deb13u5"
+    },
+    {
+      "fix_state": "not-fixed",
+      "fix_versions": [],
+      "id": "CVE-2026-117610",
+      "kev": false,
+      "package": "libexpat1",
+      "severity": "high",
+      "version": "2.9.0-1~deb13u1"
+    },
+    {
+      "fix_state": "not-fixed",
+      "fix_versions": [],
+      "id": "CVE-2026-118370",
+      "kev": false,
+      "package": "libexpat1",
+      "severity": "high",
+      "version": "2.9.0-1~deb13u1"
+    },
+    {
+      "fix_state": "wont-fix",
+      "fix_versions": [],
+      "id": "CVE-2026-115506",
+      "kev": false,
+      "package": "libexpat1",
+      "severity": "high",
+      "version": "2.9.0-1~deb13u1"
+    },
+    {
+      "fix_state": "wont-fix",
+      "fix_versions": [],
+      "id": "CVE-2026-113351",
+      "kev": false,
+      "package": "libexpat1",
+      "severity": "high",
+      "version": "2.9.0-1~deb13u1"
+    },
+    {
+      "fix_state": "wont-fix",
+      "fix_versions": [],
+      "id": "CVE-2026-102010",
+      "kev": false,
+      "package": "gcc-14-base",
+      "severity": "high",
+      "version": "14.2.0-19"
+    },
+    {
+      "fix_state": "wont-fix",
+      "fix_versions": [],
+      "id": "CVE-2026-102010",
+      "kev": false,
+      "package": "libgcc-s1",
+      "severity": "high",
+      "version": "14.2.0-19"
+    },
+    {
+      "fix_state": "wont-fix",
+      "fix_versions": [],
+      "id": "CVE-2026-84243",
+      "kev": false,
+      "package": "libc6",
+      "severity": "high",
+      "version": "2.41-12+deb13u5"
+    },
+    {
+      "fix_state": "wont-fix",
+      "fix_versions": [],
+      "id": "CVE-2026-78408",
+      "kev": false,
+      "package": "libuuid1",
+      "severity": "high",
+      "version": "2.41.5-0+deb13u1"
+    },
+    {
+      "fix_state": "wont-fix",
+      "fix_versions": [],
+      "id": "CVE-2026-76642",
+      "kev": false,
+      "package": "libuuid1",
+      "severity": "high",
+      "version": "2.41.5-0+deb13u1"
+    },
+    {
+      "fix_state": "wont-fix",
+      "fix_versions": [],
+      "id": "CVE-2026-78409",
+      "kev": false,
+      "package": "libuuid1",
+      "severity": "high",
+      "version": "2.41.5-0+deb13u1"
+    },
+    {
+      "fix_state": "wont-fix",
+      "fix_versions": [],
+      "id": "CVE-2026-78410",
+      "kev": false,
+      "package": "libuuid1",
+      "severity": "high",
+      "version": "2.41.5-0+deb13u1"
+    },
+    {
+      "fix_state": "wont-fix",
+      "fix_versions": [],
+      "id": "CVE-2026-82049",
+      "kev": false,
+      "package": "libpython3.13-minimal",
+      "severity": "high",
+      "version": "3.13.5-2+deb13u5"
+    },
+    {
+      "fix_state": "wont-fix",
+      "fix_versions": [],
+      "id": "CVE-2026-82049",
+      "kev": false,
+      "package": "libpython3.13-stdlib",
+      "severity": "high",
+      "version": "3.13.5-2+deb13u5"
+    },
+    {
+      "fix_state": "wont-fix",
+      "fix_versions": [],
+      "id": "CVE-2026-82049",
+      "kev": false,
+      "package": "python3.13-minimal",
+      "severity": "high",
+      "version": "3.13.5-2+deb13u5"
+    }
+  ],
+  "sbom_artifact_count": 16,
+  "sbom_bound_to_archive": true,
+  "sbom_path": "work/p2-2/evidence/image-sbom.json",
+  "sbom_sha256": "98ffa7d2a6cdc62de28fbeecd2f76307f403b06f2755744c10a72a07c0f3a21b",
+  "scanner_qualified": false,
+  "scanner_summary_authority_field_original": "AUTH-034 (scanner_alpine constant, not this run's authority)",
+  "schema_version": 1,
+  "security_clearance_verdict": "NOT_CLEARED_BLOCKED_CRITICAL_HIGH",
+  "summarizer": "tools/proofs/scanner_alpine.py summarize_scan (unchanged thresholds)",
+  "summarizer_sha256": "ca1db83e8e34158ee972b98a7dfc020e82bdfeaa44b0728d025310f846284075",
+  "total_matches": 128,
+  "wrapper_authority": "AUTH-038"
+}

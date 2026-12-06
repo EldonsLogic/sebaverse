@@ -1,0 +1,41 @@
+{
+  "authority": "AUTH-038",
+  "command": "build-negative",
+  "never_run": true,
+  "schema": "sebaverse.parser-p2-2.v1",
+  "variants": {
+    "N1": {
+      "archive": "n1.oci.tar",
+      "archive_sha256": "d7af861056f195fb2cdeeb28229404b9e04e1d437bb002a2e64f6663d544a0d1",
+      "config_digest": "sha256:ad17fa2e3f0ac13a6a95881e004de5cdf7962141c999ae83aa99c68b1e93d616",
+      "diff_id": "sha256:a84550ebddb7b5d932df0b596ccd00b3707a5c45808b379599321214851f6dff",
+      "image_digest": "sha256:d62695ab554c167570f1c94850b8210db402affb03bd813beb34990600dd93db",
+      "index_digest": "sha256:1951b475d9ca8c6ce0fc943d7a5453247c60c0293e41241686ecd974838d5d19",
+      "plan_digest": "891924f579ae687b6095a408003e03a47cfe77cd35cf40158830c0a022a6c270",
+      "target": "libuuid1",
+      "variant": "omit"
+    },
+    "N2": {
+      "archive": "n2.oci.tar",
+      "archive_sha256": "9fe48916b41523f833b95cef5b1a2c290b8f83655174fc47aebfedc23c5863b5",
+      "config_digest": "sha256:fed92d7357066aebcaf3197a3d44e7293fe20bc573145bafdfeebf8a70f8b9b8",
+      "diff_id": "sha256:dcefe7fb587143b1bd5188c8557bede95f5565c32e413798ab9060d911f26081",
+      "image_digest": "sha256:36910c692304d4daaeeedb6cee29feb02ff0bde0e30aecc51f2608c010d30c90",
+      "index_digest": "sha256:ac6e7b78fd7706921d35dc270092bbd4fdeee5925126411a475e5b47595e679b",
+      "plan_digest": "4cf862674ecb27d40fffe7d2ed7a8bd43ff8f3aa38412bf0a80d7bf7044145ab",
+      "target": null,
+      "variant": "extra"
+    },
+    "N3": {
+      "archive": "n3.oci.tar",
+      "archive_sha256": "78a2dabfd082f4378db292afc4af7cd79fa4e9cd9d50004e526fdf5edefdac8e",
+      "config_digest": "sha256:8031878a0c59727df4ff60850a0ef105eb452c8d6fbee37aaeaa2e819ac95765",
+      "diff_id": "sha256:9021e1b691f0c49bef3ba205e5a97f8648199f0751c576465e5bcfb7c4b2bda1",
+      "image_digest": "sha256:03bca510276e5e19393b79d56b4d7f684bd415dfe5f017b73ab36aecbad1c061",
+      "index_digest": "sha256:b19fb034b3eb40ca1f7735b92ab5e682c0a7a5cb67e4145df24fc37bb940a9ba",
+      "plan_digest": "b6c94ae353079bbe702791484e665f5a8012289d517ce11d146cf2a59cfa6d4f",
+      "target": "libssl3t64",
+      "variant": "wrong-version"
+    }
+  }
+}
