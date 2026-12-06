@@ -1,6 +1,6 @@
 # Current state — 6 December 2026 (DEV-010, F3 held)
 
-Snapshot only. History lives in `development/evidence/`, `WORK-LOG.md`, `APPROVALS.md` and Git. Last refreshed after Parser P1.
+Snapshot only. History lives in `development/evidence/`, `WORK-LOG.md`, `APPROVALS.md` and Git. Last refreshed after Parser P2-1.
 
 ## Where ingestion stands
 - **Built and CI-tested (synthetic):** broker, fences, authority bridge, release gate, typed `ScanVerdict` with registry-pinned digests, server-owned `RUNTIME_ASSETS` (empty), no public ungated `process()`; `process_upload` is the only entry. The PostgreSQL ingestion probe (90 cases) runs in the skeleton workflow (`skeleton.yml` → `tools/run_postgres_smoke.py` → `test_postgres_integration.py` → `ingestion/postgres_probe.py`) and passed on the tested source `6f60359` (run 47628794254, 1 passed in 34.69 s); earlier "not executed" records carry dated corrections.
@@ -13,4 +13,4 @@ PR 32 `codex/registration-authority-fence-2026-12-05` (2e1027d) ← 33 `…scann
 Consumed reserved refs (never reuse): all earlier ones plus `codex/scanner-a2-authorized-20261205` @3fa7d5e, `codex/scanner-a3-authorized-20261205` @1aa7682, `codex/scanner-a3-authorized-20261205-r2` @543c253.
 
 ## Open
-Founder decisions: authorize P2-1 (data-only `.deb` inspection), then P2-2 build route (B1a/B1b) and Python 3.13 wording notice, official definitions rights. Evidence gaps: `.deb` scripts/file lists, OpenSSL/glibc/Python CVE status, `trixie-slim` digest, Rust crate inventory in libclamav, Python 3.13 compatibility of worker code. Software (needs no authorization): production scan-verdict controller built from the A3 mapper.
+P2-1 done (AUTH-037, data-only, review ACCEPT WITH CORRECTIONS; B1b recommended; see `evidence/parser-p2-1-result-and-p2-2-proposal-2026-12-06.md`). Founder decisions: P2-2 (V3 = 14 of 25 packages + base-files, B1b, one CI attempt), Python 3.13 notice, official definitions rights. Evidence gaps: base-files contents, OpenSSL/glibc/Python CVE status, `trixie-slim` digest, Rust crate inventory in libclamav, Python 3.13 compatibility of worker code. Software (needs no authorization): production scan-verdict controller built from the A3 mapper.

@@ -668,7 +668,15 @@
         "development/evidence/pdf-worker-glibc-base-proposal-2026-12-06.md",
         "development/evidence/parser-p1-result-and-p2-proposal-2026-12-06.md",
         "development/evidence/parser-p1-debian-closure-2026-12-06.md",
-        "development/evidence/parser-p1-wheel-glibc-2026-12-06.md"
+        "development/evidence/parser-p1-wheel-glibc-2026-12-06.md",
+        "development/evidence/parser-p2-1-result-and-p2-2-proposal-2026-12-06.md",
+        "development/evidence/parser-p2-1-files-elf-2026-12-06.json",
+        "development/evidence/parser-p2-1-files-elf-2026-12-06.md",
+        "development/evidence/parser-p2-1-manifest-2026-12-06.json",
+        "development/evidence/parser-p2-1-notices-modules-2026-12-06.json",
+        "development/evidence/parser-p2-1-notices-modules-2026-12-06.md",
+        "development/evidence/parser-p2-1-scripts-2026-12-06.json",
+        "development/evidence/parser-p2-1-scripts-2026-12-06.md"
       ],
       "files": [
         "backend/modules/ingestion/",
