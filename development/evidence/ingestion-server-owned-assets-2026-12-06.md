@@ -17,3 +17,6 @@ Software-only unit; no scanner run, no native budget, `infra/scanner/approved-as
 - Probe `_granted` could leave a stale fixture grant after two concurrent calls (restoring a "previous" value); it now always restores the empty server default. No probe assertion was affected.
 - Comment now says module state is not a same-process boundary; static test gained a check that no production code assigns `RUNTIME_ASSETS` and lost a duplicate check.
 - Reviewer confirmed: no remaining caller injects a registry, behaviour is equivalent (registry read once at `_process` start), shim preserves every call's meaning. Not executed by the reviewer: Django tests and the privileged probe.
+
+## CI result (commit df3f59e, PR 37)
+`Local skeleton phase checks`, `Foundation checks` and `Dependency readiness` succeeded (DB-free backend suite included `test_runtime_assets.py`, `test_dispatch_fence.py`, `test_broker_transitions.py`). The `postgres_integration` probe wrapper was deselected and has NOT been executed on this change; the probe shim remains verified by compile and review only.

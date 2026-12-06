@@ -331,3 +331,4 @@ Terms read (official database terms unclear). Built A3 harness with worker, thre
 - 2026-12-05 — typed ScanVerdict at authority bridge (review ACCEPT WITH CORRECTIONS); backend tests CI-only.
 - 2026-12-05 — PR 36 CI green (1460 DB-free tests); postgres_integration probe not run on the change.
 - 2026-12-06 — assets parameter removed from process/process_upload; registry is service.RUNTIME_ASSETS; probe unexecuted.
+- 2026-12-06 — PR 37 CI green; probe wrapper not executed.
