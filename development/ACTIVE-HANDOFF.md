@@ -28,3 +28,4 @@ Restart snapshot. Historical checkpoints are in Git history and `development/evi
 - Done: 19 CVEs mapped (13 fixed on Alpine 3.24 tracker, 3 libexpat no fix anywhere, 2 gcc no row, 1 glibc not applicable to musl); Alpine and Wolfi candidates assessed; independent review ACCEPT WITH CORRECTIONS; KEV gap recorded. Evidence: `development/evidence/parser-p2-3-fixed-package-assessment-2026-12-06/`.
 - Not run: any download, install, build, scan or execution; no CI.
 - Next: founder decides E1a (data-only Alpine closure, one day), alternative candidate, or stop.
+- Checkpoint commit: `fde14ea4b9bcc9f31dbb40fa619a8cc268bcb6c5` on `codex/pdf-worker-glibc-base-proposal-2026-12-06` (pushed, remote SHA verified). Checks run: `validate_project.py` and `check_foundation.py` pass; tasks.json parses. No product or parser tests were run (records and read-only research only). Nothing uncommitted after the follow-up records commit.
