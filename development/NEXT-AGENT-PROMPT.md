@@ -1,4 +1,4 @@
-# Continue Sebaverse (DEV-010 parser route) after the P2-3 assessment
+# Continue Sebaverse (DEV-010 parser route) after Alpine E1a (AUTH-041)
 
 Self-contained prompt for Antigravity, Codex or Claude; no chat history needed.
 
@@ -7,22 +7,27 @@ Self-contained prompt for Antigravity, Codex or Claude; no chat history needed.
 - Read `AGENTS.md`, `development/CURRENT-STATE.md`, `development/QUALITY-BAR.md`, `development/ACTIVE-HANDOFF.md`; run `python3 tools/brief.py DEV-010`. Verify Git state and CI yourself; do not trust this file. Run Python on downloaded data with `-I`, in new empty directories.
 
 ## State (6 December 2026)
-- Ingestion broker and bridge: built, CI-tested, typed registry-pinned scan verdicts. Scanner and parser images are NOT qualified. Official definitions, real uploads and F3 are held. `infra/scanner/approved-assets.json` is empty. Pins, thresholds (critical=0, high=0, unknown=0, kev=0, ignored=0) and review bindings are unchanged and must stay so.
-- Parser route history: P1 and P2-1 done (data-only). P2-2 (Debian trixie owned image) was prepared (AUTH-038) and activated once (AUTH-039, run 47640820899, commit d91c105, ref `codex/parser-p2-2-authorized-20261206` **consumed**). It passed build, reproducibility, inspection, negative controls, Syft and components, then the scan gate refused: 3 Critical, 28 High, 0 KEV, no Debian fixes. Image never loaded or run; P1-P4 never ran. Record: `development/evidence/parser-p2-2-run-2026-12-06/README.md`.
-- KEV gap: that run fetched the CISA KEV catalog at runtime without saving it, so `kev_matches: 0` cannot be re-verified. Any future experiment must save the KEV JSON and record URL, catalogVersion/dateReleased, entry count and sha256 in the scan summary, and the gate must refuse without them (builder change in `tools/proofs/parser_debian.py` or its successor; needs review before use).
-- P2-3 (AUTH-040, read-only) assessed fixed-package suppliers: `development/evidence/parser-p2-3-fixed-package-assessment-2026-12-06/README.md` (reports, CVE map, independent review ACCEPT WITH CORRECTIONS). Result: Alpine v3.24 (python3 3.14.10-r2, expat 2.11.0-r0, musl 1.2.6-r3, musllinux pypdfium2 5.15.2) ranked first for provenance and method fit; Wolfi second. 13 of the 19 blocking CVEs have Alpine tracker fixes; 3 libexpat ids (141595, 141596, 137992) have no fix anywhere and Alpine `python3` hard-depends on libexpat; 2 gcc ids have no row; neither candidate is shown to clear the gate.
+- Ingestion broker and bridge: built, CI-tested (`6f60359`), typed registry-pinned scan verdicts. Scanner and parser images are NOT qualified. Official definitions, real uploads and F3 are held. `infra/scanner/approved-assets.json` is empty. Pins, thresholds (`critical=0, high=0, unknown=0, kev=0, ignored=0`) and review bindings are unchanged and must stay so.
+- Parser route history:
+  - P1, P2-1, P2-2 (AUTH-039, run 47640820899, ref `codex/parser-p2-2-authorized-20261206` **consumed**, stopped at scan gate: 3 Critical, 28 High, 0 KEV; image never loaded/run), P2-3 (AUTH-040) done.
+  - **Alpine E1a (AUTH-041, data-only)** is complete: `development/evidence/parser-e1a-alpine-closure-2026-12-06/README.md` (pre-download manifest committed at `7a88b3a`; all 17 Alpine `v3.24/main/x86_64` `.apk`s and `pypdfium2 5.15.2` `musllinux_1_2_x86_64` wheel verified; concurrent disjoint inspection; independent review **ACCEPT WITH CORRECTIONS**, both minor corrections applied).
+  - Key E1a result: minimal 4-package Alpine owned filesystem (`musl`, `python3`, `libffi`, `zlib`) cleanly omits `libexpat` and GPL-3 `readline` (11 `lib-dynload/*.so` pruned, 0 unmet `DT_NEEDED` across 70 ELFs, 0 control scripts/triggers, runtime-untested), **but** `auditwheel 6.8.2` bundled **Alpine GCC `14.2.0-r6` `libstdc++-5d72f927.so.6.0.33` and `libgcc_s-0cd532bd.so.1`** inside `pypdfium2.libs/` (declared in `dist-info/sboms/auditwheel.cdx.json`, loaded via `DT_RPATH=$ORIGIN/../pypdfium2.libs`). Alpine v3.24 cannot patch this vendored C++ runtime (`CVE-2026-95619`, `CVE-2026-102010`). **Recommendation: E1b is NOT justified on this wheel; hold E1b.**
+- KEV gap: AUTH-039 fetched CISA KEV at runtime without saving it. Before ANY future CI scan (E1b or otherwise), the builder/gate must save the KEV JSON as an artifact and record `source_url`, `catalogVersion`, `dateReleased`, `count`, and `sha256` in the scan summary, and fail closed if missing or mismatched.
 
 ## Approvals still needed (founder only; none is granted)
-1. E1a: data-only Alpine closure (fetch signed APKINDEX, exact apks, musllinux wheel as data; verify signatures/hashes; read wheel ELF NEEDED and licences; decide libexpat/pyexpat pruning and libstdc++ need). One engineering day, no CI.
-2. E1b (only after E1a and fresh authorization): one CI attempt on a new absent ref, build plus scan only, no execution, KEV captured.
-3. Any native probe: a third authorization.
-Alternatives the founder may choose: Wolfi or Ubuntu candidate, a separate non-applicability decision (evidence only, never a waiver), or stop.
+1. **Option A (Recommended):** Hold E1b on the musllinux wheel; evaluate Candidate B (Wolfi glibc + `manylinux_2_17_x86_64` wheel, read-only security feed & static C++ runtime provenance check) or wait for an upstream `pypdfium2` musllinux wheel rebuilt on a patched GCC toolchain.
+2. **Option B:** Authorize a diagnostic E1b scan-only attempt (only after KEV-provenance control + Alpine 4-package builder prep & independent review), knowing upfront that even a 0-High scan would not clear the known vendored GCC `14.2.0-r6` `libstdc++` finding.
+3. **Option C:** Stop parser image work for now and keep the parser worker held.
+(Any future native probe requires a separate authorization after a clean scan.)
 
 ## You may do without new authorization
-Software-only work: the production scan-verdict controller from the A3 mapper and `ScanVerdict.from_run`; the KEV-capture builder change (write it, test it, do not run anything native or in CI on a new ref); keep records current; read CI.
+Software-only work:
+1. Implement and unit-test the **KEV-provenance capture & fail-closed gate control** (no candidate execution or CI scan on a new ref).
+2. Implement and unit-test the **production scan-verdict controller** from the A3 mapper and `ScanVerdict.from_run`.
+3. Keep handover records current and read CI.
 
 ## Never without a new authorization
-Reuse a consumed ref, retry AUTH-039, download packages/images/wheels, install or run any candidate, official definitions, real uploads, edits to approved-assets, pins or gates, qualification claims.
+Reuse a consumed ref, retry AUTH-039, activate E1b or native probes, download new packages/images/wheels, install or run any candidate, download official definitions, use real uploads, edit `approved-assets.json`/pins/gates/thresholds, or make qualification claims.
 
 ## Checkpoint rules
-After each unit update CURRENT-STATE, ACTIVE-HANDOFF, this file, WORK-LOG, tasks.json evidence, APPROVALS; commit, push, verify the remote SHA; append `Decisions.md` and `Log.md` in the vault at `/Users/eldon/Documents/SecondBrain/01-Projects/Sebaverse/` (no secrets). Run `python3 tools/validate_project.py` and `python3 tools/check_foundation.py` for record changes.
+After each unit update `CURRENT-STATE.md`, `ACTIVE-HANDOFF.md`, this file, `WORK-LOG.md`, `tasks.json` evidence, `APPROVALS.md`; commit, push, verify the remote SHA; append `Decisions.md` and `Log.md` in `/Users/eldon/Documents/SecondBrain/01-Projects/Sebaverse/` (no secrets). Run `python3 tools/validate_project.py`, `python3 tools/model_economics.py` (when docs change), and `python3 tools/check_foundation.py` + negative-fixture tests for record/foundation changes.
