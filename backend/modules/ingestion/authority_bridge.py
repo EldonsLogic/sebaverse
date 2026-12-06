@@ -31,7 +31,7 @@ from . import cleanup
 from .contracts import canonical
 from .models import DispatchStageClaim
 from .service import (
-    DEFAULT_ASSETS, Conflict, Denied, _PROCESS_RELEASES, _ProcessTransition, _process,
+    Conflict, Denied, _PROCESS_RELEASES, _ProcessTransition, _process,
     complete_withdrawal, fence_withdrawal_in_tx, locked, scope,
 )
 from .stage_claims import ClaimDenied, _claim_binding
@@ -183,7 +183,7 @@ class SyntheticAuthorityBridge:
         registration = self._registrations.get(dispatch_id)
         return registration.witnesses if registration is not None else None
 
-    def process_upload(self, upload_id, store, scanner, parser, assets=DEFAULT_ASSETS):
+    def process_upload(self, upload_id, store, scanner, parser):
         """Run the authored upload broker with per-transition authority commits."""
         if (getattr(_thread, 'active', False) or getattr(_thread, 'processing', False)
                 or type(upload_id) is not UUID):
@@ -195,7 +195,7 @@ class SyntheticAuthorityBridge:
             _thread.processing = True
             try:
                 return _process(
-                    upload_id, store, scanner, parser, assets,
+                    upload_id, store, scanner, parser,
                     partial(self._run_process_transition, upload_id),
                     abort_errors=(ReleaseGateError, _CommittedProcessConflict),
                 )

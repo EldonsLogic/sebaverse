@@ -7,3 +7,5 @@ Update (AUTH-036): A3 re-run passed on authored data (run 47572788335); no nativ
 
 
 Update: typed ScanVerdict branch codex/ingestion-typed-scan-verdict-2026-12-05; check its CI first. Open: remove caller-supplied assets (finding 1), bind digests in bridge.
+
+Update: branch codex/ingestion-server-owned-assets-2026-12-06 removes caller-supplied assets; check CI first. Open: in-process parser, inline scan dict in _process, legacy process skips gate.

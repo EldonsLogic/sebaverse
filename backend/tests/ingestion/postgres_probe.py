@@ -30,7 +30,24 @@ from modules.operations.models import ConsentCleanupIntent
 from modules.ingestion import cleanup as cleanup_module, service as service_module
 from modules.ingestion.storage import PrivateObjects
 from workers.parser.scan_verdict import ScanVerdict
-from modules.ingestion.service import allocate,accept_bytes,process,approve,resolve,withdraw,RuntimeAssets,Denied,Conflict,review_manifest
+from modules.ingestion.service import process as _service_process
+from modules.ingestion.service import allocate,accept_bytes,approve,resolve,withdraw,RuntimeAssets,Denied,Conflict,review_manifest
+
+
+@contextmanager
+def _granted(assets):
+    """Fixture-only grant: the registry is server-owned module state, never a process()/process_upload() argument."""
+    previous = service_module.RUNTIME_ASSETS
+    service_module.RUNTIME_ASSETS = assets if assets is not None else RuntimeAssets()
+    try:
+        yield
+    finally:
+        service_module.RUNTIME_ASSETS = previous
+
+
+def process(upload_id, store, scanner, parser, assets=None):
+    with _granted(assets):
+        return _service_process(upload_id, store, scanner, parser)
 
 
 def _typed_verdict(result):
@@ -922,7 +939,8 @@ def authority_bridge_checks():
         def wrapped(case, authority, scanner=None, parser=None):
             if scanner is None:
                 scanner, parser = controllers(case, authority)
-            return authority.process_upload(case.upload.pk, store, scanner, parser, assets)
+            with _granted(assets):
+                return authority.process_upload(case.upload.pk, store, scanner, parser)
 
         def outcome(operation):
             try:
@@ -1096,8 +1114,9 @@ def authority_bridge_checks():
             'kind': 'parser', 'id': parser.asset_id, 'reviewed': True,
             'scope': 'authored_fixture_only', 'source_hashes': [digest],
         },))
-        assert isinstance(outcome(lambda: authority.process_upload(
-            case.upload.pk, store, scanner, parser, alternate_assets)), ReleaseGateError)
+        with _granted(alternate_assets):
+            assert isinstance(outcome(lambda: authority.process_upload(
+                case.upload.pk, store, scanner, parser)), ReleaseGateError)
         case.upload.refresh_from_db()
         assert parser.calls == 0 and case.upload.manifest_binding is None
         assert not DispatchStageClaim.objects.filter(upload=case.upload, stage='parser').exists()

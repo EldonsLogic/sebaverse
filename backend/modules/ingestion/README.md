@@ -1,6 +1,6 @@
 # DEV-010 upload broker — in progress
 
-This is the private lifecycle core, not a cleared parser/scanner or public upload feature. Default runtime assets are empty. Only explicitly registered authored-fixture hashes can use the test adapters; real SDK/native/model/definition/isolation review and actual execution are still required before DEV-010 completion or F3 exit. No HTTP write endpoint or UI is introduced.
+This is the private lifecycle core, not a cleared parser/scanner or public upload feature. Default runtime assets (`service.RUNTIME_ASSETS`, server-owned, not a call argument) are empty. Only explicitly registered authored-fixture hashes can use the test adapters; real SDK/native/model/definition/isolation review and actual execution are still required before DEV-010 completion or F3 exit. No HTTP write endpoint or UI is introduced.
 
 The broker derives live actor/learner/course/edition/tutoring scope, reserves a byte quota covering source and derived manifest storage, streams into random private object IDs, checks declared/absolute bytes and type signature, and leaves content quarantined. Initial engineering fixture bounds are 8 MiB, 30 reported pages, 1 MiB output and 200,000 text characters; these are not commercial quotas or measured OCR fidelity. Input processing checks elapsed time/chunk count; a future transport must additionally enforce a hard ingress deadline. Signature screening does not prove a valid or safe PDF/image.
 

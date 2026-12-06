@@ -74,11 +74,12 @@ def broker(tmp_path, monkeypatch):
          "scope": "authored_fixture_only", "source_hashes": [row.source_sha256]}
         for kind, adapter in [("scanner", scanner), ("parser", parser)]
     ))
+    monkeypatch.setattr(service, "RUNTIME_ASSETS", assets)
     return SimpleNamespace(
         actor=actor, row=row, resource=resource, quota=quota, authorization=authorization,
         scanner=scanner, parser=parser, store=store, result_for=result_for,
         claims=claims, scanner_claim=scanner_claim, parser_claim=parser_claim,
-        run=lambda: service.process(row.id, store, scanner, parser, assets),
+        run=lambda: service.process(row.id, store, scanner, parser),
         manifest=store.path(str(row.id), "manifest"),
     )
 
