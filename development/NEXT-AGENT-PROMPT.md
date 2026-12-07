@@ -37,7 +37,12 @@ Software-only work:
    - (e) the CDN headers were redacted; the unredacted record remains in public history.
 
    Do not refetch, merge or activate without that.
-4. Keep handover records current and read CI.
+4. AUTH-044 (7 Dec):
+   - PR 41 merged (`5fbdb657`).
+   - A1 and the fetch script are done on branch `codex/kev-pin-a1-no-fetch-2026-12-07` (not merged; no PR unless the founder asks).
+   - Next decision: A2, then A2b, per `evidence/kev-pin-a2-workflow-proposal-2026-12-07/README.md`.
+   - Do not apply either patch, fetch, schedule, or touch `.github/` without that decision.
+5. Keep handover records current and read CI.
 
 ## Never without a new authorization
 Reuse a consumed ref, retry AUTH-039, activate E1b or native probes, download new packages/images/wheels, install or run any candidate, download official definitions, use real uploads, edit `approved-assets.json`/pins/gates/thresholds, or make qualification claims.

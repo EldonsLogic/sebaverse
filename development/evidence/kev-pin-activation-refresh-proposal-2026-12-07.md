@@ -86,3 +86,12 @@ Thresholds (critical/high/unknown/kev/ignored = 0) and all holds stay unchanged 
    public repository. A squash merge would not remove it, because GitHub keeps PR commits reachable. Removal would
    need a force-push, which is forbidden, plus a GitHub support purge. Accept it as it stands, or ask GitHub
    support?
+
+## Correction note (7 December 2026, later)
+
+The phrase "edit only, no run" in A2 and in decision 2 is **not valid for A2b**. `skeleton.yml` runs on every push
+and pull_request using the pushed workflow file, so the commit that adds A2b runs it immediately. For A2, the edited
+proof workflows do not run (reserved-ref triggers only), but the push still runs the standard CI, including the
+existing live KEV download. See `kev-pin-a2-workflow-proposal-2026-12-07/README.md` for the exact patches and the
+trigger analysis. A1 is implemented on branch `codex/kev-pin-a1-no-fetch-2026-12-07`. The text above is kept as
+written.

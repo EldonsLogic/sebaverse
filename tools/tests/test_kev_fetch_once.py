@@ -94,12 +94,12 @@ class FetchOnceTests(unittest.TestCase):
         for rec in doc["records"]:
             names = {k.lower() for k, _ in rec["response_headers"]}
             self.assertLessEqual(names, kf.RECORDED_HEADERS)
-            self.assertEqual(names, {"content-type", "etag", "last-modified", "date", "x-cache", "source-age"})
+            self.assertEqual(names, {"content-type", "etag", "last-modified", "date", "source-age"})
             self.assertNotIn("peer_san_dns", rec["tls"])
             self.assertTrue(rec["tls"]["san_covers_host"])
 
     def test_allowlist_has_no_identifying_header(self):
-        for name in ("x-github-request-id", "x-github-edge-region", "x-served-by", "x-fastly-request-id", "via",
+        for name in ("x-cache", "x-cache-hits", "x-github-request-id", "x-github-edge-region", "x-served-by", "x-fastly-request-id", "via",
                      "x-timer", "cf-ray", "x-amz-cf-pop", "x-amz-cf-id", "set-cookie", "server", "x-request-id"):
             self.assertNotIn(name, kf.RECORDED_HEADERS)
 
@@ -123,6 +123,16 @@ class FetchOnceTests(unittest.TestCase):
     def test_san_mismatch_is_recorded(self):
         doc = kf.run(self.out, connect=lambda host: _Conn(host, sans=["other.example"]))
         self.assertFalse(any(r["tls"]["san_covers_host"] for r in doc["records"]))
+
+    def test_san_wildcard_matching(self):
+        cert = lambda *sans: {"subjectAltName": tuple(("DNS", s) for s in sans)}
+        self.assertTrue(kf._san_covers("www.cisa.gov", cert("*.cisa.gov")))
+        self.assertTrue(kf._san_covers("raw.githubusercontent.com", cert("*.github.io", "*.githubusercontent.com")))
+        self.assertTrue(kf._san_covers("WWW.CISA.GOV", cert("www.cisa.gov")))
+        for host, san in (("a.www.cisa.gov", "*.cisa.gov"), ("cisa.gov", "*.cisa.gov"), ("xcisa.gov", "*.cisa.gov"),
+                          ("raw.githubusercontent.com", "*.com"), ("www.cisa.gov", "*")):
+            with self.subTest(host=host, san=san):
+                self.assertFalse(kf._san_covers(host, cert(san)))
 
     def test_refuses_non_empty_dir_and_non_allowlisted_url(self):
         self.out.mkdir()

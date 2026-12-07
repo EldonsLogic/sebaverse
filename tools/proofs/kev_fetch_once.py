@@ -27,10 +27,11 @@ import kev_provenance as kp  # noqa: E402
 SCHEMA = "sebaverse.kev-fetch-record.v2"
 USER_AGENT = "sebaverse-kev-pin-fetch/2 (data-only, one request per URL)"
 URLS = tuple(sorted(kp.DEFAULT_ALLOWED_URLS))
-# Provenance-relevant, non-identifying headers. Everything else is dropped before it is written anywhere.
+# Provenance-relevant, non-identifying headers. X-Cache is excluded: some CDNs (e.g. Akamai) put an edge hostname
+# in it. Everything else is dropped before it is written anywhere.
 RECORDED_HEADERS = frozenset({
     "content-type", "content-length", "content-encoding", "last-modified", "etag", "date", "cache-control",
-    "expires", "age", "source-age", "x-cache", "x-cache-hits", "strict-transport-security",
+    "expires", "age", "source-age", "strict-transport-security",
     "x-content-type-options",
 })
 
@@ -86,7 +87,7 @@ def fetch_one(index: int, url: str, out_dir: Path, connect=None) -> dict:
         rec["finished_at"] = _now()
     except Exception as exc:  # recorded, never retried
         rec["finished_at"] = _now()
-        rec["error"] = f"{type(exc).__name__}: {exc}"
+        rec["error"] = f"{type(exc).__name__}: {str(exc)[:200]}"  # capped: may echo server-supplied text
         return rec
     finally:
         conn.close()

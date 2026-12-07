@@ -880,12 +880,19 @@ class ScanSummaryTests(unittest.TestCase):
         with self.assertRaises(TypeError):  # the unverified kev_ids path no longer exists
             self.m.summarize_scan(self.sbom, self.cves, self.out, kev_ids=set(), inspection_path=self.inspection)
         good = synthetic_kev()
+        now = datetime.now(timezone.utc)
+        ago = kev_fx.synthetic_pin  # pin built 8.5 d ago (1-day expiry): fetched_at stale fires before expiry
+        old_doc = synthetic_kev(released_days_ago=9)
+        fetched_stale = {"kev_bytes": old_doc["kev_bytes"],
+                         "kev_pin": ago(old_doc["kev_bytes"], now=now - timedelta(days=8, hours=12))}
         for label, kw in {
-            "no fetched_at": {"kev_bytes": good["kev_bytes"]},
-            "stale": synthetic_kev(released_days_ago=40, fetched_days_ago=40),
-            "too small": synthetic_kev(n=10),
+            "kev_pin_missing": {"kev_bytes": good["kev_bytes"]},
+            "dateReleased is stale": synthetic_kev(released_days_ago=40),
+            "fetched_at is stale": fetched_stale,
+            "below min_count": synthetic_kev(n=10),
+            "kev_digest_mismatch": {"kev_bytes": b"not json", "kev_pin": good["kev_pin"]},
         }.items():
-            with self.subTest(label=label), self.assertRaises(ValueError):
+            with self.subTest(label=label), self.assertRaisesRegex(ValueError, label):
                 self.m.summarize_scan(self.sbom, self.cves, self.out, inspection_path=self.inspection, **kw)
             self.assertFalse(self.out.exists())
             self.assertFalse((self.root / "kev.json").exists())

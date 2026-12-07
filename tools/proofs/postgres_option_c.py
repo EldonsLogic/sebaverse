@@ -884,18 +884,22 @@ def resolve_kev(kev_bytes, kev_fetched_at: str | None = None, now: datetime | No
     KEV data comes only from committed bytes (bytes or a regular-file path) that hash to the required reviewed
     pin; there is no network path and no unpinned fallback. Order: the pin is loaded first (missing:
     kev_pin_missing), then the bytes (missing: kev_bytes_missing). The retrieval time is the pin's own record
-    for KEV_URL; a caller-supplied kev_fetched_at must equal it (kev_fetched_at_mismatch). Pin expiry and the
+    that served these bytes (KEV_URL preferred); the digest is checked before parsing; a caller-supplied kev_fetched_at must equal it (kev_fetched_at_mismatch). Pin expiry and the
     KEV_MAX_AGE_DAYS limits on fetched_at and dateReleased are all still enforced by verify_kev_provenance.
     """
     pin = kp.load_kev_pin(kev_pin)
     raw = kp._kev_raw(kev_bytes)
-    source = next((s for s in pin.sources if s["final_url"] == KEV_URL), None)
-    _require(source is not None, f"kev_pin_malformed: pin has no source record for {KEV_URL}")
+    if hashlib.sha256(raw).hexdigest() != pin.sha256:  # before any parsing of unpinned bytes
+        raise ValueError("kev_digest_mismatch: supplied KEV bytes do not hash to the pinned sha256")
+    # Label provenance with the pinned source that served exactly these bytes (KEV_URL preferred).
+    carriers = [s for s in pin.sources if s["sha256"] == pin.sha256]
+    source = next((s for s in carriers if s["final_url"] == KEV_URL), carriers[0] if carriers else None)
+    _require(source is not None, "kev_pin_malformed: no pinned source carries the pinned sha256")
     fetched_at = source["fetched_at"]
     if kev_fetched_at is not None and kev_fetched_at != fetched_at:
         raise ValueError(f"kev_fetched_at_mismatch: {kev_fetched_at!r} is not the pinned retrieval time {fetched_at!r}")
     now = now or datetime.now(timezone.utc)
-    prov = kp.parse_kev_bytes(raw, source_url=KEV_URL, fetched_at=fetched_at)
+    prov = kp.parse_kev_bytes(raw, source_url=source["final_url"], fetched_at=fetched_at)
     ids = kp.verify_kev_provenance(prov.to_record(), raw, max_age_days=KEV_MAX_AGE_DAYS, pin=pin, now=now)
     return bytes(raw), prov, ids, pin
 

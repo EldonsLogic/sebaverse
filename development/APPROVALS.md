@@ -246,3 +246,18 @@ Founder authorized (chat, 7 December 2026) the bounded KEV-pin work proposed in 
   - Redact location-revealing CDN headers in the public fetch record, keeping the catalog bytes and hashes; done in section 8 of the evidence README.
   - Keep PR 41 unmerged and the proof workflows unchanged.
   - Prepare an activation/refresh proposal without creating a schedule or fetching again.
+
+## AUTH-044 — Merge PR 41 and implement A1 (no-fetch pinned KEV), 7 December 2026
+Founder authorized (chat, 7 December 2026):
+- **Merge:** merge PR 41 into the PR 40 branch once CI passes on its actual final head. Verify the final documentation diff, move the PR out of draft, merge without force-pushing and record the resulting SHA. Do not merge PR 40 into `main`.
+- **A1:** when a pin is supplied, scan tools must use the committed, hash-verified catalog bytes and never download or fall back to an unpinned catalog. Tests must prove there is no network fallback and that missing, mismatched or expired evidence is rejected.
+- **Fetch script:** update the future fetch script so location headers and unnecessary CDN request IDs are never recorded.
+- **Review and checkpoint:** obtain independent review, run relevant checks and checkpoint the work.
+- **A2/A2b:** before changing these workflows, establish exactly which events a commit or push would trigger. Present the exact workflow patch and its execution consequences for a separate decision.
+- **Preserve:** catalog-age and pin-expiry checks, security thresholds and all qualification holds. Not authorized: a new live fetch, candidate execution, proof activation or a recurring schedule.
+- **Header exposure:** keep the existing header exposure documented. Not authorized: a history rewrite or a GitHub support request.
+- **Use recorded (7 Dec):**
+  - PR 41 merged as `5fbdb657eeb9217bd490a5c8a7455a71037c522d`, after 6/6 green CI on `d151060f`.
+  - A1 and the fetch script are on branch `codex/kev-pin-a1-no-fetch-2026-12-07` (AI-reviewed: ACCEPT WITH CORRECTIONS; corrections applied).
+  - The A2/A2b patches are presented in `development/evidence/kev-pin-a2-workflow-proposal-2026-12-07/` and not applied.
+  - Pushes ran only the standard CI, which includes `skeleton`'s pre-existing live KEV download.

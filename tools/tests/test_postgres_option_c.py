@@ -1016,14 +1016,21 @@ class ScanSummaryTests(unittest.TestCase):
         with self.assertRaises(TypeError):  # the unverified kev_ids path no longer exists
             self.m.summarize_scan(self.sbom_path, self.cves_path, self.out_path, kev_ids=set())
         good = synthetic_kev()
+        now = datetime.now(timezone.utc)
+        ago = kev_fx.synthetic_pin  # pin built 8.5 d ago (1-day expiry): fetched_at stale fires before expiry
+        old_doc = synthetic_kev(released_days_ago=9)
+        fetched_stale = {"kev_bytes": old_doc["kev_bytes"],
+                         "kev_pin": ago(old_doc["kev_bytes"], now=now - timedelta(days=8, hours=12))}
         cases = {
-            "no fetched_at": {"kev_bytes": good["kev_bytes"]},
-            "stale": synthetic_kev(released_days_ago=40, fetched_days_ago=40),
-            "too small": synthetic_kev(n=10),
-            "garbage": {"kev_bytes": b"{}", "kev_fetched_at": good["kev_fetched_at"]},
+            "kev_pin_missing": {"kev_bytes": good["kev_bytes"]},
+            "dateReleased is stale": synthetic_kev(released_days_ago=40),
+            "fetched_at is stale": fetched_stale,
+            "kev_fetched_at_mismatch": synthetic_kev(released_days_ago=40, fetched_days_ago=40),
+            "below min_count": synthetic_kev(n=10),
+            "kev_digest_mismatch": {"kev_bytes": b"{}", "kev_pin": good["kev_pin"]},
         }
         for label, kw in cases.items():
-            with self.subTest(label=label), self.assertRaises(ValueError):
+            with self.subTest(label=label), self.assertRaisesRegex(ValueError, label):
                 self.m.summarize_scan(self.sbom_path, self.cves_path, self.out_path, **kw)
             self.assertFalse(self.out_path.exists())
             self.assertFalse((self.root / "kev.json").exists())
@@ -1065,6 +1072,7 @@ class ScanSummaryTests(unittest.TestCase):
                                             kev_bytes=kev_file, kev_pin=good["kev_pin"])
         self.assertEqual(summary["kev_matches"], 1)
         self.assertEqual(summary["kev_provenance"]["fetched_at"], good["kev_fetched_at"])
+        self.assertEqual(summary["kev_provenance"]["source_url"], self.m.KEV_URL)
         self.assertEqual((self.root / "kev.json").read_bytes(), good["kev_bytes"])
 
     def test_summarize_scan_cli_defaults_to_image_sbom_and_image_cves(self):

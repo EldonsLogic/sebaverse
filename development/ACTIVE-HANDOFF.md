@@ -29,13 +29,21 @@ Restart snapshot. Historical checkpoints are in Git history and `development/evi
   - Second AI review (Claude Opus 5.5) of PR 41 at `7bcaeea6`: READY WITH NOTES, nothing blocking; all 7 notes were applied as record/proposal wording only.
   - Not merged, not activated; workflows unchanged; no fetch or schedule. Next: founder decisions in section 4 of the proposal, and merge of PR 41.
 - **PR 41 merged (7 Dec):** merge commit `5fbdb657eeb9217bd490a5c8a7455a71037c522d` on `codex/pdf-worker-glibc-base-proposal-2026-12-06` (parents `ec37ac4c`, `d151060f`); CI was green on `d151060f` (6/6). PR 40 stays draft and unmerged; `main` unchanged (`eaf7a880`).
-- **A1 in progress (7 Dec):** branch `codex/kev-pin-a1-no-fetch-2026-12-07` from `5fbdb657`.
-  - Done: `resolve_kev` never downloads. `_fetch_kev_bytes` was removed, and the `fetcher` parameter is gone.
-  - It takes committed bytes or a path (`--kev-json`); the order is pin first, then bytes.
-  - The retrieval time comes from the pin's KEV_URL source; any other caller value fails with `kev_fetched_at_mismatch`.
-  - New `tools/proofs/kev_fetch_once.py` records headers from an allowlist only, so no location headers or CDN request IDs are written. It is not wired to CI.
-  - Tests: no-network guards and mutation checks. Tools 664 OK; ingestion 1322; backend 1789.
-  - Independent review is pending. Workflows are unchanged.
+- **AUTH-044 A1 done (7 Dec), branch `codex/kev-pin-a1-no-fetch-2026-12-07`** (from `5fbdb657`). Final SHA: see WORK-LOG and `git log`.
+  - `resolve_kev` never downloads: `_fetch_kev_bytes` and `fetcher` are removed.
+  - It requires the pin first, then committed bytes or a path (`--kev-json` on all three `summarize-scan` CLIs).
+  - The digest is checked before parsing.
+  - Retrieval time and source come from the pinned source that served those bytes; any other caller time fails with `kev_fetched_at_mismatch`.
+  - The 7-day `fetched_at`/`dateReleased` limits and pin expiry are unchanged. The committed pin stops passing the proof gates after 2026-12-11T18:49Z (`dateReleased` + 7 days) and expires 2026-12-14T11:21Z.
+  - `tools/proofs/kev_fetch_once.py` records headers from an allowlist only: no location headers, CDN request IDs or X-Cache, and exception text capped. It is not referenced by CI or tools.
+  - Review: AI (Claude Opus 5.5), ACCEPT WITH CORRECTIONS, 0 blocking. Corrections 1–5 applied and mutation-checked. Verification by a second AI agent is recorded in WORK-LOG.
+  - Tests: tools 665 OK; KEV tests on py3.12 OK; ingestion 1322/56 skipped; backend 1789/57; doc checks exit 0.
+  - Proof workflows still call `summarize-scan` without `--kev-pin`/`--kev-json`, so they would refuse (fail-closed). They run only on consumed reserved refs.
+- **A2/A2b pending decision:** `development/evidence/kev-pin-a2-workflow-proposal-2026-12-07/README.md` holds the exact patches and the trigger analysis.
+  - A2 is dormant: the edited proof workflows don't run, but the push runs the standard CI.
+  - A2b is an activation: the patched skeleton runs on that push and on every later push, and turns CI red at pin expiry.
+  - `skeleton` still downloads KEV live on every push (pre-existing).
+- **Next:** a founder decision on A2, then separately on A2b. No agents running.
 - **Do not** reuse a consumed ref, activate E1b or native probes, merge held PRs, change pins/thresholds/bindings/approved-assets.json, install or run anything native, or claim a scanner or parser is qualified, without a new authorization.
 - **Next action:** founder decision on E1a recommendation (Option A recommended: hold E1b on musllinux wheel, do zero-auth software work — KEV-provenance control + scan-verdict controller — and evaluate Wolfi/manylinux or wait for rebuilt wheel; Option B: diagnostic E1b scan-only after KEV-control/builder prep; Option C: stop parser image work). Read `development/NEXT-AGENT-PROMPT.md`.
 
