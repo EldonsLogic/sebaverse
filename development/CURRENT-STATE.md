@@ -93,3 +93,25 @@ The KEV refresh decision is separate and time-critical.
 - **Effective ends:** proof consumers 2026-12-11T18:49:17.5459Z (unchanged); skeleton/F2 2026-12-14T13:56:00Z after merge (was 11:21:00Z).
 - **Review:** AI only (Claude Opus 5.5), ACCEPT WITH CHANGES, 0 blocking, applied. Evidence: `evidence/kev-pin-refresh-2026-12-07/README.md`. CI: 6/6 success on `5d7160c0` (push and pull_request: foundation, dependency readiness, skeleton).
 - **Unchanged:** manual withdraw-and-re-upload recovery; no automatic re-dispatch; thresholds, triggers and every hold.
+
+**AUTH-050 (7 Dec):** PR 43 merged into the PR 40 branch as `22e44efa5a626fce04d243df0d1bc89242c87d00` (guarded on head `7634992e`, green checks, no extra commits; no force-push). Merge CI: 6/6 success on `22e44efa` (push and PR 40 pull_request: foundation, dependency readiness, skeleton). Effective KEV acceptance on the PR 40 branch:
+- proof consumers: **2026-12-11T18:49:17.5459Z** (unchanged);
+- skeleton/F2: **2026-12-14T13:56:00Z**.
+
+No further refresh, schedule or security-policy change is authorized. PR 40 is draft and unmerged.
+
+## Upload-pipeline blockers, reconciled (7 December 2026, after AUTH-049/050)
+| Area | Evidence now | What is missing |
+|---|---|---|
+| Scanner | Candidate Alpine ClamAV image built and scanned clean (A2); legacy `run-cases` on authored signatures passed 10/10 (A3 r2). Bound launcher (`BoundScanLauncher` in `tools/proofs/scanner_a3.py`) and controller → envelope v3 → bridge path are built and tested **only with fake runners**. | The bound launcher has never run a real container: it has no CLI mode and no workflow. No image pin or registry row; definitions rights unresolved; not qualified. |
+| Parser | P2-2 stopped at the scan gate (3 Critical, 28 High); E1a shows the musllinux wheel vendors unpatchable GCC libs. | E1b held; Options A/B/C undecided. No parser image can run. |
+| Isolation | Restricted-worker and cgroup-teardown kernel proofs (3 Dec) on consumed refs; scanner containers run `--network none`, read-only mounts. | No qualification of the complete worker isolation/teardown (RISK-F3-004). |
+| Keys | S1: keyring, fail-closed loader, envelope v3, durable replay spend; test keys only. | R1 real-key custody; needs a controller OS identity first. `SCAN_RESULT_KEYS` empty in every environment. |
+| Lifecycle | Allocate → bytes → process → review → approve → resolve → withdraw proved on real PostgreSQL (98 probe cases) with fake scanner/parser. | Every real upload refused (`RUNTIME_ASSETS` empty). |
+
+**Recommended single step — S2, bound-launcher diagnostic (scanner half of the pipeline, live):** one CI run in which the real candidate ClamAV container, started by the bound launcher, scans synthetic fixtures with authored signatures; `ScannerController.attest_scan_run` signs an envelope v3 with a key generated inside the run; and the production bridge verification (`verified_scan_result` → release gate) accepts the clean fixtures and refuses the infected, malformed and tampered ones against an in-run synthetic asset row. This is the first time a real scanner process's output would cross the signed-result boundary into the release gate.
+- **Existing authority (software preparation, fake runners only):** a `run-bound` CLI mode wiring the launcher, controller and bridge; its unit tests; independent review. No container, workflow change, ref push or run.
+- **New founder decision needed (one authorization):** a new workflow file triggered only by a fresh, never-used ref, and one push to that ref (one diagnostic run, no retry). It should name the ref, the in-run test key (never persisted or uploaded), the in-run asset row (not `approved-assets.json`), and the evidence to keep. It would not qualify the scanner, admit a registry row, use official definitions or touch the parser.
+- **Timing:** if the run rebuilds and re-scans the image, its KEV-pinned scan step must finish before 2026-12-11T18:49:17.5459Z; otherwise it fails closed and another KEV refresh is needed.
+- **Why this and not the others:** the parser needs an E1a decision plus a new image, R1 needs a new OS identity, and a software-only composition test would add no new live functionality.
+

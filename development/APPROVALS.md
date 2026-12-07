@@ -377,3 +377,12 @@ Founder authorized (chat, 7 December 2026) one KEV refresh, before the current p
 - **Then:** follow CI to completion, verify the remote SHA, update the handover and report the exact merge decision needed.
 - **Unchanged:** manual withdraw-and-re-upload recovery stays documented for the synthetic milestone.
 - **Use (7 Dec):** fetch run once (13:56 UTC); catalog unchanged; refresh commit `5d7160c0`, draft PR 43, not merged. Evidence: `development/evidence/kev-pin-refresh-2026-12-07/`. The authorization is spent; another fetch needs a new one.
+
+## AUTH-050 — Merge PR 43 into the PR 40 branch, 7 December 2026
+Founder authorized (chat, 7 December 2026) merging PR 43 into the PR 40 branch, guarded on exact head `7634992ee7e65adbafad56c13e78a6bed6b54fdf` and green checks, after verifying there were no additional changes; undraft and merge normally, without force-pushing.
+- **CI:** follow the resulting standard CI to completion; ordinary runs within existing no-spend limits.
+- **Record:** proof consumers 2026-12-11T18:49:17.5459Z (unchanged); skeleton/F2 2026-12-14T13:56:00Z.
+- **Not authorized:** a further KEV refresh, a recurring schedule, security-policy changes, merging PR 40, or starting any held experiment.
+- **Then:** reconcile scanner, parser, isolation and key-provisioning evidence and recommend the single smallest bounded step that demonstrates new end-to-end functionality.
+- **Use (7 Dec):** merged as `22e44efa5a626fce04d243df0d1bc89242c87d00`.
+
