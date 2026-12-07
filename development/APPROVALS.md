@@ -223,3 +223,14 @@ Founder authorized (chat, 7 December 2026) these software changes in order, as s
 - **P1:** preparation edits to the held `tools/proofs/scanner_a3.py` launcher and supporting tests, implementing the proposed ownership and binding controls; canary and signature count treated as supporting evidence, not proof every expected definition loaded. No scanner execution.
 
 Small independently reviewed changes; parallel agents on disjoint work; review remaining corrections from the previous checkpoint; record actual test results before advancing between units. **Not authorized:** downloads, image builds, scanner runs, CI activation, registry admission, `approved-assets.json` changes, qualification, real uploads, deployment. Consumed refs and existing holds unchanged.
+
+## AUTH-043 — Initial KEV catalog pin (bounded, data-only), 7 December 2026
+
+Founder authorized (chat, 7 December 2026) the bounded KEV-pin work proposed in section 8 of [launcher-binding-proposal-2026-12-07/README.md](evidence/launcher-binding-proposal-2026-12-07/README.md), subject to:
+- First obtain independent review of the AUTH-042 timeout fix, reader-exception handling and image-field documentation; resolve any blocking findings before proceeding.
+- Seven-day maximum pin age. An expired pin blocks security acceptance but must not block the separately authorized refresh process.
+- One data-only fetch from each of the two already documented allowed KEV addresses. No scanner or candidate execution.
+- Preserve the exact downloaded bytes, source addresses, retrieval timestamps, catalog metadata and hashes; document whether the sources are independently maintained or mirrors (agreement alone does not establish authenticity).
+- Record the actual reviewer identity and review of the initial catalog; with no previous pin, record that a historical comparison is unavailable.
+- Prepare and push a reviewed PR with the first pin and its evidence. Do not merge it, activate it in the proof workflows or run a workflow under this authorization.
+- Scanner pins, registry admission, key provisioning, `approved-assets.json`, E1b and all qualification holds unchanged.
