@@ -3,6 +3,7 @@
 All fixtures are synthetic and run strictly offline without Docker, image
 execution, or network access.
 """
+import contextlib
 import copy
 from datetime import datetime, timedelta, timezone
 import gzip
@@ -14,6 +15,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import tarfile
@@ -40,8 +42,21 @@ def synthetic_kev(extra=(), n=600, released_days_ago=1, fetched_days_ago=0):
     doc = {"catalogVersion": "2026.12.05", "dateReleased": (now - timedelta(days=released_days_ago)).isoformat(),
            "count": len(ids), "vulnerabilities": [{"cveID": i} for i in ids]}
     raw = json.dumps(doc).encode()
-    return {"kev_bytes": raw, "kev_fetched_at": (now - timedelta(days=fetched_days_ago)).isoformat(),
-            "kev_pin": kev_fx.synthetic_pin(raw, now=now)}
+    pin = kev_fx.synthetic_pin(raw, now=now)
+    pinned = next(s["fetched_at"] for s in pin["sources"] if s["final_url"].startswith("https://raw.githubusercontent.com/"))
+    # A1: pinned bytes carry the pin's own retrieval time; any other value is refused (kev_fetched_at_mismatch).
+    fetched = pinned if not fetched_days_ago else (now - timedelta(days=fetched_days_ago)).isoformat()
+    return {"kev_bytes": raw, "kev_fetched_at": fetched, "kev_pin": pin}
+
+
+@contextlib.contextmanager
+def no_network():
+    """A1: any socket or urlopen use inside the KEV path fails the test."""
+    def boom(*_a, **_k):
+        raise AssertionError("KEV path attempted network access")
+    with mock.patch.object(socket, "create_connection", boom), mock.patch.object(socket.socket, "connect", boom), \
+         mock.patch.object(urllib.request, "urlopen", boom):
+        yield
 
 
 def load_helper():
@@ -972,7 +987,7 @@ class ScanSummaryTests(unittest.TestCase):
         self._write_cves([self._match("CVE-2026-100001", "Low", "postgresql17", "17.12-r0")])
         kev = synthetic_kev()
         del kev["kev_pin"]
-        with mock.patch.object(self.m, "_fetch_kev_bytes", side_effect=AssertionError("no fetch without a pin")):
+        with no_network():
             for kw in (kev, {}):
                 with self.subTest(kw=sorted(kw)), self.assertRaisesRegex(ValueError, "kev_pin_missing"):
                     self.m.summarize_scan(self.sbom_path, self.cves_path, self.out_path, **kw)
@@ -982,14 +997,18 @@ class ScanSummaryTests(unittest.TestCase):
         self.assertFalse((self.root / "kev.json").exists())
         other = synthetic_kev(("CVE-2026-777777",))
         with self.assertRaisesRegex(ValueError, "kev_digest_mismatch"):
-            self.m.summarize_scan(self.sbom_path, self.cves_path, self.out_path, **{**kev, "kev_pin": other["kev_pin"]})
+            self.m.summarize_scan(self.sbom_path, self.cves_path, self.out_path,
+                                  kev_bytes=kev["kev_bytes"], kev_pin=other["kev_pin"])
         self.assertFalse(self.out_path.exists())
 
     def test_summarize_scan_cli_without_kev_pin_refuses(self):
         self._write_cves([self._match("CVE-2026-999999", "High", "postgresql17", "17.12-r0")])
-        with mock.patch.object(self.m, "_fetch_kev_bytes", side_effect=AssertionError("no fetch without a pin")), \
-             self.assertRaisesRegex(ValueError, "kev_pin_missing"):
+        with no_network(), self.assertRaisesRegex(ValueError, "kev_pin_missing"):
             self.m.main(["summarize-scan", "--out-dir", str(self.root)])
+        self.assertFalse(self.out_path.exists())
+        pin_path = kev_fx.write_pin(self.root / "pin.json", synthetic_kev()["kev_pin"])
+        with no_network(), self.assertRaisesRegex(ValueError, "kev_bytes_missing"):
+            self.m.main(["summarize-scan", "--out-dir", str(self.root), "--kev-pin", str(pin_path)])
         self.assertFalse(self.out_path.exists())
 
     def test_summary_cannot_be_produced_without_verified_kev(self):
@@ -997,31 +1016,76 @@ class ScanSummaryTests(unittest.TestCase):
         with self.assertRaises(TypeError):  # the unverified kev_ids path no longer exists
             self.m.summarize_scan(self.sbom_path, self.cves_path, self.out_path, kev_ids=set())
         good = synthetic_kev()
+        now = datetime.now(timezone.utc)
+        ago = kev_fx.synthetic_pin  # pin built 8.5 d ago (1-day expiry): fetched_at stale fires before expiry
+        old_doc = synthetic_kev(released_days_ago=9)
+        fetched_stale = {"kev_bytes": old_doc["kev_bytes"],
+                         "kev_pin": ago(old_doc["kev_bytes"], now=now - timedelta(days=8, hours=12))}
         cases = {
-            "no fetched_at": {"kev_bytes": good["kev_bytes"]},
-            "stale": synthetic_kev(released_days_ago=40, fetched_days_ago=40),
-            "too small": synthetic_kev(n=10),
-            "garbage": {"kev_bytes": b"{}", "kev_fetched_at": good["kev_fetched_at"]},
+            "kev_pin_missing": {"kev_bytes": good["kev_bytes"]},
+            "dateReleased is stale": synthetic_kev(released_days_ago=40),
+            "fetched_at is stale": fetched_stale,
+            "kev_fetched_at_mismatch": synthetic_kev(released_days_ago=40, fetched_days_ago=40),
+            "below min_count": synthetic_kev(n=10),
+            "kev_digest_mismatch": {"kev_bytes": b"{}", "kev_pin": good["kev_pin"]},
         }
         for label, kw in cases.items():
-            with self.subTest(label=label), self.assertRaises(ValueError):
+            with self.subTest(label=label), self.assertRaisesRegex(ValueError, label):
                 self.m.summarize_scan(self.sbom_path, self.cves_path, self.out_path, **kw)
             self.assertFalse(self.out_path.exists())
             self.assertFalse((self.root / "kev.json").exists())
-        with mock.patch.object(self.m, "_fetch_kev_bytes", return_value=b"not json"), self.assertRaises(ValueError):
-            self.m.summarize_scan(self.sbom_path, self.cves_path, self.out_path)
-        self.assertFalse(self.out_path.exists())
+
+    def test_a1_no_download_path_exists(self):
+        import inspect
+        self.assertFalse(hasattr(self.m, "_fetch_kev_bytes"))
+        params = inspect.signature(self.m.resolve_kev).parameters
+        self.assertNotIn("fetcher", params)
+        src = inspect.getsource(self.m.resolve_kev) + inspect.getsource(self.m.summarize_scan)
+        for name in ("_https_get", "urlopen", "http.client", "socket"):
+            self.assertNotIn(name, src)
+
+    def test_a1_pinned_bytes_used_and_bad_evidence_refused_without_network(self):
+        self._write_cves([self._match("CVE-2026-999999", "Medium", "ssl_client", "1.37.0-r32")])
+        good = synthetic_kev(("CVE-2026-999999",))
+        now = datetime.now(timezone.utc)
+        other = synthetic_kev(("CVE-2026-777777",))
+        old = synthetic_kev(released_days_ago=4)
+        cases = {
+            "kev_bytes_missing": {"kev_pin": good["kev_pin"]},
+            "kev_bytes_missing ": {"kev_pin": good["kev_pin"], "kev_bytes": self.root / "absent.json"},
+            "kev_digest_mismatch": {"kev_pin": good["kev_pin"], "kev_bytes": other["kev_bytes"]},
+            # released 4 d ago, pinned 3 d ago with a 1-day expiry: every catalog-age limit passes, only expiry fails
+            "kev_pin_expired": {"kev_bytes": old["kev_bytes"],
+                                "kev_pin": kev_fx.synthetic_pin(old["kev_bytes"], now=now - timedelta(days=3))},
+            "dateReleased is stale": synthetic_kev(released_days_ago=8),
+            "kev_fetched_at_mismatch": {**good, "kev_fetched_at": now.isoformat()},
+        }
+        with no_network():
+            for reason, kw in cases.items():
+                with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason.strip()):
+                    self.m.summarize_scan(self.sbom_path, self.cves_path, self.out_path, **kw)
+                self.assertFalse(self.out_path.exists())
+                self.assertFalse((self.root / "kev.json").exists())
+            kev_file = self.root / "committed-kev.json"
+            kev_file.write_bytes(good["kev_bytes"])
+            summary = self.m.summarize_scan(self.sbom_path, self.cves_path, self.out_path,
+                                            kev_bytes=kev_file, kev_pin=good["kev_pin"])
+        self.assertEqual(summary["kev_matches"], 1)
+        self.assertEqual(summary["kev_provenance"]["fetched_at"], good["kev_fetched_at"])
+        self.assertEqual(summary["kev_provenance"]["source_url"], self.m.KEV_URL)
+        self.assertEqual((self.root / "kev.json").read_bytes(), good["kev_bytes"])
 
     def test_summarize_scan_cli_defaults_to_image_sbom_and_image_cves(self):
         self._write_cves([self._match("CVE-2026-999999", "High", "postgresql17", "17.12-r0")])
         stdout = io.StringIO()
         kev = synthetic_kev(("CVE-2026-999999",))
         pin_path = kev_fx.write_pin(self.root / "synthetic-kev-pin.json", kev["kev_pin"])
-        with mock.patch.object(self.m, "_fetch_kev_bytes", return_value=kev["kev_bytes"]) as fetch_kev, \
-             mock.patch.object(sys, "stdout", stdout):
-            rc = self.m.main(["summarize-scan", "--out-dir", str(self.root), "--kev-pin", str(pin_path)])
+        kev_file = self.root / "committed-kev.json"
+        kev_file.write_bytes(kev["kev_bytes"])
+        with no_network(), mock.patch.object(sys, "stdout", stdout):
+            rc = self.m.main(["summarize-scan", "--out-dir", str(self.root), "--kev-pin", str(pin_path),
+                              "--kev-json", str(kev_file)])
         self.assertEqual(rc, 0)
-        fetch_kev.assert_called_once_with()
         self.assertTrue(self.out_path.is_file())
         summary = json.loads(self.out_path.read_text(encoding="utf-8"))
         self.assertEqual(summary["sbom_path"], str(self.sbom_path))

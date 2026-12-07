@@ -878,28 +878,28 @@ def build_and_inspect(root: Path = ROOT, out_dir: Path = ROOT / "work/option-c")
 KEV_MAX_AGE_DAYS = 7
 
 
-def _fetch_kev_bytes() -> bytes:
-    """Fetch the raw KEV catalog (overridable; tests mock this or pass kev_bytes)."""
-    return _https_get(KEV_URL, max_bytes=kp.MAX_KEV_BYTES, timeout=30)
+def resolve_kev(kev_bytes, kev_fetched_at: str | None = None, now: datetime | None = None, *, kev_pin=None):
+    """Return (raw, KevProvenance, verified id set, KevPin). Never downloads (DEV-010 A1).
 
-
-def resolve_kev(kev_bytes: bytes | None, kev_fetched_at: str | None, now: datetime | None = None, fetcher=None,
-                kev_pin=None):
-    """Return (raw, KevProvenance, verified id set, KevPin). Fetches only when kev_bytes is None.
-
-    Bytes passed in must say when they were fetched. The parsed result is re-verified (hash, counts,
-    allowlisted URL, size, freshness) and checked against the required reviewed KEV pin (path,
-    mapping or KevPin), so a summary can never carry unverified KEV data. A missing pin refuses
-    (kev_pin_missing) before any fetch.
+    KEV data comes only from committed bytes (bytes or a regular-file path) that hash to the required reviewed
+    pin; there is no network path and no unpinned fallback. Order: the pin is loaded first (missing:
+    kev_pin_missing), then the bytes (missing: kev_bytes_missing). The retrieval time is the pin's own record
+    that served these bytes (KEV_URL preferred); the digest is checked before parsing; a caller-supplied kev_fetched_at must equal it (kev_fetched_at_mismatch). Pin expiry and the
+    KEV_MAX_AGE_DAYS limits on fetched_at and dateReleased are all still enforced by verify_kev_provenance.
     """
     pin = kp.load_kev_pin(kev_pin)
+    raw = kp._kev_raw(kev_bytes)
+    if hashlib.sha256(raw).hexdigest() != pin.sha256:  # before any parsing of unpinned bytes
+        raise ValueError("kev_digest_mismatch: supplied KEV bytes do not hash to the pinned sha256")
+    # Label provenance with the pinned source that served exactly these bytes (KEV_URL preferred).
+    carriers = [s for s in pin.sources if s["sha256"] == pin.sha256]
+    source = next((s for s in carriers if s["final_url"] == KEV_URL), carriers[0] if carriers else None)
+    _require(source is not None, "kev_pin_malformed: no pinned source carries the pinned sha256")
+    fetched_at = source["fetched_at"]
+    if kev_fetched_at is not None and kev_fetched_at != fetched_at:
+        raise ValueError(f"kev_fetched_at_mismatch: {kev_fetched_at!r} is not the pinned retrieval time {fetched_at!r}")
     now = now or datetime.now(timezone.utc)
-    if kev_bytes is None:
-        raw, fetched_at = (fetcher or _fetch_kev_bytes)(), now.isoformat()
-    else:
-        _require(bool(kev_fetched_at), "kev_fetched_at is required when kev_bytes is supplied")
-        raw, fetched_at = kev_bytes, kev_fetched_at
-    prov = kp.parse_kev_bytes(raw, source_url=KEV_URL, fetched_at=fetched_at)
+    prov = kp.parse_kev_bytes(raw, source_url=source["final_url"], fetched_at=fetched_at)
     ids = kp.verify_kev_provenance(prov.to_record(), raw, max_age_days=KEV_MAX_AGE_DAYS, pin=pin, now=now)
     return bytes(raw), prov, ids, pin
 
@@ -1009,6 +1009,8 @@ def main(argv: list[str] | None = None) -> int:
     p_scan.add_argument("--out", type=Path, default=None)
     p_scan.add_argument("--kev-pin", type=Path, default=None,
                         help="Reviewed sebaverse.kev-pin.v1 file. Required: without it the summary refuses (kev_pin_missing).")
+    p_scan.add_argument("--kev-json", type=Path, default=None,
+                        help="Committed KEV catalog bytes that hash to the pin. Required (kev_bytes_missing); never downloaded.")
 
     args = parser.parse_args(argv)
     if args.command == "fetch-verify":
@@ -1019,7 +1021,7 @@ def main(argv: list[str] | None = None) -> int:
         sbom_path = args.sbom or (args.out_dir / "image-sbom.json")
         cves_path = args.cves or (args.out_dir / "image-cves.json")
         out_path = args.out or (args.out_dir / "scan-summary.json")
-        result = summarize_scan(sbom_path, cves_path, out_path, kev_pin=args.kev_pin)
+        result = summarize_scan(sbom_path, cves_path, out_path, kev_bytes=args.kev_json, kev_pin=args.kev_pin)
     else:
         parser.error(f"Unknown command: {args.command}")
         return 2

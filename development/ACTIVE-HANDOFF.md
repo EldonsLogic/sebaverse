@@ -28,6 +28,30 @@ Restart snapshot. Historical checkpoints are in Git history and `development/evi
     - `skeleton.yml` already downloads the KEV catalog unpinned on every push and PR. This predates AUTH-043, and it ran for PR 41's pushes.
   - Second AI review (Claude Opus 5.5) of PR 41 at `7bcaeea6`: READY WITH NOTES, nothing blocking; all 7 notes were applied as record/proposal wording only.
   - Not merged, not activated; workflows unchanged; no fetch or schedule. Next: founder decisions in section 4 of the proposal, and merge of PR 41.
+- **PR 41 merged (7 Dec):** merge commit `5fbdb657eeb9217bd490a5c8a7455a71037c522d` on `codex/pdf-worker-glibc-base-proposal-2026-12-06` (parents `ec37ac4c`, `d151060f`); CI was green on `d151060f` (6/6). PR 40 stays draft and unmerged; `main` unchanged (`eaf7a880`).
+- **AUTH-044 A1 done (7 Dec), branch `codex/kev-pin-a1-no-fetch-2026-12-07`** (from `5fbdb657`). Final SHA: see WORK-LOG and `git log`.
+  - `resolve_kev` never downloads: `_fetch_kev_bytes` and `fetcher` are removed.
+  - It requires the pin first, then committed bytes or a path (`--kev-json` on all three `summarize-scan` CLIs).
+  - The digest is checked before parsing.
+  - Retrieval time and source come from the pinned source that served those bytes; any other caller time fails with `kev_fetched_at_mismatch`.
+  - The 7-day `fetched_at`/`dateReleased` limits and pin expiry are unchanged. The committed pin stops passing the proof gates after 2026-12-11T18:49Z (`dateReleased` + 7 days) and expires 2026-12-14T11:21Z.
+  - `tools/proofs/kev_fetch_once.py` records headers from an allowlist only: no location headers, CDN request IDs or X-Cache, and exception text capped. It is not referenced by CI or tools.
+  - Review: AI (Claude Opus 5.5), ACCEPT WITH CORRECTIONS, 0 blocking. Corrections 1–5 applied and mutation-checked. Verification by a second AI agent is recorded in WORK-LOG.
+  - Tests: tools 665 OK; KEV tests on py3.12 OK; ingestion 1322/56 skipped; backend 1789/57; doc checks exit 0.
+  - Proof workflows still call `summarize-scan` without `--kev-pin`/`--kev-json`, so they would refuse (fail-closed). They run only on consumed reserved refs.
+- **AUTH-045 (7 Dec), being pushed:** A1 + A2 + A2b on `codex/kev-pin-a1-no-fetch-2026-12-07`, with a PR into the PR 40 branch (not to be merged).
+  - `.github` diff = `a2-proof-workflows.patch.txt` + `a2b-skeleton-v2.patch.txt`. `on:` blocks are unchanged and no consumed ref was touched.
+  - `skeleton` has no live KEV download: it copies the committed `source-1.bytes`, and `SEBAVERSE_KEV_PIN` is set step-level on the policy and smoke steps.
+  - Reviews (AI, Claude Opus 5.5):
+    - combined diff: NOT READY, 1 blocker (the smoke-step replay would fail without the pin) — fixed;
+    - re-review: READY WITH NOTES, 0 blocking; both notes applied (CI-mode replay test, per-case refusal assertions).
+  - Effective acceptance: proof consumers until 2026-12-11T18:49:17.5459Z; skeleton/F2 until 2026-12-14T11:21:00Z.
+  - Local: tools 675 OK (also with `GITHUB_ACTIONS=true`), KEV tests on py3.12 OK, ingestion 1322, backend 1789, doc checks exit 0.
+  - **CI on `40db9c5e` (pushed, PR 42 https://github.com/EldonsLogic/sebaverse/pull/42, draft into the PR 40 branch): 6/6 success.** Runs: foundation 47818238503/47818280754, dependencies 47818238599/47818281025, skeleton 47818238381/47818280824.
+    - The skeleton log shows `cp …/source-1.bytes work/f2-security/kev.json`, the policy step reporting `kev_pin_status: "verified"`, and the PostgreSQL smoke step succeeding with the same pin.
+    - No KEV download step ran. The KEV URL appears only as a `source_url` label in offline test output.
+    - The rest of CI still uses the network (installs, the Grype DB, Playwright).
+  - Not merged; PR 40 not merged. Recommendation: merge PR 42 into the PR 40 branch on founder approval, and plan an authorized refresh before 2026-12-11T18:49Z (proof consumers) and 2026-12-14T11:21Z (when `skeleton` turns red).
 - **Do not** reuse a consumed ref, activate E1b or native probes, merge held PRs, change pins/thresholds/bindings/approved-assets.json, install or run anything native, or claim a scanner or parser is qualified, without a new authorization.
 - **Next action:** founder decision on E1a recommendation (Option A recommended: hold E1b on musllinux wheel, do zero-auth software work — KEV-provenance control + scan-verdict controller — and evaluate Wolfi/manylinux or wait for rebuilt wheel; Option B: diagnostic E1b scan-only after KEV-control/builder prep; Option C: stop parser image work). Read `development/NEXT-AGENT-PROMPT.md`.
 

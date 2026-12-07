@@ -1787,6 +1787,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--kev-pin", type=Path, default=None, help="Reviewed KEV pin; required (refuses with kev_pin_missing).")
+    p.add_argument("--kev-json", type=Path, default=None,
+                   help="Committed KEV catalog bytes that hash to the pin; required (kev_bytes_missing); never downloaded.")
     p = sub.add_parser("scan-gate")
     p.add_argument("--archive", type=Path, required=True)
     p.add_argument("--inspection", type=Path, required=True)
@@ -1845,7 +1847,7 @@ def main(argv: list[str] | None = None) -> int:
         rc = 0 if doc["verdict"] == "pass" else 3
     elif cmd == "summarize-scan":
         doc = summarize_scan(args.sbom, args.cves, args.archive, args.out, args.inspection, args.manifest,
-                             kev_pin=args.kev_pin)
+                             kev_bytes=args.kev_json, kev_pin=args.kev_pin)
         rc = 0
     elif cmd == "scan-gate":
         doc = scan_gate(args.archive, args.inspection, args.syft_check, args.components, args.scan_summary,

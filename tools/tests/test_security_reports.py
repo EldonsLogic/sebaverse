@@ -491,6 +491,33 @@ class SecurityReportPolicyTests(unittest.TestCase):
         self.assertEqual(stored, approved)
         self.assertEqual(pin["reference"], approved["image_reference"])
 
+    def test_smoke_replay_needs_the_same_kev_pin_env_as_the_policy_step(self):
+        # AUTH-045 A2b: skeleton's policy step and smoke step must both carry SEBAVERSE_KEV_PIN; the pin file is
+        # bound into input_hashes, so a replay without it no longer matches the approved snapshot.
+        self.assert_pass()
+        pin_env = os.environ.pop("SEBAVERSE_KEV_PIN")
+        with self.assertRaisesRegex(ValueError, "no longer passes"):
+            self.runner().verify_preuse(self.root)
+        os.environ["SEBAVERSE_KEV_PIN"] = pin_env
+        stored, _pin = self.runner().verify_preuse(self.root)
+        self.assertIn(str(self.kev_pin_path), stored["input_hashes"])
+
+    def test_ci_mode_smoke_replay_without_pin_fails_on_input_binding(self):
+        # The skeleton CI path: synthetic-ci on GitHub Actions, where an unpinned evaluate() is allowed. A replay
+        # without the pin then passes evaluate() but drops the pin from input_hashes, so verify_preuse refuses.
+        with patch.dict(os.environ, {"GITHUB_ACTIONS": "true", "SEBAVERSE_SECURITY_SCOPE": "synthetic-ci"}):
+            result, output = self.run_checker("--scope", "synthetic-ci")
+            self.assertEqual(output["status"], "pass", output["errors"])
+            self.assertEqual(output["kev_pin_status"], "verified")
+            pin_env = os.environ.pop("SEBAVERSE_KEV_PIN")
+            try:
+                with self.assertRaisesRegex(ValueError, "no longer passes"):
+                    self.runner().verify_preuse(self.root)
+            finally:
+                os.environ["SEBAVERSE_KEV_PIN"] = pin_env
+            stored, _pin = self.runner().verify_preuse(self.root)
+            self.assertEqual(stored["execution_scope"], "synthetic-ci")
+
     def test_runner_invalidates_each_changed_source_and_policy_input(self):
         self.assert_pass()
         runner = self.runner()
