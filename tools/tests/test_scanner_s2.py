@@ -22,6 +22,8 @@ kp = s2.kp
 PIN = ROOT / "infra/security/kev-pin.json"
 KEV_BYTES = ROOT / "development/evidence/kev-pin-refresh-2026-12-07/raw/source-1.bytes"
 WORKFLOW = ROOT / ".github/workflows/scanner-s2-run.yml"
+REAL_SBOM = ROOT / "development/evidence/f2-passed-43730557172/security/image-sbom.json"  # real Syft oci-archive SBOM
+REAL_CVES = ROOT / "development/evidence/scanner-a2-run-47560170696/image-cves.json"  # real Grype report from A2
 REF = "codex/scanner-s2-authorized-20261207"
 NOW = datetime(2026, 12, 8, 0, 0, tzinfo=timezone.utc)  # inside the committed pin's proof window
 DIGESTS = {"index_digest": "sha256:" + "1" * 64, "platform_manifest_digest": "sha256:" + "2" * 64,
@@ -58,9 +60,13 @@ class Fixture:
                         "sbom_path": str(self.dir / "image-sbom.json"), "cves_path": str(self.dir / "image-cves.json"),
                         "sbom_artifact_count": 2, "total_matches": 3, "embedded_inventory_inconclusive": True}
         image = {"imageID": DIGESTS["config_digest"], "manifestDigest": DIGESTS["platform_manifest_digest"]}
-        self.sbom = {"source": {"metadata": {"path": "work/scanner-a2/" + s2.ARCHIVE_NAME, **image}},
-                     "artifacts": [{}, {}]}
-        self.cves = {"source": {"type": "image", "target": dict(image)}, "matches": [{}, {}, {}]}
+        # Shapes copied from real Syft/Grype output in committed evidence; only identity values are replaced.
+        real_sbom = json.loads(REAL_SBOM.read_text(encoding="utf-8"))
+        metadata = {**real_sbom["source"]["metadata"], **image, "userInput": str(archive)}
+        self.sbom = {"source": {**real_sbom["source"], "metadata": metadata}, "artifacts": [{}, {}]}
+        real_cves = json.loads(REAL_CVES.read_text(encoding="utf-8"))
+        target = {**real_cves["source"]["target"], **image, "userInput": str(archive)}
+        self.cves = {"source": {**real_cves["source"], "target": target}, "matches": [{}, {}, {}]}
         self.save()
 
     def save(self):
@@ -135,9 +141,30 @@ class PreflightTests(unittest.TestCase):
                 self.assertEqual(caught.exception.code, "security_gate_not_cleared")
 
     def test_sbom_must_describe_the_archive(self):
-        self.fx.sbom["source"]["metadata"]["path"] = "something-else.tar"
+        for key, value in (("userInput", "work/other/" + s2.ARCHIVE_NAME), ("userInput", ""), ("architecture", "arm64"),
+                           ("os", "windows")):
+            with self.subTest(key=key, value=value):
+                fx = Fixture()
+                self.addCleanup(fx.cleanup)
+                fx.sbom["source"]["metadata"][key] = value
+                fx.save()
+                with self.assertRaises(s2.PreflightRefused) as caught:
+                    s2.preflight(fx.dir, pin_path=PIN, now=NOW)
+                self.assertEqual(caught.exception.code, "sbom_not_of_archive")
+
+    def test_real_syft_metadata_keys_are_what_preflight_reads(self):
+        metadata = json.loads(REAL_SBOM.read_text(encoding="utf-8"))["source"]["metadata"]
+        self.assertNotIn("path", metadata)  # Syft image sources carry the archive in userInput
+        for key in ("userInput", "imageID", "manifestDigest", "architecture", "os"):
+            self.assertIn(key, metadata)
+        target = json.loads(REAL_CVES.read_text(encoding="utf-8"))["source"]["target"]
+        for key in ("imageID", "manifestDigest"):
+            self.assertIn(key, target)
+
+    def test_oci_archive_prefix_in_user_input_is_accepted(self):
+        self.fx.sbom["source"]["metadata"]["userInput"] = "oci-archive:" + str(self.fx.dir / s2.ARCHIVE_NAME)
         self.fx.save()
-        self.refused("sbom_not_of_archive")
+        self.assertEqual(s2.preflight(self.fx.dir, pin_path=PIN, now=NOW)["status"], "pass")
 
     def test_sbom_must_name_the_archive_image_digests(self):
         for key in ("imageID", "manifestDigest"):
@@ -377,7 +404,7 @@ class WorkflowGuards(unittest.TestCase):
     def test_probe_timeout_leaves_room_inside_the_step(self):
         step = re.search(r"timeout-minutes: (\d+)\n(?:.*\n){0,3}.*scanner_s2.py run-probe", self.text)
         self.assertEqual(step.group(1), "15")
-        self.assertLessEqual(s2.PROBE_TIMEOUT_SECONDS, 600)
+        self.assertLessEqual(s2.MIGRATE_TIMEOUT_SECONDS + s2.PROBE_TIMEOUT_SECONDS, 15 * 60 - 180)
 
     def test_unchecked_receipts_are_discarded_before_upload_and_teardown_is_valid_json(self):
         discard = self.text.index("test -f work/scanner-s2/probe/s2-summary.json || rm -rf work/scanner-s2/probe/receipts")

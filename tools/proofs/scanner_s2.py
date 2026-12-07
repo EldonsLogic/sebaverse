@@ -124,7 +124,9 @@ def preflight(a2_dir, *, pin_path, now=None):
     sbom = _json(sbom_path)
     source = sbom.get("source") if type(sbom.get("source")) is dict else {}
     metadata = source.get("metadata") if type(source.get("metadata")) is dict else {}
-    if not (str(metadata.get("path", "")).endswith(ARCHIVE_NAME)
+    user_input = str(metadata.get("userInput", "")).removeprefix("oci-archive:")  # Syft image sources have no "path"
+    if not (user_input and Path(user_input).resolve() == archive.resolve()
+            and metadata.get("architecture") == "amd64" and metadata.get("os") == "linux"
             and metadata.get("imageID") == digests["config_digest"]
             and metadata.get("manifestDigest") == digests["platform_manifest_digest"]):
         raise PreflightRefused("sbom_not_of_archive")
@@ -191,7 +193,8 @@ def load_image(a2_dir, preflight_record, *, runner=None):
 
 
 PROBE = "backend/tests/ingestion/scanner_s2_probe.py"
-PROBE_TIMEOUT_SECONDS = 600  # per command; well inside the 15-minute workflow step so teardown can run
+MIGRATE_TIMEOUT_SECONDS = 120
+PROBE_TIMEOUT_SECONDS = 600  # 120 s + 600 s leaves 180 s of the 15-minute step for pre-use, readiness and teardown
 GITHUB_NAMES = ("GITHUB_ACTIONS", "GITHUB_REF", "GITHUB_RUN_ATTEMPT")
 
 
@@ -267,8 +270,8 @@ def run_probe(image_id, out_dir, *, smoke=None, environ=None):
         relay = smoke.LoopbackRelay(smoke.internal_database_address(endpoints, network, net), 5432)
         environment = smoke.client_environment(ROOT, suffix, password, str(relay.port))
         environment.update({key: environ.get(key, "") for key in GITHUB_NAMES})
-        for command in commands:
-            smoke.run(command, env=environment, timeout=PROBE_TIMEOUT_SECONDS)
+        for command, limit in zip(commands, (MIGRATE_TIMEOUT_SECONDS, PROBE_TIMEOUT_SECONDS), strict=True):
+            smoke.run(command, env=environment, timeout=limit)
     except BaseException as error:  # noqa: BLE001 - teardown below always runs; re-raised after
         failure = error
     errors = smoke.cleanup_owned_resources(relay, container, network, envfile, envdir / (suffix + "-home"))

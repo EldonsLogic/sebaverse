@@ -46,8 +46,10 @@ byte-reproducible (`scanner-a3-run-47572788335.md`). The run therefore uses:
    inspected.
 2. **Current security evidence:** Syft and Grype on that exact archive, with the KEV-pinned `summarize-scan`. Preflight
    requires `CANDIDATE_ZERO_HIGH_CRITICAL_UNKNOWN_KEV`, a pipeline pass, 0 ignored matches, and a summary less than 2 h old.
-   It binds the evidence to the archive: the SBOM's `imageID`/`manifestDigest` and the Grype report's target must equal
-   the inspected config and platform-manifest digests; the summary must name those two files and match their artifact and
+   It binds the evidence to the archive: the SBOM's `userInput` must resolve to this archive (Syft image sources carry no
+   `path`), its platform must be `linux/amd64`, and its `imageID`/`manifestDigest` and the Grype report's target must
+   equal the inspected config and platform-manifest digests (field names checked against real Syft and Grype output in
+   committed evidence); the summary must name those two files and match their artifact and
    match counts. It then re-verifies the KEV provenance against the committed pin at that moment.
    **Known limit:** A2 recorded `embedded_inventory_inconclusive: true` (components statically embedded in the binaries
    are not fully inventoried). Preflight copies this flag into `preflight.json`; it does not refuse on it. The zero-severity
@@ -68,7 +70,7 @@ build-and-preserve authorization.
 |---|---|
 | Trigger | `push` to `codex/scanner-s2-authorized-20261207` only. No PR, dispatch or schedule trigger. |
 | Attempts | One. The first step requires `GITHUB_RUN_ATTEMPT == 1` and that this push **created** the ref (`github.event.created == true`, `forced == false`); the probe re-checks ref and attempt. A GitHub "Re-run", or any later push to the existing ref, is refused and not authorized. The ref is consumed by its first push and must never be deleted and recreated. The commit under test (`GITHUB_SHA`) is written to the step summary, `preflight.json` and `s2-summary.json`. |
-| Job timeout | 45 min. Step timeouts: 1–15 min; the probe step is 15 min, and each command inside it (migrate, probe) has a 600 s process timeout so teardown has time to run. |
+| Job timeout | 45 min. Step timeouts: 1–15 min; the probe step is 15 min; inside it migrate has a 120 s and the probe a 600 s process timeout, leaving 180 s for the pre-use check, image load, PostgreSQL readiness and teardown. |
 | Per scan | 60 s scan timeout; 64 KiB stdout/stderr cap. `--network none`, `--read-only`, `--cap-drop ALL`, `no-new-privileges`, `--pids-limit 64`, `--memory 512m`, `--cpus 1`, uid 65534, 64 MiB noexec tmpfs; two read-only mounts. |
 | Per case | 40 s budget, inside a 45 s grant window. |
 | ClamAV | `--max-filesize=1M --max-scansize=1M --max-scantime=5000 --alert-exceeds-max=yes`. |
