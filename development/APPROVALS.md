@@ -437,3 +437,21 @@ previously absent ref `refs/heads/codex/scanner-s2-authorized-20261207`.
   unmerged.
 
 **Use (7 December 2026):** consumed. One push of `394e5e6a0af3c11af9546da395c6a92438d1c791` to `refs/heads/codex/scanner-s2-authorized-20261207` at 2026-12-07T15:32:48Z. S2 run 47855400655 (attempt 1, only run): **success**, 17/17 cases as expected, 6 real clamscan launches on the gated image `sha256:1a81d949…` (platform manifest), security gate 0 critical/high/unknown/KEV/ignored, no containers or networks left, no key material. Independent AI review ACCEPT WITH NOTES (0 blocking); 7 refusal cases pass by outcome only (reason not isolated). Not qualified; embedded-component inventory unresolved. Evidence: `development/evidence/scanner-s2-run-47855400655/README.md`. PR 40 unmerged.
+
+## AUTH-053 — Official ClamAV definitions rights and provenance assessment (records only), 7 December 2026
+Founder authorized (chat, 7 December 2026) a bounded, **records-only** assessment of official ClamAV definitions rights and
+provenance.
+- Inspect existing evidence first; consult official licensing and distribution documentation as needed.
+- **No** definitions downloads, installs, scanner runs, keys or registry changes. (Interpretation applied: no request of any
+  kind to the definitions distribution hosts, and no enquiry to Cisco/ClamAV; either would need a separate decision.)
+- Distinguish: scanner code licensing; signature-database licensing and notices; download-service terms, authentication and
+  rate limits; internal commercial SaaS use versus redistribution or mirroring; update provenance, integrity verification and
+  freshness requirements. Exact primary-source citations; separate documented permissions, interpretation and unresolved
+  questions. Do not infer that open-source scanner code grants database or distribution rights; no legal-clearance claim.
+- Reconcile the complete scanner qualification checklist against S2, keeping embedded-component coverage, isolation, restart
+  durability and other unresolved requirements visible; do not present definitions rights as the sole blocker without evidence.
+- Record the S2 review notes accurately; assess `--pull=never` as a small follow-up without rerunning the consumed experiment;
+  preserve historical receipts and explain stale authority labels and stage-specific execution fields with correction notes.
+- Keep public refusal responses uniform; if diagnostic specificity is needed, propose safe internal evidence.
+- Independent review, documentation checks, handover, commit, push, verify remote SHA; stop with findings and one next
+  recommendation. PR 40 remains unmerged; no qualification is authorized.
