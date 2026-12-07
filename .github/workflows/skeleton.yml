@@ -80,7 +80,7 @@ jobs:
       - name: Record all advisory reports without starting database
         run: |
           python3 tools/security/check_reports.py --capture-scans
-          cp development/evidence/kev-pin-initial-2026-12-07/raw/source-1.bytes work/f2-security/kev.json
+          cp development/evidence/kev-pin-refresh-2026-12-07/raw/source-1.bytes work/f2-security/kev.json
       - name: Enforce native/image pre-use policy
         env:
           SEBAVERSE_KEV_PIN: infra/security/kev-pin.json

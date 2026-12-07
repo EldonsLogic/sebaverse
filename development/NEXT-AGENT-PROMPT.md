@@ -62,7 +62,10 @@ Software-only work:
      - (b) automatic re-dispatch after a gate refusal that follows a spend;
      - (c) R1 real-key custody, later.
    - Do not create real keys, adopt `cryptography`, populate `SCAN_RESULT_KEYS` outside tests, or reverse migration 0010 within 180 s of a spend.
-9. Keep handover records current and read CI.
+9. AUTH-049 (7 Dec): one KEV refresh done; draft PR 43 into the PR 40 branch, **unmerged**. Catalog unchanged (2026.12.04, byte-identical, 0 added / 0 removed); new chained pin expires 2026-12-14T13:56:00Z. Proof consumers still end 2026-12-11T18:49:17.5459Z; skeleton/F2 ends 2026-12-14T13:56:00Z once merged. See `evidence/kev-pin-refresh-2026-12-07/README.md`.
+   - Pending founder decisions: (a) merge PR 43; (b) a further refresh once CISA publishes a newer catalog (the only way to extend proof consumers); (c) automatic re-dispatch, still not implemented; manual withdraw-and-re-upload stays the recovery.
+   - Do not fetch again, merge PR 43 or PR 40, or touch triggers without authorization.
+10. Keep handover records current and read CI.
 
 ## Never without a new authorization
 Reuse a consumed ref, retry AUTH-039, activate E1b or native probes, download new packages/images/wheels, install or run any candidate, download official definitions, use real uploads, edit `approved-assets.json`/pins/gates/thresholds, or make qualification claims.

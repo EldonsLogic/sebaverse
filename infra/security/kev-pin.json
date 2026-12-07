@@ -8,7 +8,7 @@
     {
       "final_url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
       "http_status": 200,
-      "fetched_at": "2026-12-07T11:21:45.675942Z",
+      "fetched_at": "2026-12-07T13:56:40.324215Z",
       "sha256": "ae395f250f83324e35fc64c4622d654a16646d6e0de9db652c7c74efc796d7e6",
       "catalogVersion": "2026.12.04",
       "count": 1814,
@@ -17,7 +17,7 @@
     {
       "final_url": "https://raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json",
       "http_status": 200,
-      "fetched_at": "2026-12-07T11:21:46.964378Z",
+      "fetched_at": "2026-12-07T13:56:38.971476Z",
       "sha256": "ae395f250f83324e35fc64c4622d654a16646d6e0de9db652c7c74efc796d7e6",
       "catalogVersion": "2026.12.04",
       "count": 1814,
@@ -25,6 +25,7 @@
     }
   ],
   "reviewer": "Claude Opus 5.5 (claude-opus-5-5), independent security reviewer - an AI review agent, not a human; no human or founder review recorded",
-  "reviewed_at": "2026-12-07T11:25:53Z",
-  "pin_expires_at": "2026-12-14T11:21:00Z"
+  "reviewed_at": "2026-12-07T14:02:01Z",
+  "pin_expires_at": "2026-12-14T13:56:00Z",
+  "previous_pin_sha256": "60ddaf6abe797f7bfd96102c026c160ef951a3d076e227cadbaffbb4d591bf6c"
 }

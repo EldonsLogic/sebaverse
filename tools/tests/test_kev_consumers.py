@@ -124,7 +124,7 @@ class EffectiveExpiry(unittest.TestCase):
     def setUp(self):
         self.pin = kp.load_kev_pin(PIN)
         src = next(s for s in self.pin.sources if s["final_url"] == poc.KEV_URL)
-        self.kev = ROOT / "development/evidence/kev-pin-initial-2026-12-07/raw/source-1.bytes"
+        self.kev = ROOT / "development/evidence/kev-pin-refresh-2026-12-07/raw/source-1.bytes"
         self.assertEqual(src["sha256"], self.pin.sha256)
         released = _ts(self.pin.dateReleased)
         self.proof_end = min(released, _ts(src["fetched_at"])) + timedelta(days=poc.KEV_MAX_AGE_DAYS)

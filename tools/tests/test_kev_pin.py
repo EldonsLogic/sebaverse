@@ -306,21 +306,72 @@ class PinAgePolicyTests(PinTestCase):
         self.assertEqual(len(kp.verify_against_pin(new_raw, new, now=later)), len(new_ids))
 
 
-class InitialRealPinTests(unittest.TestCase):
-    """AUTH-043: the committed first pin and its preserved evidence. Clock-free (fixed `now`), so it never time-bombs."""
+class CommittedRealPinTests(unittest.TestCase):
+    """AUTH-043/AUTH-049: the committed pin, its preserved evidence and its chain. Clock-free (fixed `now`), so it
+    never time-bombs. Evidence is located by matching every source's sha256, URL and fetched_at against a preserved
+    fetch record, so a refresh cannot point the pin at bytes or times that were not recorded."""
 
     PIN_PATH = ROOT / "infra" / "security" / "kev-pin.json"
-    EVIDENCE = ROOT / "development" / "evidence" / "kev-pin-initial-2026-12-07" / "raw"
+    EVIDENCE_ROOT = ROOT / "development" / "evidence"
+    INITIAL = EVIDENCE_ROOT / "kev-pin-initial-2026-12-07" / "raw"
 
-    def test_committed_pin_loads_and_matches_both_preserved_copies(self):
-        p = kp.load_kev_pin(self.PIN_PATH)
-        self.assertIsNone(p.previous_pin_sha256)  # first pin: no historical comparison available
-        self.assertEqual({s["final_url"] for s in p.sources}, set(kp.DEFAULT_ALLOWED_URLS))
+    @classmethod
+    def evidence_for(cls, p):
+        """Return the raw/ directory whose fetch record matches every source of pin `p` exactly."""
+        want = {(s["final_url"], s["sha256"], s["fetched_at"]) for s in p.sources}
+        found = []
+        for rec_path in sorted(cls.EVIDENCE_ROOT.glob("kev-pin-*/raw/fetch-record.json")):
+            rec = json.loads(rec_path.read_text(encoding="utf-8"))
+            got = {(r["final_url"], r["sha256"], r["finished_at"]) for r in rec["records"]}
+            if got == want:
+                found.append(rec_path.parent)
+        assert len(found) == 1, f"expected exactly one matching fetch record, found {found}"
+        return found[0]
+
+    def verify_evidence(self, p, raw_dir):
         reviewed = datetime.fromisoformat(p.reviewed_at.replace("Z", "+00:00"))
-        for name in ("source-0.bytes", "source-1.bytes"):
-            ids = kp.verify_against_pin(self.EVIDENCE / name, p, now=reviewed)
+        rec = json.loads((raw_dir / "fetch-record.json").read_text(encoding="utf-8"))
+        by_url = {r["final_url"]: r for r in rec["records"]}
+        for s in p.sources:
+            r = by_url[s["final_url"]]
+            self.assertEqual(s["fetched_at"], r["finished_at"])  # retrieval time is the recorded finish time
+            self.assertEqual(s["http_status"], r["http_status"])
+            ids = kp.verify_against_pin(raw_dir / r["saved_as"], p, now=reviewed)
             self.assertEqual(len(ids), p.count)
+
+    def test_committed_pin_loads_and_matches_its_preserved_copies(self):
+        p = kp.load_kev_pin(self.PIN_PATH)
+        self.assertEqual({s["final_url"] for s in p.sources}, set(kp.DEFAULT_ALLOWED_URLS))
+        self.verify_evidence(p, self.evidence_for(p))
         self.assertNotIn("PENDING", p.reviewer)
+
+    def test_pin_chain_reaches_the_initial_pin(self):
+        p = kp.load_kev_pin(self.PIN_PATH)
+        seen = 0
+        while p.previous_pin_sha256 is not None:
+            prev_path = self.evidence_for(p).parent / "previous-pin.json"
+            prev = kp.load_kev_pin(prev_path)
+            self.assertEqual(prev.pin_sha256, p.previous_pin_sha256)
+            self.verify_evidence(prev, self.evidence_for(prev))
+            p, seen = prev, seen + 1
+            self.assertLess(seen, 50)
+        self.assertEqual(self.evidence_for(p), self.INITIAL)  # first pin: no historical comparison available
+
+    def test_refresh_comparison_is_preserved(self):
+        p = kp.load_kev_pin(self.PIN_PATH)
+        if p.previous_pin_sha256 is None:
+            self.skipTest("first pin has no comparison")
+        cmp_path = self.evidence_for(p).parent / "comparison.json"
+        cmp = json.loads(cmp_path.read_text(encoding="utf-8"))
+        self.assertEqual(cmp["old_pin_sha256"], p.previous_pin_sha256)
+        self.assertEqual(cmp["new_pin_sha256"], p.pin_sha256)
+        self.assertFalse(cmp["accepted"])
+        self.assertTrue(cmp["requires_human_review"])
+        prev_path = self.evidence_for(p).parent / "previous-pin.json"
+        prev = kp.load_kev_pin(prev_path)
+        old_raw = next(self.evidence_for(prev).glob("source-*.bytes"))
+        new_raw = next(self.evidence_for(p).glob("source-*.bytes"))
+        self.assertEqual(kp.review_pin_change(prev_path, self.PIN_PATH, old_raw, new_raw), cmp)  # recomputed, not trusted
 
     def test_committed_pin_is_within_seven_days(self):
         p = kp.load_kev_pin(self.PIN_PATH)
