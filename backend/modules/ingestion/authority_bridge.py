@@ -12,11 +12,11 @@ from datetime import datetime, timezone
 from functools import partial, wraps
 import hashlib
 import threading
-from time import monotonic_ns
+from time import monotonic_ns, time as _wall_time
 from types import MappingProxyType
 from uuid import UUID
 
-from django.db import connection, transaction
+from django.db import IntegrityError, connection, transaction
 
 from modules.access.service import authorized_witnesses
 from modules.identity import consent
@@ -29,7 +29,7 @@ from workers.parser.release_gate import (
 from . import cleanup
 from . import service as _service
 from .contracts import canonical
-from .models import DispatchStageClaim
+from .models import RESULT_CLOCK_SKEW_SECONDS, DispatchStageClaim, ScanResultInvocation
 from .service import (
     Conflict, Denied, _PROCESS_RELEASES, _ProcessTransition, _process,
     complete_withdrawal, fence_withdrawal_in_tx, locked, scope,
@@ -66,6 +66,37 @@ def _command(operation):
         raise ReleaseGateError('authority_denied') from None
 
     return run
+
+
+def _spend_invocation(payload, dispatch_id, scanner_id):
+    """Durably spend a verified result's invocation id in its own committed transaction (AUTH-048 S1).
+
+    Returns True only when the spend row is confirmed committed (on_commit ran). A duplicate invocation id or
+    dispatch id raises `invalid_argument` without chaining the database error (PostgreSQL's unique-violation
+    detail contains the id). Any other database error, including an ambiguous commit, propagates to `_command`,
+    which maps it to a content-free `authority_denied`. Callers are inside `_command` (autocommit, no outer atomic).
+    """
+    committed = False
+    duplicate = False
+
+    def confirm_commit():
+        nonlocal committed
+        committed = True
+
+    try:
+        with transaction.atomic(durable=True):
+            ScanResultInvocation.objects.create(
+                invocation_id=payload['invocation_id'], dispatch_id=dispatch_id, scanner_id=scanner_id,
+                key_id=payload['key_id'], expires_at=datetime.fromtimestamp(payload['expires_at'], timezone.utc),
+                spent_at=datetime.now(timezone.utc),
+            )
+            transaction.on_commit(confirm_commit)
+    except IntegrityError:
+        # Caught outside the atomic block: the failed transaction is already rolled back.
+        duplicate = True
+    if duplicate:
+        raise ReleaseGateError('invalid_argument') from None
+    return committed
 
 
 def _committed_claim(claim_id):
@@ -176,8 +207,10 @@ class SyntheticAuthorityBridge:
         self._gate = gate
         self._supervisor_epoch = supervisor_epoch
         self._registrations = {}
-        # Controller invocation ids already used for a clean scan through this bridge (never reusable).
-        self._used_invocations = set()
+        # Fast fail-closed pre-check: invocation id -> signed expires_at (epoch s) of results presented to this
+        # bridge. Never sufficient alone; the durable spend row decides. Entries are pruned only after
+        # expires_at + RESULT_CLOCK_SKEW_SECONDS, when the envelope can no longer verify.
+        self._used_invocations = {}
         self._invocation_lock = threading.Lock()
 
     def pinned_witnesses(self, dispatch_id):
@@ -382,7 +415,9 @@ class SyntheticAuthorityBridge:
         `service.SCAN_RESULT_KEYS` is accepted; a `ScanVerdict`, other objects and unsigned dicts are refused. It must
         bind this registration's dispatch, source hash, byte count and scanner id and the definitions and command
         digests of the server registry row (`service.RUNTIME_ASSETS`, empty until a scanner is qualified). Each
-        controller invocation id is usable once. Every refusal happens before the gate is called.
+        controller invocation id is usable once: it is durably spent (`ScanResultInvocation`, unique invocation id
+        and dispatch id) in its own committed transaction before the gate is asked. Every refusal before the spend
+        leaves no row; a gate refusal after the spend leaves the row and the envelope stays dead.
         """
         if type(result_envelope) is not dict:
             raise ReleaseGateError('invalid_argument')
@@ -410,9 +445,15 @@ class SyntheticAuthorityBridge:
         )
         # Spend the invocation before the gate is asked, so no outcome lets the same result be used again.
         with self._invocation_lock:
-            if payload['invocation_id'] in self._used_invocations:
+            used = self._used_invocations
+            horizon = _wall_time() - RESULT_CLOCK_SKEW_SECONDS
+            for invocation_id in [key for key, expires_at in used.items() if expires_at < horizon]:
+                del used[invocation_id]
+            if payload['invocation_id'] in used:
                 raise ReleaseGateError('invalid_argument')
-            self._used_invocations.add(payload['invocation_id'])
+            used[payload['invocation_id']] = payload['expires_at']
+        if _spend_invocation(payload, claim.dispatch_id, registration.scanner_id) is not True:
+            raise ReleaseGateError('authority_denied')
         self._gate.record_clean_scan(supervisor_epoch=self._supervisor_epoch, attestation=attestation,
                                      now=datetime.now(timezone.utc), now_monotonic_ns=monotonic_ns())
 

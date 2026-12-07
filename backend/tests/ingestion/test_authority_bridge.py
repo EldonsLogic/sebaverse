@@ -683,6 +683,62 @@ def test_record_clean_scan_refuses_non_dict_results_before_database(monkeypatch)
 _SCANNER = 'fixture-scanner.v1'
 
 
+class FakeSpendStore:
+    """DB-free stand-in for the durable spend: unique invocation_id and dispatch_id, atomic commit and on_commit.
+
+    The duplicate error text carries the id, like PostgreSQL's unique-violation detail, so tests can prove it never
+    leaks. `commit_error` raises at block exit (after or before the commit, per `commit_lands`); `run_hooks=False`
+    models a commit whose on_commit confirmation never ran.
+    """
+
+    def __init__(self, events):
+        self.events = events
+        self.rows = []
+        self.creates = []
+        self.commit_error = None
+        self.commit_lands = False
+        self.run_hooks = True
+        self._pending = None
+        self._hooks = None
+
+    @contextmanager
+    def atomic(self, *, durable=False):
+        assert durable is True and self._pending is None
+        self._pending, self._hooks = [], []
+        try:
+            yield
+        except BaseException:
+            self._pending = self._hooks = None
+            raise
+        pending, hooks = self._pending, self._hooks
+        self._pending = self._hooks = None
+        if self.commit_error is not None:
+            if self.commit_lands:
+                self.rows.extend(pending)
+            raise self.commit_error
+        self.rows.extend(pending)
+        self.events.append('commit')
+        if self.run_hooks:
+            for hook in hooks:
+                hook()
+
+    def on_commit(self, hook):
+        assert self._hooks is not None
+        self._hooks.append(hook)
+
+    def create(self, **fields):
+        from django.db import IntegrityError
+        assert self._pending is not None
+        self.creates.append(fields)
+        self.events.append('create')
+        for row in self.rows:
+            for name in ('invocation_id', 'dispatch_id'):
+                if row[name] == fields[name]:
+                    raise IntegrityError(f'duplicate key value violates unique constraint DETAIL: Key ({name})=('
+                                         f'{fields[name]}) already exists.')
+        self._pending.append(dict(fields))
+
+
 @pytest.fixture
 def scan_bridge(monkeypatch):
     """Bridge with a real gate registration and a spy on the gate's record_clean_scan; no database."""
@@ -702,17 +758,29 @@ def scan_bridge(monkeypatch):
         'scan_args_sha256': scan_results.SCAN_ARGS, **scan_results.image_row_fields()},)))
     scan_results.grant_result_key(monkeypatch, service, _SCANNER)
     recorded = []
-    monkeypatch.setattr(ReleaseGate, 'record_clean_scan', lambda self, **kwargs: recorded.append(kwargs))
+    events = []
+    store = FakeSpendStore(events)
+    monkeypatch.setattr(module, 'transaction', SimpleNamespace(
+        atomic=store.atomic, on_commit=store.on_commit, get_autocommit=lambda: True))
+    monkeypatch.setattr(module, 'ScanResultInvocation', SimpleNamespace(objects=SimpleNamespace(create=store.create)))
+
+    def gate_spy(self, **kwargs):
+        events.append('gate')
+        recorded.append(kwargs)
+
+    monkeypatch.setattr(ReleaseGate, 'record_clean_scan', gate_spy)
     binding = {'dispatch_id': DISPATCH_A, 'source_sha256': expected['source_sha256'],
                'byte_count': expected['byte_count']}
 
     def assert_untouched():
         assert recorded == []
         assert gate._dispatches[DISPATCH_A].clean_scan is None
+        assert store.creates == [] and store.rows == []
 
     return SimpleNamespace(bridge=bridge, gate=gate, recorded=recorded, binding=binding, claims=claims,
                            expected=expected, sign=lambda **o: scan_results.signed_result(binding, _SCANNER, **o),
-                           assert_untouched=assert_untouched, service=service)
+                           assert_untouched=assert_untouched, service=service, store=store, events=events,
+                           module=module)
 
 
 def _expiry():
@@ -795,7 +863,7 @@ def test_concurrent_presentations_of_one_envelope_reach_the_gate_once(scan_bridg
     # lock both threads pass the check together and both reach the gate.
     inside = threading.Barrier(2)
 
-    class RacingSet(set):
+    class RacingDict(dict):
         def __contains__(self, item):
             found = super().__contains__(item)  # decide first, then hold the window open before the add
             try:
@@ -804,7 +872,7 @@ def test_concurrent_presentations_of_one_envelope_reach_the_gate_once(scan_bridg
                 pass
             return found
 
-    scan_bridge.bridge._used_invocations = RacingSet(scan_bridge.bridge._used_invocations)
+    scan_bridge.bridge._used_invocations = RacingDict(scan_bridge.bridge._used_invocations)
 
     def present():
         barrier.wait(timeout=5)
@@ -904,3 +972,127 @@ def test_record_clean_scan_end_to_end_from_controller(scan_bridge, monkeypatch):
     scan_bridge.bridge.record_clean_scan(1, signed.as_result_envelope_dict(), grant.scan_expires_at)
     assert len(scan_bridge.recorded) == 1
     assert scan_bridge.recorded[0]['attestation'].scanner_id == ctl.SCANNER_ID_A
+
+
+# --- AUTH-048 S1 durable invocation spend (replay-design.md section 9, DB-free) ---
+_POST_SPEND_GATE_CODES = ('unknown_dispatch', 'dispatch_invalidated', 'teardown_pending', 'scan_binding_mismatch',
+                          'deadline_denied', 'epoch_mismatch', 'reconciliation_required')
+
+
+def test_spend_is_committed_once_before_the_gate_with_bound_fields(scan_bridge):
+    good = scan_bridge.sign()
+    scan_bridge.bridge.record_clean_scan(1, good, _expiry())
+    assert scan_bridge.events == ['create', 'commit', 'gate']
+    from datetime import datetime, timezone
+    [row] = scan_bridge.store.rows
+    p = good['payload']
+    assert row['invocation_id'] == p['invocation_id'] and row['key_id'] == p['key_id']
+    assert row['dispatch_id'] == UUID(DISPATCH_A) and row['scanner_id'] == _SCANNER
+    assert row['expires_at'] == datetime.fromtimestamp(p['expires_at'], timezone.utc)
+    assert row['spent_at'].tzinfo is not None
+
+
+def test_unknown_registration_refuses_before_spend(scan_bridge):
+    scan_bridge.bridge._registrations.clear()
+    _refused(scan_bridge.bridge, scan_bridge.sign(), 'authority_denied')
+    scan_bridge.assert_untouched()
+
+
+def test_duplicate_spend_is_invalid_argument_unchained_and_gate_untouched(scan_bridge):
+    good = scan_bridge.sign()
+    # Another process already spent this invocation id.
+    scan_bridge.store.rows.append({'invocation_id': good['payload']['invocation_id'], 'dispatch_id': uuid4()})
+    _refused(scan_bridge.bridge, good)
+    assert scan_bridge.recorded == [] and len(scan_bridge.store.creates) == 1
+
+
+def test_duplicate_dispatch_spend_refused_for_a_fresh_invocation(scan_bridge):
+    scan_bridge.store.rows.append({'invocation_id': 'f' * 32, 'dispatch_id': UUID(DISPATCH_A)})
+    _refused(scan_bridge.bridge, scan_bridge.sign())
+    assert scan_bridge.recorded == []
+
+
+@pytest.mark.parametrize('commit_lands', [True, False])
+def test_ambiguous_commit_is_authority_denied_and_memo_still_refuses(scan_bridge, commit_lands):
+    from django.db import OperationalError
+    good = scan_bridge.sign()
+    scan_bridge.store.commit_error = OperationalError('server closed the connection ' + good['payload']['invocation_id'])
+    scan_bridge.store.commit_lands = commit_lands
+    _refused(scan_bridge.bridge, good, 'authority_denied')
+    assert scan_bridge.recorded == []
+    assert len(scan_bridge.store.rows) == (1 if commit_lands else 0)
+    scan_bridge.store.commit_error = None
+    _refused(scan_bridge.bridge, good)  # memo refuses before any second spend
+    assert len(scan_bridge.store.creates) == 1 and scan_bridge.recorded == []
+
+
+def test_unconfirmed_commit_refuses_and_gate_untouched(scan_bridge):
+    scan_bridge.store.run_hooks = False
+    _refused(scan_bridge.bridge, scan_bridge.sign(), 'authority_denied')
+    assert scan_bridge.recorded == []
+
+
+@pytest.mark.parametrize('code', _POST_SPEND_GATE_CODES)
+def test_gate_refusal_after_spend_propagates_and_envelope_stays_dead(scan_bridge, monkeypatch, code):
+    calls = []
+
+    def refusing_gate(self, **kwargs):
+        calls.append(kwargs)
+        raise ReleaseGateError(code)
+
+    monkeypatch.setattr(ReleaseGate, 'record_clean_scan', refusing_gate)
+    good = scan_bridge.sign()
+    with pytest.raises(ReleaseGateError) as caught:
+        scan_bridge.bridge.record_clean_scan(1, good, _expiry())
+    assert caught.value.code == code
+    assert len(scan_bridge.store.rows) == 1
+    _refused(scan_bridge.bridge, good)
+    assert len(calls) == 1 and len(scan_bridge.store.creates) == 1
+
+
+def test_fresh_bridge_after_restart_refused_by_durable_row(scan_bridge):
+    from modules.ingestion.authority_bridge import SyntheticAuthorityBridge
+    good = scan_bridge.sign()
+    scan_bridge.bridge.record_clean_scan(1, good, _expiry())
+    restarted = SyntheticAuthorityBridge(scan_bridge.gate, 1)
+    restarted._registrations.update(scan_bridge.bridge._registrations)
+    assert restarted._used_invocations == {}
+    _refused(restarted, good)
+    assert len(scan_bridge.recorded) == 1 and len(scan_bridge.store.rows) == 1
+
+
+def test_spend_refusals_never_expose_ids_signature_or_key(scan_bridge, caplog):
+    import logging
+    from django.db import OperationalError
+    caplog.set_level(logging.DEBUG)
+    good = scan_bridge.sign()
+    p = good['payload']
+    secrets_ = (p['invocation_id'], good['signature'], p['key_id'], scan_results.RESULT_KEY.hex())
+    errors = []
+    scan_bridge.store.rows.append({'invocation_id': p['invocation_id'], 'dispatch_id': uuid4()})
+    for setup in ('duplicate', 'ambiguous'):
+        if setup == 'ambiguous':
+            scan_bridge.store.rows.clear()
+            scan_bridge.bridge._used_invocations.clear()
+            scan_bridge.store.commit_error = OperationalError('Key (invocation_id)=(' + p['invocation_id'] + ')')
+        with pytest.raises(ReleaseGateError) as caught:
+            scan_bridge.bridge.record_clean_scan(1, good, _expiry())
+        errors.append(caught.value)
+    for error in errors:
+        assert error.__cause__ is None and error.__context__ is None
+        text = ''.join(traceback.format_exception(error)) + repr(error) + str(error)
+        assert not any(s in text for s in secrets_)
+    assert not any(s in caplog.text for s in secrets_)
+
+
+def test_memo_prunes_only_entries_past_expiry_plus_skew(scan_bridge):
+    import time
+    from modules.ingestion.models import RESULT_CLOCK_SKEW_SECONDS
+    now = int(time.time())
+    memo = scan_bridge.bridge._used_invocations
+    memo['0' * 32] = now - RESULT_CLOCK_SKEW_SECONDS - 5   # past expiry + skew: pruned
+    memo['1' * 32] = now - RESULT_CLOCK_SKEW_SECONDS + 5   # within skew: kept
+    memo['2' * 32] = now + 60                               # live: kept
+    good = scan_bridge.sign()
+    scan_bridge.bridge.record_clean_scan(1, good, _expiry())
+    assert set(memo) == {'1' * 32, '2' * 32, good['payload']['invocation_id']}

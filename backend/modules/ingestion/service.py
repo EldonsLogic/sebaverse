@@ -5,13 +5,15 @@ from datetime import datetime
 from enum import Enum, auto
 from functools import partial
 from types import MappingProxyType
-import copy,hashlib,json,re,time,uuid
+import copy,hashlib,json,os,re,time,uuid
+from pathlib import Path
 from django.db import connection,transaction
 from django.utils import timezone
 from modules.access.service import authorized_resource
 from workers.parser.scan_result_envelope import ScanResultEnvelopeError, verify_scan_result
 from modules.identity.models import Learner,Membership
 from .models import Upload,UploadQuota,ReviewGrant
+from . import keyring as _keyring
 from .contracts import declaration,detect_type,canonical,validate_result,MAX_OUTPUT
 from .stage_claims import record_parser_claim, record_scanner_claim
 from .storage import WriterClosureUnavailable
@@ -192,8 +194,15 @@ RUNTIME_ASSETS=RuntimeAssets()
 # is provisioned; tests monkeypatch it. SCAN_RESULT_KEY_ENVIRONMENT is the configured key-environment identifier
 # (separate from SEBAVERSE_ENV); None refuses everything. A clean scan is accepted only as a v3 result envelope signed
 # by ScannerController.attest_scan_run (workers/parser/scan_result_envelope) with an entry of this keyring.
-SCAN_RESULT_KEYS=MappingProxyType({})
-SCAN_RESULT_KEY_ENVIRONMENT=None
+#
+# Startup wiring (default-disabled): with SEBAVERSE_SCAN_RESULT_KEYRING unset (all tests and CI) configured_keyring
+# touches no filesystem and returns an empty keyring, so the environment stays None and everything refuses. A
+# configured file inside the repository or backend tree is refused. Any refusal leaves empty/None; the loader logs
+# only a fixed code. No private upload storage root is configured in settings today, so only these roots are passed.
+_KEYRING_FORBIDDEN_ROOTS=(str(Path(__file__).resolve().parents[3]),str(Path(__file__).resolve().parents[2]))
+_KEYRING_STATE=_keyring.configured_keyring(os.environ,forbidden_roots=_KEYRING_FORBIDDEN_ROOTS)
+SCAN_RESULT_KEYS=_KEYRING_STATE[0]
+SCAN_RESULT_KEY_ENVIRONMENT=_KEYRING_STATE[1] if _KEYRING_STATE[0] else None
 
 
 def verified_scan_result(envelope,scanner_id,dispatch_id,source_sha256,byte_count,*,assets=None):

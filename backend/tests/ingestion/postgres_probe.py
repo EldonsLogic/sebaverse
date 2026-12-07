@@ -30,7 +30,8 @@ from modules.operations.models import ConsentCleanupIntent
 from modules.ingestion import cleanup as cleanup_module, service as service_module
 from modules.ingestion.storage import PrivateObjects
 from types import MappingProxyType
-from tests.ingestion.scan_result_fixture import RESULT_KEY as FIXTURE_RESULT_KEY, image_row_fields, signed_result
+from tests.ingestion.scan_result_fixture import (ENVIRONMENT as FIXTURE_KEY_ENVIRONMENT, image_row_fields,
+    keyring as fixture_keyring, result_entry, signed_result)
 from tests.ingestion.legacy_runner import legacy_process as _service_process
 from modules.ingestion.service import allocate,accept_bytes,approve,resolve,withdraw,RuntimeAssets,Denied,Conflict,review_manifest
 
@@ -52,7 +53,9 @@ def _granted(assets):
     with _GRANT_LOCK:
         _GRANT_DEPTH += 1
         service_module.RUNTIME_ASSETS = assets if assets is not None else RuntimeAssets()
-        service_module.SCAN_RESULT_KEYS = MappingProxyType({FixtureScanner.asset_id: FIXTURE_RESULT_KEY})
+        # v3 keyring: one active synthetic entry for the fixture scanner, matching signed_result's default key.
+        service_module.SCAN_RESULT_KEYS = fixture_keyring(result_entry(FixtureScanner.asset_id))
+        service_module.SCAN_RESULT_KEY_ENVIRONMENT = FIXTURE_KEY_ENVIRONMENT
     try:
         yield
     finally:
@@ -61,6 +64,7 @@ def _granted(assets):
             if _GRANT_DEPTH == 0:
                 service_module.RUNTIME_ASSETS = RuntimeAssets()
                 service_module.SCAN_RESULT_KEYS = MappingProxyType({})
+                service_module.SCAN_RESULT_KEY_ENVIRONMENT = None
 
 
 def process(upload_id, store, scanner, parser, assets=None):
@@ -1468,6 +1472,255 @@ def authority_bridge_checks():
         assert captures == ['captured']
         assert DispatchStageClaim.objects.filter(upload=case.upload, stage='scanner').count() == 1
         checks.append('bridge-registration-unrelated-consent-fence-requires-fresh-original-deadline-snapshot')
+
+        # AUTH-048 S1 durable invocation spend (replay-design.md section 9, PostgreSQL cases 1-7).
+        print('ingestion_probe_case:scan-invocation-spend', file=sys.stderr, flush=True)
+        import time as _time
+        from django.apps import apps as global_apps
+        from django.db import IntegrityError, OperationalError, connections
+        from modules.ingestion.models import ScanResultInvocation
+        reverse_guard = importlib.import_module('modules.ingestion.migrations.0010_scan_result_invocation')
+
+        def expect(error, callback):
+            try:
+                callback()
+            except error:
+                return
+            raise AssertionError('Expected ' + error.__name__)
+
+        def spends(dispatch_id):
+            return ScanResultInvocation.objects.filter(dispatch_id=dispatch_id).count()
+
+        def scan_expiry():
+            return timezone.now() + timedelta(seconds=60)
+
+        def spend_ready(authority):
+            # A registered dispatch whose scanner stage is released, ready for record_clean_scan.
+            case = world(store)
+            claim, source = manual(case, authority)
+            release(authority, claim, source, [])
+            return case, claim, source
+
+        def present(authority, claim, result):
+            try:
+                _record_clean(assets, authority, claim.pk, result, scan_expiry())
+                return 'ok'
+            except ReleaseGateError as error:
+                return error.code
+
+        def counting(gate):
+            calls = []
+            original = gate.record_clean_scan
+            def record(**kwargs):
+                calls.append(kwargs['attestation'].dispatch_id)
+                return original(**kwargs)
+            gate.record_clean_scan = record
+            return calls
+
+        def twin(gate, authority):
+            # Second bridge over the same gate and registration (models a second process for the same dispatch).
+            other = SyntheticAuthorityBridge(gate, 1)
+            other._registrations.update(authority._registrations)
+            return other
+
+        # The positive broker path spent exactly one row for its dispatch.
+        assert spends(clean_scanner.claim.dispatch_id) == 1
+
+        # 1. A spend survives a new bridge and gate: same claim re-registered and re-released, replay refused.
+        gate_a, authority_a = bridge()
+        case, claim, source = spend_ready(authority_a)
+        result = _claim_result(claim, digest)
+        assert present(authority_a, claim, result) == 'ok'
+        assert gate_a._dispatches[str(claim.dispatch_id)].clean_scan is not None and spends(claim.dispatch_id) == 1
+        gate_b, authority_b = bridge()
+        register(case, authority_b, claim)
+        release(authority_b, claim, source, [])
+        calls_b = counting(gate_b)
+        assert present(authority_b, claim, result) == 'invalid_argument'
+        assert calls_b == [] and gate_b._dispatches[str(claim.dispatch_id)].clean_scan is None
+        checks.append('scan-invocation-spend-survives-new-bridge-and-gate')
+
+        # 5. Unique dispatch: a fresh invocation for an already spent dispatch is refused by the database.
+        fresh = _claim_result(claim, digest)
+        assert fresh['payload']['invocation_id'] != result['payload']['invocation_id']
+        assert present(authority_b, claim, fresh) == 'invalid_argument'
+        assert calls_b == [] and spends(claim.dispatch_id) == 1
+        with transaction.atomic():
+            expect(IntegrityError, lambda: ScanResultInvocation.objects.create(
+                invocation_id=uuid4().hex, dispatch_id=claim.dispatch_id, scanner_id=FixtureScanner.asset_id,
+                key_id=fresh['payload']['key_id'], expires_at=scan_expiry(), spent_at=timezone.now()))
+        authority_b.withdraw_upload(case.actor, case.upload.pk, store)
+        checks.append('scan-invocation-spend-unique-dispatch-refuses-fresh-invocation')
+
+        # 2. Race: two bridges on two connections present one envelope together; one spend, one gate call.
+        gate, authority = bridge()
+        case, claim, source = spend_ready(authority)
+        other = twin(gate, authority)
+        calls = counting(gate)
+        result = _claim_result(claim, digest)
+        together = Barrier(2)
+        def racer(target):
+            def run():
+                together.wait(timeout=10)
+                return present(target, claim, result)
+            return lambda: separate(run)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            outcomes = [f.result(timeout=30) for f in [pool.submit(racer(authority)), pool.submit(racer(other))]]
+        assert sorted(outcomes) == ['invalid_argument', 'ok'], outcomes
+        assert calls == [str(claim.dispatch_id)] and spends(claim.dispatch_id) == 1
+        authority.withdraw_upload(case.actor, case.upload.pk, store)
+        checks.append('scan-invocation-spend-race-two-connections-single-gate-call')
+
+        # 2b. Holding: another transaction holds the unique entry; the spend waits, then follows its outcome.
+        class _Rollback(Exception):
+            pass
+
+        def wait_for_lock_waiter():
+            for _ in range(200):
+                with connection.cursor() as cursor:
+                    cursor.execute("SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() "
+                                   "AND wait_event_type = 'Lock' AND pid <> pg_backend_pid()")
+                    if cursor.fetchone()[0]:
+                        return
+                _time.sleep(0.05)
+            raise AssertionError('spend did not wait on the held unique entry')
+
+        for decision in ('commit', 'rollback'):
+            gate, authority = bridge()
+            case, claim, source = spend_ready(authority)
+            calls = counting(gate)
+            result = _claim_result(claim, digest)
+            inserted, decide = Event(), Event()
+            def hold():
+                try:
+                    with transaction.atomic():
+                        ScanResultInvocation.objects.create(
+                            invocation_id=result['payload']['invocation_id'], dispatch_id=claim.dispatch_id,
+                            scanner_id=FixtureScanner.asset_id, key_id=result['payload']['key_id'],
+                            expires_at=scan_expiry(), spent_at=timezone.now())
+                        inserted.set()
+                        assert decide.wait(20)
+                        if decision == 'rollback':
+                            raise _Rollback
+                except _Rollback:
+                    pass
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                holder = pool.submit(separate, hold)
+                assert inserted.wait(15)
+                spender = pool.submit(separate, lambda: present(authority, claim, result))
+                wait_for_lock_waiter()
+                assert not spender.done()
+                decide.set()
+                holder.result(timeout=20)
+                code = spender.result(timeout=20)
+            if decision == 'commit':
+                assert code == 'invalid_argument' and calls == []
+            else:
+                assert code == 'ok' and calls == [str(claim.dispatch_id)]
+            assert spends(claim.dispatch_id) == 1
+            authority.withdraw_upload(case.actor, case.upload.pk, store)
+        checks.append('scan-invocation-spend-race-holding-commit-refuses-rollback-admits')
+
+        # 3. Gate refusal after the spend: row persists, replay refused, upload stays processing, withdraw recovers.
+        for refusal in ('dispatch_invalidated', 'scan_binding_mismatch'):
+            gate, authority = bridge()
+            if refusal == 'scan_binding_mismatch':
+                case = world(store)
+                claim, source = manual(case, authority)  # scanner never released
+            else:
+                case, claim, source = spend_ready(authority)
+                original = gate.record_clean_scan
+                def invalidate_then_record(**kwargs):
+                    gate.invalidate(supervisor_epoch=1, object_id=str(case.upload.pk))
+                    return original(**kwargs)
+                gate.record_clean_scan = invalidate_then_record
+            result = _claim_result(claim, digest)
+            assert present(authority, claim, result) == refusal
+            assert spends(claim.dispatch_id) == 1
+            assert gate._dispatches[str(claim.dispatch_id)].clean_scan is None
+            assert present(authority, claim, result) == 'invalid_argument'
+            assert present(twin(gate, authority), claim, result) == 'invalid_argument'
+            case.upload.refresh_from_db()
+            assert case.upload.status == 'processing'
+            authority.withdraw_upload(case.actor, case.upload.pk, store)
+            case.upload.refresh_from_db()
+            assert case.upload.status != 'processing'
+            assert spends(claim.dispatch_id) == 1
+        # A non-gate scanner failure re-dispatches; only the new dispatch spends a (new) invocation.
+        case = world(store)
+        gate, authority = bridge()
+        scanner, parser = controllers(case, authority)
+        def fail_scan(_):
+            raise TimeoutError('authored scanner failure before result')
+        scanner.compute = fail_scan
+        assert wrapped(case, authority, scanner, parser).status == 'quarantined'
+        failed_dispatch = scanner.claim.dispatch_id
+        assert spends(failed_dispatch) == 0
+        assert wrapped(case, authority).status == 'needs_review'
+        case.upload.refresh_from_db()
+        assert case.upload.dispatch_id != failed_dispatch and spends(case.upload.dispatch_id) == 1
+        authority.withdraw_upload(case.actor, case.upload.pk, store)
+        checks.append('scan-invocation-spend-then-gate-refusal-row-persists-withdraw-recovers')
+
+        # 4. Ambiguous commit. Django 5.2 Atomic.__exit__ calls connection.commit() -> _commit(); a DatabaseError
+        # there triggers connection.rollback() (which clears on_commit hooks) and re-raises. Patching the wrapper's
+        # _commit reproduces a COMMIT whose outcome the client never learns: (a) committed, (b) not committed.
+        wrapper = connections['default']
+        for landed in (True, False):
+            gate, authority = bridge()
+            case, claim, source = spend_ready(authority)
+            calls = counting(gate)
+            result = _claim_result(claim, digest)
+            real_commit = wrapper._commit
+            def ambiguous_commit():
+                if landed:
+                    real_commit()
+                raise OperationalError('authored ambiguous commit')
+            with patch.object(wrapper, '_commit', ambiguous_commit):
+                assert present(authority, claim, result) == 'authority_denied'
+            assert calls == [] and spends(claim.dispatch_id) == (1 if landed else 0)
+            assert present(authority, claim, result) == 'invalid_argument'  # memo refuses in this bridge
+            assert calls == []
+            # A second bridge: refused by the row if it landed; otherwise this is the first (only) gate call.
+            assert present(twin(gate, authority), claim, result) == ('invalid_argument' if landed else 'ok')
+            assert calls == ([] if landed else [str(claim.dispatch_id)]) and spends(claim.dispatch_id) == 1
+            authority.withdraw_upload(case.actor, case.upload.pk, store)
+        checks.append('scan-invocation-spend-ambiguous-commit-refuses-before-gate')
+
+        # 6. Migration reverse guard, called directly under rollback (the shared probe schema is never unapplied).
+        # Each block first empties the table (rolled back with it), so only the row it inserts decides the guard.
+        before = sorted(ScanResultInvocation.objects.values_list('invocation_id', flat=True))
+
+        def isolated_guard(expires_at, refused):
+            with transaction.atomic():
+                ScanResultInvocation.objects.all().delete()
+                only = ScanResultInvocation.objects.create(invocation_id=uuid4().hex, dispatch_id=uuid4(),
+                    scanner_id=FixtureScanner.asset_id, key_id='0' * 32, expires_at=expires_at,
+                    spent_at=timezone.now() - timedelta(minutes=6))
+                assert list(ScanResultInvocation.objects.values_list('pk', flat=True)) == [only.pk]
+                with connection.schema_editor(atomic=False) as editor:
+                    if refused:
+                        expect(RuntimeError, lambda: reverse_guard.refuse_unexpired_reverse(global_apps, editor))
+                    else:
+                        reverse_guard.refuse_unexpired_reverse(global_apps, editor)
+                transaction.set_rollback(True)
+
+        isolated_guard(timezone.now() + timedelta(seconds=30), refused=True)    # unexpired
+        isolated_guard(timezone.now() - timedelta(seconds=30), refused=True)    # expired, inside the 60 s skew
+        isolated_guard(timezone.now() - timedelta(minutes=5), refused=False)    # past expiry + skew
+        assert sorted(ScanResultInvocation.objects.values_list('invocation_id', flat=True)) == before
+        checks.append('scan-invocation-spend-migration-reverse-guard')
+
+        # 7. Real CHECK constraints.
+        valid = {'invocation_id': '0' * 32, 'scanner_id': FixtureScanner.asset_id, 'key_id': '0' * 32,
+                 'expires_at': scan_expiry(), 'spent_at': timezone.now()}
+        for invalid in [{'invocation_id': 'A' * 32}, {'invocation_id': 'g' * 32}, {'invocation_id': 'a' * 31},
+                        {'key_id': 'F' * 32}, {'key_id': 'z' * 32}, {'key_id': ''}, {'scanner_id': ''}]:
+            with transaction.atomic():
+                expect(IntegrityError, lambda: ScanResultInvocation.objects.create(
+                    **{**valid, 'dispatch_id': uuid4(), **invalid}))
+        assert not ScanResultInvocation.objects.filter(invocation_id='0' * 32).exists()
+        checks.append('scan-invocation-spend-constraint-negatives')
     return checks
 
 
@@ -1506,7 +1759,7 @@ def main():
     trace_case('migration-roundtrip')
     # Actual additive migration roundtrip, using an old-schema authored row.
     old_target = [('ingestion', '0007_upload_writer_binding')]
-    new_target = [('ingestion', '0009_dispatch_stage_claim')]
+    new_target = [('ingestion', '0010_scan_result_invocation')]
     assert not Upload.objects.exists()
     executor = MigrationExecutor(connection)
     executor.migrate(old_target)
@@ -1525,10 +1778,24 @@ def main():
     migrated.delete()
     MigrationExecutor(connection).migrate([('ingestion', '0008_manifest_obligation')])
     MigrationExecutor(connection).migrate(new_target)
-    from modules.ingestion.models import DispatchStageClaim
-    assert not DispatchStageClaim.objects.exists()
+    from modules.ingestion.models import DispatchStageClaim, ScanResultInvocation
+    assert not DispatchStageClaim.objects.exists() and not ScanResultInvocation.objects.exists()
     checks.append('durable-claims-empty-migration-roundtrip')
     checks.append('manifest-obligation-migration-roundtrip-preserves-legacy')
+
+    def assert_older_guard_refused(target):
+        """Reverse to `target` must run the empty 0010 reverse, then be refused by the 0009 guard (spent stage
+        claims exist) or else the 0008 guard; the recorded state proves which. Then restore the latest schema."""
+        assert not ScanResultInvocation.objects.exists()
+        claims_exist = DispatchStageClaim.objects.exists()
+        expect(RuntimeError, lambda: MigrationExecutor(connection).migrate(target))
+        applied = set(MigrationExecutor(connection).recorder.applied_migrations())
+        assert ('ingestion', '0010_scan_result_invocation') not in applied
+        assert (('ingestion', '0009_dispatch_stage_claim') in applied) == claims_exist
+        assert ('ingestion', '0008_manifest_obligation') in applied
+        MigrationExecutor(connection).migrate(new_target)
+        assert ('ingestion', '0010_scan_result_invocation') in set(
+            MigrationExecutor(connection).recorder.applied_migrations())
 
     def assert_manifest_reverse_guard():
         # Exercise the original guard directly: a later claim-history guard must
@@ -1537,7 +1804,7 @@ def main():
         from django.apps import apps
         with connection.schema_editor() as editor:
             expect(RuntimeError, lambda: guard.refuse_unsettled_reverse(apps, editor))
-        expect(RuntimeError, lambda: MigrationExecutor(connection).migrate(old_target))
+        assert_older_guard_refused(old_target)
 
     with tempfile.TemporaryDirectory() as directory:
         store=PrivateObjects(Path(directory)/'private')
@@ -1776,7 +2043,8 @@ def main():
         with transaction.atomic():
             expect(Conflict, lambda: process(rollback_claim.pk, store, FixtureScanner(), FixtureParser(), assets(data)))
         assert claim_rows(rollback_claim) == []
-        expect(RuntimeError, lambda: MigrationExecutor(connection).migrate([('ingestion', '0008_manifest_obligation')]))
+        assert DispatchStageClaim.objects.exists()  # so the 0009 guard is the one that must refuse
+        assert_older_guard_refused([('ingestion', '0008_manifest_obligation')])
         assert claim_rows(clean_claims) == durable_clean
         withdraw(actor, rollback_claim.pk, store)
         withdraw(actor, clean_claims.pk, store)
