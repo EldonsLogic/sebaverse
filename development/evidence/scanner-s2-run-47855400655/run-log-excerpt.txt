@@ -1,0 +1,182 @@
+# Bounded excerpt of GitHub Actions run 47855400655 log (AUTH-052). Full log sha256 2666cdf35c61824c5e96949272256f7846e11d39048149a7403f66224bd9874b (2425 lines, retrieved with `gh run view 47855400655 --log`, not committed).
+# Sections: guard, preflight, PostgreSQL pre-use policy (first 6 and last 30 lines), load-image, probe (last 40 lines), teardown assertion, receipt discard. Lines unchanged; ANSI codes removed.
+
+## One attempt on the reserved ref only (19 lines)
+﻿2026-12-07T15:32:59.4240890Z ##[group]Run test "$GITHUB_ACTIONS" = "true"
+2026-12-07T15:32:59.4241740Z ^[[36;1mtest "$GITHUB_ACTIONS" = "true"^[[0m
+2026-12-07T15:32:59.4242566Z ^[[36;1mtest "$GITHUB_REF" = "refs/heads/codex/scanner-s2-authorized-20261207"^[[0m
+2026-12-07T15:32:59.4243329Z ^[[36;1mtest "$GITHUB_RUN_ATTEMPT" = "1"^[[0m
+2026-12-07T15:32:59.4244020Z ^[[36;1mtest "$GITHUB_EVENT_NAME" = "push"^[[0m
+2026-12-07T15:32:59.4244641Z ^[[36;1mtest "$REF_CREATED" = "true"^[[0m
+2026-12-07T15:32:59.4245350Z ^[[36;1mtest "$REF_FORCED" = "false"^[[0m
+2026-12-07T15:32:59.4245991Z ^[[36;1mtest -z "$(docker ps -aq)"^[[0m
+2026-12-07T15:32:59.4246780Z ^[[36;1mecho "reviewed commit under test: ${GITHUB_SHA}" | tee -a "$GITHUB_STEP_SUMMARY"^[[0m
+2026-12-07T15:32:59.4292380Z shell: /usr/bin/bash -e {0}
+2026-12-07T15:32:59.4293314Z env:
+2026-12-07T15:32:59.4293976Z   UV_CACHE_DIR: /home/runner/work/sebaverse/sebaverse/work/cache/uv
+2026-12-07T15:32:59.4295019Z   GRYPE_DB_CACHE_DIR: /home/runner/work/sebaverse/sebaverse/work/cache/grype-db
+2026-12-07T15:32:59.4295981Z   GRYPE_CHECK_FOR_APP_UPDATE: false
+2026-12-07T15:32:59.4296605Z   SYFT_CHECK_FOR_APP_UPDATE: false
+2026-12-07T15:32:59.4297138Z   REF_CREATED: true
+2026-12-07T15:32:59.4297648Z   REF_FORCED: false
+2026-12-07T15:32:59.4298146Z ##[endgroup]
+2026-12-07T15:32:59.8594962Z reviewed commit under test: 394e5e6a0af3c11af9546da395c6a92438d1c791
+
+## Pre-execution check (recipe, archive, inspection, security gate, current KEV) (16 lines)
+﻿2026-12-07T15:34:48.4765038Z ##[group]Run python3 -B tools/proofs/scanner_s2.py preflight --a2-dir work/scanner-a2 --kev-pin infra/security/kev-pin.json --out work/scanner-s2/preflight.json
+2026-12-07T15:34:48.4765923Z ^[[36;1mpython3 -B tools/proofs/scanner_s2.py preflight --a2-dir work/scanner-a2 --kev-pin infra/security/kev-pin.json --out work/scanner-s2/preflight.json^[[0m
+2026-12-07T15:34:48.4803883Z shell: /usr/bin/bash -e {0}
+2026-12-07T15:34:48.4804096Z env:
+2026-12-07T15:34:48.4804325Z   UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+2026-12-07T15:34:48.4804763Z   GRYPE_DB_CACHE_DIR: /home/runner/work/sebaverse/sebaverse/work/cache/grype-db
+2026-12-07T15:34:48.4805089Z   GRYPE_CHECK_FOR_APP_UPDATE: false
+2026-12-07T15:34:48.4805320Z   SYFT_CHECK_FOR_APP_UPDATE: false
+2026-12-07T15:34:48.4805580Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.13/x64
+2026-12-07T15:34:48.4805920Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib/pkgconfig
+2026-12-07T15:34:48.4806252Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+2026-12-07T15:34:48.4806595Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+2026-12-07T15:34:48.4806890Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+2026-12-07T15:34:48.4807185Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib
+2026-12-07T15:34:48.4807442Z ##[endgroup]
+2026-12-07T15:34:48.5917926Z {"schema_version": 1, "authority": "AUTH-051", "status": "pass", "checked_at_utc": "2026-12-07T15:34:48.536208+00:00", "recipe": {"dockerfile_sha256": "c91856e113b15d549b158bddc4cce7bb09210a6263f70a1881173d4329a0e3b0", "parent_platform_manifest_digest": "sha256:0f49f331d9212aff11b932863be4eb01cdf962969aa86dab7d1ee21ac6f5f52b", "parent_config_digest": "sha256:3ea06e4cb95e726ea6c6cc4377570ac4c4050d78710004cbd631ca809daf7e8e", "parent_layer_digest": "sha256:881fc932939efef04ca120ad44bbd2c0917851eb247aa4995428afb1e80ede17"}, "archive_sha256": "33e6571f35b53865d29dbfbd3f74d4d5896b05270debd694b3dd492ad2830966", "image_digests": {"index_digest": "sha256:542f5874fa5e528ad2d319156b742714c6b7a0b94716604bdf61400600b503dd", "platform_manifest_digest": "sha256:1a81d9492810c87db078bb263ff5fa40d86f8d0c50c108ae0678415c37b44366", "config_digest": "sha256:01fb2afd69406d1a0c458d9bb0d3ef1548e7ebc8fd70bff6d2723ce6a5afae16"}, "scan_summary_created_at_utc": "2026-12-07T15:34:48.452350+00:00", "kev_pin_sha256": "5fe4ecef32f109eb610d1f1b1d80c12882fadd506cc124eb696069afaae50c66", "kev_catalog_version": "2026.12.04", "kev_date_released": "2026-12-04T18:49:17.5459Z", "embedded_inventory_inconclusive": true, "github_sha": "394e5e6a0af3c11af9546da395c6a92438d1c791", "note": "Pre-execution check only. Medium matches are recorded in scan-summary.json; nothing is qualified. embedded_inventory_inconclusive=true means components statically embedded in binaries were not fully inventoried, so the zero-severity result does not cover them."}
+
+## Enforce native/image pre-use policy (742 lines)
+﻿2026-12-07T15:35:49.5691589Z ##[group]Run python3 tools/security/check_reports.py --scope synthetic-ci
+2026-12-07T15:35:49.5692054Z ^[[36;1mpython3 tools/security/check_reports.py --scope synthetic-ci^[[0m
+2026-12-07T15:35:49.5730300Z shell: /usr/bin/bash -e {0}
+2026-12-07T15:35:49.5730523Z env:
+2026-12-07T15:35:49.5730739Z   UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+2026-12-07T15:35:49.5731098Z   GRYPE_DB_CACHE_DIR: /home/runner/work/sebaverse/sebaverse/work/cache/grype-db
+... (706 lines omitted) ...
+2026-12-07T15:35:53.8341028Z     "/home/runner/work/sebaverse/sebaverse/work/f2-security/native-symbols/c3c606139d4f7776efa4dbd4a6b62e30c916b07a0cafd8c3ef173d6f093607e3.symbols.txt": "2d2fc8ac057177cd381573d920ef770f09352522e6c0b16ef2f88d4b779fb284",
+2026-12-07T15:35:53.8342168Z     "/home/runner/work/sebaverse/sebaverse/work/f2-security/native-symbols/6e632fd9a3125db60bbc623719bbc17b0470330321c5b1c57f1ff7190e5551ad.symbols.txt": "76a2ebb7bb7cf84a7764bc03c776cbf3c09d12b197645eb59202e197cf5fa424",
+2026-12-07T15:35:53.8343417Z     "/home/runner/work/sebaverse/sebaverse/work/f2-security/native-symbols/e37a0aebc1202bcee4eb43b4e70e67447b042e1024632f2a2a279c1bc9c7720a.symbols.txt": "adca6609ba314e734efd05156a4813d45bf2a51398d313b368785ac26f42a51a",
+2026-12-07T15:35:53.8344552Z     "/home/runner/work/sebaverse/sebaverse/work/f2-security/native-symbols/f48214417757f18793ed6e180cc14ee1d6f04252a518fc7270e8ca1d0b4260fe.symbols.txt": "49932eb73e61d0b2f2c8eb356be2ee0f1b05b97f0c8a268ba8d1196a04530c17",
+2026-12-07T15:35:53.8345933Z     "/home/runner/work/sebaverse/sebaverse/work/f2-security/native-symbols/b27d3949dd531b72b82b05d5979a85b3ca0442ff18cdde181d4c627b61052678.symbols.txt": "37973997f5feac0420f0defb08c7fbc8f6bec412a63fb9c9f8f5b00e748ca583",
+2026-12-07T15:35:53.8347071Z     "/home/runner/work/sebaverse/sebaverse/work/f2-security/native-symbols/04470eb23521c3ed946dcf3e614358ac0ab64b57686a72713158668118624519.symbols.txt": "7a25527e9fdb6ad4464a8dc936cdaeb558ab264a857b1d2a3becb182e6fac2be",
+2026-12-07T15:35:53.8348205Z     "/home/runner/work/sebaverse/sebaverse/work/f2-security/native-symbols/ddf14275b1fb70ba06510094071adcc1462e675f15ae6cdcadbf40c1dabe5a03.symbols.txt": "9c451b9825860001e47eea02fc9e523e16483c5374fbf3ec2598dc00790dd00f",
+2026-12-07T15:35:53.8349341Z     "/home/runner/work/sebaverse/sebaverse/work/f2-security/native-symbols/a9829b999c95452eb0a34cc7b5349427b76dbf3e5d5c8672a5ca69e454c1b151.symbols.txt": "3a942e7ed85d55c806aa4756d628e87ab3ef465b5cd80f5b74ff97c88f1df85c",
+2026-12-07T15:35:53.8350477Z     "/home/runner/work/sebaverse/sebaverse/work/f2-security/native-symbols/a245ed916229583d6fe0b07657b3ed945bc148c28cc08b5266295f620d2b91cc.symbols.txt": "856bd230c819d0a85ee163ebb8a9480c557317a3d412785ec0d017e91affa51f",
+2026-12-07T15:35:53.8351604Z     "/home/runner/work/sebaverse/sebaverse/work/f2-security/native-symbols/a59efd4792d3343dedea1d26a28f5597abfe3369082deb504c4802a31b014897.symbols.txt": "dec3c3e7a1893e23970d59247c7f37f3da4b87ff20487bdfa837e3fbba18807d",
+2026-12-07T15:35:53.8352747Z     "/home/runner/work/sebaverse/sebaverse/work/f2-security/native-symbols/f6074a55e19c2da65df03990c5ef1a26f031ac79074a438554918b794da6fa48.symbols.txt": "136fb5096c8d9e2bd08effa346bcfdb628caed4035c2c2b86d4f1d3d04200146",
+2026-12-07T15:35:53.8353899Z     "/home/runner/work/sebaverse/sebaverse/work/f2-security/native-symbols/4dcb01645dbeea5d17f28fd96a730430a808d828b3b7d6a097cfbc311501f69f.symbols.txt": "8cc004fb8ab6fdec5e1c575f10ef46ffbf9af7a36df8c714bf5154ff6c6e08a4",
+2026-12-07T15:35:53.8355367Z     "/home/runner/work/sebaverse/sebaverse/work/f2-security/native-symbols/a0f410ad093236856eee59c4ff2838dc04d932ea0993400f23ed77d67d85af34.symbols.txt": "289678937489a8dc6a320c112c114a77b0fa07696dfdbcbf1608ebe738738b72",
+2026-12-07T15:35:53.8356501Z     "/home/runner/work/sebaverse/sebaverse/work/f2-security/native-symbols/a40e7b67489bbd257e432c700ff8f6a1ad796425b5eccecdc2930127fdd86624.symbols.txt": "211c2aab834b047b45353543ab4124702234326e78bda712de71f2ad9b1be45e",
+2026-12-07T15:35:53.8357637Z     "/home/runner/work/sebaverse/sebaverse/work/f2-security/native-symbols/59994414d0cdec4f678ef91eaaafc44b26b00bca507e4cc7978caaf79f584173.symbols.txt": "914eb9392b6d3f3d45eaabd3a91050b02e12e7ee8abcaa21ae62328735b5d594",
+2026-12-07T15:35:53.8358788Z     "/home/runner/work/sebaverse/sebaverse/work/f2-security/native-symbols/7bcf825cd449892db5105ad2aed91dcf94a27b796426600c765720c584c54dd1.symbols.txt": "85e9014703017ee2ca3ff8578dfe8d63f7db7f24dd241e232d6d49b0a8fcf7ab",
+2026-12-07T15:35:53.8359691Z     "/home/runner/work/sebaverse/sebaverse/.python-version": "aa0d6581054e6e4ff3f91839deca7a854ad37221b8784d060b42d0f847ff1a3b",
+2026-12-07T15:35:53.8360360Z     "/home/runner/work/sebaverse/sebaverse/backend/.venv/pyvenv.cfg": "eb9a8626a28a1b5911f45e59a94810131206cfbfb1fcac85b9d6102c822430a5",
+2026-12-07T15:35:53.8361037Z     "/home/runner/work/sebaverse/sebaverse/backend/pyproject.toml": "9a331cd26885abf81ae9b4aab1a00f8f3455cae3fbb08685a862fd300cb7d9e5",
+2026-12-07T15:35:53.8361849Z     "/home/runner/work/sebaverse/sebaverse/backend/config/environment.py": "8c774ecc11f21dc79852a531eba15821ab8a275f89ea3076d50cd13f4e21ee3a",
+2026-12-07T15:35:53.8362576Z     "/home/runner/work/sebaverse/sebaverse/backend/config/settings.py": "835438c8b24982a2ea288c4670874abfae81c091c2bab0dbd6d75fcfc5e7d6a6",
+2026-12-07T15:35:53.8363258Z     "/home/runner/work/sebaverse/sebaverse/backend/manage.py": "0cb15ec1be301fd162cadaebba70534f278eceeca057cb7e4b0f4052c1126283",
+2026-12-07T15:35:53.8363894Z     "/home/runner/work/sebaverse/sebaverse/backend/uv.lock": "d1e092337983f825a4a0def578872720903745d7fbb1eecffa09315632cdaaa4",
+2026-12-07T15:35:53.8364423Z     "/home/runner/work/sebaverse/sebaverse/infra/synthetic-openssl-review.json": null
+2026-12-07T15:35:53.8364842Z   },
+2026-12-07T15:35:53.8365002Z   "kev_pin_status": "verified",
+2026-12-07T15:35:53.8365320Z   "kev_pin_sha256": "5fe4ecef32f109eb610d1f1b1d80c12882fadd506cc124eb696069afaae50c66",
+2026-12-07T15:35:53.8365671Z   "kev_pin_note": null,
+2026-12-07T15:35:53.8366136Z   "scope": "Linux system-libpq + pinned linux/amd64 image + supplier core; not hostOS, bundled-wheel, redistribution or application security certification"
+2026-12-07T15:35:53.8366615Z }
+
+## Load exactly the preflighted scanner archive and pin its image ID (16 lines)
+﻿2026-12-07T15:35:53.8392798Z ##[group]Run python3 -B tools/proofs/scanner_s2.py load-image --a2-dir work/scanner-a2 --preflight work/scanner-s2/preflight.json --out work/scanner-s2/image-identity.json
+2026-12-07T15:35:53.8393689Z ^[[36;1mpython3 -B tools/proofs/scanner_s2.py load-image --a2-dir work/scanner-a2 --preflight work/scanner-s2/preflight.json --out work/scanner-s2/image-identity.json^[[0m
+2026-12-07T15:35:53.8431668Z shell: /usr/bin/bash -e {0}
+2026-12-07T15:35:53.8431881Z env:
+2026-12-07T15:35:53.8432089Z   UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+2026-12-07T15:35:53.8432440Z   GRYPE_DB_CACHE_DIR: /home/runner/work/sebaverse/sebaverse/work/cache/grype-db
+2026-12-07T15:35:53.8432758Z   GRYPE_CHECK_FOR_APP_UPDATE: false
+2026-12-07T15:35:53.8432992Z   SYFT_CHECK_FOR_APP_UPDATE: false
+2026-12-07T15:35:53.8433249Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.13/x64
+2026-12-07T15:35:53.8433590Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib/pkgconfig
+2026-12-07T15:35:53.8433922Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+2026-12-07T15:35:53.8434259Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+2026-12-07T15:35:53.8434568Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+2026-12-07T15:35:53.8435060Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib
+2026-12-07T15:35:53.8435464Z ##[endgroup]
+2026-12-07T15:35:55.0395507Z {"schema_version": 1, "authority": "AUTH-051", "image_id": "sha256:1a81d9492810c87db078bb263ff5fa40d86f8d0c50c108ae0678415c37b44366", "matches": ["platform_manifest_digest"], "archive_sha256": "33e6571f35b53865d29dbfbd3f74d4d5896b05270debd694b3dd492ad2830966"}
+
+## Bound launcher -> controller -> signed result -> bridge -> release gate on real PostgreSQL (194 lines)
+... (154 lines omitted) ...
+2026-12-07T15:36:27.4302003Z       "expected": "invalid_argument",
+2026-12-07T15:36:27.4302209Z       "outcome": "invalid_argument",
+2026-12-07T15:36:27.4302391Z       "spends": 0
+2026-12-07T15:36:27.4302539Z     },
+2026-12-07T15:36:27.4302677Z     {
+2026-12-07T15:36:27.4302833Z       "case": "malformed-not-a-dict",
+2026-12-07T15:36:27.4303040Z       "expected": "invalid_argument",
+2026-12-07T15:36:27.4303248Z       "outcome": "invalid_argument",
+2026-12-07T15:36:27.4303435Z       "spends": 0
+2026-12-07T15:36:27.4303579Z     }
+2026-12-07T15:36:27.4303712Z   ],
+2026-12-07T15:36:27.4303895Z   "definitions_created_at": "2026-12-07T15:36:00+00:00",
+2026-12-07T15:36:27.4304140Z   "definitions_files": {
+2026-12-07T15:36:27.4304419Z     "s2.hdb": "03acdddc87a61ae0e47e484ea56a9e946577ba73d4917717a0a2f6287a159a89",
+2026-12-07T15:36:27.4304994Z     "s2.ndb": "cc719eebd5ce833406325c933555694abfbad0eec15e63db6175ff2c7cc88e5f"
+2026-12-07T15:36:27.4305297Z   },
+2026-12-07T15:36:27.4305445Z   "fixtures_sha256": {
+2026-12-07T15:36:27.4305718Z     "clean": "747ca54b9097688412ded131f793c36b45b98b0c4a071dda3398eccde55f50b1",
+2026-12-07T15:36:27.4306131Z     "hit": "f07b310b7abacec4d3cbb11c0dace3500bcb6ceb9b417079417f2868b8a8c83e"
+2026-12-07T15:36:27.4306420Z   },
+2026-12-07T15:36:27.4306611Z   "github_sha": "394e5e6a0af3c11af9546da395c6a92438d1c791",
+2026-12-07T15:36:27.4306976Z   "image_id": "sha256:1a81d9492810c87db078bb263ff5fa40d86f8d0c50c108ae0678415c37b44366",
+2026-12-07T15:36:27.4307398Z   "keys": "generated in process memory; never written; checked absent from output",
+2026-12-07T15:36:27.4307700Z   "launch_receipts": [
+2026-12-07T15:36:27.4307940Z     "bound-launch-0f93d3864ccd8944ef7e3a857352319b.json",
+2026-12-07T15:36:27.4308219Z     "bound-launch-3edf759b21701891ab6c4664c800353a.json",
+2026-12-07T15:36:27.4308498Z     "bound-launch-61b64e21318357672ee5437862a7eb5e.json",
+2026-12-07T15:36:27.4308767Z     "bound-launch-bb9c10c54160156ed3df4373b0639046.json",
+2026-12-07T15:36:27.4309167Z     "bound-launch-d8b2718ca186787451c029ce8a3dff42.json",
+2026-12-07T15:36:27.4309446Z     "bound-launch-f999e18ead01b3ad14c550fc13685dd1.json"
+2026-12-07T15:36:27.4309677Z   ],
+2026-12-07T15:36:27.4309819Z   "mode": "real",
+2026-12-07T15:36:27.4310345Z   "note": "S2 diagnostic. Simulated mode starts no container and is not scanner evidence. Real mode is one diagnostic run on authored signatures and synthetic fixtures; it qualifies nothing.",
+2026-12-07T15:36:27.4311019Z   "parser_executed": false,
+2026-12-07T15:36:27.4311204Z   "problems": [],
+2026-12-07T15:36:27.4311394Z   "scanner_id": "s2-bound-clamav-diagnostic.v1",
+2026-12-07T15:36:27.4311627Z   "scanner_qualified": false,
+2026-12-07T15:36:27.4311814Z   "schema_version": 1
+2026-12-07T15:36:27.4311982Z }
+2026-12-07T15:36:27.7609693Z {"schema_version": 1, "authority": "AUTH-051", "status": "pass", "errors": [], "scope": "task-owned relay/container/network/credential/home only"}
+
+## Assert no containers remain and record it (22 lines)
+﻿2026-12-07T15:36:27.7782507Z ##[group]Run remaining="$(docker ps -aq)"
+2026-12-07T15:36:27.7782820Z ^[[36;1mremaining="$(docker ps -aq)"^[[0m
+2026-12-07T15:36:27.7783138Z ^[[36;1mnetworks="$(docker network ls -q --filter label=dev.sebaverse.task)"^[[0m
+2026-12-07T15:36:27.7783615Z ^[[36;1mecho "remaining containers: [${remaining}] task networks: [${networks}]" | tee -a "$GITHUB_STEP_SUMMARY"^[[0m
+2026-12-07T15:36:27.7784025Z ^[[36;1mmkdir -p work/scanner-s2^[[0m
+2026-12-07T15:36:27.7784959Z ^[[36;1mREMAINING="${remaining}" NETWORKS="${networks}" python3 -I -c 'import json, os; print(json.dumps({"remaining_containers": os.environ["REMAINING"].split(), "remaining_task_networks": os.environ["NETWORKS"].split()}))' > work/scanner-s2/final-teardown.json^[[0m
+2026-12-07T15:36:27.7785723Z ^[[36;1mtest -z "${remaining}"^[[0m
+2026-12-07T15:36:27.7785935Z ^[[36;1mtest -z "${networks}"^[[0m
+2026-12-07T15:36:27.7823835Z shell: /usr/bin/bash -e {0}
+2026-12-07T15:36:27.7824053Z env:
+2026-12-07T15:36:27.7824266Z   UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+2026-12-07T15:36:27.7824824Z   GRYPE_DB_CACHE_DIR: /home/runner/work/sebaverse/sebaverse/work/cache/grype-db
+2026-12-07T15:36:27.7825215Z   GRYPE_CHECK_FOR_APP_UPDATE: false
+2026-12-07T15:36:27.7825431Z   SYFT_CHECK_FOR_APP_UPDATE: false
+2026-12-07T15:36:27.7825687Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.13/x64
+2026-12-07T15:36:27.7826015Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib/pkgconfig
+2026-12-07T15:36:27.7826344Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+2026-12-07T15:36:27.7826652Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+2026-12-07T15:36:27.7826946Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+2026-12-07T15:36:27.7827241Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib
+2026-12-07T15:36:27.7827493Z ##[endgroup]
+2026-12-07T15:36:27.8164280Z remaining containers: [] task networks: []
+
+## Discard probe receipts that the probe did not leak-check (15 lines)
+﻿2026-12-07T15:36:27.8395074Z ##[group]Run test -f work/scanner-s2/probe/s2-summary.json || rm -rf work/scanner-s2/probe/receipts
+2026-12-07T15:36:27.8395697Z ^[[36;1mtest -f work/scanner-s2/probe/s2-summary.json || rm -rf work/scanner-s2/probe/receipts^[[0m
+2026-12-07T15:36:27.8433571Z shell: /usr/bin/bash -e {0}
+2026-12-07T15:36:27.8433782Z env:
+2026-12-07T15:36:27.8433996Z   UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+2026-12-07T15:36:27.8434364Z   GRYPE_DB_CACHE_DIR: /home/runner/work/sebaverse/sebaverse/work/cache/grype-db
+2026-12-07T15:36:27.8434826Z   GRYPE_CHECK_FOR_APP_UPDATE: false
+2026-12-07T15:36:27.8435050Z   SYFT_CHECK_FOR_APP_UPDATE: false
+2026-12-07T15:36:27.8435310Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.13/x64
+2026-12-07T15:36:27.8435649Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib/pkgconfig
+2026-12-07T15:36:27.8435986Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+2026-12-07T15:36:27.8436292Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+2026-12-07T15:36:27.8436642Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.13/x64
+2026-12-07T15:36:27.8437122Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.13/x64/lib
+2026-12-07T15:36:27.8437379Z ##[endgroup]

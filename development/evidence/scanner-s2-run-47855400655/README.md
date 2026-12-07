@@ -4,6 +4,8 @@
 nothing in production changed. The files in this folder are the uploaded artifact `scanner-s2-evidence`, copied unchanged
 (19 JSON files, about 100 KB; the SBOM is deliberately not uploaded).
 
+**Correction notes (added later under AUTH-053):** see `CORRECTIONS.md`, covering stale authority labels, stage-specific execution fields and review notes stated incompletely here. A bounded log excerpt is in `run-log-excerpt.txt`.
+
 ## Activation
 | Item | Value |
 |---|---|
