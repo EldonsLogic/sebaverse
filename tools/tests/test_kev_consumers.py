@@ -50,6 +50,7 @@ RESERVED_TRIGGERS = {
     "scanner-a3-run.yml": "codex/scanner-a3-authorized-20261205-r2",
     "restricted-worker-proof.yml": "codex/worker-proof-authorized-20261203-r2",
     "cgroup-teardown-proof.yml": "codex/cgroup-proof-authorized-20261202",
+    "scanner-s2-run.yml": "codex/scanner-s2-authorized-20261207",  # AUTH-051 prepared; not yet pushed
 }
 
 
@@ -108,7 +109,7 @@ class WorkflowGuards(unittest.TestCase):
                         self.assertEqual(hashlib.sha256(data).hexdigest(), self.pin.sha256, name)
             for ref in re.findall(r"(?:--kev-pin|SEBAVERSE_KEV_PIN:)\s+(\S+)", text):
                 self.assertEqual(ref, PIN_REL, name)
-        self.assertEqual(seen, 4)  # 3 summarize-scan + parser scan-gate
+        self.assertEqual(seen, 5)  # 4 summarize-scan (incl. AUTH-051 S2) + parser scan-gate
 
     def test_reserved_trigger_refs_unchanged(self):
         for name, ref in RESERVED_TRIGGERS.items():

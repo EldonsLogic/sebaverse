@@ -899,6 +899,8 @@ CANARY_SIGNATURE_RE = re.compile(r"Sebaverse\.Canary\.[A-Za-z0-9_]{1,64}")
 COUNTED_SIGNATURE_SUFFIXES = (".hdb", ".hsb", ".ndb", ".ldb", ".mdb", ".msb")
 MAX_BOUND_DEFINITION_BYTES = 64 * 1024 * 1024
 BOUND_AUTHORITY = "AUTH-042"
+# Receipt labels a bound launcher may carry: AUTH-042 (prepared launcher) or AUTH-051 (S2 diagnostic preparation).
+BOUND_RECEIPT_AUTHORITIES = frozenset({BOUND_AUTHORITY, "AUTH-051"})
 
 LAUNCH_REFUSAL_CODES = frozenset({
     "image_ref_not_immutable", "image_unresolved", "image_id_changed", "binary_mismatch", "not_prepared",
@@ -1096,7 +1098,8 @@ class BoundScanLauncher:
 
     def __init__(self, *, image_ref, pinned_image_id, definitions_source_dir, definitions_pin, canary_bytes,
                  canary_signature, runner, popen, receipts_dir, scan_timeout=60,
-                 max_output_bytes=BOUND_MAX_OUTPUT_BYTES, sleep=None, monotonic=None):
+                 max_output_bytes=BOUND_MAX_OUTPUT_BYTES, sleep=None, monotonic=None,
+                 receipt_authority=BOUND_AUTHORITY):
         if not callable(runner) or not callable(popen):
             raise TypeError("BoundScanLauncher needs explicit runner and popen executors; there are no defaults")
         if type(image_ref) is not str or not (IMAGE_ID_RE.fullmatch(image_ref) or DIGEST_REF_RE.fullmatch(image_ref)):
@@ -1108,6 +1111,8 @@ class BoundScanLauncher:
             raise ScanLaunchRefused("canary_config_invalid")
         if (type(scan_timeout) not in (int, float) or not math.isfinite(scan_timeout) or scan_timeout <= 0
                 or type(max_output_bytes) is not int or max_output_bytes <= 0):
+            raise ScanLaunchRefused("invalid_config")
+        if receipt_authority not in BOUND_RECEIPT_AUTHORITIES:
             raise ScanLaunchRefused("invalid_config")
         files, created = _validate_pin(definitions_pin)
         source = Path(definitions_source_dir)
@@ -1131,6 +1136,7 @@ class BoundScanLauncher:
         self._sleep = sleep
         self._monotonic = monotonic
         self._verified: tuple[str, dict] | None = None
+        self._authority = receipt_authority
 
     # -- controller-owned configuration derived from the pin (never from a run)
     def controller_binding(self) -> dict:
@@ -1294,7 +1300,7 @@ class BoundScanLauncher:
         image_id, binaries = self._verified
         name = f"{BOUND_NAME_PREFIX}{invocation_id}"
         receipt: dict = {
-            "schema_version": 1, "authority": BOUND_AUTHORITY, "scanner_qualified": False,
+            "schema_version": 1, "authority": self._authority, "scanner_qualified": False,
             "note": ("Prepared bound launcher receipt. The canary and Known-viruses count are supporting evidence "
                      "only, not proof that every pinned definition loaded; this is not a scanner qualification."),
             "invocation_id": invocation_id, "container_name": name, "image_ref": self._image_ref,

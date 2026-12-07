@@ -1,6 +1,7 @@
 """Actual PostgreSQL check, opt-in only after the phase owner's native pre-use gate."""
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -184,5 +185,23 @@ print(json.dumps({"migrations": "applied", "postgres_family": 17, "psycopg_impl"
         'scan-invocation-spend-constraint-negatives',
     } <= set(ingestion_result['checks'])
     assert ingestion_result['actual_parser_scanner_or_sandbox'] is False
+    # AUTH-051 S2: the bound-launcher probe in its simulated mode (no container is started) on this real database.
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix="s2-simulated-") as s2_out:
+        s2 = subprocess.run(
+            [sys.executable, "backend/tests/ingestion/scanner_s2_probe.py", "--mode", "simulated", "--out-dir", s2_out],
+            cwd=root, env=env, capture_output=True, text=True, timeout=120,
+        )
+        try:
+            s2_result = json.loads(s2.stdout)
+        except ValueError:
+            s2_result = {}
+        if s2.returncode:
+            problems = [p for p in s2_result.get('problems', []) if re.fullmatch(r'[a-z0-9:-]{1,80}', str(p))]
+            last = [line for line in s2.stderr.splitlines() if line.startswith('Traceback') or 'Error' in line][-1:]
+            kind = re.sub(r'[^A-Za-z0-9_.]', '', last[0].split(':', 1)[0])[:60] if last else 'none'
+            pytest.fail(f"S2 simulated probe failed with exit {s2.returncode}; problems {problems}; error {kind}; connection details withheld.")
+    assert s2_result['mode'] == 'simulated' and s2_result['problems'] == [] and s2_result['scanner_qualified'] is False
+    assert len(s2_result['cases']) == 17 and len(s2_result['launch_receipts']) == 6
     result = json.loads(verified.stdout)
     assert result == {"migrations": "applied", "postgres_family": 17, "psycopg_impl": "python", "session_round_trip": "pass", "readiness": "ready"}

@@ -1,0 +1,250 @@
+"""AUTH-051 S2 pre-execution checks and held workflow guards. No docker, no network, fixed clocks."""
+import hashlib
+import importlib.util
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+_spec = importlib.util.spec_from_file_location("scanner_s2_under_test", ROOT / "tools/proofs/scanner_s2.py")
+s2 = importlib.util.module_from_spec(_spec)
+sys.modules[_spec.name] = s2
+_spec.loader.exec_module(s2)
+kp = s2.kp
+PIN = ROOT / "infra/security/kev-pin.json"
+KEV_BYTES = ROOT / "development/evidence/kev-pin-refresh-2026-12-07/raw/source-1.bytes"
+WORKFLOW = ROOT / ".github/workflows/scanner-s2-run.yml"
+REF = "codex/scanner-s2-authorized-20261207"
+NOW = datetime(2026, 12, 8, 0, 0, tzinfo=timezone.utc)  # inside the committed pin's proof window
+DIGESTS = {"index_digest": "sha256:" + "1" * 64, "platform_manifest_digest": "sha256:" + "2" * 64,
+           "config_digest": "sha256:" + "3" * 64}
+
+
+def _write(path, data):
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+
+class Fixture:
+    """A run directory shaped like the workflow's work/scanner-a2 after a passing rebuild and scan."""
+
+    def __init__(self):
+        self.dir = Path(tempfile.mkdtemp(prefix="s2-pre-"))
+        archive = self.dir / s2.ARCHIVE_NAME
+        archive.write_bytes(b"synthetic oci archive bytes")
+        self.archive_sha = hashlib.sha256(archive.read_bytes()).hexdigest()
+        self.receipt = {**s2.A2_RECIPE, "image_executed": False, "oci_archive_sha256": self.archive_sha,
+                        "platform_manifest_digest": DIGESTS["platform_manifest_digest"],
+                        "config_digest": DIGESTS["config_digest"]}
+        self.inspection = {"apk_layer_verified": True, "merged_permissions_verified": True,
+                           "archive_sha256": self.archive_sha, **DIGESTS}
+        pin = kp.load_kev_pin(PIN)
+        source = next(s for s in pin.sources if s["final_url"].startswith("https://www.cisa.gov/"))
+        raw = KEV_BYTES.read_bytes()
+        prov = kp.parse_kev_bytes(raw, source_url=source["final_url"], fetched_at=source["fetched_at"])
+        kp.save_kev_artifact(raw, prov, self.dir)
+        self.summary = {"created_at_utc": (NOW - timedelta(minutes=10)).isoformat(), "pipeline_verdict": "VERIFIED_PASS",
+                        "security_clearance_verdict": s2.CLEARED,
+                        "by_severity": {"critical": 0, "high": 0, "unknown": 0, "medium": 3},
+                        "kev_matches": 0, "ignored_matches": 0, "scanner_qualified": False,
+                        "kev_pin_sha256": pin.pin_sha256, "kev_provenance": prov.to_record()}
+        self.sbom = {"source": {"metadata": {"path": "work/scanner-a2/" + s2.ARCHIVE_NAME}}}
+        self.save()
+
+    def save(self):
+        _write(self.dir / "build-receipt.json", self.receipt)
+        _write(self.dir / "inspection.json", self.inspection)
+        _write(self.dir / "scan-summary.json", self.summary)
+        _write(self.dir / "image-sbom.json", self.sbom)
+
+    def cleanup(self):
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+
+class PreflightTests(unittest.TestCase):
+    def setUp(self):
+        self.fx = Fixture()
+        self.addCleanup(self.fx.cleanup)
+
+    def refused(self, code, now=NOW):
+        with self.assertRaises(s2.PreflightRefused) as caught:
+            s2.preflight(self.fx.dir, pin_path=PIN, now=now)
+        self.assertEqual(caught.exception.code, code)
+
+    def test_passing_run_directory(self):
+        record = s2.preflight(self.fx.dir, pin_path=PIN, now=NOW)
+        self.assertEqual(record["status"], "pass")
+        self.assertEqual(record["archive_sha256"], self.fx.archive_sha)
+        self.assertEqual(record["image_digests"], DIGESTS)
+        self.assertEqual(record["kev_catalog_version"], "2026.12.04")
+
+    def test_recipe_must_be_the_reviewed_a2_recipe(self):
+        for key in s2.A2_RECIPE:
+            with self.subTest(key=key):
+                saved = self.fx.receipt[key]
+                self.fx.receipt[key] = "sha256:" + "f" * 64
+                self.fx.save()
+                self.refused(f"recipe_mismatch:{key}")
+                self.fx.receipt[key] = saved
+                self.fx.save()
+
+    def test_archive_must_match_its_receipt(self):
+        (self.fx.dir / s2.ARCHIVE_NAME).write_bytes(b"other bytes")
+        self.refused("archive_digest_mismatch")
+
+    def test_inspection_must_pass_and_bind_the_archive(self):
+        self.fx.inspection["merged_permissions_verified"] = False
+        self.fx.save()
+        self.refused("inspection_not_passed")
+
+    def test_receipt_and_inspection_digests_must_agree(self):
+        self.fx.receipt["config_digest"] = "sha256:" + "9" * 64
+        self.fx.save()
+        self.refused("receipt_inspection_mismatch")
+
+    def test_scan_summary_must_be_from_this_run(self):
+        self.fx.summary["created_at_utc"] = (NOW - timedelta(hours=3)).isoformat()
+        self.fx.save()
+        self.refused("scan_summary_not_from_this_run")
+
+    def test_security_gate_must_be_cleared(self):
+        for mutate in (lambda s: s["by_severity"].update(high=1), lambda s: s.update(kev_matches=1),
+                       lambda s: s.update(security_clearance_verdict="NOT_CLEARED_BLOCKED_HIGH"),
+                       lambda s: s.update(pipeline_verdict="PIPELINE_NOT_VERIFIED"),
+                       lambda s: s.update(ignored_matches=1), lambda s: s["by_severity"].update(unknown=1)):
+            with self.subTest():
+                fx = Fixture()
+                self.addCleanup(fx.cleanup)
+                mutate(fx.summary)
+                fx.save()
+                with self.assertRaises(s2.PreflightRefused) as caught:
+                    s2.preflight(fx.dir, pin_path=PIN, now=NOW)
+                self.assertEqual(caught.exception.code, "security_gate_not_cleared")
+
+    def test_sbom_must_describe_the_archive(self):
+        self.fx.sbom["source"]["metadata"]["path"] = "something-else.tar"
+        self.fx.save()
+        self.refused("sbom_not_of_archive")
+
+    def test_stale_kev_refuses_with_no_override(self):
+        # One microsecond after the proof-consumer end (dateReleased + 7 days); summary age itself is fine.
+        late = datetime(2026, 12, 11, 18, 49, 17, 545901, tzinfo=timezone.utc)
+        self.fx.summary["created_at_utc"] = (late - timedelta(minutes=10)).isoformat()
+        self.fx.save()
+        self.refused("kev_evidence_not_current", now=late)
+        self.assertNotIn("override", json.dumps(s2.A2_RECIPE))
+        self.assertNotRegex((ROOT / "tools/proofs/scanner_s2.py").read_text(), r"(?i)--(force|skip|allow-stale)")
+
+    def test_kev_pin_must_be_the_committed_pin(self):
+        self.fx.summary["kev_pin_sha256"] = "0" * 64
+        self.fx.save()
+        self.refused("kev_pin_mismatch")
+
+    def test_tampered_kev_artifact_refuses(self):
+        (self.fx.dir / kp.RAW_NAME).write_bytes(b"{}")
+        self.refused("kev_evidence_not_current")
+
+
+class FakeDocker:
+    def __init__(self, image_id, load_rc=0):
+        self.image_id, self.load_rc, self.calls = image_id, load_rc, []
+
+    def __call__(self, cmd, **_kw):
+        self.calls.append(list(cmd))
+        if cmd[:2] == ["docker", "load"]:
+            return subprocess.CompletedProcess(cmd, self.load_rc, f"Loaded image ID: {self.image_id}\n", "")
+        if cmd[:3] == ["docker", "image", "inspect"]:
+            return subprocess.CompletedProcess(cmd, 0, self.image_id + "\n", "")
+        raise AssertionError(f"unexpected docker call {cmd[:2]}")
+
+
+class LoadImageTests(unittest.TestCase):
+    def setUp(self):
+        self.fx = Fixture()
+        self.addCleanup(self.fx.cleanup)
+        self.record = s2.preflight(self.fx.dir, pin_path=PIN, now=NOW)
+
+    def test_loaded_id_must_be_a_digest_of_the_preflighted_archive(self):
+        for name, value in DIGESTS.items():
+            docker = FakeDocker(value)
+            out = s2.load_image(self.fx.dir, self.record, runner=docker)
+            self.assertEqual((out["image_id"], out["matches"]), (value, [name]))
+            self.assertEqual([c[:2] for c in docker.calls], [["docker", "load"], ["docker", "image"]])
+            self.assertFalse(any(c[:2] in (["docker", "run"], ["docker", "create"]) for c in docker.calls))
+
+    def test_foreign_image_id_refuses(self):
+        with self.assertRaises(s2.PreflightRefused) as caught:
+            s2.load_image(self.fx.dir, self.record, runner=FakeDocker("sha256:" + "8" * 64))
+        self.assertEqual(caught.exception.code, "image_id_not_from_archive")
+
+    def test_archive_changed_after_preflight_refuses_before_docker(self):
+        (self.fx.dir / s2.ARCHIVE_NAME).write_bytes(b"swapped")
+        docker = FakeDocker(DIGESTS["index_digest"])
+        with self.assertRaises(s2.PreflightRefused) as caught:
+            s2.load_image(self.fx.dir, self.record, runner=docker)
+        self.assertEqual((caught.exception.code, docker.calls), ("archive_changed", []))
+
+    def test_failed_preflight_or_load_refuses(self):
+        with self.assertRaises(s2.PreflightRefused):
+            s2.load_image(self.fx.dir, {"status": "refused"}, runner=FakeDocker(DIGESTS["index_digest"]))
+        with self.assertRaises(s2.PreflightRefused) as caught:
+            s2.load_image(self.fx.dir, self.record, runner=FakeDocker(DIGESTS["index_digest"], load_rc=1))
+        self.assertEqual(caught.exception.code, "docker_load_failed")
+
+
+class WorkflowGuards(unittest.TestCase):
+    def setUp(self):
+        self.text = WORKFLOW.read_text(encoding="utf-8")
+
+    def test_trigger_is_only_the_reserved_ref(self):
+        on = re.search(r"^on:\n((?:\s+.*\n)+?)(?=^\S)", self.text, re.M).group(1)
+        self.assertEqual(re.findall(r"^\s+- (\S+)$", on, re.M), [REF])
+        for word in ("pull_request", "workflow_dispatch", "schedule", "workflow_run", "repository_dispatch"):
+            self.assertNotIn(word, self.text)
+
+    def test_one_attempt_guard_runs_first(self):
+        first = re.search(r"steps:\n\s+- name: (.*)\n\s+run: \|\n((?:\s{10}.*\n)+)", self.text)
+        self.assertEqual(first.group(1), "One attempt on the reserved ref only")
+        for line in (f'test "$GITHUB_REF" = "refs/heads/{REF}"', 'test "$GITHUB_RUN_ATTEMPT" = "1"',
+                     'test "$GITHUB_EVENT_NAME" = "push"', 'test -z "$(docker ps -aq)"'):
+            self.assertIn(line, first.group(2))
+
+    def test_limits_permissions_and_no_secrets(self):
+        self.assertIn("permissions:\n  contents: read\n", self.text)
+        self.assertIn("cancel-in-progress: false", self.text)
+        self.assertEqual(re.findall(r"^    timeout-minutes: (\d+)$", self.text, re.M), ["45"])
+        self.assertEqual(len(re.findall(r"^  \S+:$", self.text.split("jobs:", 1)[1], re.M)), 1)  # one job
+        for word in ("secrets.", "continue-on-error", "matrix", "--retry", "max-attempts", "GITHUB_TOKEN", "id-token"):
+            self.assertNotIn(word, self.text)
+        for uses in re.findall(r"uses: (\S+)", self.text):
+            self.assertRegex(uses, r"^[\w.-]+/[\w.-]+@[0-9a-f]{40}$")
+        self.assertIn("retention-days: 14", self.text)
+
+    def test_order_gate_before_load_before_any_container(self):
+        idx = {name: self.text.index(name) for name in (
+            "summarize-scan", "scanner_s2.py preflight", "check_reports.py --scope synthetic-ci",
+            "scanner_s2.py load-image", "--s2-real-image-id", "Assert no containers remain")}
+        self.assertEqual(sorted(idx, key=idx.get), list(idx))
+        self.assertNotIn("docker run", self.text)
+        self.assertNotIn("buildx build", self.text)  # the executed image is the scanned archive, not a second build
+
+    def test_no_official_definitions_or_registry_changes(self):
+        for word in ("freshclam", "database.clamav.net", "main.cvd", "daily.cvd", "approved-assets", "docker push",
+                     "docker login", "ghcr.io"):
+            self.assertNotIn(word, self.text)
+
+    def test_artifacts_are_bounded_receipts(self):
+        paths = re.search(r"path: \|\n((?:\s{12}\S.*\n)+)", self.text).group(1).split()
+        self.assertTrue(all(p.startswith("work/") and p.endswith(".json") for p in paths), paths)
+        self.assertNotIn("work/scanner-a2/image-sbom.json", paths)
+
+
+if __name__ == "__main__":
+    unittest.main()

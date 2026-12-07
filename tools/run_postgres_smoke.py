@@ -246,7 +246,30 @@ def cleanup_owned_resources(relay, container, network, envfile, home, executor=N
     return errors
 
 
-def main():
+S2_GITHUB_NAMES = ("GITHUB_ACTIONS", "GITHUB_REF", "GITHUB_RUN_ATTEMPT")
+
+
+def s2_commands(python, image_id, out_dir):
+    """AUTH-051 S2: migrate, then the bound-launcher probe in its real mode (it re-checks ref, attempt and image)."""
+    return [[python, "backend/manage.py", "migrate", "--noinput"],
+            [python, "backend/tests/ingestion/scanner_s2_probe.py", "--mode", "real", "--image-id", image_id,
+             "--out-dir", str(out_dir)]]
+
+
+def parse_args(argv=None):
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--s2-real-image-id", default=None,
+                        help="AUTH-051 S2 only: run the bound-launcher probe instead of the integration test.")
+    parser.add_argument("--s2-out-dir", type=Path, default=None)
+    args = parser.parse_args(argv)
+    if (args.s2_real_image_id is None) != (args.s2_out_dir is None):
+        parser.error("--s2-real-image-id and --s2-out-dir go together")
+    return args
+
+
+def main(argv=None):
+    args = parse_args(argv)
     # Gate verification happens before allocating a password, starting a container,
     # importing Psycopg or asking a client to contact PostgreSQL.
     if not sys.platform.startswith("linux"):
@@ -301,6 +324,11 @@ def main():
         relay = LoopbackRelay(address, 5432)
         port = str(relay.port)
         environment = client_environment(ROOT, suffix, password, port)
+        if args.s2_real_image_id is not None:
+            environment.update({name: os.environ.get(name, "") for name in S2_GITHUB_NAMES})
+            for command in s2_commands(str(ROOT / "backend/.venv/bin/python"), args.s2_real_image_id, args.s2_out_dir):
+                run(command, env=environment, timeout=900)
+            return  # the probe writes its own summary; teardown evidence is written below in `finally`
         run([str(ROOT / "backend/.venv/bin/python"), "-m", "pytest", "backend/tests/test_postgres_integration.py", "-q"], env=environment)
         result = {"status": "pass", "task": "DEV-006", "database": "PostgreSQL17 real instance",
                   "image": image, "source_reference": report["image_reference"], "platform_manifest_digest": report["platform_manifest_digest"],

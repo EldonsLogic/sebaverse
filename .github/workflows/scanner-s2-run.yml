@@ -1,0 +1,154 @@
+name: Reserved-ref AUTH-051 S2 bound-launcher diagnostic (one attempt, no retry)
+# Prepared under AUTH-051; activation needs a separate founder decision. Runs only on a push of the reviewed commit to
+# the reserved ref below, first attempt only. A GitHub "Re-run" is a second attempt and is refused by the guard step.
+# Synthetic fixtures and authored test signatures only; no official definitions, real uploads, secrets or registry.
+on:
+  push:
+    branches:
+      - codex/scanner-s2-authorized-20261207
+permissions:
+  contents: read
+concurrency:
+  group: scanner-s2-diagnostic
+  cancel-in-progress: false
+jobs:
+  s2-diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      UV_CACHE_DIR: ${{ github.workspace }}/work/cache/uv
+      GRYPE_DB_CACHE_DIR: ${{ github.workspace }}/work/cache/grype-db
+      GRYPE_CHECK_FOR_APP_UPDATE: 'false'
+      SYFT_CHECK_FOR_APP_UPDATE: 'false'
+    steps:
+      - name: One attempt on the reserved ref only
+        run: |
+          test "$GITHUB_ACTIONS" = "true"
+          test "$GITHUB_REF" = "refs/heads/codex/scanner-s2-authorized-20261207"
+          test "$GITHUB_RUN_ATTEMPT" = "1"
+          test "$GITHUB_EVENT_NAME" = "push"
+          test -z "$(docker ps -aq)"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version-file: .python-version
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e
+        with:
+          version: '0.11.14'
+          enable-cache: false
+      - name: Install locked backend packages
+        timeout-minutes: 5
+        run: uv sync --project backend --locked --no-build --no-install-project --python 3.12.13 --no-python-downloads --default-index https://pypi.org/simple
+      - name: S2, launcher and scanner helper unit tests (no container)
+        timeout-minutes: 5
+        run: |
+          python3 -B -m unittest discover -s tools/tests -p test_scanner_s2.py -v
+          python3 -B -m unittest discover -s tools/tests -p test_scanner_a3.py -v
+          SEBAVERSE_ENV=local DJANGO_DEBUG=1 backend/.venv/bin/python -m pytest -q backend/tests/ingestion/test_scanner_launcher_binding.py backend/tests/ingestion/test_scanner_s2_probe.py
+      - name: Host-download and cryptographically verify exact 24 Alpine APKs
+        timeout-minutes: 5
+        run: python3 -B tools/proofs/scanner_alpine.py fetch-verify --out-dir work/scanner-a2
+      - name: Enable OCI storage on disposable runner only
+        timeout-minutes: 3
+        run: |
+          test -z "$(docker ps -aq)"
+          sudo python3 - <<'PYCONFIG'
+          from pathlib import Path
+          import json
+          path = Path('/etc/docker/daemon.json')
+          data = json.loads(path.read_text()) if path.exists() else {}
+          data.setdefault('features', {})['containerd-snapshotter'] = True
+          path.parent.mkdir(parents=True, exist_ok=True)
+          path.write_text(json.dumps(data))
+          PYCONFIG
+          sudo systemctl restart docker
+      - name: Rebuild the A2 recipe offline (--network none, --no-scripts) and statically inspect
+        timeout-minutes: 8
+        run: python3 -B tools/proofs/scanner_alpine.py build-inspect --out-dir work/scanner-a2
+      - name: Download checksum-verified Syft and Grype scanners
+        timeout-minutes: 3
+        run: python3 tools/security/bootstrap.py --platform linux_amd64
+      - name: Scan the rebuilt OCI archive with the committed KEV pin (image is never started)
+        timeout-minutes: 8
+        run: |
+          .local/security-tools/syft oci-archive:work/scanner-a2/scanner-alpine.oci.tar -o syft-json=work/scanner-a2/image-sbom.json
+          .local/security-tools/grype sbom:work/scanner-a2/image-sbom.json -o json --file work/scanner-a2/image-cves.json
+          python3 -B tools/proofs/scanner_alpine.py summarize-scan --out-dir work/scanner-a2 --kev-pin infra/security/kev-pin.json --kev-json development/evidence/kev-pin-refresh-2026-12-07/raw/source-1.bytes
+      - name: Pre-execution check (recipe, archive, inspection, security gate, current KEV)
+        timeout-minutes: 2
+        run: python3 -B tools/proofs/scanner_s2.py preflight --a2-dir work/scanner-a2 --kev-pin infra/security/kev-pin.json --out work/scanner-s2/preflight.json
+      - name: Build and inspect Option C derived PostgreSQL OCI without executing it
+        timeout-minutes: 8
+        run: |
+          python3 tools/security/build_postgres_candidate.py
+          python3 tools/security/inspect_postgres_files.py
+      - name: Apply exact reviewed Ubuntu CI native patch
+        timeout-minutes: 8
+        run: |
+          sudo apt-get update --error-on=any
+          python3 tools/security/prepare_ci_native.py
+          python3 tools/security/download_ci_native.py
+          python3 tools/security/apply_ci_native_patch.py
+      - name: Identify actual patched system libpq chain and static symbol imports
+        timeout-minutes: 3
+        run: |
+          env -u LD_LIBRARY_PATH -u LD_PRELOAD -u LD_AUDIT python3 tools/security/native_chain.py --output-root work/f2-security
+          env -u LD_LIBRARY_PATH -u LD_PRELOAD -u LD_AUDIT backend/.venv/bin/python tools/security/native_symbols.py --output-root work/f2-security
+      - name: Catalog actual native packages and exact derived artifact
+        timeout-minutes: 5
+        run: |
+          .local/security-tools/syft dir:work/f2-security/native-root --override-default-catalogers dpkg-db-cataloger -o syft-json=work/f2-security/system-native-sbom.json
+          .local/security-tools/syft oci-archive:work/f2-security/postgres-derived.oci.tar -o syft-json=work/f2-security/image-sbom.json
+          python3 tools/security/postgres_core.py
+      - name: Record all advisory reports without starting database
+        timeout-minutes: 5
+        run: |
+          python3 tools/security/check_reports.py --capture-scans
+          cp development/evidence/kev-pin-refresh-2026-12-07/raw/source-1.bytes work/f2-security/kev.json
+      - name: Enforce native/image pre-use policy
+        timeout-minutes: 2
+        env:
+          SEBAVERSE_KEV_PIN: infra/security/kev-pin.json
+        run: python3 tools/security/check_reports.py --scope synthetic-ci
+      - name: Load exactly the preflighted scanner archive and pin its image ID
+        timeout-minutes: 3
+        run: python3 -B tools/proofs/scanner_s2.py load-image --a2-dir work/scanner-a2 --preflight work/scanner-s2/preflight.json --out work/scanner-s2/image-identity.json
+      - name: Bound launcher -> controller -> signed result -> bridge -> release gate on real PostgreSQL
+        timeout-minutes: 15
+        env:
+          SEBAVERSE_KEV_PIN: infra/security/kev-pin.json
+        run: |
+          image_id="$(python3 -c 'import json; print(json.load(open("work/scanner-s2/image-identity.json"))["image_id"])')"
+          env -u LD_LIBRARY_PATH -u LD_PRELOAD -u LD_AUDIT SEBAVERSE_SECURITY_SCOPE=synthetic-ci python3 tools/run_postgres_smoke.py --s2-real-image-id "$image_id" --s2-out-dir work/scanner-s2/probe
+      - name: Assert no containers remain and record it
+        if: always()
+        timeout-minutes: 2
+        run: |
+          remaining="$(docker ps -aq)"
+          echo "remaining containers: [${remaining}]" | tee -a "$GITHUB_STEP_SUMMARY"
+          mkdir -p work/scanner-s2
+          printf '{"remaining_containers": "%s"}\n' "${remaining}" > work/scanner-s2/final-teardown.json
+          test -z "${remaining}"
+      - name: Preserve bounded S2 diagnostic receipts (no key material; checked by the probe)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: scanner-s2-evidence
+          path: |
+            work/scanner-s2/preflight.json
+            work/scanner-s2/image-identity.json
+            work/scanner-s2/final-teardown.json
+            work/scanner-s2/probe/s2-summary.json
+            work/scanner-s2/probe/receipts/*.json
+            work/scanner-a2/apk-verification.json
+            work/scanner-a2/build-receipt.json
+            work/scanner-a2/inspection.json
+            work/scanner-a2/embedded-components.json
+            work/scanner-a2/scan-summary.json
+            work/scanner-a2/image-cves.json
+            work/scanner-a2/kev.provenance.json
+            work/f2-security/postgres-teardown.json
+          retention-days: 14
+          if-no-files-found: warn
