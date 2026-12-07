@@ -762,6 +762,49 @@ class OutputExitTimeoutTests(BoundBase):
         self.assertFalse(worker.is_alive(), "launch hung on a reader blocked in read()")
         run = box["run"]
         self.assertIn("timeout", run.launcher_errors)
+        self.assertIn("output_invalid", run.launcher_errors)
+        self.assertIn(["docker", "rm", "-f", f"sebaverse-p1-{INV}"], docker.calls)
+
+    def test_reader_exception_after_partial_or_full_output_is_invalid(self):
+        full = good_stdout()
+        for exc in (OSError("pipe broke"), SystemExit(3), KeyboardInterrupt()):
+            for served in (full[: len(full) // 2], full):
+                with self.subTest(exc=type(exc).__name__, partial=len(served) < len(full)):
+                    class Raising:
+                        def __init__(self, data, err):
+                            self.data, self.err, self.done = data, err, False
+
+                        def read(self, n):
+                            if not self.done:
+                                self.done = True
+                                return self.data
+                            raise self.err
+
+                        def close(self):
+                            pass
+
+                    docker = FakeDocker(lambda c, k, d=served, e=exc: FakeProc(c, 1, Raising(d, e), b""))
+                    run = self.launch(self.prepared(docker))
+                    self.assertIn("output_invalid", run.launcher_errors)
+                    self.assertIn(["docker", "rm", "-f", f"sebaverse-p1-{INV}"], docker.calls)
+
+    def test_reader_setup_failure_kills_and_reaps_client(self):
+        procs = []
+
+        def scan(c, k):
+            proc = FakeProc(c, 1, good_stdout(), b"")
+            procs.append(proc)
+            return proc
+
+        docker = FakeDocker(scan)
+        launcher = self.prepared(docker)
+        original = A3.threading.Thread.start
+        self.addCleanup(setattr, A3.threading.Thread, "start", original)
+        A3.threading.Thread.start = lambda self: (_ for _ in ()).throw(RuntimeError("no threads"))
+        with self.assertRaises(RuntimeError):
+            self.launch(launcher)
+        A3.threading.Thread.start = original
+        self.assertTrue(procs and procs[0].killed)
         self.assertIn(["docker", "rm", "-f", f"sebaverse-p1-{INV}"], docker.calls)
 
     def test_leftover_container_is_an_error(self):

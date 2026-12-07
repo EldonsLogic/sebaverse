@@ -1190,9 +1190,27 @@ class BoundScanLauncher:
 
     # -- one bound scan
     def _stream(self, argv: list) -> dict:
-        """Run the scan through `popen`, reading each pipe in a thread up to `max_output_bytes + 1` bytes."""
-        cap = self._max_output
+        """Run the scan through `popen`, reading each pipe in a thread up to `max_output_bytes + 1` bytes.
+
+        If reading itself fails (for example a thread cannot start), the client process is killed and reaped
+        before the exception propagates; `launch` still removes the container and runs the settle check.
+        """
         proc = self._popen(list(argv), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        try:
+            return self._pump(proc)
+        except BaseException:
+            try:
+                proc.kill()
+            except Exception:  # noqa: BLE001 - removal and settle follow in launch()
+                pass
+            try:
+                proc.wait(timeout=5)
+            except Exception:  # noqa: BLE001
+                pass
+            raise
+
+    def _pump(self, proc) -> dict:
+        cap = self._max_output
         bufs = {"stdout": bytearray(), "stderr": bytearray()}
         over, bad = threading.Event(), threading.Event()
 
