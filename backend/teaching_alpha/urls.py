@@ -9,6 +9,7 @@ urlpatterns = [
     path('', views.index),
     path('assets/<str:name>', views.asset),
     path('api/alpha/bootstrap', views.bootstrap),
+    path('api/alpha/lessons', views.lesson_list),
     path('api/alpha/start', views.start),
     path('api/alpha/action', views.action),
     path('api/alpha/state', views.state),

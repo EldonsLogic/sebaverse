@@ -8,11 +8,12 @@ from django.test import Client, override_settings
 import pytest
 
 from modules.curriculum.contracts import validate_bundle
-from teaching_alpha import content, service, views
+from teaching_alpha import lessons, service, views
 
 
 HOST = '127.0.0.1:5175'
 ORIGIN = f'http://{HOST}'
+LESSON = {'lesson_id': 'fractions-same-denominator'}
 
 
 @pytest.fixture(autouse=True)
@@ -102,13 +103,13 @@ def test_explicit_content_length_required(browser):
 
 def test_scope_denial_covers_read_write_and_replay(browser, monkeypatch):
     token = csrf(browser)
-    start = post(browser, 'start', {}, token)
+    start = post(browser, 'start', LESSON, token)
     assert start.status_code == 200
     revision = start.json()['revision']
     payload = cmd(revision, 'continue')
     assert post(browser, 'action', payload, token).status_code == 200
     live = service._scope
-    monkeypatch.setattr(service, '_scope', lambda session_id: replace(live(session_id), consent_valid=False))
+    monkeypatch.setattr(service, '_scope', lambda *args: replace(live(*args), consent_valid=False))
     error(browser.get('/api/alpha/state'), 403, 'scope_denied')
     error(browser.get('/api/alpha/source'), 403, 'scope_denied')
     error(post(browser, 'action', payload, token), 403, 'scope_denied')
@@ -117,7 +118,7 @@ def test_scope_denial_covers_read_write_and_replay(browser, monkeypatch):
 
 def test_forged_and_stale_actions_do_not_mutate(browser):
     token = csrf(browser)
-    start = post(browser, 'start', {}, token)
+    start = post(browser, 'start', LESSON, token)
     assert start.status_code == 200
     revision = start.json()['revision']
     for payload in (
@@ -135,13 +136,13 @@ def test_bad_or_expired_cookie_and_separate_session(browser, monkeypatch):
     monkeypatch.setattr(service, 'monotonic', lambda: time)
     token = csrf(browser)
     error(browser.get('/api/alpha/state'), 410, 'session_expired')
-    first = post(browser, 'start', {}, token)
+    first = post(browser, 'start', LESSON, token)
     assert first.status_code == 200
     other = Client(enforce_csrf_checks=True, HTTP_HOST=HOST)
     other.cookies['alpha_session'] = '0' * 64
     error(other.get('/api/alpha/state'), 410, 'session_expired')
     other_token = csrf(other)
-    second = post(other, 'start', {}, other_token)
+    second = post(other, 'start', LESSON, other_token)
     assert second.status_code == 200
     assert post(browser, 'action', cmd(first.json()['revision'], 'continue'), token).status_code == 200
     assert other.get('/api/alpha/state').json()['revision'] == second.json()['revision']
@@ -152,10 +153,10 @@ def test_bad_or_expired_cookie_and_separate_session(browser, monkeypatch):
 
 def test_replaced_shared_cookie_does_not_accept_held_old_action(browser):
     token = csrf(browser)
-    first = post(browser, 'start', {}, token)
+    first = post(browser, 'start', LESSON, token)
     assert first.status_code == 200
     held = cmd(first.json()['revision'], 'continue')
-    replacement = post(browser, 'start', {}, token)
+    replacement = post(browser, 'start', LESSON, token)
     assert replacement.status_code == 200
     current = replacement.json()
     assert current['stage'] == first.json()['stage'] == 'explanation'
@@ -167,10 +168,10 @@ def test_replaced_shared_cookie_does_not_accept_held_old_action(browser):
 
 def test_fixture_is_valid_and_source_expiry_cannot_be_bypassed(browser, monkeypatch):
     sample = datetime(2026, 11, 30, tzinfo=timezone.utc)
-    assert len(validate_bundle(content.BUNDLE, now=sample)) == 10
+    assert len(validate_bundle(lessons.get('fractions-same-denominator').bundle, now=sample)) == 10
     monkeypatch.setattr(service, '_utc_now', lambda: sample)
     token = csrf(browser)
-    start = post(browser, 'start', {}, token)
+    start = post(browser, 'start', LESSON, token)
     assert start.status_code == 200
     command = cmd(start.json()['revision'], 'continue')
     assert browser.get('/api/alpha/source').status_code == 200
@@ -178,7 +179,7 @@ def test_fixture_is_valid_and_source_expiry_cannot_be_bypassed(browser, monkeypa
     error(browser.get('/api/alpha/source'), 503, 'source_unavailable')
     error(post(browser, 'action', command, token), 503, 'source_unavailable')
     assert next(iter(service._sessions.values())).revision == command['revision']
-    error(post(browser, 'start', {}, token), 503, 'source_unavailable')
+    error(post(browser, 'start', LESSON, token), 503, 'source_unavailable')
 
 
 def test_static_route_only_serves_fixed_build_assets(browser, monkeypatch, tmp_path):
@@ -221,7 +222,7 @@ def test_settings_require_local_explicit_opt_in_and_use_dummy_database(monkeypat
 @pytest.mark.parametrize(('hints', 'fresh', 'expected'), [(True, 'c', True), (False, 'a', False)])
 def test_connected_session_evidence_source_and_replay(browser, hints, fresh, expected):
     token = csrf(browser)
-    start = post(browser, 'start', {}, token)
+    start = post(browser, 'start', LESSON, token)
     assert start.status_code == 200
     cookie = start.cookies['alpha_session']
     assert cookie['httponly'] and cookie['samesite'] == 'Strict' and not cookie['expires']
@@ -240,13 +241,13 @@ def test_connected_session_evidence_source_and_replay(browser, hints, fresh, exp
         return command
 
     action('continue')
-    assert view['question']['phase'] == 'guided' and view['question']['hint'] is None
+    assert view['question']['phase'] == 'guided' and view['question']['hints'] == []
     assert set(choice['id'] for choice in view['question']['choices']) == {'a', 'b', 'c'}
     for marker in ('correct', 'rubric', 'evidence', 'event_id', 'tenant_id'):
         assert marker not in json.dumps(view)
     if hints:
         action('hint')
-        assert view['question']['hint_used'] and view['question']['hint']
+        assert view['question']['hint_used'] and view['question']['hints']
         error(post(browser, 'action', cmd(view['revision'], 'hint', command_id='extra-hint'), token), 409, 'invalid_action')
     answer = action('answer', 'b')
     assert view['feedback']['correct'] is True
