@@ -19,6 +19,10 @@ Pure standard-library coordination model for DEV-010 / RISK-F3-004:
   modules.ingestion.contracts.verify_manifest and
   workers.parser.launcher_preflight.prepare_request) and a ScanAttestation
   ready for ReleaseGate.record_clean_scan only when every invariant holds.
+- Also emits a separate result envelope (workers.parser.scan_result_envelope)
+  signed with a distinct result_key over the controller-measured source,
+  invocation, registry scanner and mapped definitions/argument digests; the
+  broker and authority bridge accept a clean scan only through it.
 
 Explicit non-claims:
 - Models and tests the trusted scanner-controller attestation boundary outside
@@ -53,6 +57,12 @@ from .dispatch_deadline import (
 from .dispatch_provisioner import RegistryBinding
 from .keyless_transport import _snapshot_expected
 from .release_gate import ScanAttestation, SourceIdentity
+from .scan_result_envelope import (
+    MAX_TTL_SECONDS,
+    SCHEMA as _RESULT_SCHEMA,
+    ScanResultEnvelopeError,
+    sign_scan_result,
+)
 from .scan_result_mapper import map_scan_run
 from .scan_verdict import ScanVerdict
 
@@ -227,6 +237,7 @@ class SignedScanResult:
     measured_sha256: str
     envelope: Mapping[str, object]
     attestation: ScanAttestation
+    result_envelope: Mapping[str, object]
 
     def __post_init__(self) -> None:
         if not _matches(_ASCII_TOKEN_128, self.dispatch_id):
@@ -248,6 +259,7 @@ class SignedScanResult:
             raise ScannerControllerError("invalid_argument")
         frozen_envelope = _freeze_envelope(self.envelope)
         object.__setattr__(self, "envelope", frozen_envelope)
+        object.__setattr__(self, "result_envelope", _freeze_envelope(self.result_envelope))
 
     def as_envelope_dict(self) -> dict[str, object]:
         """Return a fresh mutable copy of the signed scan envelope."""
@@ -257,6 +269,13 @@ class SignedScanResult:
         return {
             "payload": dict(payload),
             "signature": self.envelope["signature"],
+        }
+
+    def as_result_envelope_dict(self) -> dict[str, object]:
+        """Return a fresh mutable copy of the controller-signed result envelope (broker/bridge input)."""
+        return {
+            "payload": dict(self.result_envelope["payload"]),
+            "signature": self.result_envelope["signature"],
         }
 
 
@@ -333,6 +352,7 @@ class ScannerController:
         supervisor_epoch: int,
         grant: ScanGrant,
         scan_key: bytes,
+        result_key: bytes,
         source_reader: Callable[[], bytes],
         scan_run_runner: Callable[[str], ScanRunRecord],
         now_before: datetime,
@@ -348,9 +368,11 @@ class ScannerController:
         created_at). The mapper pre-validates the definitions snapshots, but that the launcher mounts the measured
         directory read-only at scan_path remains a launcher contract. Signs only when the mapper result is clean
         AND its verdict binds the measured source hash, registry scanner_id and the grant rules digest.
+        `result_key` (exact bytes, 32-4096, different from `scan_key`) signs the separate result envelope the
+        broker and authority bridge verify.
         """
 
-        def check(result: object, invocation_id: str, measured_bytes: int, measured_sha256: str) -> None:
+        def check(result: object, invocation_id: str, measured_bytes: int, measured_sha256: str) -> ScanVerdict:
             if type(result) is not ScanRunRecord:
                 raise ScannerControllerError("runner_failed")
             token = result.invocation_id
@@ -396,11 +418,13 @@ class ScannerController:
                 or not hmac.compare_digest(verdict.definitions_sha256, grant.expected_rules_digest)
             ):
                 raise ScannerControllerError("verdict_rejected", scan_status="error", scan_reasons=("verdict_binding_mismatch",))
+            return verdict
 
         return self._attest(
             supervisor_epoch=supervisor_epoch,
             grant=grant,
             scan_key=scan_key,
+            result_key=result_key,
             source_reader=source_reader,
             scan_run_runner=scan_run_runner,
             check=check,
@@ -416,9 +440,10 @@ class ScannerController:
         supervisor_epoch: int,
         grant: ScanGrant,
         scan_key: bytes,
+        result_key: bytes,
         source_reader: Callable[[], bytes],
         scan_run_runner: Callable[[str], object],
-        check: Callable[[object, str, int, str], None],
+        check: Callable[[object, str, int, str], ScanVerdict],
         now_before: datetime,
         now_before_monotonic_ns: int,
         now_after: datetime,
@@ -436,6 +461,12 @@ class ScannerController:
             if (
                 type(scan_key) is not bytes
                 or not _MIN_KEY_BYTES <= len(scan_key) <= _MAX_KEY_BYTES
+            ):
+                raise ScannerControllerError("invalid_argument")
+            if (
+                type(result_key) is not bytes
+                or not _MIN_KEY_BYTES <= len(result_key) <= _MAX_KEY_BYTES
+                or hmac.compare_digest(result_key, scan_key)
             ):
                 raise ScannerControllerError("invalid_argument")
             if not callable(source_reader) or not callable(scan_run_runner):
@@ -510,7 +541,7 @@ class ScannerController:
                 raise ScannerControllerError("runner_failed")
 
             # 6. Strictly validate the runner result; fail closed on any anomaly.
-            check(result, invocation_id, measured_bytes, measured_sha256)
+            verdict = check(result, invocation_id, measured_bytes, measured_sha256)
 
             # 7. Re-check deadline at post-scan sample and advance clock watermarks.
             remaining_after: int | None = None
@@ -553,7 +584,33 @@ class ScannerController:
                 status="clean",
             )
 
-            # 10. Return immutable SignedScanResult.
+            # 10. Sign the result envelope over controller-owned facts only. Its expiry never exceeds the grant's
+            # scan expiry nor the verifier's bounded window after the post-scan clock sample.
+            after_delta = now_after - _EPOCH
+            after_ts = after_delta.days * 86_400 + after_delta.seconds
+            result_envelope: dict[str, object] | None = None
+            try:
+                result_envelope = sign_scan_result(
+                    {
+                        "schema": _RESULT_SCHEMA,
+                        "dispatch_id": dispatch_id,
+                        "source_sha256": measured_sha256,
+                        "byte_count": measured_bytes,
+                        "invocation_id": invocation_id,
+                        "scanner_id": grant.registry.scanner_id,
+                        "definitions_sha256": verdict.definitions_sha256,
+                        "scan_args_sha256": verdict.scan_args_sha256,
+                        "status": "clean",
+                        "expires_at": min(expires_at_ts, after_ts + MAX_TTL_SECONDS),
+                    },
+                    result_key,
+                )
+            except ScanResultEnvelopeError:
+                result_envelope = None
+            if result_envelope is None:
+                raise ScannerControllerError("verdict_rejected", scan_status="error", scan_reasons=("result_sign_failed",))
+
+            # 11. Return immutable SignedScanResult.
             return SignedScanResult(
                 dispatch_id=dispatch_id,
                 invocation_id=invocation_id,
@@ -563,4 +620,5 @@ class ScannerController:
                 measured_sha256=measured_sha256,
                 envelope={"payload": payload, "signature": signature},
                 attestation=attestation,
+                result_envelope=result_envelope,
             )

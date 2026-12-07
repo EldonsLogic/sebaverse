@@ -14,6 +14,7 @@ from workers.parser.digital_pdf import _validated_expected
 from workers.parser.keyless_transport import _snapshot_expected
 from workers.parser.release_gate import ReleaseGateError
 from workers.parser.scan_verdict import ScanVerdict
+from tests.ingestion import scan_result_fixture as scan_results
 
 
 def test_all_dispatches_invalidates_unrelated_registered_objects_and_preserves_default():
@@ -103,7 +104,7 @@ def test_bridge_database_failure_is_content_free_and_unchained(monkeypatch):
     for operation in [
         lambda: bridge.register_claim(1, 'fixture-parser.v1', None, None, None),
         lambda: bridge.release_stage(1, None, lambda: True),
-        lambda: bridge.record_clean_scan(1, ScanVerdict('fixture', 'a' * 64, 'clean', 'b' * 64, 'c' * 64), None),
+        lambda: bridge.record_clean_scan(1, {'payload': {}, 'signature': '0' * 64}, None),
     ]:
         with pytest.raises(ReleaseGateError) as caught:
             operation()
@@ -662,63 +663,243 @@ def test_cleanup_internal_seam_keeps_default_and_keyword_only_contract(monkeypat
         cleanup.run_batch(None, 1, lambda *args: None)
 
 
-def test_record_clean_scan_refuses_plain_dict_and_non_clean_verdict(monkeypatch):
+def test_record_clean_scan_refuses_non_dict_results_before_database(monkeypatch):
     from modules.ingestion import authority_bridge as module
     bridge = module.SyntheticAuthorityBridge(ReleaseGate(supervisor_epoch=1), 1)
     monkeypatch.setattr(module, 'connection', SimpleNamespace(in_atomic_block=False))
     monkeypatch.setattr(module.transaction, 'get_autocommit', lambda: True)
-    # Neither shape may reach the database: a DB touch would raise authority_denied, not invalid_argument.
+    # None of these may reach the database: a DB touch would raise authority_denied, not invalid_argument.
     def private_failure(*args, **kwargs):
         raise AssertionError('database reached')
     monkeypatch.setattr(module.DispatchStageClaim.objects, 'filter', private_failure)
-    for bad in ({'asset_id': 'fixture', 'sha256': 'a' * 64, 'status': 'clean'},
-                ScanVerdict('fixture', 'a' * 64, 'infected', 'b' * 64, 'c' * 64),
-                ScanVerdict('fixture', 'a' * 64, 'incomplete', 'b' * 64, 'c' * 64), None, 'clean'):
+    for bad in (ScanVerdict('fixture', 'a' * 64, 'clean', 'b' * 64, 'c' * 64),
+                ScanVerdict('fixture', 'a' * 64, 'infected', 'b' * 64, 'c' * 64), None, 'clean',
+                scan_results.StrSub('clean'), [], SimpleNamespace(payload={}, signature='0' * 64)):
         with pytest.raises(ReleaseGateError) as caught:
             bridge.record_clean_scan(1, bad, None)
         assert caught.value.code == 'invalid_argument'
 
 
-@pytest.mark.parametrize('scanner_id,sha', [('other-scanner', 'a' * 64), ('fixture', 'f' * 64)])
-def test_record_clean_scan_rejects_verdict_not_matching_registration(monkeypatch, scanner_id, sha):
-    from modules.ingestion import authority_bridge as module
-    bridge = module.SyntheticAuthorityBridge(ReleaseGate(supervisor_epoch=1), 1)
-    monkeypatch.setattr(module, 'connection', SimpleNamespace(in_atomic_block=False))
-    monkeypatch.setattr(module.transaction, 'get_autocommit', lambda: True)
-    dispatch = uuid4()
-    registration = SimpleNamespace(scanner_id='fixture', expected={'source_sha256': 'a' * 64},
-                                   matches_scanner=lambda claim: True)
-    bridge._registrations[dispatch] = registration
-    monkeypatch.setattr(module, '_committed_claim', lambda claim_id: SimpleNamespace(dispatch_id=dispatch))
-    with pytest.raises(ReleaseGateError) as caught:
-        bridge.record_clean_scan(1, ScanVerdict(scanner_id, sha, 'clean', 'b' * 64, 'c' * 64), None)
-    assert caught.value.code == 'invalid_argument'
+_SCANNER = 'fixture-scanner.v1'
 
 
-@pytest.mark.parametrize('registry', ['empty', 'wrong_definitions', 'wrong_args', 'matching'])
-def test_record_clean_scan_requires_server_registry_to_pin_both_digests(monkeypatch, registry):
+@pytest.fixture
+def scan_bridge(monkeypatch):
+    """Bridge with a real gate registration and a spy on the gate's record_clean_scan; no database."""
     from modules.ingestion import authority_bridge as module, service
-    bridge = module.SyntheticAuthorityBridge(ReleaseGate(supervisor_epoch=1), 1)
+    gate = ReleaseGate(supervisor_epoch=1)
+    expected, source, _ = register(gate)
+    bridge = module.SyntheticAuthorityBridge(gate, 1)
     monkeypatch.setattr(module, 'connection', SimpleNamespace(in_atomic_block=False))
     monkeypatch.setattr(module.transaction, 'get_autocommit', lambda: True)
-    dispatch = uuid4()
-    bridge._registrations[dispatch] = SimpleNamespace(
-        scanner_id='fixture', expected={'source_sha256': 'a' * 64}, matches_scanner=lambda claim: True)
-    monkeypatch.setattr(module, '_committed_claim', lambda claim_id: SimpleNamespace(dispatch_id=dispatch))
-    row = {'kind': 'scanner', 'id': 'fixture', 'reviewed': True, 'scope': 'authored_fixture_only',
-           'source_hashes': ['a' * 64], 'definitions_sha256': 'b' * 64, 'scan_args_sha256': 'c' * 64}
-    if registry == 'wrong_definitions':
-        row['definitions_sha256'] = '1' * 64
-    elif registry == 'wrong_args':
-        row['scan_args_sha256'] = '2' * 64
-    monkeypatch.setattr(service, 'RUNTIME_ASSETS',
-                        service.RuntimeAssets() if registry == 'empty' else service.RuntimeAssets((row,)))
-    def reached_attestation(**kwargs):
-        raise RuntimeError('control: all verdict checks passed')
-    monkeypatch.setattr(module, 'ScanAttestation', reached_attestation)
-    bridge._registrations[dispatch].source_identity = None
+    claims = {1: SimpleNamespace(dispatch_id=UUID(DISPATCH_A))}
+    monkeypatch.setattr(module, '_committed_claim', lambda claim_id: claims[claim_id])
+    bridge._registrations[UUID(DISPATCH_A)] = SimpleNamespace(
+        scanner_id=_SCANNER, expected=dict(expected), source_identity=source, matches_scanner=lambda claim: True)
+    monkeypatch.setattr(service, 'RUNTIME_ASSETS', service.RuntimeAssets(({
+        'kind': 'scanner', 'id': _SCANNER, 'reviewed': True, 'scope': 'authored_fixture_only',
+        'source_hashes': [expected['source_sha256']], 'definitions_sha256': scan_results.DEFINITIONS,
+        'scan_args_sha256': scan_results.SCAN_ARGS},)))
+    scan_results.grant_result_key(monkeypatch, service, _SCANNER)
+    recorded = []
+    monkeypatch.setattr(ReleaseGate, 'record_clean_scan', lambda self, **kwargs: recorded.append(kwargs))
+    binding = {'dispatch_id': DISPATCH_A, 'source_sha256': expected['source_sha256'],
+               'byte_count': expected['byte_count']}
+
+    def assert_untouched():
+        assert recorded == []
+        assert gate._dispatches[DISPATCH_A].clean_scan is None
+
+    return SimpleNamespace(bridge=bridge, gate=gate, recorded=recorded, binding=binding, claims=claims,
+                           expected=expected, sign=lambda **o: scan_results.signed_result(binding, _SCANNER, **o),
+                           assert_untouched=assert_untouched, service=service)
+
+
+def _expiry():
+    from datetime import datetime, timedelta, timezone
+    return datetime.now(timezone.utc).replace(microsecond=0) + timedelta(seconds=30)
+
+
+def _refused(bridge, result, code='invalid_argument'):
     with pytest.raises(ReleaseGateError) as caught:
-        bridge.record_clean_scan(1, ScanVerdict('fixture', 'a' * 64, 'clean', 'b' * 64, 'c' * 64), None)
-    # Passing control: a matching registry gets past every check and fails only at the patched attestation
-    # (content-free authority_denied); every mismatching registry is refused earlier with invalid_argument.
-    assert caught.value.code == ('authority_denied' if registry == 'matching' else 'invalid_argument')
+        bridge.record_clean_scan(1, result, _expiry())
+    assert caught.value.code == code
+    assert caught.value.__cause__ is None and caught.value.__context__ is None
+
+
+@pytest.mark.parametrize('case', scan_results.BAD_CASES)
+def test_record_clean_scan_refuses_every_unauthenticated_or_unbound_result(scan_bridge, case):
+    _refused(scan_bridge.bridge, scan_results.bad_results(scan_bridge.binding, _SCANNER)[case])
+    scan_bridge.assert_untouched()
+
+
+def test_record_clean_scan_accepts_controller_result_once_and_refuses_replay(scan_bridge):
+    good = scan_bridge.sign()
+    scan_bridge.bridge.record_clean_scan(1, good, _expiry())
+    assert len(scan_bridge.recorded) == 1
+    attestation = scan_bridge.recorded[0]['attestation']
+    assert (attestation.dispatch_id, attestation.scanner_id, attestation.status) == (DISPATCH_A, _SCANNER, 'clean')
+    assert dict(attestation.expected) == scan_bridge.expected
+    # Same envelope again, and a copy re-presented: the invocation id is spent before the gate is asked.
+    for replay in (good, {'payload': dict(good['payload']), 'signature': good['signature']}):
+        _refused(scan_bridge.bridge, replay)
+    assert len(scan_bridge.recorded) == 1
+
+
+@pytest.mark.parametrize('late', ['one_year', 'one_second', 'half_second', 'naive', 'not_datetime'])
+def test_record_clean_scan_refuses_attestation_outliving_the_signed_result(scan_bridge, late):
+    from datetime import datetime, timedelta, timezone
+    signed = scan_bridge.sign(expires_in=5)
+    limit = datetime.fromtimestamp(signed['payload']['expires_at'], timezone.utc)
+    value = {'one_year': limit + timedelta(days=365), 'one_second': limit + timedelta(seconds=1),
+             'half_second': limit + timedelta(microseconds=500_000), 'naive': limit.replace(tzinfo=None),
+             'not_datetime': signed['payload']['expires_at']}[late]
+    with pytest.raises(ReleaseGateError) as caught:
+        scan_bridge.bridge.record_clean_scan(1, signed, value)
+    assert caught.value.code == 'invalid_argument'
+    scan_bridge.assert_untouched()
+    # Positive control: exactly the signed expiry is accepted and carried by the attestation.
+    scan_bridge.bridge.record_clean_scan(1, signed, limit)
+    assert scan_bridge.recorded[0]['attestation'].scan_expires_at == limit
+
+
+def test_invocation_is_spent_before_the_gate_even_when_gate_refuses(scan_bridge, monkeypatch):
+    calls = []
+
+    def refusing_gate(self, **kwargs):
+        calls.append(kwargs)
+        raise ReleaseGateError('deadline_denied')
+
+    monkeypatch.setattr(ReleaseGate, 'record_clean_scan', refusing_gate)
+    good = scan_bridge.sign()
+    with pytest.raises(ReleaseGateError) as caught:
+        scan_bridge.bridge.record_clean_scan(1, good, _expiry())
+    assert caught.value.code == 'deadline_denied'
+    _refused(scan_bridge.bridge, good)
+    assert len(calls) == 1
+
+
+def test_concurrent_presentations_of_one_envelope_reach_the_gate_once(scan_bridge, monkeypatch):
+    import threading
+    calls, outcomes = [], []
+    barrier = threading.Barrier(2)
+
+    def slow_gate(self, **kwargs):
+        calls.append(kwargs)
+        return None
+
+    monkeypatch.setattr(ReleaseGate, 'record_clean_scan', slow_gate)
+    good = scan_bridge.sign()
+    # Widen the check-then-add window: each membership check waits (briefly) for the other thread to be inside
+    # it too. Under the bridge's lock only one thread can be there, so the wait times out harmlessly; without the
+    # lock both threads pass the check together and both reach the gate.
+    inside = threading.Barrier(2)
+
+    class RacingSet(set):
+        def __contains__(self, item):
+            found = super().__contains__(item)  # decide first, then hold the window open before the add
+            try:
+                inside.wait(timeout=0.5)
+            except threading.BrokenBarrierError:
+                pass
+            return found
+
+    scan_bridge.bridge._used_invocations = RacingSet(scan_bridge.bridge._used_invocations)
+
+    def present():
+        barrier.wait(timeout=5)
+        try:
+            scan_bridge.bridge.record_clean_scan(1, good, _expiry())
+            outcomes.append('ok')
+        except ReleaseGateError as error:
+            outcomes.append(error.code)
+
+    threads = [threading.Thread(target=present) for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=10)
+    assert sorted(outcomes) == ['invalid_argument', 'ok']
+    assert len(calls) == 1
+
+
+def test_record_clean_scan_refuses_envelope_from_previous_dispatch(scan_bridge):
+    previous = scan_results.signed_result({**scan_bridge.binding, 'dispatch_id': DISPATCH_B}, _SCANNER)
+    _refused(scan_bridge.bridge, previous)
+    scan_bridge.assert_untouched()
+    # Positive control: the current dispatch's envelope is accepted.
+    scan_bridge.bridge.record_clean_scan(1, scan_bridge.sign(), _expiry())
+    assert len(scan_bridge.recorded) == 1
+
+
+@pytest.mark.parametrize('missing', ['key', 'registry', 'key_for_other_scanner', 'ambiguous_registry'])
+def test_record_clean_scan_requires_server_key_and_registry_row(scan_bridge, monkeypatch, missing):
+    service = scan_bridge.service
+    if missing == 'key':
+        monkeypatch.setattr(service, 'SCAN_RESULT_KEYS', scan_results.MappingProxyType({}))
+    elif missing == 'key_for_other_scanner':
+        monkeypatch.setattr(service, 'SCAN_RESULT_KEYS', scan_results.MappingProxyType(
+            {'other-scanner.v1': scan_results.RESULT_KEY}))
+    elif missing == 'registry':
+        monkeypatch.setattr(service, 'RUNTIME_ASSETS', service.RuntimeAssets())
+    else:
+        row = service.RUNTIME_ASSETS.records[0]
+        monkeypatch.setattr(service, 'RUNTIME_ASSETS', service.RuntimeAssets(
+            (row, {**row, 'scan_args_sha256': '2' * 64})))
+    _refused(scan_bridge.bridge, scan_bridge.sign())
+    scan_bridge.assert_untouched()
+
+
+def test_record_clean_scan_refuses_registration_for_another_dispatch(scan_bridge):
+    # The claim's dispatch must equal the registration's own dispatch binding.
+    scan_bridge.bridge._registrations[UUID(DISPATCH_B)] = scan_bridge.bridge._registrations[UUID(DISPATCH_A)]
+    scan_bridge.claims[2] = SimpleNamespace(dispatch_id=UUID(DISPATCH_B))
+    with pytest.raises(ReleaseGateError) as caught:
+        scan_bridge.bridge.record_clean_scan(2, scan_results.signed_result(
+            {**scan_bridge.binding, 'dispatch_id': DISPATCH_B}, _SCANNER), _expiry())
+    assert caught.value.code == 'authority_denied'
+    scan_bridge.assert_untouched()
+
+
+def test_record_clean_scan_end_to_end_from_controller(scan_bridge, monkeypatch):
+    """Positive path: ScannerController.attest_scan_run -> bridge.record_clean_scan -> gate."""
+    from datetime import datetime, timedelta, timezone
+    import time as _time
+    from tests.ingestion import test_scanner_controller as ctl
+    from workers.parser.scan_result_mapper import measure_definitions
+    from workers.parser.scan_verdict import clamscan_args_digest
+    from workers.parser.scanner_controller import ScanGrant, ScannerController
+
+    service = scan_bridge.service
+    raw = ctl._clean_pdf_bytes()
+    expected = ctl._make_expected(raw, dispatch_id=DISPATCH_A)
+    registration = scan_bridge.bridge._registrations[UUID(DISPATCH_A)]
+    registration.scanner_id = ctl.SCANNER_ID_A
+    registration.expected = dict(expected)
+    monkeypatch.setattr(service, 'RUNTIME_ASSETS', service.RuntimeAssets(({
+        'kind': 'scanner', 'id': ctl.SCANNER_ID_A, 'reviewed': True, 'scope': 'authored_fixture_only',
+        'source_hashes': [expected['source_sha256']], 'definitions_sha256': ctl.RULES_DIGEST_A,
+        'scan_args_sha256': clamscan_args_digest(ctl.ARGV)},)))
+    scan_results.grant_result_key(monkeypatch, service, ctl.SCANNER_ID_A, ctl.RESULT_KEY_A)
+    issued = datetime.fromtimestamp(int(_time.time()), timezone.utc)
+    issued_ns = _time.monotonic_ns()
+    snap = measure_definitions(ctl.SIGS, scan_path='/sigs', created_at=(issued - timedelta(seconds=5)).isoformat())
+    grant = ScanGrant(
+        supervisor_epoch=ctl.EPOCH_1, expected=expected, source_identity=ctl._make_source_identity(raw),
+        registry=ctl._make_registry(), expected_rules_digest=ctl.RULES_DIGEST_A,
+        deadline=ctl._make_deadline(issued_at=issued, issued_monotonic_ns=issued_ns),
+        job_expires_at=issued + timedelta(seconds=50), scan_expires_at=issued + timedelta(seconds=45),
+    )
+    signed = ScannerController(supervisor_epoch=ctl.EPOCH_1, definitions_expected=ctl.PIN).attest_scan_run(
+        supervisor_epoch=ctl.EPOCH_1, grant=grant, scan_key=ctl.SCAN_KEY_A, result_key=ctl.RESULT_KEY_A,
+        source_reader=lambda: raw,
+        scan_run_runner=lambda inv: ctl._record(raw, inv, definitions_before=snap, definitions_after=snap),
+        now_before=issued + timedelta(seconds=1), now_before_monotonic_ns=issued_ns + ctl.SECOND_NS,
+        now_after=issued + timedelta(seconds=2), now_after_monotonic_ns=issued_ns + 2 * ctl.SECOND_NS,
+    )
+    # The launcher scan envelope (other key, other fields) is not a result envelope.
+    _refused(scan_bridge.bridge, signed.as_envelope_dict())
+    assert scan_bridge.recorded == []
+    scan_bridge.bridge.record_clean_scan(1, signed.as_result_envelope_dict(), grant.scan_expires_at)
+    assert len(scan_bridge.recorded) == 1
+    assert scan_bridge.recorded[0]['attestation'].scanner_id == ctl.SCANNER_ID_A

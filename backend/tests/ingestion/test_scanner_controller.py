@@ -126,6 +126,7 @@ LAUNCHER_CRED = "2" * 64
 SCANNER_CRED = "3" * 64
 
 SCAN_KEY_A = b"S" * 32
+RESULT_KEY_A = b"R" * 32
 JOB_KEY_A = b"J" * 32
 
 EXPECTED_REASON_CODES = frozenset(
@@ -292,6 +293,7 @@ def _attest(
     after_ns_s: int | None = None,
     supervisor_epoch: int = EPOCH_1,
     scan_key: object = SCAN_KEY_A,
+    result_key: object = RESULT_KEY_A,
     reader: object = None,
     runner: object = None,
 ) -> SignedScanResult:
@@ -300,6 +302,7 @@ def _attest(
         supervisor_epoch=supervisor_epoch,
         grant=grant,  # type: ignore[arg-type]
         scan_key=scan_key,  # type: ignore[arg-type]
+        result_key=result_key,  # type: ignore[arg-type]
         source_reader=(lambda: raw) if reader is None else reader,  # type: ignore[arg-type]
         scan_run_runner=_clean_runner(raw) if runner is None else runner,  # type: ignore[arg-type]
         now_before=ISSUED_AT + timedelta(seconds=before_s),
@@ -1176,6 +1179,7 @@ def test_epoch_mismatch_and_invalid_arguments() -> None:
                 supervisor_epoch=EPOCH_1,
                 grant=grant_e1,
                 scan_key=SCAN_KEY_A,
+                result_key=RESULT_KEY_A,
                 source_reader=bad_reader,  # type: ignore[arg-type]
                 scan_run_runner=bad_runner,  # type: ignore[arg-type]
                 now_before=ISSUED_AT + timedelta(seconds=1),
@@ -1192,6 +1196,7 @@ def test_epoch_mismatch_and_invalid_arguments() -> None:
                 supervisor_epoch=EPOCH_1,
                 grant=grant_e1,
                 scan_key=SCAN_KEY_A,
+                result_key=RESULT_KEY_A,
                 source_reader=lambda: raw,
                 scan_run_runner=_clean_runner(raw),
                 now_before=ISSUED_AT + timedelta(seconds=1),
@@ -1326,3 +1331,85 @@ def test_clean_mapper_verdict_for_another_scanner_is_not_signed(monkeypatch) -> 
     _assert_private_error(exc_info.value, "verdict_rejected")
     assert exc_info.value.scan_reasons == ("verdict_binding_mismatch",)
     assert controller.is_dispatch_consumed(grant.dispatch_id) is True
+
+
+# ---------------------------------------------------------------------------
+# DEV-010 P3: separate result_key and controller-signed result envelope
+# ---------------------------------------------------------------------------
+
+
+def test_result_key_must_be_exact_bounded_bytes_distinct_from_scan_key() -> None:
+    raw = _clean_pdf_bytes()
+    grant = _make_grant(raw)
+    controller = _controller()
+    for bad_key in (b"x" * 31, b"x" * 4097, bytearray(RESULT_KEY_A), _BytesSub(RESULT_KEY_A), "R" * 32, None,
+                    SCAN_KEY_A, bytes(SCAN_KEY_A)):
+        with pytest.raises(ScannerControllerError) as exc_info:
+            _attest(controller, grant, raw, before_s=1, after_s=2, result_key=bad_key)
+        _assert_private_error(exc_info.value, "invalid_argument", forbidden_substrings=("xxxx", "RRRR", "SSSS"))
+    # Key validation happens before the dispatch is burned.
+    assert controller.is_dispatch_consumed(grant.dispatch_id) is False
+    assert REASON_CODES == EXPECTED_REASON_CODES
+
+
+def test_result_envelope_binds_controller_measured_facts_and_verifies() -> None:
+    from workers.parser.scan_result_envelope import SCHEMA, verify_scan_result
+    from workers.parser.scan_verdict import clamscan_args_digest
+
+    raw = _clean_pdf_bytes()
+    grant = _make_grant(raw)
+    result = _attest(_controller(), grant, raw, before_s=2, after_s=5)
+    envelope = result.as_result_envelope_dict()
+    payload = envelope["payload"]
+    assert payload == {
+        "schema": SCHEMA,
+        "dispatch_id": grant.dispatch_id,
+        "source_sha256": hashlib.sha256(raw).hexdigest(),
+        "byte_count": len(raw),
+        "invocation_id": result.invocation_id,
+        "scanner_id": SCANNER_ID_A,
+        "definitions_sha256": RULES_DIGEST_A,
+        "scan_args_sha256": clamscan_args_digest(ARGV),
+        "status": "clean",
+        # Never later than the grant's scan expiry (45 s) nor the verifier window after now_after (5 s + 120 s).
+        "expires_at": int((ISSUED_AT + timedelta(seconds=45)).timestamp()),
+    }
+    expected = {k: payload[k] for k in ("dispatch_id", "source_sha256", "byte_count", "scanner_id",
+                                        "definitions_sha256", "scan_args_sha256")}
+    now = int((ISSUED_AT + timedelta(seconds=5)).timestamp())
+    assert verify_scan_result(envelope, RESULT_KEY_A, expected=expected, now=now) == payload
+    from workers.parser.scan_result_envelope import ScanResultEnvelopeError
+    for key in (SCAN_KEY_A,):
+        with pytest.raises(ScanResultEnvelopeError):
+            verify_scan_result(envelope, key, expected=expected, now=now)
+    # The launcher scan envelope is unchanged and is not a result envelope.
+    with pytest.raises(ScanResultEnvelopeError):
+        verify_scan_result(result.as_envelope_dict(), SCAN_KEY_A, expected=expected, now=now)
+    # Frozen on the result; the dict copy is fresh.
+    with pytest.raises(TypeError):
+        result.result_envelope["payload"]["status"] = "dirty"  # type: ignore[index]
+    envelope["payload"]["byte_count"] = 1
+    assert result.as_result_envelope_dict()["payload"]["byte_count"] == len(raw)
+
+
+def test_result_envelope_expiry_is_capped_at_now_after_plus_verifier_window(monkeypatch) -> None:
+    # A real DispatchDeadline caps lifetimes at 120 s, so the cap is defence in depth; neutralise the deadline
+    # to show the controller itself never signs past now_after + 120 s.
+    monkeypatch.setattr(DispatchDeadline, "remaining_ns", lambda self, **kwargs: 1)
+    raw = _clean_pdf_bytes()
+    grant = _make_grant(raw, job_expires_at=ISSUED_AT + timedelta(seconds=500),
+                        scan_expires_at=ISSUED_AT + timedelta(seconds=400))
+    result = _attest(_controller(), grant, raw, before_s=2, after_s=5)
+    now_after = ISSUED_AT + timedelta(seconds=5)
+    assert result.result_envelope["payload"]["expires_at"] == int(now_after.timestamp()) + 120
+    assert result.envelope["payload"]["expires_at"] == int((ISSUED_AT + timedelta(seconds=400)).timestamp())
+
+
+def test_rejected_runs_emit_no_result_envelope() -> None:
+    raw = _clean_pdf_bytes()
+    controller = _controller()
+    with pytest.raises(ScannerControllerError) as exc_info:
+        _attest(controller, _make_grant(raw), raw, before_s=1, after_s=2,
+                runner=lambda inv: _record(raw, inv, stdout=_infected_stdout(), exit_code=1))
+    assert exc_info.value.code == "verdict_rejected"
+    assert controller.is_dispatch_consumed(DISPATCH_ID_A) is True

@@ -4,6 +4,8 @@
 
 > **Amendment, 7 December 2026 (DEV-010).** The runner-asserted `ScannerVerdict` type and `attest_scan(... scan_runner ...)` were removed. The only signing method is `attest_scan_run`: the runner returns a raw `ScanRunRecord` and the controller derives the verdict itself with `workers.parser.scan_result_mapper.map_scan_run`. Sections below are amended to match; the 1 December text is superseded where it differs. Evidence: `development/evidence/launcher-binding-proposal-2026-12-07/README.md`.
 
+> **Amendment, 7 December 2026 (DEV-010 P3, AUTH-042).** `attest_scan_run` takes a required `result_key` (exact `bytes`, 32–4096, not equal to `scan_key`; otherwise `invalid_argument` before the dispatch is burned). On success `SignedScanResult` also carries `result_envelope` (frozen; `as_result_envelope_dict()` returns a fresh copy), signed by `workers/parser/scan_result_envelope.sign_scan_result` over exactly `schema` (`sebaverse.scan-result.v1`), `dispatch_id`, the controller-measured `source_sha256` and `byte_count`, the controller's `invocation_id`, the registry `scanner_id`, the mapped verdict's `definitions_sha256` (equal to `expected_rules_digest`) and `scan_args_sha256`, `status` `clean` and `expires_at` = min(grant scan expiry, `now_after` + 120 s). A signing failure is `verdict_rejected` (`scan_reasons=("result_sign_failed",)`). `REASON_CODES` and the step 8 launcher scan envelope are unchanged. The broker (`service._process`, scanner protocol `scan(data, binding)`) and `SyntheticAuthorityBridge.record_clean_scan` accept a clean scan only as this envelope, verified with the server-owned `service.SCAN_RESULT_KEYS` (read-only `MappingProxyType`, empty by default; a plain dict or a key outside 32–4096 exact bytes refuses) against broker state and the `RUNTIME_ASSETS` row; the bridge also spends each `invocation_id` once before calling the gate and refuses a `scan_expires_at` later than the signed `expires_at`. A raw `ScanVerdict` or dict is refused. Trust left: the result key is in-process and its provisioning is not built; the runner is still trusted for run facts.
+
 ## Scope and ownership
 
 - Module author owns only `workers/parser/scanner_controller.py`.
@@ -49,6 +51,7 @@ Never include raw source bytes, scan keys, rules digests, scope strings, or raw 
    - `measured_sha256: str`
    - `envelope: Mapping[str, object]` (fresh dict `{"payload": dict, "signature": hex_hmac_sha256}` compatible with `workers.parser.digital_pdf._verify` and `workers.parser.launcher_preflight.prepare_request`; note: `SignedScanResult.as_envelope_dict()` returns a fresh deep copy `dict` so callers cannot mutate the frozen result's envelope)
    - `attestation: ScanAttestation` (ready for `ReleaseGate.record_clean_scan(...)`)
+   - `result_envelope: Mapping[str, object]` (frozen `{"payload", "signature"}` signed with `result_key` by `workers.parser.scan_result_envelope.sign_scan_result`; `as_result_envelope_dict()` returns a fresh copy for the broker and authority bridge)
 
 ### Coordinator: `ScannerController`
 
@@ -58,10 +61,10 @@ Constructed as `ScannerController(*, supervisor_epoch: int, definitions_expected
 - Non-reentrant `threading.Lock` protecting consumed `dispatch_id`s and controller-wide monotonic clock watermarks (`_last_wall`, `_last_monotonic_ns`).
 
 Method:
-`attest_scan_run(*, supervisor_epoch: int, grant: ScanGrant, scan_key: bytes, source_reader: Callable[[], bytes], scan_run_runner: Callable[[str], ScanRunRecord], now_before: datetime, now_before_monotonic_ns: int, now_after: datetime, now_after_monotonic_ns: int) -> SignedScanResult`
+`attest_scan_run(*, supervisor_epoch: int, grant: ScanGrant, scan_key: bytes, result_key: bytes, source_reader: Callable[[], bytes], scan_run_runner: Callable[[str], ScanRunRecord], now_before: datetime, now_before_monotonic_ns: int, now_after: datetime, now_after_monotonic_ns: int) -> SignedScanResult`
 
 Exact fail-closed sequence (under `self._lock`):
-1. Validate exact `supervisor_epoch` (`"epoch_mismatch"`), `type(grant) is ScanGrant`, `grant.supervisor_epoch == supervisor_epoch` (`"epoch_mismatch"`), `type(scan_key) is bytes and 32 <= len(scan_key) <= 4096` (`"invalid_argument"`), `callable(source_reader)` and `callable(scan_run_runner)` (`"invalid_argument"`).
+1. Validate exact `supervisor_epoch` (`"epoch_mismatch"`), `type(grant) is ScanGrant`, `grant.supervisor_epoch == supervisor_epoch` (`"epoch_mismatch"`), `type(scan_key) is bytes and 32 <= len(scan_key) <= 4096` (`"invalid_argument"`), `type(result_key) is bytes and 32 <= len(result_key) <= 4096` and `result_key != scan_key` (constant-time compare; `"invalid_argument"`, before the dispatch is burned), `callable(source_reader)` and `callable(scan_run_runner)` (`"invalid_argument"`).
 2. Validate `now_before`, `now_before_monotonic_ns`, `now_after`, `now_after_monotonic_ns` (exact UTC datetimes, valid monotonic ints, `now_after >= now_before`, `now_after_monotonic_ns >= now_before_monotonic_ns`, and non-regression against controller `_last_wall`/`_last_monotonic_ns`). Check `grant.deadline.remaining_ns(stage="parser", now=now_before, now_monotonic_ns=now_before_monotonic_ns, job_expires_at=grant.job_expires_at, scan_expires_at=grant.scan_expires_at)` BEFORE consuming or running anything; on failure raise `"deadline_denied"` without mutating clock watermarks.
 3. Check `grant.dispatch_id` not already consumed (`"duplicate_dispatch"`). **Immediately mark `grant.dispatch_id` consumed** so a failed measurement, failed runner, rejected verdict, or post-scan expiry can NEVER be retried under the same dispatch ID!
 4. Independently measure source bytes by calling `source_reader()` once (any exception -> `"source_measurement_mismatch"`). Require `type(raw) is bytes`, `1 <= len(raw) <= MAX_BYTES`, `len(raw) == grant.expected["byte_count"] == grant.source_identity.byte_count`, and `hmac.compare_digest(hashlib.sha256(raw).hexdigest(), grant.expected["source_sha256"])` and `== grant.source_identity.sha256` (`"source_measurement_mismatch"`).
@@ -72,7 +75,8 @@ Exact fail-closed sequence (under `self._lock`):
    `payload = {**dict(grant.expected), "scanner_id": grant.registry.scanner_id, "status": "clean", "expires_at": int((grant.scan_expires_at - _EPOCH).total_seconds())}`
    Sign using `hmac.new(scan_key, canonical(payload), hashlib.sha256).hexdigest()` (exact same canonicalization and HMAC-SHA256 verified by `modules.ingestion.contracts.verify_manifest` and `workers.parser.launcher_preflight.prepare_request`).
 9. Construct `ScanAttestation(dispatch_id=grant.dispatch_id, scanner_id=grant.registry.scanner_id, expected=dict(grant.expected), source_identity=grant.source_identity, scan_expires_at=grant.scan_expires_at, status="clean")`.
-10. Return `SignedScanResult(...)`.
+10. Sign the result envelope with `result_key` over exactly `schema` (`"sebaverse.scan-result.v1"`), `dispatch_id`, the measured `source_sha256` and `byte_count`, `invocation_id`, the registry `scanner_id`, the mapped verdict's `definitions_sha256` and `scan_args_sha256`, `status="clean"` and `expires_at = min(scan expiry, int(now_after) + 120)`. A signing failure raises `"verdict_rejected"` (`scan_reasons=("result_sign_failed",)`).
+11. Return `SignedScanResult(...)` including `result_envelope`.
 
 Read-only helper:
 - `is_dispatch_consumed(dispatch_id: str) -> bool`

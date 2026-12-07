@@ -39,24 +39,62 @@ def _row(**over):
     return row
 
 
-def _verdict(**over):
-    from workers.parser.scan_verdict import ScanVerdict
-    base = dict(scanner_id='s.v1', source_sha256='a' * 64, status='clean', definitions_sha256='d' * 64,
-                scan_args_sha256='e' * 64)
-    base.update(over)
-    return ScanVerdict(**base)
-
-
-def test_accepts_verdict_requires_matching_row_digests_and_clean_status():
+def test_scanner_digests_require_one_reviewed_matching_row():
     ok = service.RuntimeAssets((_row(),))
-    assert ok.accepts_verdict(_verdict(), 'a' * 64)
-    assert not service.RuntimeAssets().accepts_verdict(_verdict(), 'a' * 64)
-    for bad in (_verdict(status='infected'), _verdict(scanner_id='x.v1'), _verdict(definitions_sha256='1' * 64),
-                _verdict(scan_args_sha256='2' * 64), _verdict(source_sha256='b' * 64),
-                {'asset_id': 's.v1', 'sha256': 'a' * 64, 'status': 'clean'}, None):
-        assert not ok.accepts_verdict(bad, 'a' * 64)
-    assert not ok.accepts_verdict(_verdict(), 'b' * 64)
-    for row in (_row(definitions_sha256=None), _row(scan_args_sha256='x'), _row(reviewed=False),
-                _row(scope='production'), _row(kind='parser'), {k: v for k, v in _row().items()
-                                                                if k != 'definitions_sha256'}):
-        assert not service.RuntimeAssets((row,)).accepts_verdict(_verdict(), 'a' * 64)
+    assert ok.scanner_digests('s.v1', 'a' * 64) == ('d' * 64, 'e' * 64)
+    assert service.RuntimeAssets().scanner_digests('s.v1', 'a' * 64) is None
+    assert ok.scanner_digests('x.v1', 'a' * 64) is None
+    assert ok.scanner_digests('s.v1', 'b' * 64) is None
+    for row in (_row(definitions_sha256=None), _row(scan_args_sha256='x'), _row(scan_args_sha256='E' * 64),
+                _row(reviewed=False), _row(scope='production'), _row(kind='parser'),
+                {k: v for k, v in _row().items() if k != 'definitions_sha256'}):
+        assert service.RuntimeAssets((row,)).scanner_digests('s.v1', 'a' * 64) is None
+    # Two reviewed rows that disagree on digests are ambiguous: neither is trusted.
+    assert service.RuntimeAssets((_row(), _row(definitions_sha256='1' * 64))).scanner_digests('s.v1', 'a' * 64) is None
+    assert service.RuntimeAssets((_row(), _row())).scanner_digests('s.v1', 'a' * 64) == ('d' * 64, 'e' * 64)
+
+
+def test_verdict_acceptance_is_gone_and_result_keys_are_empty_server_state():
+    from types import MappingProxyType
+    assert not hasattr(service.RuntimeAssets, 'accepts_verdict')
+    assert type(service.SCAN_RESULT_KEYS) is MappingProxyType and dict(service.SCAN_RESULT_KEYS) == {}
+    with pytest.raises(TypeError):
+        service.SCAN_RESULT_KEYS['s.v1'] = b'k' * 32
+    for fn in (authority_bridge.SyntheticAuthorityBridge.record_clean_scan, service._process,
+               service.verified_scan_result):
+        assert not any('key' in name for name in inspect.signature(fn).parameters), fn
+
+
+class _BytesSub(bytes):
+    pass
+
+
+def test_result_key_map_must_be_read_only_with_exact_bounded_byte_keys(monkeypatch):
+    """Positive control first, then every malformed key map or key refuses a correctly signed envelope."""
+    from types import MappingProxyType
+    from tests.ingestion import scan_result_fixture as fx
+    binding = {'dispatch_id': '11111111-1111-4111-8111-111111111111', 'source_sha256': 'a' * 64, 'byte_count': 10}
+    monkeypatch.setattr(service, 'RUNTIME_ASSETS', service.RuntimeAssets((_row(),)))
+
+    def verify(keys, key_bytes=fx.RESULT_KEY):
+        monkeypatch.setattr(service, 'SCAN_RESULT_KEYS', keys)
+        envelope = fx.raw_signed(fx.payload_for(binding, 's.v1'), key=key_bytes)
+        return service.verified_scan_result(envelope, 's.v1', binding['dispatch_id'], 'a' * 64, 10)
+
+    assert verify(MappingProxyType({'s.v1': fx.RESULT_KEY})) is not None
+    assert verify({'s.v1': fx.RESULT_KEY}) is None
+    assert verify(fx.DictSub({'s.v1': fx.RESULT_KEY})) is None
+    for key in (b'k' * 31, b'k' * 4097, bytearray(b'k' * 32), _BytesSub(b'k' * 32), 'k' * 32, fx.StrSub('k' * 32)):
+        signing = bytes(key) if isinstance(key, (bytes, bytearray)) and 32 <= len(key) <= 4096 else b'k' * 32
+        assert verify(MappingProxyType({'s.v1': key}), signing) is None, key
+    assert verify(MappingProxyType({'s.v1': b'k' * 4096}), b'k' * 4096) is not None
+    # A str-subclass scanner id never selects a key.
+    monkeypatch.setattr(service, 'SCAN_RESULT_KEYS', MappingProxyType({'s.v1': fx.RESULT_KEY}))
+    envelope = fx.signed_result(binding, 's.v1')
+    assert service.verified_scan_result(envelope, fx.StrSub('s.v1'), binding['dispatch_id'], 'a' * 64, 10) is None
+
+
+def test_process_uses_the_registry_snapshot_it_checked():
+    import inspect
+    src = inspect.getsource(service._process)
+    assert 'assets=assets' in src

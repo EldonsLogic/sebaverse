@@ -85,20 +85,31 @@ class RuntimeAssetsStaticTests(unittest.TestCase):
                                     "def _process(): pass\npartial(_legacy_process_transition, 1)"), [])
         self.assertEqual(violations("backend/modules/other/x.py", "def process_upload(): pass"), [])
 
-    def test_process_consumes_typed_verdict_only(self):
+    def test_process_consumes_controller_signed_result_only(self):
+        # AUTH-042 P3: broker and bridge accept only a controller-signed result envelope, never a raw ScanVerdict.
         src = (ROOT / "backend/modules/ingestion/service.py").read_text()
-        self.assertIn("assets.accepts_verdict(scan,upload.source_sha256)", src)
+        self.assertIn("verified_scan_result(envelope,scanner_id,str(dispatch),upload.source_sha256,", src)
+        self.assertNotIn("accepts_verdict", src)
         self.assertNotIn("set(scan)", src)
         self.assertNotIn("scan['asset_id']", src)
         bridge = (ROOT / "backend/modules/ingestion/authority_bridge.py").read_text()
-        self.assertIn("_service.RUNTIME_ASSETS.accepts_verdict(verdict, registration.expected['source_sha256'])", bridge)
+        self.assertIn("_service.verified_scan_result(", bridge)
+        self.assertNotIn("accepts_verdict", bridge)
+        self.assertNotIn("type(verdict) is not ScanVerdict", bridge)
 
     def test_no_production_code_assigns_runtime_assets(self):
+        # Server-owned registry and result-key map: only service.py's single module-level assignment of each is
+        # allowed. Nested assignments, setattr(..., NAME) and __dict__/vars()/globals() subscript writes are refused.
+        guarded = {"RUNTIME_ASSETS", "SCAN_RESULT_KEYS"}
+        service = "backend/modules/ingestion/service.py"
+        seen = {name: [] for name in guarded}
         for path in (ROOT / "backend").rglob("*.py"):
             rel = path.relative_to(ROOT).as_posix()
             if rel.startswith("backend/tests/") or "/migrations/" in rel or "/.venv/" in rel:
                 continue
-            for node in ast.walk(ast.parse(path.read_text())):
+            tree = ast.parse(path.read_text())
+            top_level = {id(n) for n in tree.body}
+            for node in ast.walk(tree):
                 targets = []
                 if isinstance(node, ast.Assign):
                     targets = node.targets
@@ -106,9 +117,28 @@ class RuntimeAssetsStaticTests(unittest.TestCase):
                     targets = [node.target]
                 for t in targets:
                     name = t.id if isinstance(t, ast.Name) else getattr(t, "attr", None)
-                    if name == "RUNTIME_ASSETS":
-                        self.assertEqual((rel, node.lineno), ("backend/modules/ingestion/service.py", node.lineno), rel)
-                        self.assertEqual(rel, "backend/modules/ingestion/service.py")
+                    if isinstance(t, ast.Subscript) and isinstance(t.slice, ast.Constant):
+                        name = t.slice.value
+                    if name in guarded:
+                        self.assertEqual(rel, service, f"{name} assigned in {rel}:{node.lineno}")
+                        self.assertIn(id(node), top_level, f"{name} assigned below module level at {node.lineno}")
+                        self.assertNotIsInstance(node, ast.AugAssign)
+                        seen[name].append(node.lineno)
+                if isinstance(node, ast.Call):
+                    fname = getattr(node.func, "id", getattr(node.func, "attr", None))
+                    if fname in {"setattr", "delattr"}:
+                        for arg in node.args[1:2]:
+                            self.assertFalse(isinstance(arg, ast.Constant) and arg.value in guarded,
+                                             f"setattr of guarded name in {rel}:{node.lineno}")
+                    # Bulk namespace writes and dynamic code can set any module global; refuse them outright.
+                    self.assertNotIn(fname, {"exec"}, f"exec in production code {rel}:{node.lineno}")
+                    if fname == "update" and isinstance(node.func, ast.Attribute):
+                        owner = node.func.value
+                        owner_name = getattr(owner, "attr", None) or getattr(getattr(owner, "func", None), "id", None)
+                        self.assertNotIn(owner_name, {"__dict__", "vars", "globals"},
+                                         f"namespace update in {rel}:{node.lineno}")
+        for name, lines in seen.items():
+            self.assertEqual(len(lines), 1, f"{name} must be assigned exactly once in {service}: {lines}")
 
 
 if __name__ == "__main__":
