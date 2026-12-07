@@ -3,7 +3,7 @@
 Self-contained prompt for Antigravity, Codex or Claude; no chat history needed.
 
 ## Setup
-- Repo `/Users/eldon/Documents/Sebaverse`. Branches: PR 40 `codex/pdf-worker-glibc-base-proposal-2026-12-06` (stacked on PRs 32-39); S2 records `codex/s2-bound-launcher-prep-2026-12-07` (head `b52bbf4a`); AUTH-053/054 `codex/clamav-definitions-rights-2026-12-07` (head `094190a7`); AUTH-055 `codex/tutoring-journey-2026-12-07` (latest; all unmerged). Never push to `main`, never force-push, feature branches only, no attribution lines in commits or PR text. Do not merge held PRs #20-23.
+- Repo `/Users/eldon/Documents/Sebaverse`. Branches: PR 40 `codex/pdf-worker-glibc-base-proposal-2026-12-06` (stacked on PRs 32-39); S2 records `codex/s2-bound-launcher-prep-2026-12-07` (head `b52bbf4a`); AUTH-053/054 `codex/clamav-definitions-rights-2026-12-07` (head `094190a7`); AUTH-055 `codex/tutoring-journey-2026-12-07`; AUTH-056 `codex/content-driven-alpha-2026-12-07` (latest; all unmerged). Never push to `main`, never force-push, feature branches only, no attribution lines in commits or PR text. Do not merge held PRs #20-23.
 - Read `AGENTS.md`, `development/CURRENT-STATE.md`, `development/QUALITY-BAR.md`, `development/ACTIVE-HANDOFF.md`; run `python3 tools/brief.py DEV-010`. Verify Git state and CI yourself; do not trust this file. Run Python on downloaded data with `-I`, in new empty directories.
 
 ## State (6 December 2026; later items below run to 7 December, AUTH-053)
@@ -76,6 +76,7 @@ Software-only work:
    - Recommended next decision (was): a founder-approved written enquiry to the ClamAV/Cisco Talos team on database licensing for internal commercial SaaS scanning (an external send; needs explicit approval of recipient and text). Alternatives: an authorized one-time FreshClam download to read only the `COPYING` member (no redistribution, no commit or artifact), or a software-only follow-up (internal reason codes, `--pull=never`, tmpfs `nodev`, `--memory-swap`).
    - Do not download definitions, contact Cisco/ClamAV, run a scanner or claim qualification without that authorization.
 13. AUTH-055 (7 Dec): ClamAV enquiry **held**; focus is the tutoring journey. The connected alpha (`development/CONNECTED-ALPHA.md`) is the working journey (re-verified). Pending founder decision: AUTH-056 in `development/evidence/tutoring-journey-next-step-2026-12-07.md` §3. Do not change `backend/teaching_alpha/` or `web/src/teaching_alpha/` source without it.
+14. AUTH-056 (7 Dec): content-driven alpha built (picker, registry, fractions + melting science lesson, numeric answers, two hints); contract `development/content-driven-alpha-contract.md`, evidence `development/evidence/content-driven-alpha-2026-12-07/README.md`. Correction cycles: content 1/2, code 1/2. Reviews AI only. Next: founder decision; do not label content educator-approved, do not merge PR 40.
 14. Keep handover records current and read CI.
 
 ## Never without a new authorization

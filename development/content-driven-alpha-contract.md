@@ -50,6 +50,18 @@ Root-owned. Authority: AUTH-056 (founder approval of §3 of
 1. **Baseline:** see above.
 2. **Start request:** `start` now needs `{"lesson_id": ...}`. The 15 AUTH-023 backend tests and the browser HTTP checks
    keep every assertion; only their start-request helper changes to send `fractions-same-denominator`.
+3. **`test_api.py` adjustments (code review finding 2):** besides the start helper, the `_scope` monkeypatch takes
+   `*args` (the service now passes the lesson), and the two hint assertions read `hints` (a list) instead of `hint`; the
+   second is tightened to equal the lesson's first-item hints exactly. No assertion was removed or weakened.
+4. **Fixed titles (finding 5):** the feedback title is `نراجع اختيارك` for choice items and `نراجع إجابتك` for numeric
+   items; the summary title `خلصت التجربة` is shared by both lessons. Neither comes from lesson content.
+
+## Known content limitations (for educator review)
+- Melting item 2 states `٥٠ جرام` in its prompt, so the answer can be copied once the conservation idea is accepted; it
+  checks the idea, not a calculation (code review finding 9).
+- Melting item 1 is a one-step application of the explanation card.
+- Both lessons are reviewed by AI only (same model family as the authoring agent for melting); no educator or
+  native-speaker review exists.
 
 ## Lesson registry (`backend/teaching_alpha/lessons/__init__.py`)
 - `LESSONS: Mapping[str, Lesson]`, in this order: `fractions-same-denominator`, then `melting-mass`.
@@ -64,7 +76,9 @@ Root-owned. Authority: AUTH-056 (founder approval of §3 of
   - the feedback keys are complete for the kind;
   - a numeric item has an `input_label`;
   - `review.educator_reviewed` and `review.native_speaker_reviewed` are True only if a reviewer of that kind is listed;
-  - `review.content_sha256 == types.learner_visible_digest(lesson)`, so an edit after review fails closed.
+  - `review.content_sha256 == types.learner_visible_digest(lesson)`, so an edit after review fails closed. The digest
+    covers every learner-visible field, including `art` (added after code review finding 8; this rotated both stored
+    digests with no learner text change: fractions `110d1acd…`, melting `7ccf7ec6…`).
 - **Fractions** (`fractions.py`) moves the AUTH-023 content with learner-visible text unchanged.
   - Its version, edition and objective ids stay as in AUTH-023, and it has exactly 1 hint.
   - Its intro title and body are today's `messages.ts` `introTitle` and `introBody`, moved to the server unchanged.

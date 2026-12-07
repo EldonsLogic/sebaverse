@@ -4,8 +4,8 @@ Snapshot only. History lives in `development/evidence/`, `WORK-LOG.md`, `APPROVA
 
 ## Product focus (AUTH-055, 7 December 2026)
 - **Try it:** the connected local teaching alpha (AUTH-023, on `main`) completes an authored lesson → learner answers → hint → server-checked feedback → honest session summary. Re-verified 7 Dec: `make test-alpha` 15 passed, `make alpha-build` same reviewed hashes, `make alpha-serve` on `127.0.0.1:5175`, browser smoke 34/34, manual walk-through. Run steps: `development/CONNECTED-ALPHA.md`.
-- **Limits:** one fixed fractions lesson, choice answers only, one hint, in-memory sessions (30 min), no accounts, persistence, models or uploads; loopback only.
-- **Next (needs decision):** AUTH-056 proposal, content-driven lesson registry plus a second-subject (science) demonstration lesson and typed answers: `development/evidence/tutoring-journey-next-step-2026-12-07.md` §3. AUTH-023 source is frozen (both correction cycles used).
+- **Limits (AUTH-023 baseline; AUTH-056 adds a second lesson, typed numbers and two hints):** in-memory sessions (30 min), no accounts, persistence, models or uploads; loopback only.
+- **AUTH-056 (7 Dec) built on `codex/content-driven-alpha-2026-12-07` (unmerged):** lesson picker, fail-closed lesson registry, fractions (unchanged learner text) plus the Arabic science lesson "التلج لما يسيح" (2 hints, typed-number answer accepting `50`/`٥٠`). test-alpha 121, backend 2133/56, browser smoke 94/94 (original 34 unchanged), doc checks 0, tools 713 OK. Reviews are AI only; no educator or native-speaker review. Evidence `development/evidence/content-driven-alpha-2026-12-07/README.md`. Not an F3/F4 pass. Next: founder decision (educator/native-speaker review, phone layout of text choices, merge path).
 - ClamAV enquiry **held** (AUTH-055); scanner unqualified; definitions rights open; upload qualification is a separate workstream.
 
 ## Where ingestion stands

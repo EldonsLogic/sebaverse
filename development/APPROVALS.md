@@ -511,3 +511,5 @@ Conditions stated by the founder:
   a walkthrough of both lessons, actual test results and limitations; follow final CI to completion.
 
 Implementation contract: `development/content-driven-alpha-contract.md` (baseline deviation from §3 item 9 recorded there).
+
+Use note (7 December 2026): built within the stated limits on `codex/content-driven-alpha-2026-12-07`; no dependency, account, persistence, AI call, upload, real learner or spend. Correction cycles used: content 1 of 2, code 1 of 2. Reviews were AI only (named in the lesson records and `evidence/content-driven-alpha-2026-12-07/`); no educator or native-speaker review. No F3/F4 gate passed. PR 40 unmerged.

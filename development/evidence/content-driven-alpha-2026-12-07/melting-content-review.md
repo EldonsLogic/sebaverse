@@ -35,3 +35,10 @@ These corrections were content correction cycle 1 of 2.
 - Educator review: none.
 
 The lesson carries `educator_reviewed=False` and `native_speaker_reviewed=False`.
+
+## Addendum (root, after the code review): digest formula changed, no learner text changed
+- Code review finding 8 added the lesson's `art` field to `learner_visible_digest`. Melting has `art=None`; no learner-visible
+  text was changed.
+- Stored digests after the change: melting `7ccf7ec6d5a598f80ed431a08197515f0c185f83a892337968881eae278e226f`
+  (the round-2 value above was computed with the earlier formula), fractions `110d1acda600480a9d8351e94a978691b69d4428db94f2e5e34c6f0058abe46d`.
+- This addendum is a root record, not a new review.
