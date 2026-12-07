@@ -10,9 +10,9 @@
     "blocked",
     "done"
   ],
-  "phase_source": "development/phase-gates.json F0–F8; architecture A1–A7 equivalents retained per task",
+  "phase_source": "development/phase-gates.json F0\u2013F8; architecture A1\u2013A7 equivalents retained per task",
   "implementation_status": "No product implementation claimed; current changes establish documentation and development workflow.",
-  "verification_policy": "Only existing commands may be reported run today. Planned make targets name intended task-specific verification contracts and must be created/reviewed before use. Evidence is empty until an actual run/review is recorded. Mandatory F0–F8 exit checks are defined in development/phase-gates.json. Missing/not-run/failed required tests keep a gate unpassed; optional comparisons require explicit disposition and cannot excuse mandatory safety/privacy/quality failures.",
+  "verification_policy": "Only existing commands may be reported run today. Planned make targets name intended task-specific verification contracts and must be created/reviewed before use. Evidence is empty until an actual run/review is recorded. Mandatory F0\u2013F8 exit checks are defined in development/phase-gates.json. Missing/not-run/failed required tests keep a gate unpassed; optional comparisons require explicit disposition and cannot excuse mandatory safety/privacy/quality failures.",
   "tasks": [
     {
       "id": "DEV-001",
@@ -298,7 +298,7 @@
         "make dependency-check",
         "make foundation-check"
       ],
-      "execution_condition": "All preceding mandatory phase exit tests passed with recorded evidence/review. Applicable G1–G3 execution decisions recorded; synthetic fixtures only; exact dependency/license/security closure reviewed. No paid calls or deployment implied.",
+      "execution_condition": "All preceding mandatory phase exit tests passed with recorded evidence/review. Applicable G1\u2013G3 execution decisions recorded; synthetic fixtures only; exact dependency/license/security closure reviewed. No paid calls or deployment implied.",
       "evidence": [
         "development/evidence/f1-run.md",
         "development/evidence/f1-independent-review.md",
@@ -365,7 +365,7 @@
       "verification": [
         "make smoke-local"
       ],
-      "execution_condition": "All preceding mandatory phase exit tests passed with recorded evidence/review. Applicable G1–G3 execution decisions recorded; synthetic fixtures only; exact dependency/license/security closure reviewed. No paid calls or deployment implied.",
+      "execution_condition": "All preceding mandatory phase exit tests passed with recorded evidence/review. Applicable G1\u2013G3 execution decisions recorded; synthetic fixtures only; exact dependency/license/security closure reviewed. No paid calls or deployment implied.",
       "evidence": [
         "development/evidence/f2-local-run.md",
         "outputs/f2-local-skeleton/browser-report.json",
@@ -429,7 +429,7 @@
       "verification": [
         "make test-contracts"
       ],
-      "execution_condition": "All preceding mandatory phase exit tests passed with recorded evidence/review. Applicable G1–G3 execution decisions recorded; synthetic fixtures only; exact dependency/license/security closure reviewed. No paid calls or deployment implied.",
+      "execution_condition": "All preceding mandatory phase exit tests passed with recorded evidence/review. Applicable G1\u2013G3 execution decisions recorded; synthetic fixtures only; exact dependency/license/security closure reviewed. No paid calls or deployment implied.",
       "evidence": [
         "development/evidence/dev-007.md",
         "development/evidence/auth-005-advisory-review.md"
@@ -475,7 +475,7 @@
       "verification": [
         "make test-authorization"
       ],
-      "execution_condition": "All preceding mandatory phase exit tests passed with recorded evidence/review. Applicable G1–G3 execution decisions recorded; synthetic fixtures only; exact dependency/license/security closure reviewed. No paid calls or deployment implied.",
+      "execution_condition": "All preceding mandatory phase exit tests passed with recorded evidence/review. Applicable G1\u2013G3 execution decisions recorded; synthetic fixtures only; exact dependency/license/security closure reviewed. No paid calls or deployment implied.",
       "evidence": [
         "development/evidence/dev-008.md"
       ],
@@ -521,7 +521,7 @@
       "verification": [
         "make test-resilience"
       ],
-      "execution_condition": "All preceding mandatory phase exit tests passed with recorded evidence/review. Applicable G1–G3 execution decisions recorded; synthetic fixtures only; exact dependency/license/security closure reviewed. No paid calls or deployment implied.",
+      "execution_condition": "All preceding mandatory phase exit tests passed with recorded evidence/review. Applicable G1\u2013G3 execution decisions recorded; synthetic fixtures only; exact dependency/license/security closure reviewed. No paid calls or deployment implied.",
       "evidence": [
         "development/evidence/dev-009.md",
         "development/evidence/auth-007-openssl-review.md",
@@ -572,7 +572,7 @@
       "verification": [
         "make test-ingestion"
       ],
-      "execution_condition": "All preceding mandatory phase exit tests passed with recorded evidence/review. Applicable G1–G3 execution decisions recorded; synthetic fixtures only; exact dependency/license/security closure reviewed. No paid calls or deployment implied.",
+      "execution_condition": "All preceding mandatory phase exit tests passed with recorded evidence/review. Applicable G1\u2013G3 execution decisions recorded; synthetic fixtures only; exact dependency/license/security closure reviewed. No paid calls or deployment implied.",
       "evidence": [
         "development/evidence/dev-010.md",
         "development/evidence/dev-010-public-transport-checkpoint.md",
@@ -654,7 +654,43 @@
         "development/evidence/broker-authority-transitions-runtime-review-2026-12-05.json",
         "development/evidence/registration-authority-fence-2026-12-05.md",
         "development/evidence/registration-authority-fence-preparation-review-2026-12-05.json",
-        "development/evidence/registration-authority-fence-runtime-review-2026-12-05.json"
+        "development/evidence/registration-authority-fence-runtime-review-2026-12-05.json",
+        "development/evidence/scanner-pdf-recovery-decision-2026-12-05.md",
+        "development/evidence/runtime-bypass-audit-2026-12-05.md",
+        "development/evidence/scanner-a1-alpine-clamav-gonogo-2026-12-05.md",
+        "development/evidence/scanner-a2-run-47560170696.md",
+        "development/evidence/scanner-a3-run-47562863991.md",
+        "development/evidence/scanner-a3-run-47572788335.md",
+        "development/evidence/ingestion-typed-scan-verdict-2026-12-05.md",
+        "development/evidence/ingestion-server-owned-assets-2026-12-06.md",
+        "development/evidence/ingestion-verdict-digest-binding-2026-12-06.md",
+        "development/evidence/ingestion-remove-legacy-process-2026-12-06.md",
+        "development/evidence/pdf-worker-glibc-base-proposal-2026-12-06.md",
+        "development/evidence/parser-p1-result-and-p2-proposal-2026-12-06.md",
+        "development/evidence/parser-p1-debian-closure-2026-12-06.md",
+        "development/evidence/parser-p1-wheel-glibc-2026-12-06.md",
+        "development/evidence/parser-p2-1-result-and-p2-2-proposal-2026-12-06.md",
+        "development/evidence/parser-p2-1-files-elf-2026-12-06.json",
+        "development/evidence/parser-p2-1-files-elf-2026-12-06.md",
+        "development/evidence/parser-p2-1-manifest-2026-12-06.json",
+        "development/evidence/parser-p2-1-notices-modules-2026-12-06.json",
+        "development/evidence/parser-p2-1-notices-modules-2026-12-06.md",
+        "development/evidence/parser-p2-1-scripts-2026-12-06.json",
+        "development/evidence/parser-p2-1-scripts-2026-12-06.md",
+        "development/evidence/parser-p2-2-preparation-2026-12-06.md",
+        "development/evidence/parser-p2-2-run-2026-12-06/README.md",
+        "development/evidence/parser-p2-3-fixed-package-assessment-2026-12-06/README.md",
+        "development/evidence/parser-p2-2-obligations-2026-12-06.md",
+        "development/evidence/parser-p2-2-obligations-2026-12-06.json",
+        "development/evidence/parser-p2-2-file-plan-2026-12-06.json",
+        "workers/parser/image/manifest.json",
+        "tools/proofs/parser_debian.py",
+        "tools/tests/test_parser_debian.py",
+        ".github/workflows/parser-p2-2-run.yml",
+        "development/evidence/parser-e1a-alpine-closure-2026-12-06/README.md",
+        "development/evidence/scan-result-key-custody-proposal-2026-12-07.md",
+        "development/evidence/s1-result-key-custody-2026-12-07/README.md",
+        "development/evidence/kev-pin-refresh-2026-12-07/README.md"
       ],
       "files": [
         "backend/modules/ingestion/",
@@ -700,7 +736,7 @@
       "verification": [
         "make test-curriculum"
       ],
-      "execution_condition": "All preceding mandatory phase exit tests passed with recorded evidence/review. Applicable G1–G3 execution decisions recorded; synthetic fixtures only; exact dependency/license/security closure reviewed. No paid calls or deployment implied.",
+      "execution_condition": "All preceding mandatory phase exit tests passed with recorded evidence/review. Applicable G1\u2013G3 execution decisions recorded; synthetic fixtures only; exact dependency/license/security closure reviewed. No paid calls or deployment implied.",
       "evidence": [
         "development/evidence/dev-011-offline-preflight.md",
         "development/evidence/dev-011-preflight-review.md"
@@ -772,7 +808,7 @@
       "verification": [
         "make eval-retrieval"
       ],
-      "execution_condition": "All preceding mandatory phase exit tests passed with recorded evidence/review. Applicable G1–G3 execution decisions recorded; synthetic fixtures only; exact dependency/license/security closure reviewed. No paid calls or deployment implied.",
+      "execution_condition": "All preceding mandatory phase exit tests passed with recorded evidence/review. Applicable G1\u2013G3 execution decisions recorded; synthetic fixtures only; exact dependency/license/security closure reviewed. No paid calls or deployment implied.",
       "evidence": [],
       "files": [
         "backend/modules/retrieval/",
@@ -821,7 +857,7 @@
       "verification": [
         "make test-tutor-state"
       ],
-      "execution_condition": "All preceding mandatory phase exit tests passed with recorded evidence/review. Applicable G1–G3 execution decisions recorded; synthetic fixtures only; exact dependency/license/security closure reviewed. No paid calls or deployment implied.",
+      "execution_condition": "All preceding mandatory phase exit tests passed with recorded evidence/review. Applicable G1\u2013G3 execution decisions recorded; synthetic fixtures only; exact dependency/license/security closure reviewed. No paid calls or deployment implied.",
       "evidence": [],
       "files": [
         "backend/modules/tutoring/",
@@ -904,7 +940,7 @@
       "verification": [
         "make test-learning-ledger"
       ],
-      "execution_condition": "All preceding mandatory phase exit tests passed with recorded evidence/review. Applicable G1–G3 execution decisions recorded; synthetic fixtures only; exact dependency/license/security closure reviewed. No paid calls or deployment implied.",
+      "execution_condition": "All preceding mandatory phase exit tests passed with recorded evidence/review. Applicable G1\u2013G3 execution decisions recorded; synthetic fixtures only; exact dependency/license/security closure reviewed. No paid calls or deployment implied.",
       "evidence": [],
       "files": [
         "backend/modules/assessment/",
@@ -950,7 +986,7 @@
       "verification": [
         "make test-web"
       ],
-      "execution_condition": "All preceding mandatory phase exit tests passed with recorded evidence/review. Applicable G1–G3 execution decisions recorded; synthetic fixtures only; exact dependency/license/security closure reviewed. No paid calls or deployment implied.",
+      "execution_condition": "All preceding mandatory phase exit tests passed with recorded evidence/review. Applicable G1\u2013G3 execution decisions recorded; synthetic fixtures only; exact dependency/license/security closure reviewed. No paid calls or deployment implied.",
       "evidence": [],
       "files": [
         "web/src/features/",
@@ -995,7 +1031,7 @@
       "verification": [
         "make verify-poc"
       ],
-      "execution_condition": "All preceding mandatory phase exit tests passed with recorded evidence/review. Applicable G1–G3 execution decisions recorded; synthetic fixtures only; exact dependency/license/security closure reviewed. No paid calls or deployment implied.",
+      "execution_condition": "All preceding mandatory phase exit tests passed with recorded evidence/review. Applicable G1\u2013G3 execution decisions recorded; synthetic fixtures only; exact dependency/license/security closure reviewed. No paid calls or deployment implied.",
       "evidence": [],
       "files": [
         "backend/modules/operations/",

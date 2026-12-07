@@ -12,10 +12,8 @@ import pytest
 from modules.ingestion import service
 from modules.ingestion.storage import PrivateObjects
 from tests.ingestion.legacy_runner import legacy_process
-from workers.parser.scan_verdict import ScanVerdict
-
-DEFINITIONS = 'd' * 64
-SCAN_ARGS = 'e' * 64
+from tests.ingestion.scan_result_fixture import (
+    DEFINITIONS, SCAN_ARGS, grant_result_key, image_row_fields, signed_result)
 
 
 @pytest.fixture
@@ -66,7 +64,19 @@ def broker(tmp_path, monkeypatch):
     store = PrivateObjects(tmp_path / "private")
     store.put(str(row.id), [data], len(data))
     scanner = Mock(asset_id="fixture-scanner.v1")
-    scanner.scan.return_value = ScanVerdict(scanner.asset_id, row.source_sha256, "clean", DEFINITIONS, SCAN_ARGS)
+    scanner_id = scanner.asset_id
+    bindings = []
+
+    def sign(binding, **overrides):
+        # Stands in for a controller-signed result for exactly the dispatch facts the broker handed over.
+        return signed_result(binding, scanner_id, **overrides)
+
+    def scan(_source, binding):
+        bindings.append(dict(binding))
+        return sign(binding)
+
+    scanner.scan.side_effect = scan
+    grant_result_key(monkeypatch, service, scanner_id)
     parser = Mock(asset_id="fixture-parser.v1")
 
     def result_for(source, expected):
@@ -77,13 +87,13 @@ def broker(tmp_path, monkeypatch):
     assets = service.RuntimeAssets(tuple(
         {"kind": kind, "id": adapter.asset_id, "reviewed": True,
          "scope": "authored_fixture_only", "source_hashes": [row.source_sha256],
-         "definitions_sha256": DEFINITIONS, "scan_args_sha256": SCAN_ARGS}
+         "definitions_sha256": DEFINITIONS, "scan_args_sha256": SCAN_ARGS, **image_row_fields()}
         for kind, adapter in [("scanner", scanner), ("parser", parser)]
     ))
     monkeypatch.setattr(service, "RUNTIME_ASSETS", assets)
     return SimpleNamespace(
         actor=actor, row=row, resource=resource, quota=quota, authorization=authorization,
-        scanner=scanner, parser=parser, store=store, result_for=result_for,
+        scanner=scanner, parser=parser, store=store, result_for=result_for, sign=sign, bindings=bindings,
         claims=claims, scanner_claim=scanner_claim, parser_claim=parser_claim,
         run=lambda: legacy_process(row.id, store, scanner, parser),
         manifest=store.path(str(row.id), "manifest"),
@@ -91,9 +101,9 @@ def broker(tmp_path, monkeypatch):
 
 
 def test_clean_scan_after_withdrawal_never_dispatches_parser(broker):
-    def withdraw_during_scan(_source):
+    def withdraw_during_scan(_source, binding):
         service.withdraw(broker.actor, broker.row.id, broker.store)
-        return broker.scanner.scan.return_value
+        return broker.sign(binding)
 
     broker.scanner.scan.side_effect = withdraw_during_scan
     assert broker.run().status == "deleted"
@@ -104,13 +114,13 @@ def test_clean_scan_after_withdrawal_never_dispatches_parser(broker):
 
 @pytest.mark.parametrize("access_change", ["revoked", "withdrawn_then_regranted"])
 def test_clean_scan_cannot_dispatch_after_authorization_changes(broker, access_change):
-    def change_access_during_scan(_source):
+    def change_access_during_scan(_source, binding):
         if access_change == "revoked":
             broker.authorization.return_value = None
         else:
             # Live grants can be valid again while the original dispatch is stale.
             broker.resource.learner.authorization_generation += 1
-        return broker.scanner.scan.return_value
+        return broker.sign(binding)
 
     broker.scanner.scan.side_effect = change_access_during_scan
     assert broker.run().status == "withdrawn"
@@ -127,9 +137,9 @@ def test_old_dispatch_leaves_newer_processing_owner_untouched(broker, superseded
         broker.row.dispatch_id = replacement_dispatch
         broker.row.generation += 1
 
-    def supersede_during_scan(_source):
+    def supersede_during_scan(_source, binding):
         supersede()
-        return broker.scanner.scan.return_value
+        return broker.sign(binding)
 
     def supersede_during_parse(source, expected):
         supersede()
@@ -177,9 +187,9 @@ def test_unchanged_authorized_dispatch_stores_scoped_result_for_review(broker):
 def test_recorded_asset_ids_match_reviewed_dispatch_after_callback_mutation(broker):
     scanner_id, parser_id = broker.scanner.asset_id, broker.parser.asset_id
 
-    def scan(source):
+    def scan(source, binding):
         broker.scanner.asset_id = "unreviewed-scanner"
-        return broker.scanner.scan.return_value
+        return broker.sign(binding)
 
     def parse(source, expected):
         broker.parser.asset_id = "unreviewed-parser"
@@ -291,17 +301,155 @@ def test_failed_manifest_keeps_obligation_until_closed_durable_withdrawal(broker
     assert broker.quota.used_bytes == broker.quota.reserved_bytes == 0
 
 
-@pytest.mark.parametrize("case", ["dict", "infected", "wrong_scanner", "wrong_source", "wrong_definitions", "wrong_args"])
-def test_scan_result_must_be_the_registered_typed_clean_verdict(broker, case):
-    good = broker.scanner.scan.return_value
-    bad = {
-        "dict": {"asset_id": good.scanner_id, "sha256": good.source_sha256, "status": "clean"},
-        "infected": ScanVerdict(good.scanner_id, good.source_sha256, "infected", DEFINITIONS, SCAN_ARGS),
-        "wrong_scanner": ScanVerdict("other-scanner.v1", good.source_sha256, "clean", DEFINITIONS, SCAN_ARGS),
-        "wrong_source": ScanVerdict(good.scanner_id, "f" * 64, "clean", DEFINITIONS, SCAN_ARGS),
-        "wrong_definitions": ScanVerdict(good.scanner_id, good.source_sha256, "clean", "1" * 64, SCAN_ARGS),
-        "wrong_args": ScanVerdict(good.scanner_id, good.source_sha256, "clean", DEFINITIONS, "2" * 64),
-    }[case]
-    broker.scanner.scan.return_value = bad
-    assert broker.run().status == "quarantined"
+# --- DEV-010 P3: only a controller-signed result envelope bound to this dispatch clears the scan ---------------
+
+from tests.ingestion import scan_result_fixture as scan_results  # noqa: E402
+
+
+def _assert_scan_failure_state(broker, *, attempts=1):
+    """The existing scan-failure state: no parser claim or call, no manifest obligation, quota unchanged."""
     broker.parser.parse.assert_not_called()
+    broker.parser_claim.assert_not_called()
+    row = broker.row
+    assert (row.status, row.failure_code, row.attempts) == ("quarantined", "scan_or_parse_failed", attempts)
+    assert row.manifest_binding is None and row.manifest_reserved_bytes == 0 and not row.manifest_writer_active
+    assert broker.quota.reserved_bytes == 0 and broker.quota.used_bytes == row.stored_bytes
+    assert [claim.stage for claim in broker.claims] == ["scanner"] * attempts
+    assert not broker.manifest.exists()
+
+
+@pytest.mark.parametrize("case", scan_results.BAD_CASES)
+def test_scan_result_must_be_controller_signed_for_this_dispatch(broker, case):
+    def scan(_source, binding):
+        return scan_results.bad_results(binding, broker.scanner.asset_id)[case]
+
+    broker.scanner.scan.side_effect = scan
+    broker.run()
+    _assert_scan_failure_state(broker)
+
+
+def test_scanner_receives_a_copy_of_exactly_the_dispatch_facts(broker):
+    def scan(_source, binding):
+        good = broker.sign(binding)
+        binding["dispatch_id"] = "99999999-9999-4999-8999-999999999999"
+        binding["byte_count"] += 1
+        return good
+
+    broker.scanner.scan.side_effect = scan
+    assert broker.run().status == "needs_review"
+    call = broker.scanner.scan.call_args
+    assert set(call.args[1]) == {"dispatch_id", "source_sha256", "byte_count"}
+    assert broker.row.dispatch_id is not None and str(broker.row.dispatch_id) != call.args[1]["dispatch_id"]
+
+
+@pytest.mark.parametrize("missing", ["key", "registry_row", "both"])
+def test_valid_envelope_is_refused_without_server_key_or_registry_row(broker, monkeypatch, missing):
+    if missing in ("key", "both"):
+        monkeypatch.setattr(service, "SCAN_RESULT_KEYS", scan_results.MappingProxyType({}))
+    if missing in ("registry_row", "both"):
+        # Parser row only: scanner permits() fails -> scanner_unavailable before dispatch, so drop digests instead.
+        rows = tuple({**row, "definitions_sha256": None} if row["kind"] == "scanner" else row
+                     for row in service.RUNTIME_ASSETS.records)
+        monkeypatch.setattr(service, "RUNTIME_ASSETS", service.RuntimeAssets(rows))
+    broker.run()
+    _assert_scan_failure_state(broker)
+
+
+def test_key_for_another_scanner_does_not_verify(broker, monkeypatch):
+    # Same key material, filed for another scanner: the broker's scanner id selects no entry.
+    monkeypatch.setattr(service, "SCAN_RESULT_KEYS", scan_results.keyring(scan_results.result_entry("other-scanner.v1")))
+    broker.run()
+    _assert_scan_failure_state(broker)
+
+
+@pytest.mark.parametrize("state", ["unconfigured_environment", "other_environment", "revoked", "expired"])
+def test_valid_envelope_is_refused_under_unusable_key_state(broker, monkeypatch, state):
+    # AUTH-048 S1: each keyring refusal leaves the upload quarantined like any other scan failure.
+    entry = next(iter(service.SCAN_RESULT_KEYS.values()))
+    if state == "unconfigured_environment":
+        monkeypatch.setattr(service, "SCAN_RESULT_KEY_ENVIRONMENT", None)
+    elif state == "other_environment":
+        monkeypatch.setattr(service, "SCAN_RESULT_KEY_ENVIRONMENT", "production")
+    else:
+        changed = scan_results.result_entry(
+            entry.scanner_id, material=entry.material,
+            status="revoked" if state == "revoked" else "active", not_after=1 if state == "expired" else entry.not_after)
+        monkeypatch.setattr(service, "SCAN_RESULT_KEYS", scan_results.keyring(changed))
+    broker.run()
+    _assert_scan_failure_state(broker)
+
+
+def test_envelope_from_previous_dispatch_is_refused_and_fresh_one_accepted(broker):
+    kept = []
+
+    def first(_source, binding):
+        kept.append(broker.sign(binding))
+        raise TimeoutError("authored scan failure after signing")
+
+    broker.scanner.scan.side_effect = first
+    broker.run()
+    _assert_scan_failure_state(broker, attempts=1)
+
+    # Same envelope replayed into the next dispatch of the same upload, source and scanner.
+    broker.scanner.scan.side_effect = lambda _source, _binding: kept[0]
+    broker.run()
+    _assert_scan_failure_state(broker, attempts=2)
+    assert kept[0]["payload"]["dispatch_id"] != str(broker.row.dispatch_id)
+
+    # Positive control: a fresh envelope for the current dispatch clears.
+    broker.scanner.scan.side_effect = lambda _source, binding: broker.sign(binding)
+    assert broker.run().status == "needs_review"
+    broker.parser.parse.assert_called_once()
+
+
+def test_controller_attestation_end_to_end_through_broker(broker, monkeypatch, tmp_path):
+    """Positive path: ScannerController.attest_scan_run output is the only thing the broker needs to clear."""
+    from datetime import datetime, timedelta, timezone
+    import time as _time
+
+    from tests.ingestion import test_scanner_controller as ctl
+    from workers.parser.scan_result_mapper import measure_definitions
+    from workers.parser.scan_verdict import clamscan_args_digest
+    from workers.parser.scanner_controller import ScanGrant, ScannerController
+
+    scanner_id = ctl.SCANNER_ID_A
+    broker.scanner.asset_id = scanner_id
+    rows = tuple({**row, "id": scanner_id, "definitions_sha256": ctl.RULES_DIGEST_A,
+                  "scan_args_sha256": clamscan_args_digest(ctl.ARGV), **ctl.IMAGE_ROW_FIELDS}
+                 if row["kind"] == "scanner" else row
+                 for row in service.RUNTIME_ASSETS.records)
+    monkeypatch.setattr(service, "RUNTIME_ASSETS", service.RuntimeAssets(rows))
+    scan_results.grant_result_key(monkeypatch, service, scanner_id, ctl.RESULT_KEY_A)
+    controller = ScannerController(supervisor_epoch=ctl.EPOCH_1, definitions_expected=ctl.PIN,
+                                   image_pin=ctl.IMAGE_PIN)
+    issued = datetime.fromtimestamp(int(_time.time()), timezone.utc)
+    issued_ns = _time.monotonic_ns()
+    created = (issued - timedelta(seconds=5)).isoformat()
+    snap = measure_definitions(ctl.SIGS, scan_path="/sigs", created_at=created)
+    results = []
+
+    def scan(source, binding):
+        grant = ScanGrant(
+            supervisor_epoch=ctl.EPOCH_1, expected=ctl._make_expected(source, dispatch_id=binding["dispatch_id"]),
+            source_identity=ctl._make_source_identity(source), registry=ctl._make_registry(),
+            expected_rules_digest=ctl.RULES_DIGEST_A,
+            deadline=ctl._make_deadline(issued_at=issued, issued_monotonic_ns=issued_ns),
+            job_expires_at=issued + timedelta(seconds=50), scan_expires_at=issued + timedelta(seconds=45),
+        )
+        signed = controller.attest_scan_run(
+            supervisor_epoch=ctl.EPOCH_1, grant=grant, scan_key=ctl.SCAN_KEY_A, result_key=ctl.RESULT_KEY_A,
+            source_reader=lambda: source,
+            scan_run_runner=lambda inv: ctl._record(source, inv, definitions_before=snap, definitions_after=snap),
+            now_before=issued + timedelta(seconds=1), now_before_monotonic_ns=issued_ns + ctl.SECOND_NS,
+            now_after=issued + timedelta(seconds=2), now_after_monotonic_ns=issued_ns + 2 * ctl.SECOND_NS,
+        )
+        results.append(signed)
+        return signed.as_result_envelope_dict()
+
+    broker.scanner.scan.side_effect = scan
+    current = broker.run()
+    assert current.status == "needs_review" and current.scan_id == scanner_id
+    payload = results[0].result_envelope["payload"]
+    assert payload["dispatch_id"] == str(current.dispatch_id)
+    assert payload["invocation_id"] == results[0].invocation_id
+    broker.parser.parse.assert_called_once()

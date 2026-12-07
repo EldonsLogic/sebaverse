@@ -1,0 +1,323 @@
+{
+  "archive_sha256": "8fa8a9d04f9919b1e4f6acfb04a11c1f10bb8ea23962ac6b1e4781a9f282028a",
+  "authority": "AUTH-038",
+  "command": "components",
+  "components": [
+    {
+      "component": "FreeType",
+      "layer_path": "/usr/local/lib/python3.13/dist-packages/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/freetype.txt",
+      "notice_path": "BUILD_LICENSES/freetype.txt",
+      "ok": true,
+      "present": true,
+      "recorded_sha256": "f4b133e25df1f86ad3ffea453aa0e613f0474f34778dbbb3e437e7b2724937d8",
+      "sha256": "f4b133e25df1f86ad3ffea453aa0e613f0474f34778dbbb3e437e7b2724937d8"
+    },
+    {
+      "component": "HarfBuzz",
+      "layer_path": "/usr/local/lib/python3.13/dist-packages/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/harfbuzz.txt",
+      "notice_path": "BUILD_LICENSES/harfbuzz.txt",
+      "ok": true,
+      "present": true,
+      "recorded_sha256": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64",
+      "sha256": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64"
+    },
+    {
+      "component": "libjpeg-turbo",
+      "layer_path": "/usr/local/lib/python3.13/dist-packages/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/libjpeg_turbo.ijg",
+      "notice_path": "BUILD_LICENSES/libjpeg_turbo.ijg",
+      "ok": true,
+      "present": true,
+      "recorded_sha256": "75815e3bf6484201a3c3d17a1bbf10f2e8e3237f84df10a2357ea896db2a81d6",
+      "sha256": "75815e3bf6484201a3c3d17a1bbf10f2e8e3237f84df10a2357ea896db2a81d6"
+    },
+    {
+      "component": "libjpeg-turbo",
+      "layer_path": "/usr/local/lib/python3.13/dist-packages/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/libjpeg_turbo.md",
+      "notice_path": "BUILD_LICENSES/libjpeg_turbo.md",
+      "ok": true,
+      "present": true,
+      "recorded_sha256": "96f5b328adbb78eeaaec6980d73fd558cb1e4d62560ed615646bc3cf5e532430",
+      "sha256": "96f5b328adbb78eeaaec6980d73fd558cb1e4d62560ed615646bc3cf5e532430"
+    },
+    {
+      "component": "OpenJPEG",
+      "layer_path": "/usr/local/lib/python3.13/dist-packages/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/libopenjpeg.txt",
+      "notice_path": "BUILD_LICENSES/libopenjpeg.txt",
+      "ok": true,
+      "present": true,
+      "recorded_sha256": "c5ab0890a737c2dfa7ba675036554f6d17741d98629b0c2a145354d00617e6b2",
+      "sha256": "c5ab0890a737c2dfa7ba675036554f6d17741d98629b0c2a145354d00617e6b2"
+    },
+    {
+      "component": "Little CMS",
+      "layer_path": "/usr/local/lib/python3.13/dist-packages/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/lcms.txt",
+      "notice_path": "BUILD_LICENSES/lcms.txt",
+      "ok": true,
+      "present": true,
+      "recorded_sha256": "5132b7530ae5acab7058634da86470d3d38bb01d70c2b67ba10c96bc62ced1af",
+      "sha256": "5132b7530ae5acab7058634da86470d3d38bb01d70c2b67ba10c96bc62ced1af"
+    },
+    {
+      "component": "Brotli",
+      "layer_path": "/usr/local/lib/python3.13/dist-packages/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/pbin_and_sbuild/brotli.txt",
+      "notice_path": "BUILD_LICENSES/pbin_and_sbuild/brotli.txt",
+      "ok": true,
+      "present": true,
+      "recorded_sha256": "3d180008e36922a4e8daec11c34c7af264fed5962d07924aea928c38e8663c94",
+      "sha256": "3d180008e36922a4e8daec11c34c7af264fed5962d07924aea928c38e8663c94"
+    },
+    {
+      "component": "zlib",
+      "layer_path": "/usr/local/lib/python3.13/dist-packages/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/zlib.txt",
+      "notice_path": "BUILD_LICENSES/zlib.txt",
+      "ok": true,
+      "present": true,
+      "recorded_sha256": "02421fcfbfb1d656ef0b6ff4cd3c39f2946f08c3219fa42db482add7ce1f53ea",
+      "sha256": "02421fcfbfb1d656ef0b6ff4cd3c39f2946f08c3219fa42db482add7ce1f53ea"
+    },
+    {
+      "component": "ICU",
+      "layer_path": "/usr/local/lib/python3.13/dist-packages/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/icu.txt",
+      "notice_path": "BUILD_LICENSES/icu.txt",
+      "ok": true,
+      "present": true,
+      "recorded_sha256": "17510cf7a58b4879b887ec05a45d72cf1b73544dd9ec7e72f20110ed104229ee",
+      "sha256": "17510cf7a58b4879b887ec05a45d72cf1b73544dd9ec7e72f20110ed104229ee"
+    },
+    {
+      "component": "libyuv",
+      "layer_path": "/usr/local/lib/python3.13/dist-packages/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/pbin_and_sbuild/libyuv.txt",
+      "notice_path": "BUILD_LICENSES/pbin_and_sbuild/libyuv.txt",
+      "ok": true,
+      "present": true,
+      "recorded_sha256": "2b2cc1180c7e6988328ad2033b04b80117419db9c4c584918bbb3cfec7e9364f",
+      "sha256": "2b2cc1180c7e6988328ad2033b04b80117419db9c4c584918bbb3cfec7e9364f"
+    },
+    {
+      "component": "Highway",
+      "layer_path": "/usr/local/lib/python3.13/dist-packages/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/highway.txt",
+      "notice_path": "BUILD_LICENSES/highway.txt",
+      "ok": true,
+      "present": true,
+      "recorded_sha256": "a4e3fb11044d78e2a9464e6dd9357834fe35a6ded21157f73a8c370207629630",
+      "sha256": "a4e3fb11044d78e2a9464e6dd9357834fe35a6ded21157f73a8c370207629630"
+    },
+    {
+      "component": "Abseil",
+      "layer_path": "/usr/local/lib/python3.13/dist-packages/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/abseil.txt",
+      "notice_path": "BUILD_LICENSES/abseil.txt",
+      "ok": true,
+      "present": true,
+      "recorded_sha256": "3ab0ee0d54e7b043f8713da57dc7f716bb348b298ce17f7094b70cb5172c6f81",
+      "sha256": "3ab0ee0d54e7b043f8713da57dc7f716bb348b298ce17f7094b70cb5172c6f81"
+    },
+    {
+      "component": "Anti-Grain Geometry",
+      "layer_path": "/usr/local/lib/python3.13/dist-packages/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/agg23.txt",
+      "notice_path": "BUILD_LICENSES/agg23.txt",
+      "ok": true,
+      "present": true,
+      "recorded_sha256": "c110d3ea2ad77467ce0dcff7d3337e6c8be8049a5103f4b9bd5fd911a77972e5",
+      "sha256": "c110d3ea2ad77467ce0dcff7d3337e6c8be8049a5103f4b9bd5fd911a77972e5"
+    },
+    {
+      "component": "PDFium core and compiled font resources",
+      "layer_path": "/usr/local/lib/python3.13/dist-packages/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/pdfium.txt",
+      "notice_path": "BUILD_LICENSES/pdfium.txt",
+      "ok": true,
+      "present": true,
+      "recorded_sha256": "6aed20af4e54f0213331890ca677eb4a2dcd199ad1f8c8bd35e878e0c91a0233",
+      "sha256": "6aed20af4e54f0213331890ca677eb4a2dcd199ad1f8c8bd35e878e0c91a0233"
+    },
+    {
+      "component": "PDFium core and compiled font resources",
+      "layer_path": "/usr/local/lib/python3.13/dist-packages/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/SHARED/Apache-2.0.txt",
+      "notice_path": "BUILD_LICENSES/SHARED/Apache-2.0.txt",
+      "ok": true,
+      "present": true,
+      "recorded_sha256": "aac73b3148f6d1d7111dbca32099f68d26c644c6813ae1e4f05f6579aa2663fe",
+      "sha256": "aac73b3148f6d1d7111dbca32099f68d26c644c6813ae1e4f05f6579aa2663fe"
+    },
+    {
+      "component": "LLVM libc++",
+      "layer_path": "/usr/local/lib/python3.13/dist-packages/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/all_except_musl/llvm-libc.txt",
+      "notice_path": "BUILD_LICENSES/all_except_musl/llvm-libc.txt",
+      "ok": true,
+      "present": true,
+      "recorded_sha256": "e6e818a28a6f1889a0f9510929f832887d027ff8c28e9a6e835c591576859d80",
+      "sha256": "e6e818a28a6f1889a0f9510929f832887d027ff8c28e9a6e835c591576859d80"
+    },
+    {
+      "component": "LLVM libc++",
+      "layer_path": "/usr/local/lib/python3.13/dist-packages/pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/SHARED/Apache-2.0.txt",
+      "notice_path": "BUILD_LICENSES/SHARED/Apache-2.0.txt",
+      "ok": true,
+      "present": true,
+      "recorded_sha256": "aac73b3148f6d1d7111dbca32099f68d26c644c6813ae1e4f05f6579aa2663fe",
+      "sha256": "aac73b3148f6d1d7111dbca32099f68d26c644c6813ae1e4f05f6579aa2663fe"
+    },
+    {
+      "component": "LLVM libc++abi",
+      "note": "repository notice; must be shipped in the image as an authored file with the same sha256",
+      "notice_path": "workers/parser/notices/libcxxabi-LICENSE.TXT",
+      "ok": true,
+      "present": true,
+      "repo_sha256": "e2b35be49f7284a45b7baca8fc7b3ab7440e7902392b2528a457816b5bb2a15c"
+    }
+  ],
+  "image_digest": "sha256:38646592737c03301505b8ef7ea1777315283ee45a6ad7ae04b1689d6f10207b",
+  "incomplete": [],
+  "recorded_wheel_notices": [
+    {
+      "notice_path": "BUILD_LICENSES/SHARED/Apache-2.0.txt",
+      "ok": true
+    },
+    {
+      "notice_path": "BUILD_LICENSES/abseil.txt",
+      "ok": true
+    },
+    {
+      "notice_path": "BUILD_LICENSES/agg23.txt",
+      "ok": true
+    },
+    {
+      "notice_path": "BUILD_LICENSES/all_except_musl/llvm-libc.txt",
+      "ok": true
+    },
+    {
+      "notice_path": "BUILD_LICENSES/android/catapult.txt",
+      "ok": true
+    },
+    {
+      "notice_path": "BUILD_LICENSES/android/cpu_features.txt",
+      "ok": true
+    },
+    {
+      "notice_path": "BUILD_LICENSES/android/libunwind.txt",
+      "ok": true
+    },
+    {
+      "notice_path": "BUILD_LICENSES/cibw_musl/libgcc_and_libstdc++.txt",
+      "ok": true
+    },
+    {
+      "notice_path": "BUILD_LICENSES/dragonbox-Apache2-LLVM.txt",
+      "ok": true
+    },
+    {
+      "notice_path": "BUILD_LICENSES/dragonbox-Boost.txt",
+      "ok": true
+    },
+    {
+      "notice_path": "BUILD_LICENSES/fast_float.txt",
+      "ok": true
+    },
+    {
+      "notice_path": "BUILD_LICENSES/freetype.txt",
+      "ok": true
+    },
+    {
+      "notice_path": "BUILD_LICENSES/harfbuzz.txt",
+      "ok": true
+    },
+    {
+      "notice_path": "BUILD_LICENSES/highway.txt",
+      "ok": true
+    },
+    {
+      "notice_path": "BUILD_LICENSES/icu.txt",
+      "ok": true
+    },
+    {
+      "notice_path": "BUILD_LICENSES/lcms.txt",
+      "ok": true
+    },
+    {
+      "notice_path": "BUILD_LICENSES/libjpeg_turbo.ijg",
+      "ok": true
+    },
+    {
+      "notice_path": "BUILD_LICENSES/libjpeg_turbo.md",
+      "ok": true
+    },
+    {
+      "notice_path": "BUILD_LICENSES/libopenjpeg.txt",
+      "ok": true
+    },
+    {
+      "notice_path": "BUILD_LICENSES/libpng.txt",
+      "ok": true
+    },
+    {
+      "notice_path": "BUILD_LICENSES/libtiff.txt",
+      "ok": true
+    },
+    {
+      "notice_path": "BUILD_LICENSES/pbin_and_sbuild/brotli.txt",
+      "ok": true
+    },
+    {
+      "notice_path": "BUILD_LICENSES/pbin_and_sbuild/libyuv.txt",
+      "ok": true
+    },
+    {
+      "notice_path": "BUILD_LICENSES/pbin_musl/musl.txt",
+      "ok": true
+    },
+    {
+      "notice_path": "BUILD_LICENSES/pdfium-binaries.txt",
+      "ok": true
+    },
+    {
+      "notice_path": "BUILD_LICENSES/pdfium.txt",
+      "ok": true
+    },
+    {
+      "notice_path": "BUILD_LICENSES/simdutf.txt",
+      "ok": true
+    },
+    {
+      "notice_path": "BUILD_LICENSES/v8_xfa/bigint.txt",
+      "ok": true
+    },
+    {
+      "notice_path": "BUILD_LICENSES/v8_xfa/fdlibm.txt",
+      "ok": true
+    },
+    {
+      "notice_path": "BUILD_LICENSES/v8_xfa/fp16.txt",
+      "ok": true
+    },
+    {
+      "notice_path": "BUILD_LICENSES/v8_xfa/inspector_protocol.txt",
+      "ok": true
+    },
+    {
+      "notice_path": "BUILD_LICENSES/v8_xfa/strongtalk.txt",
+      "ok": true
+    },
+    {
+      "notice_path": "BUILD_LICENSES/v8_xfa/v8.txt",
+      "ok": true
+    },
+    {
+      "notice_path": "BUILD_LICENSES/zlib.txt",
+      "ok": true
+    },
+    {
+      "notice_path": "LICENSES/Apache-2.0.txt",
+      "ok": true
+    },
+    {
+      "notice_path": "LICENSES/BSD-3-Clause.txt",
+      "ok": true
+    },
+    {
+      "notice_path": "LICENSES/CC-BY-4.0.txt",
+      "ok": true
+    }
+  ],
+  "review_sha256": "c58c9fafaf0987f55cbee17d60d1fe1cc92482e6255671bef5d78187dcd2f706",
+  "schema": "sebaverse.parser-p2-2.v1",
+  "verdict": "pass"
+}

@@ -1,0 +1,23 @@
+{
+  "archive_sha256": "8fa8a9d04f9919b1e4f6acfb04a11c1f10bb8ea23962ac6b1e4781a9f282028a",
+  "authority": "AUTH-038",
+  "binary_artifacts_recorded_not_gated": [],
+  "bound_by": [
+    "source.metadata.manifestDigest",
+    "source.metadata.imageID"
+  ],
+  "command": "syft-check",
+  "deb_count": 15,
+  "error_codes": [],
+  "errors": [],
+  "image_digest": "sha256:38646592737c03301505b8ef7ea1777315283ee45a6ad7ae04b1689d6f10207b",
+  "python": [
+    [
+      "pypdfium2",
+      "5.15.2"
+    ]
+  ],
+  "sbom_sha256": "98ffa7d2a6cdc62de28fbeecd2f76307f403b06f2755744c10a72a07c0f3a21b",
+  "schema": "sebaverse.parser-p2-2.v1",
+  "verdict": "pass"
+}

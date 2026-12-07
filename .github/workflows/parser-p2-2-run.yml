@@ -1,0 +1,110 @@
+name: Approved-branch AUTH-038 parser P2-2 data-only image build, scan gate and bounded candidate run
+on:
+  push:
+    branches:
+      - codex/parser-p2-2-authorized-20261206
+permissions:
+  contents: read
+concurrency:
+  group: parser-p2-2-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build-scan-run:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GRYPE_DB_CACHE_DIR: ${{ github.workspace }}/work/cache/grype-db
+      GRYPE_CHECK_FOR_APP_UPDATE: 'false'
+      SYFT_CHECK_FOR_APP_UPDATE: 'false'
+      P22: work/p2-2
+      WHEEL: work/p2-2/inputs/pypdfium2-5.15.2-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version-file: .python-version
+      - name: Run parser P2-2 and scanner_alpine unit tests
+        run: |
+          python3 -B -m unittest discover -s tools/tests -p test_parser_debian.py -v
+          python3 -B -m unittest discover -s tools/tests -p test_scanner_alpine.py -v
+      - name: Host-download and hash-verify the 15 pinned .deb files and the pinned wheel
+        run: python3 -B tools/proofs/parser_debian.py fetch-verify --manifest workers/parser/image/manifest.json --out-dir "$P22/inputs"
+      - name: Build owned rootfs and OCI archive (data members only, no scripts) - build A
+        run: python3 -B tools/proofs/parser_debian.py build-context --manifest workers/parser/image/manifest.json --debs-dir "$P22/inputs/debs" --wheel "$WHEEL" --out-dir "$P22/build-a"
+      - name: Build owned rootfs and OCI archive again - build B
+        run: python3 -B tools/proofs/parser_debian.py build-context --manifest workers/parser/image/manifest.json --debs-dir "$P22/inputs/debs" --wheel "$WHEEL" --out-dir "$P22/build-b"
+      - name: Reproducibility comparison (rootfs tar sha256, layer diff_id, manifest digest)
+        run: python3 -B tools/proofs/parser_debian.py compare-builds --a "$P22/build-a" --b "$P22/build-b" --out "$P22/evidence/reproducibility.json"
+      - name: Build negative-control archives N1 N2 N3 (never run)
+        run: python3 -B tools/proofs/parser_debian.py build-negative --manifest workers/parser/image/manifest.json --debs-dir "$P22/inputs/debs" --wheel "$WHEEL" --out-dir "$P22/negative"
+      - name: Static inspection of the real archive
+        run: python3 -B tools/proofs/parser_debian.py inspect --manifest workers/parser/image/manifest.json --debs-dir "$P22/inputs/debs" --wheel "$WHEEL" --archive "$P22/build-a/image.oci.tar" --out "$P22/evidence/inspection.json"
+      - name: Negative controls must fail static inspection
+        run: |
+          python3 -B tools/proofs/parser_debian.py inspect --manifest workers/parser/image/manifest.json --debs-dir "$P22/inputs/debs" --wheel "$WHEEL" --archive "$P22/negative/n1.oci.tar" --out "$P22/evidence/inspection-n1.json" --expect-fail-code E_STATUS_OMITTED_PACKAGE
+          python3 -B tools/proofs/parser_debian.py inspect --manifest workers/parser/image/manifest.json --debs-dir "$P22/inputs/debs" --wheel "$WHEEL" --archive "$P22/negative/n2.oci.tar" --out "$P22/evidence/inspection-n2.json" --expect-fail-code E_STATUS_EXTRA_PACKAGE
+          python3 -B tools/proofs/parser_debian.py inspect --manifest workers/parser/image/manifest.json --debs-dir "$P22/inputs/debs" --wheel "$WHEEL" --archive "$P22/negative/n3.oci.tar" --out "$P22/evidence/inspection-n3.json" --expect-fail-code E_STATUS_VERSION_MISMATCH
+      - name: Enable OCI storage on disposable runner only
+        run: |
+          test "$GITHUB_ACTIONS" = "true"
+          test -z "$(docker ps -aq)"
+          sudo python3 - <<'PYCONFIG'
+          from pathlib import Path
+          import json
+          path = Path('/etc/docker/daemon.json')
+          data = json.loads(path.read_text()) if path.exists() else {}
+          data.setdefault('features', {})['containerd-snapshotter'] = True
+          path.parent.mkdir(parents=True, exist_ok=True)
+          path.write_text(json.dumps(data))
+          PYCONFIG
+          sudo systemctl restart docker
+      - name: Download checksum-verified Syft and Grype scanners
+        run: python3 tools/security/bootstrap.py --platform linux_amd64
+      - name: Syft SBOM of the real archive (image is never started)
+        run: .local/security-tools/syft "oci-archive:$P22/build-a/image.oci.tar" -o "syft-json=$P22/evidence/image-sbom.json"
+      - name: Syft package set must equal the 15 manifest packages and pypdfium2 5.15.2
+        run: python3 -B tools/proofs/parser_debian.py syft-check --sbom "$P22/evidence/image-sbom.json" --manifest workers/parser/image/manifest.json --archive "$P22/build-a/image.oci.tar" --out "$P22/evidence/syft-check.json"
+      - name: Syft on negative controls must be rejected
+        run: |
+          .local/security-tools/syft "oci-archive:$P22/negative/n1.oci.tar" -o "syft-json=$P22/evidence/n1-sbom.json"
+          python3 -B tools/proofs/parser_debian.py syft-check --sbom "$P22/evidence/n1-sbom.json" --manifest workers/parser/image/manifest.json --archive "$P22/negative/n1.oci.tar" --out "$P22/evidence/syft-check-n1.json" --expect-fail-code E_SYFT_DEB_MISSING
+          .local/security-tools/syft "oci-archive:$P22/negative/n2.oci.tar" -o "syft-json=$P22/evidence/n2-sbom.json"
+          python3 -B tools/proofs/parser_debian.py syft-check --sbom "$P22/evidence/n2-sbom.json" --manifest workers/parser/image/manifest.json --archive "$P22/negative/n2.oci.tar" --out "$P22/evidence/syft-check-n2.json" --expect-fail-code E_SYFT_DEB_EXTRA
+          .local/security-tools/syft "oci-archive:$P22/negative/n3.oci.tar" -o "syft-json=$P22/evidence/n3-sbom.json"
+          python3 -B tools/proofs/parser_debian.py syft-check --sbom "$P22/evidence/n3-sbom.json" --manifest workers/parser/image/manifest.json --archive "$P22/negative/n3.oci.tar" --out "$P22/evidence/syft-check-n3.json" --expect-fail-code E_SYFT_DEB_VERSION
+      - name: Wheel bundled-component notice inventory
+        run: python3 -B tools/proofs/parser_debian.py components --archive "$P22/build-a/image.oci.tar" --out "$P22/evidence/components.json"
+      - name: Grype scan and unchanged-threshold summary with CISA KEV
+        run: |
+          .local/security-tools/grype "sbom:$P22/evidence/image-sbom.json" -o json --file "$P22/evidence/image-cves.json"
+          python3 -B tools/proofs/parser_debian.py summarize-scan --sbom "$P22/evidence/image-sbom.json" --cves "$P22/evidence/image-cves.json" --archive "$P22/build-a/image.oci.tar" --inspection "$P22/evidence/inspection.json" --manifest workers/parser/image/manifest.json --out "$P22/evidence/scan-summary.json" --kev-pin infra/security/kev-pin.json --kev-json development/evidence/kev-pin-refresh-2026-12-07/raw/source-1.bytes
+      - name: Scan gate (all inputs pass and bind the same image digest)
+        run: python3 -B tools/proofs/parser_debian.py scan-gate --archive "$P22/build-a/image.oci.tar" --inspection "$P22/evidence/inspection.json" --syft-check "$P22/evidence/syft-check.json" --components "$P22/evidence/components.json" --scan-summary "$P22/evidence/scan-summary.json" --out "$P22/evidence/gate.json" --kev-pin infra/security/kev-pin.json
+      - name: Load the exact scanned archive and verify docker identity (no container)
+        run: python3 -B tools/proofs/parser_debian.py load-verify --archive "$P22/build-a/image.oci.tar" --gate "$P22/evidence/gate.json" --out "$P22/evidence/load-verify.json"
+      - name: Gated bounded candidate run P1-P4 (restricted, network none, stop at first failure)
+        run: |
+          image_id="$(python3 -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["image_id"])' "$P22/evidence/load-verify.json")"
+          python3 -B tools/proofs/parser_debian.py run-candidate --image "$image_id" --gate "$P22/evidence/gate.json" --archive "$P22/build-a/image.oci.tar" --out-dir "$P22/evidence"
+      - name: Preserve parser P2-2 evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: parser-p2-2-evidence
+          path: |
+            work/p2-2/inputs/fetch-receipt.json
+            work/p2-2/build-a/build-receipt.json
+            work/p2-2/build-a/plan.json
+            work/p2-2/build-b/build-receipt.json
+            work/p2-2/negative/negative-receipt.json
+            work/p2-2/evidence/*.json
+          retention-days: 14
+          if-no-files-found: warn
+      - name: Assert no containers remain and record it
+        if: always()
+        run: |
+          remaining="$(docker ps -aq)"
+          echo "remaining containers: [${remaining}]" | tee -a "$GITHUB_STEP_SUMMARY"
+          test -z "${remaining}"

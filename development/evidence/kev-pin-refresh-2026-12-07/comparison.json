@@ -1,0 +1,11 @@
+{
+  "old_pin_sha256": "60ddaf6abe797f7bfd96102c026c160ef951a3d076e227cadbaffbb4d591bf6c",
+  "new_pin_sha256": "5fe4ecef32f109eb610d1f1b1d80c12882fadd506cc124eb696069afaae50c66",
+  "old_catalogVersion": "2026.12.04",
+  "new_catalogVersion": "2026.12.04",
+  "added": [],
+  "removed": [],
+  "accepted": false,
+  "requires_human_review": true,
+  "note": "Review aid only. Every removed id must be explained by a CISA change note before a reviewer accepts the new pin; nothing here accepts or commits a pin."
+}

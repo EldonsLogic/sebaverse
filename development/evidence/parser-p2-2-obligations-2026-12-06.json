@@ -1,0 +1,1276 @@
+{
+ "schema": "sebaverse.parser-p2-2-obligations.v1",
+ "authority": "AUTH-038",
+ "task": "DEV-010",
+ "date": "2026-12-06",
+ "status": "DATA_ONLY_ENGINEERING_INVENTORY_NOT_LEGAL_ADVICE",
+ "method": "15 .deb and the pypdfium2 wheel read in memory with work/p2-2-obl copies of the P2-1 bounded reader and ELF parser; nothing extracted, executed, installed or fetched; Python -I. Scripts: work/p2-2-obl/{analyze,emit,sources}.py; raw: work/p2-2-obl/raw.json.",
+ "inputs": {
+  "manifest": "workers/parser/image/manifest.json",
+  "deb_hashes_verified": 15,
+  "wheel_sha256": "dc31aea5b0fb9fefc9b537a65f4113980b2c40798445736a7e6565bc85161e37"
+ },
+ "final_set": {
+  "paths": 1183,
+  "types": {
+   "dir": 119,
+   "file": 1041,
+   "symlink": 23
+  },
+  "owner_counts": {
+   "base-files": 100,
+   "gcc-14-base": 5,
+   "libbz2-1.0": 8,
+   "libc6": 290,
+   "libexpat1": 9,
+   "libffi8": 5,
+   "libgcc-s1": 3,
+   "liblzma5": 9,
+   "libpython3.13-minimal": 314,
+   "libpython3.13-stdlib": 397,
+   "libssl3t64": 12,
+   "libuuid1": 7,
+   "libzstd1": 6,
+   "python3.13-minimal": 12,
+   "zlib1g": 6
+  },
+  "path_conflicts": [],
+  "merged_usr_links": {
+   "/bin": "usr/bin",
+   "/lib": "usr/lib",
+   "/lib64": "usr/lib64",
+   "/sbin": "usr/sbin"
+  }
+ },
+ "packages": {
+  "base-files": {
+   "version": "13.8+deb13u8",
+   "deb_sha256": "f5a0546098f38bad5843380521781fe7214e5a283d3bed63f79c505545f262af",
+   "control_source_field": null,
+   "source_package": "base-files",
+   "source_version": "13.8+deb13u8",
+   "suite": "trixie",
+   "source_availability": "UNVERIFIED (nothing fetched)",
+   "source_url_pattern": "https://deb.debian.org/debian/pool/main/<prefix>/base-files/base-files_<version-without-epoch>.dsc (UNVERIFIED)",
+   "copyright_image_path": "/usr/share/doc/base-files/copyright",
+   "doc_dir_type": "dir",
+   "doc_dir_link": null,
+   "copyright_resolved_path": "/usr/share/doc/base-files/copyright",
+   "copyright_resolved_owner": "base-files",
+   "copyright_target_retained": true,
+   "copyright_sha256": "c84c664bce3a83eaa327bb9e354c0df588bc535b5e95474aab7ca3cce74937cd",
+   "dep5": true,
+   "license_names": [
+    "GPL-2+",
+    "verbatim"
+   ],
+   "common_license_refs": [
+    "GPL-2"
+   ],
+   "binary_obligation": "GPL-2+ covers base-files own data/scripts shipped (os-release, motd, profile templates, 10-uname script); licence texts verbatim. No compiled binaries."
+  },
+  "gcc-14-base": {
+   "version": "14.2.0-19",
+   "deb_sha256": "5b6825de4263824b78c4c51f6476414f3b4e89c2ab63e81dc8b9b5501e867cf6",
+   "control_source_field": "gcc-14",
+   "source_package": "gcc-14",
+   "source_version": "14.2.0-19",
+   "suite": "trixie",
+   "source_availability": "UNVERIFIED (nothing fetched)",
+   "source_url_pattern": "https://deb.debian.org/debian/pool/main/<prefix>/gcc-14/gcc-14_<version-without-epoch>.dsc (UNVERIFIED)",
+   "copyright_image_path": "/usr/share/doc/gcc-14-base/copyright",
+   "doc_dir_type": "dir",
+   "doc_dir_link": null,
+   "copyright_resolved_path": "/usr/share/doc/gcc-14-base/copyright",
+   "copyright_resolved_owner": "gcc-14-base",
+   "copyright_target_retained": true,
+   "copyright_sha256": "20390f8a6f3b1e4d7cb45dd8652dabb259bbef688cbad839bcdb0b9ba7252f79",
+   "dep5": false,
+   "license_names": "non-DEP5 prose; see md",
+   "common_license_refs": [
+    "Artistic",
+    "GFDL-1.2",
+    "GPL",
+    "GPL-3",
+    "LGPL"
+   ],
+   "binary_obligation": "Carries notice only (docs); holds libgcc-s1 copyright via symlinked doc dir."
+  },
+  "libbz2-1.0": {
+   "version": "1.0.8-6",
+   "deb_sha256": "cba4cda04244b5e481bb15524bc3c983a7d1b6f330013b9b381706a2fcb65310",
+   "control_source_field": "bzip2",
+   "source_package": "bzip2",
+   "source_version": "1.0.8-6",
+   "suite": "trixie",
+   "source_availability": "UNVERIFIED (nothing fetched)",
+   "source_url_pattern": "https://deb.debian.org/debian/pool/main/<prefix>/bzip2/bzip2_<version-without-epoch>.dsc (UNVERIFIED)",
+   "copyright_image_path": "/usr/share/doc/libbz2-1.0/copyright",
+   "doc_dir_type": "dir",
+   "doc_dir_link": null,
+   "copyright_resolved_path": "/usr/share/doc/libbz2-1.0/copyright",
+   "copyright_resolved_owner": "libbz2-1.0",
+   "copyright_target_retained": true,
+   "copyright_sha256": "832ed535ff3c3d025a8d2348eb1b697b89addcf2eaadbc17650262040b9145e2",
+   "dep5": true,
+   "license_names": [
+    "BSD-variant",
+    "GPL-2"
+   ],
+   "common_license_refs": [
+    "GPL-2"
+   ],
+   "binary_obligation": "Yes: libbz2.so.1.0 under bzip2 BSD-variant; GPL-2 stanza only for debian/* packaging files."
+  },
+  "libc6": {
+   "version": "2.41-12+deb13u5",
+   "deb_sha256": "b59b0625cd1a791375d40dab23a4d5d3d0641e3d0a773501becdc3725b7f99cf",
+   "control_source_field": "glibc",
+   "source_package": "glibc",
+   "source_version": "2.41-12+deb13u5",
+   "suite": "trixie",
+   "source_availability": "UNVERIFIED (nothing fetched)",
+   "source_url_pattern": "https://deb.debian.org/debian/pool/main/<prefix>/glibc/glibc_<version-without-epoch>.dsc (UNVERIFIED)",
+   "copyright_image_path": "/usr/share/doc/libc6/copyright",
+   "doc_dir_type": "dir",
+   "doc_dir_link": null,
+   "copyright_resolved_path": "/usr/share/doc/libc6/copyright",
+   "copyright_resolved_owner": "libc6",
+   "copyright_target_retained": true,
+   "copyright_sha256": "f5788886720a2605a946e81d571e6c8162b09f58d2e2ceb8d36e5768fccd850d",
+   "dep5": true,
+   "license_names": [
+    "BSD-2-clause",
+    "BSD-2-clause or GPL-2",
+    "BSD-3-clause-Berkeley",
+    "BSD-3-clause-Berkeley and BSD-3-clause-WIDE",
+    "BSD-3-clause-Berkeley and DEC",
+    "BSD-3-clause-Berkeley and DEC and IBM and ISC",
+    "BSD-3-clause-Berkeley and DEC and ISC",
+    "BSD-3-clause-Berkeley and DEC and ISC and LGPL-2.1+",
+    "BSD-3-clause-Berkeley and DEC and LGPL-2.1+",
+    "BSD-3-clause-Berkeley and ISC",
+    "BSD-3-clause-Berkeley and LGPL-2.1+",
+    "BSD-3-clause-Berkeley and LGPL-2.1+ and Univ-Coimbra",
+    "BSD-3-clause-Carnegie",
+    "BSD-3-clause-Oracle",
+    "BSD-3-clause-WIDE",
+    "BSD-like-Spencer",
+    "BSL-1.0",
+    "CORE-MATH",
+    "Carnegie",
+    "Carnegie and LGPL-2.1+",
+    "DEC",
+    "FSFAP",
+    "GPL-2",
+    "GPL-2+",
+    "GPL-2+-with-link-exception",
+    "GPL-3+",
+    "IBM",
+    "IBM and ISC",
+    "ISC",
+    "ISC and LGPL-2.1+",
+    "Inner-Net",
+    "Inner-Net and LGPL-2.1+",
+    "LGPL-2+",
+    "LGPL-2.1+",
+    "LGPL-2.1+ and GPL-2",
+    "LGPL-2.1+ and SunPro",
+    "LGPL-2.1+-with-link-exception",
+    "LGPL-3+",
+    "MIT-like-Lord",
+    "PCRE",
+    "SunPro",
+    "Unicode-DFS-2016",
+    "Univ-Coimbra",
+    "public-domain"
+   ],
+   "common_license_refs": [
+    "GPL-2",
+    "GPL-3",
+    "LGPL-2",
+    "LGPL-2.1",
+    "LGPL-3"
+   ],
+   "binary_obligation": "Yes: ld.so, libc.so.6, libm, libpthread, gconv modules etc.; LGPL-2.1+ main; BSD/ISC/Inner-Net/SunPro etc. parts; some GPL-2+/GPL-3+/LGPL-3+ file stanzas whose mapping to shipped objects is not verified."
+  },
+  "libexpat1": {
+   "version": "2.9.0-1~deb13u1",
+   "deb_sha256": "feff874772cae904ae4d24e917b35664952bec4b4ae9100a4edda5a7fa746832",
+   "control_source_field": "expat",
+   "source_package": "expat",
+   "source_version": "2.9.0-1~deb13u1",
+   "suite": "trixie",
+   "source_availability": "UNVERIFIED (nothing fetched)",
+   "source_url_pattern": "https://deb.debian.org/debian/pool/main/<prefix>/expat/expat_<version-without-epoch>.dsc (UNVERIFIED)",
+   "copyright_image_path": "/usr/share/doc/libexpat1/copyright",
+   "doc_dir_type": "dir",
+   "doc_dir_link": null,
+   "copyright_resolved_path": "/usr/share/doc/libexpat1/copyright",
+   "copyright_resolved_owner": "libexpat1",
+   "copyright_target_retained": true,
+   "copyright_sha256": "60919fe1a156395ff14511bb6ff79756c50ade2fff59ac60c9bae1d8a7fe6292",
+   "dep5": true,
+   "license_names": [
+    "MIT"
+   ],
+   "common_license_refs": [],
+   "binary_obligation": "Yes: libexpat.so.1 MIT."
+  },
+  "libffi8": {
+   "version": "3.4.8-2",
+   "deb_sha256": "0ebdc340de33333639c3c63874cd4b15ac2e83dfa1ef3053b7eefaf4919f4f68",
+   "control_source_field": "libffi",
+   "source_package": "libffi",
+   "source_version": "3.4.8-2",
+   "suite": "trixie",
+   "source_availability": "UNVERIFIED (nothing fetched)",
+   "source_url_pattern": "https://deb.debian.org/debian/pool/main/<prefix>/libffi/libffi_<version-without-epoch>.dsc (UNVERIFIED)",
+   "copyright_image_path": "/usr/share/doc/libffi8/copyright",
+   "doc_dir_type": "dir",
+   "doc_dir_link": null,
+   "copyright_resolved_path": "/usr/share/doc/libffi8/copyright",
+   "copyright_resolved_owner": "libffi8",
+   "copyright_target_retained": true,
+   "copyright_sha256": "25ee86cfccc2b7eb9a156a127f1e1b38c46c231f516ff201912223eaf62ee186",
+   "dep5": true,
+   "license_names": [
+    "Expat",
+    "GPL",
+    "GPL-2+",
+    "GPL-3+",
+    "MPL-1.1 or GPL-2+ or LGPL-2.1+",
+    "X11",
+    "public-domain"
+   ],
+   "common_license_refs": [
+    "GPL",
+    "GPL-2",
+    "LGPL-2.1",
+    "MPL-1.1"
+   ],
+   "binary_obligation": "Yes: libffi.so.8 Expat; GPL stanzas cover build scripts/testsuite/debian only (not compiled into the .so per stanza file patterns; not verified per object).",
+   "note": "line 140 uses brace form /usr/share/common-licenses/{MPL-1.1,GPL-2,LGPL-2.1}; expanded manually"
+  },
+  "libgcc-s1": {
+   "version": "14.2.0-19",
+   "deb_sha256": "3c71917b490d1a17aed43196a2787a256ecf060526cdb20216a74bedc061b150",
+   "control_source_field": "gcc-14",
+   "source_package": "gcc-14",
+   "source_version": "14.2.0-19",
+   "suite": "trixie",
+   "source_availability": "UNVERIFIED (nothing fetched)",
+   "source_url_pattern": "https://deb.debian.org/debian/pool/main/<prefix>/gcc-14/gcc-14_<version-without-epoch>.dsc (UNVERIFIED)",
+   "copyright_image_path": "/usr/share/doc/libgcc-s1/copyright",
+   "doc_dir_type": "symlink",
+   "doc_dir_link": "gcc-14-base",
+   "copyright_resolved_path": "/usr/share/doc/gcc-14-base/copyright",
+   "copyright_resolved_owner": "gcc-14-base",
+   "copyright_target_retained": true,
+   "copyright_sha256": "20390f8a6f3b1e4d7cb45dd8652dabb259bbef688cbad839bcdb0b9ba7252f79",
+   "dep5": false,
+   "license_names": "non-DEP5 prose; see md",
+   "common_license_refs": [
+    "Artistic",
+    "GFDL-1.2",
+    "GPL",
+    "GPL-3",
+    "LGPL"
+   ],
+   "binary_obligation": "Yes: libgcc_s.so.1 shipped; GPL-3+ WITH GCC Runtime Library Exception 3.1 (exception text inline in gcc-14-base copyright)."
+  },
+  "liblzma5": {
+   "version": "5.8.1-1+deb13u2",
+   "deb_sha256": "b38acab30f295bf1066a6632e31cbd0a1980f2924b38040cda131d5dea5384ec",
+   "control_source_field": "xz-utils",
+   "source_package": "xz-utils",
+   "source_version": "5.8.1-1+deb13u2",
+   "suite": "trixie",
+   "source_availability": "UNVERIFIED (nothing fetched)",
+   "source_url_pattern": "https://deb.debian.org/debian/pool/main/<prefix>/xz-utils/xz-utils_<version-without-epoch>.dsc (UNVERIFIED)",
+   "copyright_image_path": "/usr/share/doc/liblzma5/copyright",
+   "doc_dir_type": "dir",
+   "doc_dir_link": null,
+   "copyright_resolved_path": "/usr/share/doc/liblzma5/copyright",
+   "copyright_resolved_owner": "liblzma5",
+   "copyright_target_retained": true,
+   "copyright_sha256": "d755588e2d89d7845d0d4e718ac45d49ae9fc53cec4540af105963c20598f9d7",
+   "dep5": true,
+   "license_names": [
+    "",
+    "0BSD",
+    "FSFUL",
+    "FSFULLR",
+    "GPL-2+",
+    "GPL-3.0-or-later-WITH-Autoconf-exception-macro",
+    "LGPL-2.1+",
+    "PD",
+    "PD-debian",
+    "noderivs",
+    "none",
+    "permissive-nowarranty"
+   ],
+   "common_license_refs": [
+    "GPL-2",
+    "GPL-3",
+    "LGPL-2.1"
+   ],
+   "binary_obligation": "Yes: liblzma.so.5 0BSD (Files: *); GPL/LGPL stanzas cover scripts, lib/getopt*, m4 (tools/build), not liblzma per stanza patterns; not verified per object."
+  },
+  "libpython3.13-minimal": {
+   "version": "3.13.5-2+deb13u5",
+   "deb_sha256": "a4aa6a9a8c77f87bfe545e1d14ec42c001d189ace90e3aa75deec882b39dee49",
+   "control_source_field": "python3.13",
+   "source_package": "python3.13",
+   "source_version": "3.13.5-2+deb13u5",
+   "suite": "trixie",
+   "source_availability": "UNVERIFIED (nothing fetched)",
+   "source_url_pattern": "https://deb.debian.org/debian/pool/main/<prefix>/python3.13/python3.13_<version-without-epoch>.dsc (UNVERIFIED)",
+   "copyright_image_path": "/usr/share/doc/libpython3.13-minimal/copyright",
+   "doc_dir_type": "dir",
+   "doc_dir_link": null,
+   "copyright_resolved_path": "/usr/share/doc/libpython3.13-minimal/copyright",
+   "copyright_resolved_owner": "libpython3.13-minimal",
+   "copyright_target_retained": true,
+   "copyright_sha256": "f1cbf908e1daa8789b389fdcf17811ed36b675d736b39a103591399861350382",
+   "dep5": false,
+   "license_names": "non-DEP5 prose; see md",
+   "common_license_refs": [
+    "GPL-2"
+   ],
+   "binary_obligation": "Yes: stdlib .py and _hashlib etc.; PSF-2.0 plus incorporated-software notices."
+  },
+  "libpython3.13-stdlib": {
+   "version": "3.13.5-2+deb13u5",
+   "deb_sha256": "db161322a3481d2c0c3b9a3b9a03c3ab0e2b1718f54b88755fb4a3f939165b84",
+   "control_source_field": "python3.13",
+   "source_package": "python3.13",
+   "source_version": "3.13.5-2+deb13u5",
+   "suite": "trixie",
+   "source_availability": "UNVERIFIED (nothing fetched)",
+   "source_url_pattern": "https://deb.debian.org/debian/pool/main/<prefix>/python3.13/python3.13_<version-without-epoch>.dsc (UNVERIFIED)",
+   "copyright_image_path": "/usr/share/doc/libpython3.13-stdlib/copyright",
+   "doc_dir_type": "symlink",
+   "doc_dir_link": "libpython3.13-minimal",
+   "copyright_resolved_path": "/usr/share/doc/libpython3.13-minimal/copyright",
+   "copyright_resolved_owner": "libpython3.13-minimal",
+   "copyright_target_retained": true,
+   "copyright_sha256": "f1cbf908e1daa8789b389fdcf17811ed36b675d736b39a103591399861350382",
+   "dep5": false,
+   "license_names": "non-DEP5 prose; see md",
+   "common_license_refs": [
+    "GPL-2"
+   ],
+   "binary_obligation": "Yes: stdlib .py and lib-dynload .so (minus 5 pruned); same PSF copyright via symlinked doc dir."
+  },
+  "libssl3t64": {
+   "version": "3.5.10-1~deb13u1",
+   "deb_sha256": "0637cf06d62cb22ef7b285b2e9b43a2ad6c27efcd6cc477e4b17115ded573031",
+   "control_source_field": "openssl",
+   "source_package": "openssl",
+   "source_version": "3.5.10-1~deb13u1",
+   "suite": "trixie-security",
+   "source_availability": "UNVERIFIED (nothing fetched)",
+   "source_url_pattern": "https://deb.debian.org/debian-security/pool/updates/main/<prefix>/openssl/openssl_<version-without-epoch>.dsc (UNVERIFIED)",
+   "copyright_image_path": "/usr/share/doc/libssl3t64/copyright",
+   "doc_dir_type": "dir",
+   "doc_dir_link": null,
+   "copyright_resolved_path": "/usr/share/doc/libssl3t64/copyright",
+   "copyright_resolved_owner": "libssl3t64",
+   "copyright_target_retained": true,
+   "copyright_sha256": "6a7da622fe0637a334d2a8fc470852d2ffb77d9a2b2f930f854e32a41ad6ef35",
+   "dep5": true,
+   "license_names": [
+    "Apache-2.0",
+    "Artistic",
+    "Artistic or GPL-1+",
+    "GPL-1+"
+   ],
+   "common_license_refs": [
+    "Apache-2.0",
+    "Artistic",
+    "GPL-1"
+   ],
+   "binary_obligation": "Yes: libssl.so.3, libcrypto.so.3, engines-3/{afalg,loader_attic,padlock}.so (no ossl-modules/legacy.so); Apache-2.0; Artistic/GPL-1+ only for external/perl Text-Template (build tool, not shipped)."
+  },
+  "libuuid1": {
+   "version": "2.41.5-0+deb13u1",
+   "deb_sha256": "c1bf4c4c3ff48c57fabf93307dfb56996b60cfa33927afc4158b5db36fb2721e",
+   "control_source_field": "util-linux",
+   "source_package": "util-linux",
+   "source_version": "2.41.5-0+deb13u1",
+   "suite": "trixie",
+   "source_availability": "UNVERIFIED (nothing fetched)",
+   "source_url_pattern": "https://deb.debian.org/debian/pool/main/<prefix>/util-linux/util-linux_<version-without-epoch>.dsc (UNVERIFIED)",
+   "copyright_image_path": "/usr/share/doc/libuuid1/copyright",
+   "doc_dir_type": "dir",
+   "doc_dir_link": null,
+   "copyright_resolved_path": "/usr/share/doc/libuuid1/copyright",
+   "copyright_resolved_owner": "libuuid1",
+   "copyright_target_retained": true,
+   "copyright_sha256": "56b67e2eb8bac5a15d91e261d558d73f1f029113cced229753138194997366b6",
+   "dep5": true,
+   "license_names": [
+    "BSD-2-clause",
+    "BSD-3-clause",
+    "BSD-4-clause",
+    "BSLA",
+    "Expat",
+    "GPL-2",
+    "GPL-2+",
+    "GPL-3+",
+    "ISC",
+    "LGPL",
+    "LGPL-2+",
+    "LGPL-2.1+",
+    "LGPL-3+",
+    "public-domain"
+   ],
+   "common_license_refs": [
+    "GPL-2",
+    "GPL-3",
+    "LGPL",
+    "LGPL-2",
+    "LGPL-2.1",
+    "LGPL-3"
+   ],
+   "binary_obligation": "Yes: libuuid.so.1; copyright Files: * is GPL-2+ (util-linux default) but libuuid/* is BSD-3-clause. Whether any non-libuuid util-linux lib/ helper (e.g. LGPL/public-domain lib/*.c) is compiled into libuuid.so.1 is NOT verified."
+  },
+  "libzstd1": {
+   "version": "1.5.7+dfsg-1+deb13u1",
+   "deb_sha256": "23a6f8a774d5dceda5f759b4ecdcdd652dfbefbf8271912e6a7ab0ee3250dc75",
+   "control_source_field": "libzstd",
+   "source_package": "libzstd",
+   "source_version": "1.5.7+dfsg-1+deb13u1",
+   "suite": "trixie-security",
+   "source_availability": "UNVERIFIED (nothing fetched)",
+   "source_url_pattern": "https://deb.debian.org/debian-security/pool/updates/main/<prefix>/libzstd/libzstd_<version-without-epoch>.dsc (UNVERIFIED)",
+   "copyright_image_path": "/usr/share/doc/libzstd1/copyright",
+   "doc_dir_type": "dir",
+   "doc_dir_link": null,
+   "copyright_resolved_path": "/usr/share/doc/libzstd1/copyright",
+   "copyright_resolved_owner": "libzstd1",
+   "copyright_target_retained": true,
+   "copyright_sha256": "5cec9fef4d3fa7e0371fbef4ec3fc416e0105dc2a9922117f84e825cb11f50f8",
+   "dep5": true,
+   "license_names": [
+    "BSD-3-clause",
+    "BSD-3-clause or GPL-2",
+    "Expat",
+    "GPL-2",
+    "zlib"
+   ],
+   "common_license_refs": [
+    "GPL-2"
+   ],
+   "binary_obligation": "Yes: libzstd.so.1; BSD-3-clause or GPL-2, elect BSD-3-clause; Expat for divsufsort."
+  },
+  "python3.13-minimal": {
+   "version": "3.13.5-2+deb13u5",
+   "deb_sha256": "c1fda9e7b1bf15b2fa75a238d8a8710e142fe14c722fc650c5fc614f078c9073",
+   "control_source_field": "python3.13",
+   "source_package": "python3.13",
+   "source_version": "3.13.5-2+deb13u5",
+   "suite": "trixie",
+   "source_availability": "UNVERIFIED (nothing fetched)",
+   "source_url_pattern": "https://deb.debian.org/debian/pool/main/<prefix>/python3.13/python3.13_<version-without-epoch>.dsc (UNVERIFIED)",
+   "copyright_image_path": "/usr/share/doc/python3.13-minimal/copyright",
+   "doc_dir_type": "dir",
+   "doc_dir_link": null,
+   "copyright_resolved_path": "/usr/share/doc/python3.13-minimal/copyright",
+   "copyright_resolved_owner": "python3.13-minimal",
+   "copyright_target_retained": true,
+   "copyright_sha256": "f1cbf908e1daa8789b389fdcf17811ed36b675d736b39a103591399861350382",
+   "dep5": false,
+   "license_names": "non-DEP5 prose; see md",
+   "common_license_refs": [
+    "GPL-2"
+   ],
+   "binary_obligation": "Yes: /usr/bin/python3.13 with builtin modules (expat, zlib-linked, HACL*, mimalloc strings observed); PSF-2.0."
+  },
+  "zlib1g": {
+   "version": "1:1.3.dfsg+really1.3.1-1+deb13u1",
+   "deb_sha256": "8c27c342230503b73dfde629642c3b352e87b554e06d60cf58772f236a305ceb",
+   "control_source_field": "zlib",
+   "source_package": "zlib",
+   "source_version": "1:1.3.dfsg+really1.3.1-1+deb13u1",
+   "suite": "trixie",
+   "source_availability": "UNVERIFIED (nothing fetched)",
+   "source_url_pattern": "https://deb.debian.org/debian/pool/main/<prefix>/zlib/zlib_<version-without-epoch>.dsc (UNVERIFIED)",
+   "copyright_image_path": "/usr/share/doc/zlib1g/copyright",
+   "doc_dir_type": "dir",
+   "doc_dir_link": null,
+   "copyright_resolved_path": "/usr/share/doc/zlib1g/copyright",
+   "copyright_resolved_owner": "zlib1g",
+   "copyright_target_retained": true,
+   "copyright_sha256": "9e5b96d63773a5d177ba264254390f792be07e41748ebd94730981c6cac31cc6",
+   "dep5": true,
+   "license_names": [
+    "Zlib"
+   ],
+   "common_license_refs": [],
+   "binary_obligation": "Yes: libz.so.1 Zlib."
+  }
+ },
+ "common_license_references": {
+  "Apache-2.0": {
+   "present": true,
+   "type": "file",
+   "link": null,
+   "resolves_to": "/usr/share/common-licenses/Apache-2.0",
+   "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+   "referenced_by": [
+    "libssl3t64"
+   ]
+  },
+  "Artistic": {
+   "present": true,
+   "type": "file",
+   "link": null,
+   "resolves_to": "/usr/share/common-licenses/Artistic",
+   "sha256": "dd90d4f42e4dcadf5a7c09eea0189d93c7b37ae560c91f0f6d5233ed3b9292a2",
+   "referenced_by": [
+    "gcc-14-base",
+    "libgcc-s1",
+    "libssl3t64"
+   ]
+  },
+  "GFDL-1.2": {
+   "present": true,
+   "type": "file",
+   "link": null,
+   "resolves_to": "/usr/share/common-licenses/GFDL-1.2",
+   "sha256": "2652c22ba086f92e55ae4a9f9c890ad4766ffd7814a73d318e22a597edf857a4",
+   "referenced_by": [
+    "gcc-14-base",
+    "libgcc-s1"
+   ]
+  },
+  "GPL": {
+   "present": true,
+   "type": "symlink",
+   "link": "GPL-3",
+   "resolves_to": "/usr/share/common-licenses/GPL-3",
+   "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+   "referenced_by": [
+    "gcc-14-base",
+    "libffi8",
+    "libgcc-s1"
+   ]
+  },
+  "GPL-1": {
+   "present": true,
+   "type": "file",
+   "link": null,
+   "resolves_to": "/usr/share/common-licenses/GPL-1",
+   "sha256": "49c007bafb5ad6dd9f9d4dae4d3ac0461975498150c05d684c551f0914ab486c",
+   "referenced_by": [
+    "libssl3t64"
+   ]
+  },
+  "GPL-2": {
+   "present": true,
+   "type": "file",
+   "link": null,
+   "resolves_to": "/usr/share/common-licenses/GPL-2",
+   "sha256": "edaef632cbb643e4e7a221717a6c441a4c1a7c918e6e4d56debc3d8739b233f6",
+   "referenced_by": [
+    "base-files",
+    "libbz2-1.0",
+    "libc6",
+    "libffi8",
+    "liblzma5",
+    "libpython3.13-minimal",
+    "libpython3.13-stdlib",
+    "libuuid1",
+    "libzstd1",
+    "python3.13-minimal"
+   ]
+  },
+  "GPL-3": {
+   "present": true,
+   "type": "file",
+   "link": null,
+   "resolves_to": "/usr/share/common-licenses/GPL-3",
+   "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+   "referenced_by": [
+    "gcc-14-base",
+    "libc6",
+    "libgcc-s1",
+    "liblzma5",
+    "libuuid1"
+   ]
+  },
+  "LGPL": {
+   "present": true,
+   "type": "symlink",
+   "link": "LGPL-3",
+   "resolves_to": "/usr/share/common-licenses/LGPL-3",
+   "sha256": "e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118",
+   "referenced_by": [
+    "gcc-14-base",
+    "libgcc-s1",
+    "libuuid1"
+   ]
+  },
+  "LGPL-2": {
+   "present": true,
+   "type": "file",
+   "link": null,
+   "resolves_to": "/usr/share/common-licenses/LGPL-2",
+   "sha256": "cc535c21133c895b56b374c8a1dc1eb948d99003ed2b47372069456b62f42b24",
+   "referenced_by": [
+    "libc6",
+    "libuuid1"
+   ]
+  },
+  "LGPL-2.1": {
+   "present": true,
+   "type": "file",
+   "link": null,
+   "resolves_to": "/usr/share/common-licenses/LGPL-2.1",
+   "sha256": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+   "referenced_by": [
+    "libc6",
+    "libffi8",
+    "liblzma5",
+    "libuuid1"
+   ]
+  },
+  "LGPL-3": {
+   "present": true,
+   "type": "file",
+   "link": null,
+   "resolves_to": "/usr/share/common-licenses/LGPL-3",
+   "sha256": "e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118",
+   "referenced_by": [
+    "libc6",
+    "libuuid1"
+   ]
+  },
+  "MPL-1.1": {
+   "present": true,
+   "type": "file",
+   "link": null,
+   "resolves_to": "/usr/share/common-licenses/MPL-1.1",
+   "sha256": "f849fc26a7a99981611a3a370e83078deb617d12a45776d6c4cada4d338be469",
+   "referenced_by": [
+    "libffi8"
+   ]
+  }
+ },
+ "common_licenses_missing": [],
+ "common_licenses_shipped": [
+  "AGPL-3.0",
+  "Apache-2.0",
+  "Artistic",
+  "Artistic-2.0",
+  "BSD",
+  "BSL-1.0",
+  "CC-BY-3.0",
+  "CC-BY-4.0",
+  "CC-BY-SA-3.0",
+  "CC-BY-SA-4.0",
+  "CC0-1.0",
+  "GFDL",
+  "GFDL-1.1",
+  "GFDL-1.2",
+  "GFDL-1.3",
+  "GPL",
+  "GPL-1",
+  "GPL-2",
+  "GPL-3",
+  "LGPL",
+  "LGPL-2",
+  "LGPL-2.1",
+  "LGPL-3",
+  "MPL-1.1",
+  "MPL-2.0",
+  "OFL-1.1"
+ ],
+ "other_cross_package_doc_references": [
+  {
+   "referenced_by": "/usr/share/doc/python3.13-minimal/copyright line 553 (also libpython3.13-minimal)",
+   "target": "/usr/share/doc/readline-common/copyright",
+   "present": false,
+   "assessment": "concerns the readline extension module, which is pruned; readline library not shipped. Stale reference, no retained obligation."
+  },
+  {
+   "referenced_by": "/usr/share/doc/python3.13-minimal/copyright line 569",
+   "target": "/usr/share/doc/openssl/copyright",
+   "present": false,
+   "assessment": "dangling: openssl binary package not shipped. Equivalent Apache-2.0 notice is /usr/share/doc/libssl3t64/copyright (present). Python text also describes OpenSSL with the obsolete OpenSSL/SSLeay dual licence; libssl3t64 copyright (Apache-2.0) is authoritative for 3.5.10. NOTICES.md points to the present file."
+  }
+ ],
+ "dropped_dependency_check": {
+  "forbidden_name_pattern": "libdb|readline|netbase|ncurses|libtinfo|libpanel|libmenu|libform|sqlite|tzdata|zoneinfo|debconf|media-types|mime.types|/etc/services|/etc/protocols|/etc/rpc|ossl-modules|libgdbm",
+  "hits": [
+   {
+    "owner": "libpython3.13-stdlib",
+    "path": "/usr/lib/python3.13/_pyrepl/readline.py",
+    "type": "file"
+   },
+   {
+    "owner": "libpython3.13-stdlib",
+    "path": "/usr/lib/python3.13/dbm/sqlite3.py",
+    "type": "file"
+   },
+   {
+    "owner": "libpython3.13-stdlib",
+    "path": "/usr/lib/python3.13/lib-dynload/_zoneinfo.cpython-313-x86_64-linux-gnu.so",
+    "type": "file"
+   },
+   {
+    "owner": "libpython3.13-stdlib",
+    "path": "/usr/lib/python3.13/sqlite3",
+    "type": "dir"
+   },
+   {
+    "owner": "libpython3.13-stdlib",
+    "path": "/usr/lib/python3.13/sqlite3/__init__.py",
+    "type": "file"
+   },
+   {
+    "owner": "libpython3.13-stdlib",
+    "path": "/usr/lib/python3.13/sqlite3/__main__.py",
+    "type": "file"
+   },
+   {
+    "owner": "libpython3.13-stdlib",
+    "path": "/usr/lib/python3.13/sqlite3/dbapi2.py",
+    "type": "file"
+   },
+   {
+    "owner": "libpython3.13-stdlib",
+    "path": "/usr/lib/python3.13/sqlite3/dump.py",
+    "type": "file"
+   },
+   {
+    "owner": "libpython3.13-stdlib",
+    "path": "/usr/lib/python3.13/zoneinfo",
+    "type": "dir"
+   },
+   {
+    "owner": "libpython3.13-stdlib",
+    "path": "/usr/lib/python3.13/zoneinfo/__init__.py",
+    "type": "file"
+   },
+   {
+    "owner": "libpython3.13-stdlib",
+    "path": "/usr/lib/python3.13/zoneinfo/_common.py",
+    "type": "file"
+   },
+   {
+    "owner": "libpython3.13-stdlib",
+    "path": "/usr/lib/python3.13/zoneinfo/_tzpath.py",
+    "type": "file"
+   },
+   {
+    "owner": "libpython3.13-stdlib",
+    "path": "/usr/lib/python3.13/zoneinfo/_zoneinfo.py",
+    "type": "file"
+   }
+  ],
+  "hits_assessment": "All 13 hits are pure-Python stdlib files/dirs or _zoneinfo.so owned by libpython3.13-stdlib (PSF licence; Lib/sqlite3/* has its own zlib-style notice in the python copyright). No file from libdb5.3t64, libreadline8t64, readline-common, netbase, libncursesw6, libtinfo6, libsqlite3-0, tzdata, debconf, media-types or openssl-provider-legacy is in the set (those debs are not read into the set at all). No /usr/share/zoneinfo, /etc/services, /etc/protocols, ossl-modules/legacy.so.",
+  "pruned_files": {
+   "/usr/lib/python3.13/lib-dynload/_curses.cpython-313-x86_64-linux-gnu.so": {
+    "dt_needed": [
+     "libncursesw.so.6",
+     "libtinfo.so.6",
+     "libc.so.6"
+    ],
+    "matches_manifest": true,
+    "owner": "libpython3.13-stdlib",
+    "sha256": "ac06d55a987d640e88e6eb15b236a2bff0d45b3b3ac9386fd10d1f6bbd483ffe",
+    "size": 124328
+   },
+   "/usr/lib/python3.13/lib-dynload/_curses_panel.cpython-313-x86_64-linux-gnu.so": {
+    "dt_needed": [
+     "libpanelw.so.6"
+    ],
+    "matches_manifest": true,
+    "owner": "libpython3.13-stdlib",
+    "sha256": "ec0879f168112d05d157ec1c4bd4f44f4c0809813703c5560c6f5e9fc60ea43f",
+    "size": 19888
+   },
+   "/usr/lib/python3.13/lib-dynload/_dbm.cpython-313-x86_64-linux-gnu.so": {
+    "dt_needed": [
+     "libdb-5.3.so",
+     "libc.so.6"
+    ],
+    "matches_manifest": true,
+    "owner": "libpython3.13-stdlib",
+    "sha256": "c020631b8f2905607a01a9cd2aa602b0b8adce986cd39734e0ea13b9be83ca49",
+    "size": 23728
+   },
+   "/usr/lib/python3.13/lib-dynload/_sqlite3.cpython-313-x86_64-linux-gnu.so": {
+    "dt_needed": [
+     "libsqlite3.so.0",
+     "libc.so.6"
+    ],
+    "matches_manifest": true,
+    "owner": "libpython3.13-stdlib",
+    "sha256": "ad902edee2ed8dbbaec17309130436ffef1b69b1547a204e41e01e0d807a0c3d",
+    "size": 140712
+   },
+   "/usr/lib/python3.13/lib-dynload/readline.cpython-313-x86_64-linux-gnu.so": {
+    "dt_needed": [
+     "libreadline.so.8",
+     "libc.so.6"
+    ],
+    "matches_manifest": true,
+    "owner": "libpython3.13-stdlib",
+    "sha256": "c170101593df83b709ce2a4cd9d8d931abad6ab7dd4dd25084ce4eaa2c7cc4e5",
+    "size": 40488
+   }
+  },
+  "elf": {
+   "elf_files_in_14_packages": 330,
+   "elf_by_owner": {
+    "libbz2-1.0": 1,
+    "libc6": 273,
+    "libexpat1": 2,
+    "libffi8": 1,
+    "libgcc-s1": 1,
+    "liblzma5": 1,
+    "libpython3.13-minimal": 2,
+    "libpython3.13-stdlib": 40,
+    "libssl3t64": 5,
+    "libuuid1": 1,
+    "libzstd1": 1,
+    "pypdfium2-wheel": 1,
+    "python3.13-minimal": 1,
+    "zlib1g": 1
+   },
+   "plus_libpdfium": 1,
+   "unmet_after_pruning": {},
+   "all_needed_sonames": [
+    "ld-linux-x86-64.so.2",
+    "libCNS.so",
+    "libGB.so",
+    "libISOIR165.so",
+    "libJIS.so",
+    "libJISX0213.so",
+    "libKSC.so",
+    "libbz2.so.1.0",
+    "libc.so.6",
+    "libcrypto.so.3",
+    "libexpat.so.1",
+    "libffi.so.8",
+    "libgcc_s.so.1",
+    "liblzma.so.5",
+    "libm.so.6",
+    "libpthread.so.0",
+    "libresolv.so.2",
+    "libssl.so.3",
+    "libuuid.so.1",
+    "libz.so.1",
+    "libzstd.so.1"
+   ],
+   "resolution": "DT_NEEDED resolved against the in-memory final rootfs via RUNPATH ($ORIGIN) then /lib/x86_64-linux-gnu, /usr/lib/x86_64-linux-gnu, /lib64, /usr/lib64, /lib, /usr/lib with merged-usr symlinks from base-files; ld.so.cache absent (glibc default multiarch search dirs, inference). Every pruned file needs a dropped soname; after pruning 0 unmet, so the 5 pruned files are exactly the ELFs needing dropped libraries. Cross-check vs P2-1: 346 ELF in 25 packages; 330 here after removing 11 packages and 5 pruned files."
+  },
+  "retained_copyright_mentions": {
+   "python": "python3.13-minimal copyright lines 542-554 (GNU Readline, GPL-2+) apply to the readline module: pruned. Lines 669-686 Lib/sqlite3/*, Modules/_sqlite/* (zlib-style, Gerhard Haering) apply to retained pure-Python Lib/sqlite3/*; _sqlite3.so pruned. No Sleepycat/Berkeley DB or ncurses text.",
+   "libc6": "\"BSD-3-clause-Berkeley\" stanzas are University of California BSD notices (not Berkeley DB). Line 789 tzcode/tzdata comment concerns glibc timezone code (public domain), not the tzdata package.",
+   "gcc_libuuid_libffi": "\"Berkeley\" hits are UC Berkeley BSD attributions / an email address, not Berkeley DB.",
+   "conclusion": "No retained copyright text makes a dropped component licence (Sleepycat, readline GPL-3/GPL-2+, netbase GPL-2) applicable to a retained file."
+  }
+ },
+ "wheel": {
+  "sha256": "dc31aea5b0fb9fefc9b537a65f4113980b2c40798445736a7e6565bc85161e37",
+  "entries": 90,
+  "top_dirs": [
+   "pypdfium2",
+   "pypdfium2-5.15.2.dist-info",
+   "pypdfium2_cfg",
+   "pypdfium2_cli",
+   "pypdfium2_raw"
+  ],
+  "unsafe_names": [],
+  "symlink_entries": [],
+  "data_dir_entries": [],
+  "other_elf": [],
+  "libpdfium": {
+   "needed": [
+    "libpthread.so.0",
+    "libm.so.6",
+    "libgcc_s.so.1",
+    "libc.so.6",
+    "ld-linux-x86-64.so.2"
+   ],
+   "path": "pypdfium2_raw/libpdfium.so",
+   "runpath": [],
+   "sha256": "c76dc0f7839644bfa7c3e3107a6068df714e339c861bb7d4519907b821d427f9",
+   "soname": "libpdfium.so"
+  },
+  "metadata_license": [
+   "License: BSD-3-Clause, Apache-2.0, dependency licenses"
+  ],
+  "notice_files": {
+   "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/SHARED/Apache-2.0.txt": {
+    "sha256": "aac73b3148f6d1d7111dbca32099f68d26c644c6813ae1e4f05f6579aa2663fe",
+    "size": 11360
+   },
+   "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/abseil.txt": {
+    "sha256": "3ab0ee0d54e7b043f8713da57dc7f716bb348b298ce17f7094b70cb5172c6f81",
+    "size": 33
+   },
+   "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/agg23.txt": {
+    "sha256": "c110d3ea2ad77467ce0dcff7d3337e6c8be8049a5103f4b9bd5fd911a77972e5",
+    "size": 725
+   },
+   "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/all_except_musl/llvm-libc.txt": {
+    "sha256": "e6e818a28a6f1889a0f9510929f832887d027ff8c28e9a6e835c591576859d80",
+    "size": 3795
+   },
+   "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/android/catapult.txt": {
+    "sha256": "f0df289ba9d03d857ad1c2f5918861376b1510b71588ffc60eff5c7a7bfedb09",
+    "size": 1483
+   },
+   "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/android/cpu_features.txt": {
+    "sha256": "7f980508916771e6bd20c2fbae4ac90bc22a5bec844414c4e0972d539c8a5e82",
+    "size": 1552
+   },
+   "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/android/libunwind.txt": {
+    "sha256": "8e0ce4a528f6d0a47e249128df35d432ef862995347f81788d721f813fbf66f4",
+    "size": 5361
+   },
+   "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/cibw_musl/libgcc_and_libstdc++.txt": {
+    "sha256": "b3eeac3d6760b1d49f0f9de1f1004015453d3c5e9671b9ca5b307f2d22cf8bc5",
+    "size": 35867
+   },
+   "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/dragonbox-Apache2-LLVM.txt": {
+    "sha256": "dc2acb202527597ebe9f292d695bd484018193a7dffa39e7648950649ff4fbe6",
+    "size": 916
+   },
+   "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/dragonbox-Boost.txt": {
+    "sha256": "c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566",
+    "size": 1338
+   },
+   "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/fast_float.txt": {
+    "sha256": "e562f3f974ced7e69dd1db77b820b36bcf8f30377f1aa105723fba449c53c4e6",
+    "size": 1079
+   },
+   "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/freetype.txt": {
+    "sha256": "f4b133e25df1f86ad3ffea453aa0e613f0474f34778dbbb3e437e7b2724937d8",
+    "size": 6741
+   },
+   "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/harfbuzz.txt": {
+    "sha256": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64",
+    "size": 1971
+   },
+   "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/highway.txt": {
+    "sha256": "a4e3fb11044d78e2a9464e6dd9357834fe35a6ded21157f73a8c370207629630",
+    "size": 32
+   },
+   "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/icu.txt": {
+    "sha256": "17510cf7a58b4879b887ec05a45d72cf1b73544dd9ec7e72f20110ed104229ee",
+    "size": 25185
+   },
+   "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/lcms.txt": {
+    "sha256": "5132b7530ae5acab7058634da86470d3d38bb01d70c2b67ba10c96bc62ced1af",
+    "size": 1354
+   },
+   "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/libjpeg_turbo.ijg": {
+    "sha256": "75815e3bf6484201a3c3d17a1bbf10f2e8e3237f84df10a2357ea896db2a81d6",
+    "size": 12799
+   },
+   "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/libjpeg_turbo.md": {
+    "sha256": "96f5b328adbb78eeaaec6980d73fd558cb1e4d62560ed615646bc3cf5e532430",
+    "size": 5620
+   },
+   "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/libopenjpeg.txt": {
+    "sha256": "c5ab0890a737c2dfa7ba675036554f6d17741d98629b0c2a145354d00617e6b2",
+    "size": 1794
+   },
+   "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/libpng.txt": {
+    "sha256": "bf5e22b9dce8464064ae17a48ea1133c3369ac9e1d80ef9e320e5219aa14ea9b",
+    "size": 5345
+   },
+   "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/libtiff.txt": {
+    "sha256": "92b72ba97e6c2749c2a94bc0ef646b47080217f1e772a482b33cf5a5f98a6506",
+    "size": 1139
+   },
+   "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/pbin_and_sbuild/brotli.txt": {
+    "sha256": "3d180008e36922a4e8daec11c34c7af264fed5962d07924aea928c38e8663c94",
+    "size": 1084
+   },
+   "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/pbin_and_sbuild/libyuv.txt": {
+    "sha256": "2b2cc1180c7e6988328ad2033b04b80117419db9c4c584918bbb3cfec7e9364f",
+    "size": 1506
+   },
+   "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/pbin_musl/musl.txt": {
+    "sha256": "b870108ec5e7790e9f9919064f1b9421d62d5f9b0e6c230c6adf7ea2da62e97b",
+    "size": 6196
+   },
+   "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/pdfium-binaries.txt": {
+    "sha256": "18f922f766364a25a6327e7b1b8287d7c36cf8bbea80767d014fb453e2fe4a50",
+    "size": 1177
+   },
+   "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/pdfium.txt": {
+    "sha256": "6aed20af4e54f0213331890ca677eb4a2dcd199ad1f8c8bd35e878e0c91a0233",
+    "size": 1568
+   },
+   "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/simdutf.txt": {
+    "sha256": "fc8dbc04e03ad4efc08a647ffe7f995b811a95bc04c0e85a56d5277c6593fa5f",
+    "size": 1059
+   },
+   "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/v8_xfa/bigint.txt": {
+    "sha256": "32759d1397d8f7b9e15ece146e4038b22b90e93b4935b5a840bcef4d2ba5ea55",
+    "size": 3367
+   },
+   "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/v8_xfa/fdlibm.txt": {
+    "sha256": "e7115e18444dae09d17f361ddc365fb1d342640fe500796209c63f7c80dfae10",
+    "size": 250
+   },
+   "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/v8_xfa/fp16.txt": {
+    "sha256": "c91377adafa2f498211a4fe017788e20c38892124673860f068f2919c289193d",
+    "size": 1158
+   },
+   "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/v8_xfa/inspector_protocol.txt": {
+    "sha256": "450ebb9e9e50c2809d9ca581931fc8946d8d5aa0c8c35aae9ac471342fe4a88e",
+    "size": 1537
+   },
+   "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/v8_xfa/strongtalk.txt": {
+    "sha256": "6a585a9f466654abc8fc0829d56b1bc987e3a073d31faa03bba37d33640a23cd",
+    "size": 1482
+   },
+   "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/v8_xfa/v8.txt": {
+    "sha256": "4af93c12062c58058378de2397dc1c92bbff9ddfb1d583a01c84127557ce97ca",
+    "size": 1527
+   },
+   "pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/zlib.txt": {
+    "sha256": "02421fcfbfb1d656ef0b6ff4cd3c39f2946f08c3219fa42db482add7ce1f53ea",
+    "size": 1328
+   },
+   "pypdfium2-5.15.2.dist-info/licenses/LICENSES/Apache-2.0.txt": {
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "size": 11358
+   },
+   "pypdfium2-5.15.2.dist-info/licenses/LICENSES/BSD-3-Clause.txt": {
+    "sha256": "a6d11f0694c0137e9b02924b9d33a159f6c72f220fa4655bb2e1ea3654377d39",
+    "size": 1459
+   },
+   "pypdfium2-5.15.2.dist-info/licenses/LICENSES/CC-BY-4.0.txt": {
+    "sha256": "419896aea50c15d6e40c5b4baf4bd346f78223b9a354c7357ad00262afdc08ec",
+    "size": 14527
+   }
+  },
+  "component_review_comparison": {
+   "BUILD_LICENSES/SHARED/Apache-2.0.txt": "match",
+   "BUILD_LICENSES/abseil.txt": "match",
+   "BUILD_LICENSES/agg23.txt": "match",
+   "BUILD_LICENSES/all_except_musl/llvm-libc.txt": "match",
+   "BUILD_LICENSES/android/catapult.txt": "match",
+   "BUILD_LICENSES/android/cpu_features.txt": "match",
+   "BUILD_LICENSES/android/libunwind.txt": "match",
+   "BUILD_LICENSES/cibw_musl/libgcc_and_libstdc++.txt": "match",
+   "BUILD_LICENSES/dragonbox-Apache2-LLVM.txt": "match",
+   "BUILD_LICENSES/dragonbox-Boost.txt": "match",
+   "BUILD_LICENSES/fast_float.txt": "match",
+   "BUILD_LICENSES/freetype.txt": "match",
+   "BUILD_LICENSES/harfbuzz.txt": "match",
+   "BUILD_LICENSES/highway.txt": "match",
+   "BUILD_LICENSES/icu.txt": "match",
+   "BUILD_LICENSES/lcms.txt": "match",
+   "BUILD_LICENSES/libjpeg_turbo.ijg": "match",
+   "BUILD_LICENSES/libjpeg_turbo.md": "match",
+   "BUILD_LICENSES/libopenjpeg.txt": "match",
+   "BUILD_LICENSES/libpng.txt": "match",
+   "BUILD_LICENSES/libtiff.txt": "match",
+   "BUILD_LICENSES/pbin_and_sbuild/brotli.txt": "match",
+   "BUILD_LICENSES/pbin_and_sbuild/libyuv.txt": "match",
+   "BUILD_LICENSES/pbin_musl/musl.txt": "match",
+   "BUILD_LICENSES/pdfium-binaries.txt": "match",
+   "BUILD_LICENSES/pdfium.txt": "match",
+   "BUILD_LICENSES/simdutf.txt": "match",
+   "BUILD_LICENSES/v8_xfa/bigint.txt": "match",
+   "BUILD_LICENSES/v8_xfa/fdlibm.txt": "match",
+   "BUILD_LICENSES/v8_xfa/fp16.txt": "match",
+   "BUILD_LICENSES/v8_xfa/inspector_protocol.txt": "match",
+   "BUILD_LICENSES/v8_xfa/strongtalk.txt": "match",
+   "BUILD_LICENSES/v8_xfa/v8.txt": "match",
+   "BUILD_LICENSES/zlib.txt": "match",
+   "LICENSES/Apache-2.0.txt": "match",
+   "LICENSES/BSD-3-Clause.txt": "match",
+   "LICENSES/CC-BY-4.0.txt": "match"
+  },
+  "comparison_summary": "37/37 match workers/parser/component-review.json wheel_notice_files_sha256; 0 extra notice files",
+  "installed_layout": "install_dir /usr/local/lib/python3.13/dist-packages + zip path, e.g. .../pypdfium2-5.15.2.dist-info/licenses/BUILD_LICENSES/freetype.txt. #include lines resolve relative to BUILD_LICENSES/. Preservation depends on the not-yet-written builder writing every zip entry unchanged (UNVERIFIED).",
+  "llvm_legacy_notices": "libc++/libc++abi legacy NCSA/MIT attributions are absent from the wheel (component-independent-review.md); full texts exist only in repo workers/parser/notices/libcxx-LICENSE.TXT (539dd7ae...) and libcxxabi-LICENSE.TXT (e2b35be4...). They are NOT in the current authored set; NOTICES.md expects them at /usr/share/doc/sebaverse-notices/llvm/.",
+  "bundled_obligations_recorded": [
+   {
+    "component": "PDFium core",
+    "licence": "BSD-3-Clause + Apache-2.0",
+    "notice": "BUILD_LICENSES/pdfium.txt, SHARED/Apache-2.0.txt",
+    "status": "recorded, notice hash re-verified, licence terms not independently re-reviewed"
+   },
+   {
+    "component": "FreeType 2.14.3",
+    "licence": "FreeType Project License (FTL; credit clause in documentation)",
+    "notice": "BUILD_LICENSES/freetype.txt",
+    "status": "same"
+   },
+   {
+    "component": "HarfBuzz",
+    "licence": "Old MIT",
+    "notice": "BUILD_LICENSES/harfbuzz.txt",
+    "status": "same"
+   },
+   {
+    "component": "libjpeg-turbo",
+    "licence": "IJG + BSD-3-Clause (+ zlib for some files); IJG requires documentation acknowledgement",
+    "notice": "libjpeg_turbo.ijg, libjpeg_turbo.md",
+    "status": "same"
+   },
+   {
+    "component": "OpenJPEG 2.5.4",
+    "licence": "BSD-2-Clause",
+    "notice": "libopenjpeg.txt",
+    "status": "same"
+   },
+   {
+    "component": "Little CMS 2.19",
+    "licence": "MIT",
+    "notice": "lcms.txt",
+    "status": "same"
+   },
+   {
+    "component": "ICU",
+    "licence": "Unicode License V3 (+ ICU legacy notices)",
+    "notice": "icu.txt",
+    "status": "same"
+   },
+   {
+    "component": "zlib, Brotli, libyuv, Highway, Abseil, AGG 2.3, libpng, libtiff, fast_float, dragonbox, simdutf",
+    "licence": "permissive (Zlib, MIT, BSD-3, Apache-2.0, libpng, libtiff, Boost/Apache-LLVM)",
+    "notice": "BUILD_LICENSES/*",
+    "status": "same"
+   },
+   {
+    "component": "LLVM libc++ / libc++abi",
+    "licence": "Apache-2.0 WITH LLVM-exception plus legacy NCSA/MIT",
+    "notice": "wheel llvm-libc.txt (partial) + repo workers/parser/notices/*.TXT (complete)",
+    "status": "recorded; legacy texts must be added to the image"
+   },
+   {
+    "component": "AOM patent terms",
+    "licence": "n/a",
+    "notice": "n/a",
+    "status": "Not applicable to this image: AOM terms are recorded for the ClamAV scanner path (scanner-pdf-recovery-decision-2026-12-05.md); no AOM/Alliance for Open Media text in any wheel notice file."
+   },
+   {
+    "component": "android/*, cibw_musl/*, pbin_musl/*, v8_xfa/* notices",
+    "licence": "various",
+    "notice": "BUILD_LICENSES subdirs",
+    "status": "shipped by the wheel for other build variants (musl, Android, V8/XFA); component-review records V8/XFA disabled; harmless over-inclusion"
+   }
+  ]
+ },
+ "obligations": [
+  {
+   "component": "glibc (libc6)",
+   "licence": "LGPL-2.1+ (+ permissive parts)",
+   "ship": "copyright file + LGPL-2.1/GPL texts (present)",
+   "notice": "NOTICES.md states the image contains glibc",
+   "source": "glibc 2.41-12+deb13u5 corresponding source or written offer on distribution",
+   "relink": "dynamic linking; users can replace the shared library; no static linking of glibc into Sebaverse code",
+   "status": "needs founder/counsel decision before any distribution"
+  },
+  {
+   "component": "libgcc-s1",
+   "licence": "GPL-3+ WITH GCC RLE 3.1",
+   "ship": "gcc-14-base copyright (retained, includes exception text) + GPL-3",
+   "source": "gcc-14 14.2.0-19 source or offer when conveying libgcc_s.so.1 itself (conservative reading)",
+   "status": "needs founder/counsel decision before any distribution"
+  },
+  {
+   "component": "base-files",
+   "licence": "GPL-2+; verbatim licence texts",
+   "ship": "copyright + GPL-2",
+   "source": "base-files 13.8+deb13u8 source or offer (conservative reading)",
+   "status": "needs founder/counsel decision before any distribution"
+  },
+  {
+   "component": "OpenSSL 3.5.10 (libssl3t64)",
+   "licence": "Apache-2.0",
+   "ship": "licence + copyright (present); no NOTICE file exists in the .deb (upstream tarball not inspected)",
+   "source": "none required",
+   "status": "engineering inventory complete for current scope"
+  },
+  {
+   "component": "Python 3.13.5",
+   "licence": "PSF-2.0 + incorporated software",
+   "ship": "/usr/share/doc/python3.13-minimal/copyright",
+   "source": "none required",
+   "status": "inventory complete, with gap: Debian copyright omits mimalloc and HACL* attributions present in upstream CPython 3.13 LICENSE; strings indicate both are compiled into /usr/bin/python3.13 (not verified at symbol level)"
+  },
+  {
+   "component": "expat, zlib, libffi, bzip2, xz/liblzma (0BSD), util-linux libuuid (BSD-3), zstd (elect BSD-3)",
+   "licence": "permissive",
+   "ship": "each copyright file (present)",
+   "source": "none required",
+   "status": "inventory complete; libuuid object-level mapping unverified"
+  },
+  {
+   "component": "pypdfium2 wheel + bundled",
+   "licence": "BSD-3/Apache-2.0 + bundled permissive",
+   "ship": "dist-info/licenses/** (37 files) + LLVM legacy texts",
+   "source": "none required by recorded licences",
+   "status": "gap until LLVM legacy texts are added"
+  },
+  {
+   "component": "builder-authored files",
+   "licence": "Sebaverse's own; no third-party licence",
+   "ship": "n/a",
+   "source": "n/a",
+   "status": "n/a"
+  }
+ ],
+ "authored_files_sha256": {
+  "workers/parser/image/authored/usr/share/doc/sebaverse-notices/NOTICES.md": "552b229457878f20949f026b80f9df2cdb96b803d897e1dbfd184ca762901d92",
+  "workers/parser/image/authored/usr/share/doc/sebaverse-notices/SOURCES.txt": "670b2511905825f651c9f1181b392e8e0a9601cceea70cb9b23d7fab103f0313"
+ },
+ "verdicts": [
+  {
+   "item": "per-package copyright files retained (15/15, symlink targets retained)",
+   "verdict": "complete"
+  },
+  {
+   "item": "referenced /usr/share/common-licenses texts present",
+   "verdict": "complete: 12 referenced, 12 present, 0 missing"
+  },
+  {
+   "item": "dropped-dependency obligations removed",
+   "verdict": "complete on file and ELF evidence"
+  },
+  {
+   "item": "wheel notices vs component-review",
+   "verdict": "complete: 37/37 match"
+  },
+  {
+   "item": "LLVM libc++/libc++abi legacy notices in image",
+   "verdict": "GAP: add workers/parser/notices/libcxx-LICENSE.TXT and libcxxabi-LICENSE.TXT to authored set at /usr/share/doc/sebaverse-notices/llvm/"
+  },
+  {
+   "item": "wheel notice preservation in installed layout",
+   "verdict": "GAP until builder exists: must write all zip entries unchanged; verify in built rootfs"
+  },
+  {
+   "item": "Python mimalloc/HACL* attributions",
+   "verdict": "GAP (minor): absent from Debian copyright; decide whether to add upstream CPython LICENSE attributions"
+  },
+  {
+   "item": "dangling /usr/share/doc/openssl/copyright reference in Python copyright",
+   "verdict": "addressed by NOTICES.md pointer; not a missing obligation"
+  },
+  {
+   "item": "source offers (glibc, gcc-14, base-files) and source availability",
+   "verdict": "FOUNDER/COUNSEL DECISION before any distribution; locations UNVERIFIED; not needed for a non-distributed CI run (inference, not legal advice)"
+  },
+  {
+   "item": "per-file licence to binary mapping (libc6 GPL stanzas, libuuid helpers)",
+   "verdict": "not verified"
+  }
+ ]
+}

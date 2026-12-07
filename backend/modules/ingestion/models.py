@@ -137,3 +137,36 @@ class DispatchStageClaim(models.Model):
                 name='ingestion_dispatch_claim_source',
             ),
         ]
+
+
+# AUTH-048 S1 decision (README "Root decisions" 3): clock skew allowance for the migration-reverse guard and any future
+# pruning. Not a security threshold under the existing gates; a larger value only delays rollback.
+RESULT_CLOCK_SKEW_SECONDS = 60
+
+
+class ScanResultInvocation(models.Model):
+    """Durable spend of one controller-signed clean-scan result (AUTH-048 S1 replay design).
+
+    Row existence is the spend: a row is never updated or deleted to allow reuse. `dispatch_id` is unique, so a
+    dispatch has at most one spent clean-scan result. No foreign keys (design section 1: FK checks would take
+    FOR KEY SHARE locks that conflict with gate-callback FOR UPDATE locks). No outcome column.
+    """
+
+    invocation_id = models.CharField(max_length=32, unique=True)
+    dispatch_id = models.UUIDField(unique=True)
+    scanner_id = models.CharField(max_length=96)
+    key_id = models.CharField(max_length=32)
+    expires_at = models.DateTimeField()
+    spent_at = models.DateTimeField()
+
+    class Meta:
+        db_table = 'ingestion_scan_result_invocation'
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(invocation_id__regex=r'^[0-9a-f]{32}$'), name='ingestion_scan_invocation_id_hex',
+            ),
+            models.CheckConstraint(
+                condition=Q(key_id__regex=r'^[0-9a-f]{32}$'), name='ingestion_scan_invocation_key_id_hex',
+            ),
+            models.CheckConstraint(condition=~Q(scanner_id=''), name='ingestion_scan_invocation_scanner_id'),
+        ]

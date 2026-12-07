@@ -1,0 +1,202 @@
+{
+  "schema": "sebaverse.kev-fetch-record.v2",
+  "script": "tools/proofs/kev_fetch_once.py",
+  "python": "3.15.2",
+  "openssl": "OpenSSL 4.1.0 23 Oct 2026",
+  "records": [
+    {
+      "index": 0,
+      "requested_url": "https://raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json",
+      "method": "GET",
+      "user_agent": "sebaverse-kev-pin-fetch/2 (data-only, one request per URL)",
+      "redirects_followed": 0,
+      "tls_verification": "ssl.create_default_context() (system trust store)",
+      "started_at": "2026-12-07T13:56:37.954239Z",
+      "tls": {
+        "version": "TLSv1.3",
+        "peer_subject": [
+          [
+            [
+              "commonName",
+              "*.github.io"
+            ]
+          ]
+        ],
+        "peer_issuer": [
+          [
+            [
+              "countryName",
+              "US"
+            ]
+          ],
+          [
+            [
+              "organizationName",
+              "Let's Encrypt"
+            ]
+          ],
+          [
+            [
+              "commonName",
+              "YR1"
+            ]
+          ]
+        ],
+        "peer_not_before": "Sep 30 23:44:46 2026 GMT",
+        "peer_not_after": "Dec 29 23:44:45 2026 GMT",
+        "san_covers_host": true
+      },
+      "http_status": 200,
+      "response_headers": [
+        [
+          "Content-Length",
+          "1915270"
+        ],
+        [
+          "Cache-Control",
+          "max-age=300"
+        ],
+        [
+          "Content-Type",
+          "text/plain; charset=utf-8"
+        ],
+        [
+          "ETag",
+          "\"d3a407077237374571b76156382ed43c887deb57f9751a2570b9f07f8dd5adb9\""
+        ],
+        [
+          "Strict-Transport-Security",
+          "max-age=31536000"
+        ],
+        [
+          "X-Content-Type-Options",
+          "nosniff"
+        ],
+        [
+          "Date",
+          "Mon, 07 Dec 2026 13:56:38 GMT"
+        ],
+        [
+          "Expires",
+          "Mon, 07 Dec 2026 14:01:38 GMT"
+        ],
+        [
+          "Source-Age",
+          "240"
+        ]
+      ],
+      "finished_at": "2026-12-07T13:56:38.971476Z",
+      "final_url": "https://raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json",
+      "saved_as": "source-0.bytes",
+      "byte_length": 1915270,
+      "sha256": "ae395f250f83324e35fc64c4622d654a16646d6e0de9db652c7c74efc796d7e6"
+    },
+    {
+      "index": 1,
+      "requested_url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+      "method": "GET",
+      "user_agent": "sebaverse-kev-pin-fetch/2 (data-only, one request per URL)",
+      "redirects_followed": 0,
+      "tls_verification": "ssl.create_default_context() (system trust store)",
+      "started_at": "2026-12-07T13:56:38.979152Z",
+      "tls": {
+        "version": "TLSv1.3",
+        "peer_subject": [
+          [
+            [
+              "countryName",
+              "US"
+            ]
+          ],
+          [
+            [
+              "stateOrProvinceName",
+              "District of Columbia"
+            ]
+          ],
+          [
+            [
+              "localityName",
+              "Washington"
+            ]
+          ],
+          [
+            [
+              "organizationName",
+              "United States Department of Homeland Security"
+            ]
+          ],
+          [
+            [
+              "commonName",
+              "www.homelandsecurity.gov"
+            ]
+          ]
+        ],
+        "peer_issuer": [
+          [
+            [
+              "countryName",
+              "US"
+            ]
+          ],
+          [
+            [
+              "organizationName",
+              "DigiCert Inc"
+            ]
+          ],
+          [
+            [
+              "commonName",
+              "DigiCert Global G3 TLS ECC SHA384 2020 CA1"
+            ]
+          ]
+        ],
+        "peer_not_before": "Aug 17 00:00:00 2026 GMT",
+        "peer_not_after": "Mar  3 23:59:59 2027 GMT",
+        "san_covers_host": true
+      },
+      "http_status": 200,
+      "response_headers": [
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "X-Content-Type-Options",
+          "nosniff"
+        ],
+        [
+          "Last-Modified",
+          "Fri, 04 Dec 2026 18:49:17 GMT"
+        ],
+        [
+          "ETag",
+          "\"1d3986-661d3554f6fd8\""
+        ],
+        [
+          "Cache-Control",
+          "max-age=3225"
+        ],
+        [
+          "Expires",
+          "Mon, 07 Dec 2026 14:50:24 GMT"
+        ],
+        [
+          "Date",
+          "Mon, 07 Dec 2026 13:56:39 GMT"
+        ],
+        [
+          "Strict-Transport-Security",
+          "max-age=31536000 ; includeSubDomains"
+        ]
+      ],
+      "finished_at": "2026-12-07T13:56:40.324215Z",
+      "final_url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+      "saved_as": "source-1.bytes",
+      "byte_length": 1915270,
+      "sha256": "ae395f250f83324e35fc64c4622d654a16646d6e0de9db652c7c74efc796d7e6"
+    }
+  ]
+}

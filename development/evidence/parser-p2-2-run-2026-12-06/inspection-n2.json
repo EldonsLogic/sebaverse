@@ -1,0 +1,321 @@
+{
+  "archive_sha256": "9fe48916b41523f833b95cef5b1a2c290b8f83655174fc47aebfedc23c5863b5",
+  "authority": "AUTH-038",
+  "categories": {
+    "authored": {
+      "count": 39,
+      "digest": "29b416551d01ccb4951e81326afe1b76dc8b5580128be124aea518b63ab1a5f8"
+    },
+    "implicit-dir": {
+      "count": 26,
+      "digest": "8f8e0fa503db5a8e7502acd4fa4a96e57b1ed950fec6ea63fce40b393cdaf7cf"
+    },
+    "package": {
+      "count": 1182,
+      "digest": "b53695cacff0674dd995db701e9a6649cec2043e18e1b7a9103fd714799e54e3"
+    },
+    "wheel": {
+      "count": 73,
+      "digest": "5e4906e64edf6caf62f79e5a886734a1565e3c4b6f608bbe522ec52c3e9187c4"
+    }
+  },
+  "command": "inspect",
+  "config_digest": "sha256:fed92d7357066aebcaf3197a3d44e7293fe20bc573145bafdfeebf8a70f8b9b8",
+  "diff_id": "sha256:dcefe7fb587143b1bd5188c8557bede95f5565c32e413798ab9060d911f26081",
+  "error_codes": [
+    "E_AUTHORED_HASH_MISMATCH",
+    "E_STATUS_EXTRA_PACKAGE"
+  ],
+  "errors": [
+    {
+      "code": "E_STATUS_EXTRA_PACKAGE",
+      "message": "status lists unexpected packages ['sebaverse-negative-control-fake']"
+    },
+    {
+      "code": "E_AUTHORED_HASH_MISMATCH",
+      "message": "/var/lib/dpkg/status differs from the explicit authored sha256 list"
+    }
+  ],
+  "image_digest": "sha256:36910c692304d4daaeeedb6cee29feb02ff0bde0e30aecc51f2608c010d30c90",
+  "image_executed": false,
+  "index_digest": "sha256:ac6e7b78fd7706921d35dc270092bbd4fdeee5925126411a475e5b47595e679b",
+  "inputs": {
+    "debs": {
+      "base-files": "f5a0546098f38bad5843380521781fe7214e5a283d3bed63f79c505545f262af",
+      "gcc-14-base": "5b6825de4263824b78c4c51f6476414f3b4e89c2ab63e81dc8b9b5501e867cf6",
+      "libbz2-1.0": "cba4cda04244b5e481bb15524bc3c983a7d1b6f330013b9b381706a2fcb65310",
+      "libc6": "b59b0625cd1a791375d40dab23a4d5d3d0641e3d0a773501becdc3725b7f99cf",
+      "libexpat1": "feff874772cae904ae4d24e917b35664952bec4b4ae9100a4edda5a7fa746832",
+      "libffi8": "0ebdc340de33333639c3c63874cd4b15ac2e83dfa1ef3053b7eefaf4919f4f68",
+      "libgcc-s1": "3c71917b490d1a17aed43196a2787a256ecf060526cdb20216a74bedc061b150",
+      "liblzma5": "b38acab30f295bf1066a6632e31cbd0a1980f2924b38040cda131d5dea5384ec",
+      "libpython3.13-minimal": "a4aa6a9a8c77f87bfe545e1d14ec42c001d189ace90e3aa75deec882b39dee49",
+      "libpython3.13-stdlib": "db161322a3481d2c0c3b9a3b9a03c3ab0e2b1718f54b88755fb4a3f939165b84",
+      "libssl3t64": "0637cf06d62cb22ef7b285b2e9b43a2ad6c27efcd6cc477e4b17115ded573031",
+      "libuuid1": "c1bf4c4c3ff48c57fabf93307dfb56996b60cfa33927afc4158b5db36fb2721e",
+      "libzstd1": "23a6f8a774d5dceda5f759b4ecdcdd652dfbefbf8271912e6a7ab0ee3250dc75",
+      "python3.13-minimal": "c1fda9e7b1bf15b2fa75a238d8a8710e142fe14c722fc650c5fc614f078c9073",
+      "zlib1g": "8c27c342230503b73dfde629642c3b352e87b554e06d60cf58772f236a305ceb"
+    },
+    "inspector_sha256": "fe1bb2dbd2a3d1e6633dbdef2bfc44f433b0882e498ea0abd9a66adb35e05b83",
+    "manifest_sha256": "2203b0bf70c3c211562d4f9bc007be1d126309129e561cfbe288b2a9763b12e0",
+    "wheel_sha256": "dc31aea5b0fb9fefc9b537a65f4113980b2c40798445736a7e6565bc85161e37"
+  },
+  "layer_count": 1,
+  "layer_entries": 1320,
+  "packages": {
+    "base-files": {
+      "entries_digest": "1a86a0768135eec96ef1103b8706612288ff19dfc2698bf43601339e07de3781",
+      "md5sums_verified": true,
+      "mismatches": 0,
+      "present": 99,
+      "pruned": 0,
+      "retained_entries": 99
+    },
+    "gcc-14-base": {
+      "entries_digest": "4765cbaf17cd4bcf8aea34f61e8aa229a1d63cf16f90ed8460ea852c1fe455cd",
+      "md5sums_verified": true,
+      "mismatches": 0,
+      "present": 8,
+      "pruned": 0,
+      "retained_entries": 8
+    },
+    "libbz2-1.0": {
+      "entries_digest": "edea622379da31b13174a5625acf17214cd76a47e0474c5f858aafda61ef476c",
+      "md5sums_verified": true,
+      "mismatches": 0,
+      "present": 12,
+      "pruned": 0,
+      "retained_entries": 12
+    },
+    "libc6": {
+      "entries_digest": "2fea54cfe4fd71907a4dc92b8873b3b94799f72f395e760f364c0aac0d65e2fc",
+      "md5sums_verified": true,
+      "mismatches": 0,
+      "present": 299,
+      "pruned": 0,
+      "retained_entries": 299
+    },
+    "libexpat1": {
+      "entries_digest": "f2e0c121792888c85435c0610a50cdb35efae1a41ec86fadaff40b361beb88fc",
+      "md5sums_verified": true,
+      "mismatches": 0,
+      "present": 14,
+      "pruned": 0,
+      "retained_entries": 14
+    },
+    "libffi8": {
+      "entries_digest": "7764f89af68e69c74782458210d1cc65531499012a87b74efb343cbc5629e95e",
+      "md5sums_verified": true,
+      "mismatches": 0,
+      "present": 10,
+      "pruned": 0,
+      "retained_entries": 10
+    },
+    "libgcc-s1": {
+      "entries_digest": "803a5a0a66cc8f90ed46b3e1add10b0710c0028249126d175ab2635ed1a958d3",
+      "md5sums_verified": true,
+      "mismatches": 0,
+      "present": 10,
+      "pruned": 0,
+      "retained_entries": 10
+    },
+    "liblzma5": {
+      "entries_digest": "a07d4b321150299dc4cd7e3272aebb4d54364fe5297bc3818aae3674ce88fef0",
+      "md5sums_verified": true,
+      "mismatches": 0,
+      "present": 14,
+      "pruned": 0,
+      "retained_entries": 14
+    },
+    "libpython3.13-minimal": {
+      "entries_digest": "c580a7c4469683ec0cb61f309c79aa256e7b38ffcd86cef92ab20cd43622a8e2",
+      "md5sums_verified": true,
+      "mismatches": 0,
+      "present": 321,
+      "pruned": 0,
+      "retained_entries": 321
+    },
+    "libpython3.13-stdlib": {
+      "entries_digest": "733ac20e929ad12aea36ff39b6792435ded6d5921f4b317aa7495b6a619f3e3c",
+      "md5sums_verified": true,
+      "mismatches": 0,
+      "present": 405,
+      "pruned": 5,
+      "retained_entries": 405
+    },
+    "libssl3t64": {
+      "entries_digest": "460769a62d93b45fa4e3566e909fc3cf1ac05a5006d5551d8fdbd09c6d6540be",
+      "md5sums_verified": true,
+      "mismatches": 0,
+      "present": 19,
+      "pruned": 0,
+      "retained_entries": 19
+    },
+    "libuuid1": {
+      "entries_digest": "0b7110c973d906abf3f533b272db50b6bb03568adc96cdac0d87055cbbb612f5",
+      "md5sums_verified": true,
+      "mismatches": 0,
+      "present": 12,
+      "pruned": 0,
+      "retained_entries": 12
+    },
+    "libzstd1": {
+      "entries_digest": "cd5f8b4adb45a0b62228d10cf8f7602ee1eebb019d93cf249e0b5b3c15316a4c",
+      "md5sums_verified": true,
+      "mismatches": 0,
+      "present": 11,
+      "pruned": 0,
+      "retained_entries": 11
+    },
+    "python3.13-minimal": {
+      "entries_digest": "52eb06c4eec3673aa1c3b8e814485764fa2be5334b1353ec6d34cc5346870911",
+      "md5sums_verified": true,
+      "mismatches": 0,
+      "present": 20,
+      "pruned": 0,
+      "retained_entries": 20
+    },
+    "zlib1g": {
+      "entries_digest": "715ac60b088e62c3671cb9426df7b70947120c7c78fe640ebb5aaa765257885f",
+      "md5sums_verified": true,
+      "mismatches": 0,
+      "present": 11,
+      "pruned": 0,
+      "retained_entries": 11
+    }
+  },
+  "pruned_accounted_absent": [
+    {
+      "package": "libpython3.13-stdlib",
+      "path": "/usr/lib/python3.13/lib-dynload/_curses.cpython-313-x86_64-linux-gnu.so",
+      "sha256": "ac06d55a987d640e88e6eb15b236a2bff0d45b3b3ac9386fd10d1f6bbd483ffe",
+      "size": 124328
+    },
+    {
+      "package": "libpython3.13-stdlib",
+      "path": "/usr/lib/python3.13/lib-dynload/_curses_panel.cpython-313-x86_64-linux-gnu.so",
+      "sha256": "ec0879f168112d05d157ec1c4bd4f44f4c0809813703c5560c6f5e9fc60ea43f",
+      "size": 19888
+    },
+    {
+      "package": "libpython3.13-stdlib",
+      "path": "/usr/lib/python3.13/lib-dynload/_dbm.cpython-313-x86_64-linux-gnu.so",
+      "sha256": "c020631b8f2905607a01a9cd2aa602b0b8adce986cd39734e0ea13b9be83ca49",
+      "size": 23728
+    },
+    {
+      "package": "libpython3.13-stdlib",
+      "path": "/usr/lib/python3.13/lib-dynload/_sqlite3.cpython-313-x86_64-linux-gnu.so",
+      "sha256": "ad902edee2ed8dbbaec17309130436ffef1b69b1547a204e41e01e0d807a0c3d",
+      "size": 140712
+    },
+    {
+      "package": "libpython3.13-stdlib",
+      "path": "/usr/lib/python3.13/lib-dynload/readline.cpython-313-x86_64-linux-gnu.so",
+      "sha256": "c170101593df83b709ce2a4cd9d8d931abad6ab7dd4dd25084ce4eaa2c7cc4e5",
+      "size": 40488
+    }
+  ],
+  "schema": "sebaverse.parser-p2-2.v1",
+  "status_packages": [
+    {
+      "architecture": "amd64",
+      "name": "base-files",
+      "status": "install ok installed",
+      "version": "13.8+deb13u8"
+    },
+    {
+      "architecture": "amd64",
+      "name": "gcc-14-base",
+      "status": "install ok installed",
+      "version": "14.2.0-19"
+    },
+    {
+      "architecture": "amd64",
+      "name": "libbz2-1.0",
+      "status": "install ok installed",
+      "version": "1.0.8-6"
+    },
+    {
+      "architecture": "amd64",
+      "name": "libc6",
+      "status": "install ok installed",
+      "version": "2.41-12+deb13u5"
+    },
+    {
+      "architecture": "amd64",
+      "name": "libexpat1",
+      "status": "install ok installed",
+      "version": "2.9.0-1~deb13u1"
+    },
+    {
+      "architecture": "amd64",
+      "name": "libffi8",
+      "status": "install ok installed",
+      "version": "3.4.8-2"
+    },
+    {
+      "architecture": "amd64",
+      "name": "libgcc-s1",
+      "status": "install ok installed",
+      "version": "14.2.0-19"
+    },
+    {
+      "architecture": "amd64",
+      "name": "liblzma5",
+      "status": "install ok installed",
+      "version": "5.8.1-1+deb13u2"
+    },
+    {
+      "architecture": "amd64",
+      "name": "libpython3.13-minimal",
+      "status": "install ok installed",
+      "version": "3.13.5-2+deb13u5"
+    },
+    {
+      "architecture": "amd64",
+      "name": "libpython3.13-stdlib",
+      "status": "install ok installed",
+      "version": "3.13.5-2+deb13u5"
+    },
+    {
+      "architecture": "amd64",
+      "name": "libssl3t64",
+      "status": "install ok installed",
+      "version": "3.5.10-1~deb13u1"
+    },
+    {
+      "architecture": "amd64",
+      "name": "libuuid1",
+      "status": "install ok installed",
+      "version": "2.41.5-0+deb13u1"
+    },
+    {
+      "architecture": "amd64",
+      "name": "libzstd1",
+      "status": "install ok installed",
+      "version": "1.5.7+dfsg-1+deb13u1"
+    },
+    {
+      "architecture": "amd64",
+      "name": "python3.13-minimal",
+      "status": "install ok installed",
+      "version": "3.13.5-2+deb13u5"
+    },
+    {
+      "architecture": "amd64",
+      "name": "zlib1g",
+      "status": "install ok installed",
+      "version": "1:1.3.dfsg+really1.3.1-1+deb13u1"
+    },
+    {
+      "architecture": "amd64",
+      "name": "sebaverse-negative-control-fake",
+      "status": "install ok installed",
+      "version": "0.0.0-0"
+    }
+  ],
+  "user": "65532:65532",
+  "verdict": "fail"
+}

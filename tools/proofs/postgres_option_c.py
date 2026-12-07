@@ -11,11 +11,16 @@ from pathlib import Path, PurePosixPath
 import re
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 from urllib.parse import urlsplit
 import urllib.request
 import zlib
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import kev_provenance as kp  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 SHA = re.compile(r"sha256:([0-9a-f]{64})")
@@ -870,29 +875,54 @@ def build_and_inspect(root: Path = ROOT, out_dir: Path = ROOT / "work/option-c")
     return receipt
 
 
-def _fetch_kev_ids() -> set[str]:
-    doc = json.loads(_https_get(KEV_URL, max_bytes=16 * 1024 * 1024, timeout=30))
-    return {
-        str(item["cveID"])
-        for item in doc.get("vulnerabilities", [])
-        if isinstance(item, dict) and item.get("cveID")
-    }
+KEV_MAX_AGE_DAYS = 7
+
+
+def resolve_kev(kev_bytes, kev_fetched_at: str | None = None, now: datetime | None = None, *, kev_pin=None):
+    """Return (raw, KevProvenance, verified id set, KevPin). Never downloads (DEV-010 A1).
+
+    KEV data comes only from committed bytes (bytes or a regular-file path) that hash to the required reviewed
+    pin; there is no network path and no unpinned fallback. Order: the pin is loaded first (missing:
+    kev_pin_missing), then the bytes (missing: kev_bytes_missing). The retrieval time is the pin's own record
+    that served these bytes (KEV_URL preferred); the digest is checked before parsing; a caller-supplied kev_fetched_at must equal it (kev_fetched_at_mismatch). Pin expiry and the
+    KEV_MAX_AGE_DAYS limits on fetched_at and dateReleased are all still enforced by verify_kev_provenance.
+    """
+    pin = kp.load_kev_pin(kev_pin)
+    raw = kp._kev_raw(kev_bytes)
+    if hashlib.sha256(raw).hexdigest() != pin.sha256:  # before any parsing of unpinned bytes
+        raise ValueError("kev_digest_mismatch: supplied KEV bytes do not hash to the pinned sha256")
+    # Label provenance with the pinned source that served exactly these bytes (KEV_URL preferred).
+    carriers = [s for s in pin.sources if s["sha256"] == pin.sha256]
+    source = next((s for s in carriers if s["final_url"] == KEV_URL), carriers[0] if carriers else None)
+    _require(source is not None, "kev_pin_malformed: no pinned source carries the pinned sha256")
+    fetched_at = source["fetched_at"]
+    if kev_fetched_at is not None and kev_fetched_at != fetched_at:
+        raise ValueError(f"kev_fetched_at_mismatch: {kev_fetched_at!r} is not the pinned retrieval time {fetched_at!r}")
+    now = now or datetime.now(timezone.utc)
+    prov = kp.parse_kev_bytes(raw, source_url=source["final_url"], fetched_at=fetched_at)
+    ids = kp.verify_kev_provenance(prov.to_record(), raw, max_age_days=KEV_MAX_AGE_DAYS, pin=pin, now=now)
+    return bytes(raw), prov, ids, pin
 
 
 def summarize_scan(
     sbom_path: Path,
     cves_path: Path,
     out_path: Path,
-    kev_ids: set[str] | None = None,
+    kev_bytes: bytes | None = None,
+    kev_fetched_at: str | None = None,
+    now: datetime | None = None,
+    kev_pin=None,
 ) -> dict:
-    """Summarize Syft SBOM + Grype CVE scan results against CISA KEV and prior blocking CVEs."""
+    """Summarize Syft SBOM + Grype CVE scan results against CISA KEV and prior blocking CVEs.
+
+    KEV bytes are verified by kev_provenance, saved next to the output, and recorded as kev_provenance."""
     sbom_path = Path(sbom_path)
     cves_path = Path(cves_path)
     out_path = Path(out_path)
 
     sbom_doc = json.loads(sbom_path.read_text(encoding="utf-8"))
     cves_doc = json.loads(cves_path.read_text(encoding="utf-8"))
-    active_kev = _fetch_kev_ids() if kev_ids is None else set(kev_ids)
+    kev_raw, kev_prov, active_kev, pin = resolve_kev(kev_bytes, kev_fetched_at, now, kev_pin=kev_pin)
 
     by_severity = {
         "critical": 0,
@@ -950,11 +980,14 @@ def summarize_scan(
         "total_matches": len(matches),
         "by_severity": by_severity,
         "kev_matches": kev_matches,
+        "kev_provenance": kev_prov.to_record(),
+        "kev_pin_sha256": pin.pin_sha256,
         "previous_5_blocking_cleared": all(cve not in seen_ids for cve in PREVIOUS_5_BLOCKING_CVES),
         "auth_007_openssl_cleared": all(cve not in seen_ids for cve in AUTH_007_OPENSSL_CVES),
         "remaining_actionable": remaining_actionable,
     }
     out_path.parent.mkdir(parents=True, exist_ok=True)
+    kp.save_kev_artifact(kev_raw, kev_prov, out_path.parent)
     out_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     return summary
 
@@ -974,6 +1007,10 @@ def main(argv: list[str] | None = None) -> int:
     p_scan.add_argument("--sbom", type=Path, default=None)
     p_scan.add_argument("--cves", type=Path, default=None)
     p_scan.add_argument("--out", type=Path, default=None)
+    p_scan.add_argument("--kev-pin", type=Path, default=None,
+                        help="Reviewed sebaverse.kev-pin.v1 file. Required: without it the summary refuses (kev_pin_missing).")
+    p_scan.add_argument("--kev-json", type=Path, default=None,
+                        help="Committed KEV catalog bytes that hash to the pin. Required (kev_bytes_missing); never downloaded.")
 
     args = parser.parse_args(argv)
     if args.command == "fetch-verify":
@@ -984,7 +1021,7 @@ def main(argv: list[str] | None = None) -> int:
         sbom_path = args.sbom or (args.out_dir / "image-sbom.json")
         cves_path = args.cves or (args.out_dir / "image-cves.json")
         out_path = args.out or (args.out_dir / "scan-summary.json")
-        result = summarize_scan(sbom_path, cves_path, out_path)
+        result = summarize_scan(sbom_path, cves_path, out_path, kev_bytes=args.kev_json, kev_pin=args.kev_pin)
     else:
         parser.error(f"Unknown command: {args.command}")
         return 2

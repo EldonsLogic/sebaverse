@@ -184,3 +184,205 @@ AUTH-035 execution outcome — 5 December 2026: approved A3 source `1aa76824de5c
 Founder replied "Yes, authorize AUTH-036" in chat to the question closing [scanner-a3-run-47562863991.md](evidence/scanner-a3-run-47562863991.md). Authorizes exactly: (1) fixing the host-side verdict mapper so a `Heuristics.Limits.Exceeded.*` alert that clamscan also counts under "Infected files: 1" maps to `incomplete`, while real signatures and mixed cases keep `infected`; (2) unit tests replaying the failed run's exact over-limit stdout plus mixed cases; (3) an independent preparation review recorded before activation; (4) ONE push to the new, previously absent reserved ref `codex/scanner-a3-authorized-20261205-r2`, one CI attempt, no retry. All AUTH-035 scope limits carry over unchanged: authored signatures and synthetic fixtures only, no official database, freshclam or download, no network, no thresholds/pins/bindings change, no held-PR merge, no reuse of the nine consumed refs, no `approved-assets.json` change, no claim of scanner qualification or F3 clearance. Two correction cycles apply to static preparation only. Assessment authority, not a pass.
 
 AUTH-036 execution outcome — 5 December 2026: reviewed activation commit `543c253cc33f9e0fea8eb6226720a56a2973f6db` ran once as `47572788335`, attempt `1`, conclusion **`success`**; 10/10 cases as expected, `over_limit_file` now `incomplete`. Independent post-run verdict **ACCEPT WITH CORRECTIONS** (wording) for the narrow fail-closed-on-authored-data claim; scanner NOT qualified. Evidence: [scanner-a3-run-47572788335.md](evidence/scanner-a3-run-47572788335.md). Allowance consumed; preserve `codex/scanner-a3-authorized-20261205-r2` unchanged; nothing further authorized.
+
+## AUTH-037 — Parser P2-1: data-only inspection of the exact 25 Debian packages, 6 December 2026
+
+Founder replied (chat, 6 December 2026) "Yes, authorize P2-1 only, capped at one engineering hour" to the proposal in [parser-p1-result-and-p2-proposal-2026-12-06.md](evidence/parser-p1-result-and-p2-proposal-2026-12-06.md). Authorizes exactly: downloading the 25 packages of the recorded V2 closure with only the three security-overlay replacements (`libssl3t64`, `openssl-provider-legacy`, `libzstd1`); recording the final manifest before download; verifying every hash against the recorded signed Release/Packages chain; and inspecting the archives strictly as bounded data (maintainer scripts, triggers and commands; file lists, links, setuid/setgid bits, embedded ELF files; copyright, notices and source obligations; which packages provide the Python modules the worker needs), with independent review. Not authorized: executing scripts or candidate binaries, installing, `dpkg`, loading the wheel, image build or download, registry access, CI, spending, following archive links, applying permission bits, unsafe extraction, expanding the closure or substituting newer versions, changes to pins, thresholds or `approved-assets.json`. P1's CVE findings remain open; a security-suite version number is not evidence of a fix. Not P2-2, not maintainer-script or parser execution, not scanner qualification. Assessment authority only.
+
+**AUTH-037 outcome (6 December 2026).** Executed within scope, assessment only. Manifest recorded (dd9428d) before download; 25/25 `.deb` files (14,515,624 bytes) matched the signed chain; three analysts inspected scripts, files/ELF and notices/modules as data; independent offline review ACCEPT WITH CORRECTIONS (corrections applied). Nothing executed, installed, loaded, built or run in CI; no pin, threshold or approved-assets change. Disclosed: 23 copyright texts were written as plain 0644 data files to gitignored `work/p2-1/c/`. Result and P2-2 proposal (not authorized): [parser-p2-1-result-and-p2-2-proposal-2026-12-06.md](evidence/parser-p2-1-result-and-p2-2-proposal-2026-12-06.md).
+
+## AUTH-038 — Parser P2-2 preparation only, 6 December 2026
+
+Founder replied (chat, 6 December 2026, pasted Codex instruction) "Authorize P2-2 preparation only, capped at one engineering day" to [parser-p2-1-result-and-p2-2-proposal-2026-12-06.md](evidence/parser-p2-1-result-and-p2-2-proposal-2026-12-06.md). Python 3.13 accepted for the isolated candidate worker only; the main application's Python pin is unchanged. Authorizes: fetching and inspecting the exact hash-pinned `base-files` 13.8+deb13u8 package as data; developing the owned builder and running its non-candidate unit tests; preparing the exact artifact manifest; independent preparation review; commit/push and verified handover; one corrected activation approval question. Required corrections before activation is requested: (1) recompute V3 against the final filesystem (retained stdlib extensions need dropped libraries) and propose restored providers or reviewed file pruning preserving package ownership and hashes, with no silent downloads; (2) restore the B1b inventory controls (reconcile files to verified manifests, Syft names/versions/architectures equal the expected inventory, omitted-package negative fixture, authored files and wheel components accounted separately); (3) every candidate execution (version commands, loader probes, imports, PDF extraction) conditional on static inspection, complete component inventory and the unchanged security gate for the exact image digest; (4) retained licensing, notice and source obligations preserved and reviewed. Not authorized: parser-candidate image build, loading or execution, reserved-ref activation, retry, official definitions, real uploads, `approved-assets.json` change, scanner qualification or any qualification claim. Assessment and preparation authority only.
+
+**AUTH-038 outcome (6 December 2026).** Preparation completed within scope; nothing activated. `base-files` fetched and hash-verified (88,324 bytes) and inspected as data; V3 recomputed (five stdlib extensions pruned, 0 unmet libraries); owned builder, 87 non-candidate tests, workflow, probe, manifest, file plan (plan_digest 58de6b27d16fabbe29b30462d1eca9c0dcfab1f325227abc63bb37972b0ca7c0) and obligations record prepared; independent review ACCEPT WITH CORRECTIONS (applied, not re-reviewed). No candidate image build, load or execution, no ref activation, no pin/threshold/approved-assets change. Record and the single activation question: [parser-p2-2-preparation-2026-12-06.md](evidence/parser-p2-2-preparation-2026-12-06.md).
+
+## AUTH-039 — Parser P2-2 single activation, 6 December 2026
+
+Founder replied (chat, 6 December 2026, pasted Codex instruction) "Authorize ONE P2-2 activation" of exact commit `d91c105903bb13945ee0c2a0429c68de4e583a87`, to be pushed once to the previously absent `codex/parser-p2-2-authorized-20261206`. Permits one attempt of `.github/workflows/parser-p2-2-run.yml`, no retry, under [parser-p2-2-preparation-2026-12-06.md](evidence/parser-p2-2-preparation-2026-12-06.md) and the one-engineering-day cap: pinned downloads and hash verification, deterministic builds, reproducibility, static inspection, inventory negative controls, component inventory, unchanged security thresholds; loading and bounded probes P1-P4 only after every gate passes for the exact image. Separate from preparation-only AUTH-038. The attempt is consumed even if it stops early; no substituted versions, weakened checks or automatic rerun; any source, workflow or manifest change needs fresh review and approval. Independent review of actual artifacts, ordering, probe results and teardown required afterward. Not authorized: official definitions, real uploads, external image distribution, approved-assets change, held-PR merge, F3 passage, scanner/parser qualification. Licensing and attribution questions stay open.
+
+Pre-activation checks (6 December 2026): reserved ref absent on origin (`git ls-remote` empty); HEAD equals d91c105; builder fe1bb2db…5b83, tests 23c07e78…7988, workflow 4d8ce108…dbeb, probe 7620de21…be41, manifest 2203b0bf…12e0, NOTICES 552b2294…1d92, SOURCES 670b2511…0313 match the preparation record; the committed builder and workflow blobs equal the working tree. **AUTH-039 outcome (6 December 2026).** Single attempt consumed (run 47640820899, d91c105, one push, no retry). Stopped at the security gate: 3 Critical, 28 High, 0 KEV under unchanged thresholds, no fixes available. All build, reproducibility, inspection, negative-control, Syft and component stages passed; load and probes P1-P4 were skipped, so the image never ran. Independent review ACCEPT WITH CORRECTIONS. No qualification, clearance, definitions, uploads or approved-assets change. Record: [parser-p2-2-run-2026-12-06/README.md](evidence/parser-p2-2-run-2026-12-06/README.md).
+
+## AUTH-040 — Parser P2-3 read-only fixed-package assessment, 6 December 2026
+
+Founder replied (chat, 6 December 2026, pasted Codex instruction) "Proceed with a bounded, read-only assessment of a maintained supplier offering fixed packages": at most two engineering hours and two candidate combinations, public metadata only, no downloads, installs, builds, execution or CI; map the 19 blocking CVEs; one ranked recommendation with a bounded experiment; reconcile CURRENT-STATE and ACTIVE-HANDOFF; record the missing KEV provenance. AUTH-039 and its ref stay consumed.
+
+**AUTH-040 outcome (6 December 2026).** Assessment done within scope; nothing fetched beyond public metadata pages, nothing built or run. Alpine v3.24 ranked first, Wolfi second; 13 of 19 CVEs fixed on the Alpine tracker, 3 libexpat ids unfixed anywhere, neither candidate shown to clear the gate. Independent review ACCEPT WITH CORRECTIONS. Proposed E1a/E1b await a founder decision; no authorization granted. Record: [parser-p2-3-fixed-package-assessment-2026-12-06/README.md](evidence/parser-p2-3-fixed-package-assessment-2026-12-06/README.md).
+
+## AUTH-041 — Parser E1a: data-only Alpine v3.24 closure and musllinux wheel inspection, 6 December 2026
+
+Founder authorized (chat, 6 December 2026) Alpine E1a only, capped at one engineering day: commit the exact version/hash manifest and verification plan before downloading (stopping with the specific gap if authoritative metadata cannot establish them); download the exact Alpine v3.24 `python3` package closure and `pypdfium2 5.15.2` `musllinux_1_2_x86_64` wheel strictly as data; verify signatures and hashes; inspect archives, native dependencies, bundled components and licensing/commercial-use obligations; assess whether a minimal parser filesystem can safely omit `libexpat` and relevant Python extensions with an explicit proposed file list, dependency analysis and compatibility limitations (never assuming pruning is safe or that removing a scanner match proves security); use concurrent agents with disjoint ownership for independent inspection and independent review; report whether E1b is justified (including unresolved CVEs, bundled PDFium findings, commercial-use obligations and the required future KEV-provenance control). Prohibited: installing packages, importing the candidate wheel, executing candidate binaries or maintainer scripts, building/loading images, running CI experiments, activating E1b or native probes, changing `approved-assets.json`, suppressing findings, changing thresholds, making qualification claims, paid services, or real uploads. Assessment authority only.
+
+**AUTH-041 outcome (6 December 2026).** Executed within scope, data-only. Pre-download manifest and verification plan committed at `7a88b3a` before any download; 17/17 Alpine `v3.24/main/x86_64` `.apk` files (13,873,904 B; 764 files, 17 symlinks, 96 ELFs, 0 control scripts/triggers/special bits) and `pypdfium2-5.15.2-py3-none-musllinux_1_2_x86_64.whl` (5,193,509 B; 93 members, 92/92 RECORD verified, 3 ELFs) passed all signature/hash checks. Minimal 4-package owned filesystem (`musl`, `python3`, `libffi`, `zlib`) can omit `libexpat` and 12 other Alpine packages (including GPL-3 `readline`) by pruning 11 `lib-dynload/*.so` extensions with 0 unmet `DT_NEEDED` across 70 retained ELFs (runtime-untested). **Critical wheel blocker:** `auditwheel 6.8.2` bundled Alpine GCC `14.2.0-r6` `libstdc++-5d72f927.so.6.0.33` and `libgcc_s-0cd532bd.so.1` inside `pypdfium2.libs/` (declared in `auditwheel.cdx.json`, loaded via `DT_RPATH=$ORIGIN/../pypdfium2.libs`), so Alpine v3.24 updates cannot patch `CVE-2026-95619`/`CVE-2026-102010` inside the wheel. **Recommendation: E1b is NOT justified on this wheel; hold E1b.** Independent review: **ACCEPT WITH CORRECTIONS** (2 minor corrections applied). Zero installs, imports, executions, builds, CI runs, or pin/threshold/`approved-assets.json` changes. Record: [parser-e1a-alpine-closure-2026-12-06/README.md](evidence/parser-e1a-alpine-closure-2026-12-06/README.md).
+
+## AUTH-042 — P3, P2, P1 software changes from the launcher binding proposal, 7 December 2026
+
+Founder authorized (chat, 7 December 2026) these software changes in order, as scoped in [launcher-binding-proposal-2026-12-07/README.md](evidence/launcher-binding-proposal-2026-12-07/README.md):
+- **P3:** broker and bridge require a controller-authenticated result bound to the exact input, invocation, scanner and definitions; a raw or caller-constructed `ScanVerdict` must not authorize processing; tests cover forgery, tampering, replay, mismatched inputs and rejection before any processing or state change.
+- **P2:** shared KEV-pin controls including the F2 consumer, with synthetic pins only; thresholds preserved; two-source agreement documented as corroboration, not authentication, with the actual trust anchors; no live catalog fetch, real pin activation or invented validity period; propose the validity/refresh policy for a separate founder decision.
+- **P1:** preparation edits to the held `tools/proofs/scanner_a3.py` launcher and supporting tests, implementing the proposed ownership and binding controls; canary and signature count treated as supporting evidence, not proof every expected definition loaded. No scanner execution.
+
+Small independently reviewed changes; parallel agents on disjoint work; review remaining corrections from the previous checkpoint; record actual test results before advancing between units. **Not authorized:** downloads, image builds, scanner runs, CI activation, registry admission, `approved-assets.json` changes, qualification, real uploads, deployment. Consumed refs and existing holds unchanged.
+
+## AUTH-043 — Initial KEV catalog pin (bounded, data-only), 7 December 2026
+
+Founder authorized (chat, 7 December 2026) the bounded KEV-pin work proposed in section 8 of [launcher-binding-proposal-2026-12-07/README.md](evidence/launcher-binding-proposal-2026-12-07/README.md), subject to:
+- First obtain independent review of the AUTH-042 timeout fix, reader-exception handling and image-field documentation; resolve any blocking findings before proceeding.
+- Seven-day maximum pin age. An expired pin blocks security acceptance but must not block the separately authorized refresh process.
+- One data-only fetch from each of the two already documented allowed KEV addresses. No scanner or candidate execution.
+- Preserve the exact downloaded bytes, source addresses, retrieval timestamps, catalog metadata and hashes; document whether the sources are independently maintained or mirrors (agreement alone does not establish authenticity).
+- Record the actual reviewer identity and review of the initial catalog; with no previous pin, record that a historical comparison is unavailable.
+- Prepare and push a reviewed PR with the first pin and its evidence. Do not merge it, activate it in the proof workflows or run a workflow under this authorization.
+- Scanner pins, registry admission, key provisioning, `approved-assets.json`, E1b and all qualification holds unchanged.
+- **Use recorded (7 Dec):**
+  - Precondition review: ACCEPT WITH CORRECTIONS (`ec37ac4c`).
+  - 7-day rule: `0c5197e5`.
+  - Fetch: one GET per URL at 2026-12-07T11:21Z, with no retries.
+  - Pin and evidence: branch `codex/kev-pin-initial-2026-12-07`, as a draft PR into PR 40.
+  - Reviewer: Claude Opus 5.5, an AI review agent; no human review is recorded.
+  - Not merged, not activated, no workflow run. The fetch allowance is used and must not be repeated.
+- **Founder follow-up (chat, 7 Dec):**
+  - The founder accepted the recorded AI review (Claude Opus 5.5) as sufficient for the initial KEV evidence checkpoint. Record it explicitly as an AI review, with no implied human review and no independent authentication of CISA's catalog.
+  - Redact location-revealing CDN headers in the public fetch record, keeping the catalog bytes and hashes; done in section 8 of the evidence README.
+  - Keep PR 41 unmerged and the proof workflows unchanged.
+  - Prepare an activation/refresh proposal without creating a schedule or fetching again.
+
+## AUTH-044 — Merge PR 41 and implement A1 (no-fetch pinned KEV), 7 December 2026
+Founder authorized (chat, 7 December 2026):
+- **Merge:** merge PR 41 into the PR 40 branch once CI passes on its actual final head. Verify the final documentation diff, move the PR out of draft, merge without force-pushing and record the resulting SHA. Do not merge PR 40 into `main`.
+- **A1:** when a pin is supplied, scan tools must use the committed, hash-verified catalog bytes and never download or fall back to an unpinned catalog. Tests must prove there is no network fallback and that missing, mismatched or expired evidence is rejected.
+- **Fetch script:** update the future fetch script so location headers and unnecessary CDN request IDs are never recorded.
+- **Review and checkpoint:** obtain independent review, run relevant checks and checkpoint the work.
+- **A2/A2b:** before changing these workflows, establish exactly which events a commit or push would trigger. Present the exact workflow patch and its execution consequences for a separate decision.
+- **Preserve:** catalog-age and pin-expiry checks, security thresholds and all qualification holds. Not authorized: a new live fetch, candidate execution, proof activation or a recurring schedule.
+- **Header exposure:** keep the existing header exposure documented. Not authorized: a history rewrite or a GitHub support request.
+- **Use recorded (7 Dec):**
+  - PR 41 merged as `5fbdb657eeb9217bd490a5c8a7455a71037c522d`, after 6/6 green CI on `d151060f`.
+  - A1 and the fetch script are on branch `codex/kev-pin-a1-no-fetch-2026-12-07` (AI-reviewed: ACCEPT WITH CORRECTIONS; corrections applied).
+  - The A2/A2b patches are presented in `development/evidence/kev-pin-a2-workflow-proposal-2026-12-07/` and not applied.
+  - Pushes ran only the standard CI, which includes `skeleton`'s pre-existing live KEV download.
+
+## AUTH-045 — Implement and push A2 and A2b together, 7 December 2026
+Founder authorized (chat, 7 December 2026):
+- **A2 and A2b together:** implement and push them, subject to review of the actual patches, with A1 as their prerequisite.
+  - The proof workflows supply the committed pin and catalog.
+  - `skeleton`'s live KEV download is replaced with the same hash-verified bytes.
+  - No network fallback.
+- **Before pushing:**
+  - verify the effective expiry in every affected consumer, and resolve the 11 versus 14 December discrepancy without weakening any age or expiry check;
+  - check the A1 branch CI and investigate any failures;
+  - get an independent review of the combined diff, and run the relevant local tests, including malformed catalog bytes that match a synthetic pin.
+- **CI allowed:** the ordinary `foundation`, `dependencies` and `skeleton` runs this push and its PR updates cause, within no-spend limits. Confirm the updated `skeleton` has no live KEV fetch; do not claim the whole CI run is network-free.
+- **Not authorized:** reserved proof runs, candidate experiments, scanner qualification, a fresh KEV download, a recurring schedule, registry admission or threshold changes. Do not touch consumed trigger refs.
+- **PR:** open or update a PR targeting the PR 40 branch. Do not merge it or PR 40. Follow CI to completion, record results, update the handover, verify the remote SHA and stop with a merge recommendation.
+
+## AUTH-046 — Merge PR 42 into the PR 40 branch, 7 December 2026
+Founder authorized (chat, 7 December 2026):
+- **Merge:** merge PR 42 into the PR 40 branch after verifying:
+  - its head is exactly `480109bc1e1deb4bf13db5d520118400947c4c46`;
+  - the required checks are green;
+  - no further changes have appeared.
+
+  Move it out of draft and merge normally, without force-pushing.
+- **CI allowed:** the standard CI the merge triggers, within no-spend limits. Follow it to completion.
+- **Records:** update the handover with the merge SHA, the actual CI results and both effective KEV deadlines.
+- **Held:**
+  - keep PR 40 unmerged;
+  - reserved proof runs and candidate execution stay held;
+  - no fresh KEV fetch, recurring schedule, registry admission, threshold change or qualification.
+- **Then:** identify the next concrete step toward the synthetic upload pipeline, separating software preparation from work that needs scanner, parser or key-provisioning authorization. Recommend one bounded step and stop.
+
+Use:
+- **Verified before merge:**
+  - head `480109bc…`;
+  - base `5fbdb657` unchanged;
+  - 6/6 checks success on that head;
+  - no commits after it;
+  - the branch has no protection rule, so the six standard checks were treated as the required set.
+- **Merge:** with `gh pr merge 42 --merge --match-head-commit 480109bc…`. Result: merge commit `55bda58bec1e3a97cefc7702b3913bb17f2fce44` (parents `5fbdb657`, `480109bc`; tree equal to the PR head).
+- **Unchanged:** `main` stays at `eaf7a880`; PR 40 is open, draft and unmerged.
+- **Merge CI on `55bda58b`: 6/6 success.** push runs 47821234275, 47821234282 and 47821234372; PR 40 pull_request runs 47821250498, 47821250327 and 47821250305. `skeleton` used the pinned bytes (`kev_pin_status: "verified"`) with no KEV download step.
+- **KEV acceptance deadlines:** proof consumers until 2026-12-11T18:49:17.5459Z; skeleton/F2 until 2026-12-14T11:21:00Z.
+
+## AUTH-047 — Scan-result key-custody proposal and retention reconciliation, 7 December 2026
+Founder authorized (chat, 7 December 2026) a bounded proposal, documentation and inspection only.
+- **Compare:**
+  - per-scanner HMAC keys with tightly restricted controller/backend custody;
+  - public-key signatures, which separate signing from verification.
+- **Explain the trust boundary:** HMAC holders can forge; verifier-only public-key holders cannot sign; a compromised signer is not protected against.
+- **Define:**
+  - key loading and permissions;
+  - signer/verifier separation;
+  - key IDs, rotation and revocation;
+  - replay protection;
+  - environment separation;
+  - fail-closed behaviour.
+- **Map** the design to the controller, broker and bridge.
+- **Review** commercial-use rights and maintenance of any proposed crypto dependency, without installing it.
+- **Recommend** one design for the synthetic milestone with its production migration path. End with one implementation/provisioning decision, separating software changes from real-key authorization.
+- **Reconcile** the retention blocker against U25/AUTH-015 (narrow consent-withdrawal scope; deletion of originals plus derived files). Preserve those decisions and name the exact remaining policy gap.
+- **Process:** independent review, doc checks, handover, commit, push, verify the remote SHA.
+- **Not authorized:**
+  - key generation or provisioning;
+  - dependency installation;
+  - scanner execution;
+  - registry admission;
+  - a KEV refresh;
+  - any change to execution or qualification holds.
+
+  PR 40 stays unmerged.
+
+## AUTH-048 — Implement S1 (result-key custody, software only), 7 December 2026
+Founder authorized S1, as scoped in section 9 of `development/evidence/scan-result-key-custody-proposal-2026-12-07.md`:
+- keyring and fail-closed loader;
+- signed key and environment identifiers, with the algorithm chosen by the server;
+- controller, broker and authority-bridge integration;
+- durable replay protection through one reversible migration;
+- test keys generated only inside tests.
+
+Conditions:
+- **Before replay persistence:** review the transaction and crash behaviour. Define what happens after consumption succeeds but acceptance fails, including concurrent submissions and legitimate retries. A retry must neither bypass replay protection nor leave undocumented unrecoverable state. Verify the reasoning against actual database behaviour.
+- **Tests must cover:**
+  - malformed or insecure key files;
+  - unknown, expired and revoked keys;
+  - environment mismatch and tampering;
+  - rotation boundaries;
+  - restart persistence, concurrency and failure recovery.
+- **Never log secret material.**
+- **Working method:** independent concurrent agents with disjoint ownership; small reviewed units; applicable checks before advancing. Record migration rollback limits honestly.
+- **Records:** maintain the handover throughout, commit and push checkpoints, verify remote SHAs. Finish with the review results, actual test evidence and the next bounded step.
+
+**Not authorized:** real keys, crypto dependency adoption, scanner execution, registry admission, real uploads, a KEV refresh or qualification. PR 40 stays unmerged. Security thresholds are unchanged.
+
+Use (AUTH-048):
+- **Delivered:** S1 as scoped, on the PR 40 branch. CI 6/6 green on `8957d4a2`, including the real PostgreSQL probe (98 cases). Records: `development/evidence/s1-result-key-custody-2026-12-07/README.md`.
+- **Tests:** the founder-required categories are covered by unit, mutation and PostgreSQL tests. Migration rollback limits are recorded.
+- **Not done:** no real key, crypto dependency, scanner execution, registry admission, real upload, KEV refresh or qualification. Thresholds are unchanged; PR 40 is unmerged.
+- **Raised for decision:** automatic re-dispatch after a gate refusal that follows a spend.
+
+## AUTH-049 — One KEV pin refresh, 7 December 2026
+Founder authorized (chat, 7 December 2026) one KEV refresh, before the current proof-consumer cutoff of 2026-12-11T18:49:17.5459Z.
+- **Fetch:** use the reviewed `tools/proofs/kev_fetch_once.py`. One request to each of the two allowlisted addresses, no retries.
+- **Preserve:** exact catalog bytes, hashes, retrieval metadata and the comparison against the previous pin. Never record location headers or unnecessary request IDs.
+- **Limits:** apply the existing seven-day limits without extending or weakening them. Record the effective acceptance deadline for each consumer.
+- **Review:** independent review of the catalog comparison and of the new pin.
+- **Checks and PR:** run relevant tests and documentation checks, then open a refresh PR targeting the PR 40 branch.
+- **CI allowed:** ordinary existing CI, within no-spend limits.
+- **Not authorized:**
+  - reserved proof runs, scanner execution or candidate experiments;
+  - real keys;
+  - qualification changes;
+  - merging the refresh PR;
+  - implementing automatic re-dispatch.
+- **Then:** follow CI to completion, verify the remote SHA, update the handover and report the exact merge decision needed.
+- **Unchanged:** manual withdraw-and-re-upload recovery stays documented for the synthetic milestone.
+- **Use (7 Dec):** fetch run once (13:56 UTC); catalog unchanged; refresh commit `5d7160c0`, draft PR 43, not merged. Evidence: `development/evidence/kev-pin-refresh-2026-12-07/`. The authorization is spent; another fetch needs a new one.
+
+## AUTH-050 — Merge PR 43 into the PR 40 branch, 7 December 2026
+Founder authorized (chat, 7 December 2026) merging PR 43 into the PR 40 branch, guarded on exact head `7634992ee7e65adbafad56c13e78a6bed6b54fdf` and green checks, after verifying there were no additional changes; undraft and merge normally, without force-pushing.
+- **CI:** follow the resulting standard CI to completion; ordinary runs within existing no-spend limits.
+- **Record:** proof consumers 2026-12-11T18:49:17.5459Z (unchanged); skeleton/F2 2026-12-14T13:56:00Z.
+- **Not authorized:** a further KEV refresh, a recurring schedule, security-policy changes, merging PR 40, or starting any held experiment.
+- **Then:** reconcile scanner, parser, isolation and key-provisioning evidence and recommend the single smallest bounded step that demonstrates new end-to-end functionality.
+- **Use (7 Dec):** merged as `22e44efa5a626fce04d243df0d1bc89242c87d00`.
+

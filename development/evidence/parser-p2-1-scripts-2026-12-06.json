@@ -1,0 +1,1238 @@
+{
+ "schema": "sebaverse.parser-p2-1-scripts.v1",
+ "authority": "AUTH-037",
+ "date": "2026-12-06",
+ "method": "debread.Tar.read() in-memory; nothing executed or extracted",
+ "packages": {
+  "debconf": {
+   "file": "debconf_1.5.91_all.deb",
+   "control_tar": "control.tar.xz",
+   "control_members": [
+    "conffiles",
+    "config",
+    "control",
+    "md5sums",
+    "postinst",
+    "templates"
+   ],
+   "scripts": {
+    "postinst": {
+     "interpreter": "#!/bin/sh",
+     "size": 88,
+     "sha256": "5a2e9dd3174db7116b8baca7479df372bc898a04cf9136ebefca3c98de959f3c",
+     "commands": [
+      ". /usr/share/debconf/confmodule (sources closure file; no db_* call follows, so frontend/perl is not spawned)",
+      "exit"
+     ],
+     "classification": [
+      "i-weak",
+      "iv-effectively"
+     ],
+     "note": "\"set -e . /usr/share/debconf/confmodule ... exit 0\": only sources a file shipped by debconf (in closure). No debconf call, so no perl."
+    },
+    "config": {
+     "interpreter": "#!/bin/sh",
+     "size": 505,
+     "sha256": "e91259e40c51b1dfb94d9a49eb58d6808096f291bc238c9da1e901f55639106d",
+     "commands": [
+      "test -e",
+      ". confmodule",
+      "db_version",
+      "db_capb",
+      "db_beginblock",
+      "db_input",
+      "db_endblock",
+      "db_go"
+     ],
+     "classification": [
+      "i",
+      "ii",
+      "iii-debconf-db"
+     ],
+     "note": "Run only by dpkg-preconfigure (apt), not by plain dpkg (inference). db_* spawn debconf frontend (perl script shipped by debconf, run by parent perl)."
+    }
+   },
+   "declarative": {
+    "conffiles": {
+     "size": 48,
+     "sha256": "1980054721522ce9b99b3c1ea992a517b0ae93c7eebb9c502129c5f12ad928a8",
+     "lines": [
+      "/etc/apt/apt.conf.d/70debconf",
+      "/etc/debconf.conf"
+     ]
+    },
+    "templates": {
+     "size": 147317,
+     "sha256": "dc465a5e0ca1b13f8b4f22b49c79fe440d21ffca7c3debd188f9436d87ade957"
+    },
+    "md5sums": {
+     "size": 10082,
+     "sha256": "cb6aaa4906f42c1648f9a7eb2beecaa111287b09c9fa677c5dd393515403b8a5"
+    }
+   },
+   "package_classification": [
+    "i",
+    "i-weak",
+    "ii",
+    "iii-debconf-db",
+    "iv-effectively"
+   ],
+   "has_maintainer_scripts": true
+  },
+  "gcc-14-base": {
+   "file": "gcc-14-base_14.2.0-19_amd64.deb",
+   "control_tar": "control.tar.xz",
+   "control_members": [
+    "control",
+    "md5sums"
+   ],
+   "scripts": {},
+   "declarative": {
+    "md5sums": {
+     "size": 305,
+     "sha256": "c5e0ca9bd308598e3cd36a9f8993c2e81f1771a00af7a9e914fdde7d306d53ba"
+    }
+   },
+   "package_classification": [
+    "iv"
+   ],
+   "has_maintainer_scripts": false
+  },
+  "libbz2-1.0": {
+   "file": "libbz2-1.0_1.0.8-6_amd64.deb",
+   "control_tar": "control.tar.xz",
+   "control_members": [
+    "control",
+    "md5sums",
+    "shlibs",
+    "triggers"
+   ],
+   "scripts": {},
+   "declarative": {
+    "triggers": {
+     "size": 66,
+     "sha256": "1be5d0e3b847209368621bd240f95e56f88da138fb927c572794551dac858133",
+     "lines": [
+      "activate-noawait ldconfig"
+     ]
+    },
+    "shlibs": {
+     "size": 22,
+     "sha256": "a48a7878642bc8269876a391a88dd3be02eeff425924be9462c4306ecccbcb20"
+    },
+    "md5sums": {
+     "size": 295,
+     "sha256": "ed948345be77e56adf7d549e3cb2e5ebc27a9e8fbf289489dd52d3e82d843398"
+    }
+   },
+   "package_classification": [
+    "iv"
+   ],
+   "has_maintainer_scripts": false
+  },
+  "libc6": {
+   "file": "libc6_2.41-12+deb13u5_amd64.deb",
+   "control_tar": "control.tar.xz",
+   "control_members": [
+    "conffiles",
+    "control",
+    "md5sums",
+    "postinst",
+    "postrm",
+    "preinst",
+    "shlibs",
+    "symbols",
+    "templates",
+    "triggers"
+   ],
+   "scripts": {
+    "preinst": {
+     "interpreter": "#!/bin/sh",
+     "size": 15455,
+     "sha256": "964a417b9c330f80213fe8aebb1f44eaea307203962aecb0de493742583bb454",
+     "commands": [
+      ". /usr/share/debconf/confmodule (if perl -e \"\" works)",
+      "perl -e \"\"",
+      "sed",
+      "echo",
+      "readlink -e",
+      "uname -s/-r",
+      "test/[",
+      "grep (xscreensaver, upgrade<2.41 only)",
+      "dpkg-query -W (base-files, services)",
+      "dpkg --compare-versions",
+      "dpkg-divert --quiet --add --no-rename (twice: /lib64 base-files diversion when base-files<=13 or lacks /lib64; and /lib64/ld-linux-x86-64.so.2)",
+      "mkdir -p $DPKG_ROOT/usr/lib64; ln -s usr/lib64 $DPKG_ROOT/lib64 (only if /lib is a symlink and /lib64 absent)",
+      "invoke-rc.d (upgrade <2.41 only)",
+      "busctl/systemctl (unreachable, <2.34)",
+      "rm -f ld.so.cache (only when $2 set and <2.41)",
+      "exit 1 if /lib64 is a real directory (non-merged-usr)"
+     ],
+     "classification": [
+      "ii",
+      "iii-diversions,/lib64-symlink"
+     ],
+     "note": "Runs BEFORE unpack, so uses parent libc. Fresh install ($2 empty) takes: kernel check via uname, merged-usr check, dpkg-divert add, optional /lib64 symlink creation."
+    },
+    "postinst": {
+     "interpreter": "#!/bin/sh",
+     "size": 7887,
+     "sha256": "ff2a3a7a0e74ceac331ca5ad22e7ef57c974a7b891a9b1e7f3def4377ec6f1b5",
+     "commands": [
+      ". confmodule",
+      "ischroot",
+      "command -v",
+      "dpkg -s / dpkg-query / dpkg --compare-versions",
+      "grep",
+      "sed",
+      "echo",
+      "invoke-rc.d (upgrade<2.41 only)",
+      "db_* (upgrade path only)",
+      "systemctl daemon-reexec + systemd --help (only if systemd binary in PATH, not chroot, /run/systemd/system exists)",
+      "dpkg-trigger --no-await libc-upgrade",
+      "dpkg-trigger --no-await libc-major-upgrade (only when preversion<2.41)"
+     ],
+     "classification": [
+      "ii",
+      "iii-dpkg-trigger,systemd-guarded"
+     ],
+     "note": "Fresh install: $2 empty so the large restart block is skipped; runs systemd guard (skipped when systemd absent/chroot) then dpkg-trigger libc-upgrade. Executes after unpack, so every dynamic binary (sh, dpkg-trigger) already loads the NEW libc6 implicitly."
+    },
+    "postrm": {
+     "interpreter": "#! /bin/sh",
+     "size": 427,
+     "sha256": "d911893b23b52a371e843a621a27d49060f0aefdc07c8cb43ef77563a84fbd5b",
+     "commands": [
+      "dpkg-divert --quiet --remove",
+      ". confmodule + db_purge (purge only)"
+     ],
+     "classification": [
+      "ii",
+      "iii-diversions"
+     ],
+     "note": "remove/purge only; not run at install."
+    }
+   },
+   "declarative": {
+    "triggers": {
+     "size": 68,
+     "sha256": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4",
+     "lines": [
+      "activate-noawait ldconfig"
+     ]
+    },
+    "conffiles": {
+     "size": 40,
+     "sha256": "a59a14914231cc9a833ba49b14308e57b755236ff70bc3b0c4ee77b2bd34eed8",
+     "lines": [
+      "/etc/ld.so.conf.d/x86_64-linux-gnu.conf"
+     ]
+    },
+    "templates": {
+     "size": 95435,
+     "sha256": "2af890832b593c1eec89031803cb9cbe7e4b19acc73adcaf96fdc89450396ceb"
+    },
+    "shlibs": {
+     "size": 930,
+     "sha256": "0cd84ab17272c7733ed2f0d933eaa21014d96505d943f9937f59a1a3b00a70f8"
+    },
+    "symbols": {
+     "size": 158752,
+     "sha256": "64c277b6c98f98287fce26d8af3831d8c92b39d5d2a98de5cedd7140fe36eb3b"
+    },
+    "md5sums": {
+     "size": 21673,
+     "sha256": "b33d75408552ba24ffd63fda4296e2bf7b79b3e7f99ac9adfc691b26de96c2e4"
+    }
+   },
+   "package_classification": [
+    "ii",
+    "iii-diversions",
+    "iii-diversions,/lib64-symlink",
+    "iii-dpkg-trigger,systemd-guarded"
+   ],
+   "has_maintainer_scripts": true
+  },
+  "libdb5.3t64": {
+   "file": "libdb5.3t64_5.3.28+dfsg2-9_amd64.deb",
+   "control_tar": "control.tar.xz",
+   "control_members": [
+    "control",
+    "md5sums",
+    "shlibs",
+    "triggers"
+   ],
+   "scripts": {},
+   "declarative": {
+    "triggers": {
+     "size": 66,
+     "sha256": "1dbe55839bbaebb58e032a4d423751e5a53fc12f159a1deda90daaec8b3dc500",
+     "lines": [
+      "activate-noawait ldconfig"
+     ]
+    },
+    "shlibs": {
+     "size": 22,
+     "sha256": "3bbda011e5a19f76faf1157a96cbfd4766d5a2f0fbc40b12777b0b7dee158767"
+    },
+    "md5sums": {
+     "size": 382,
+     "sha256": "1f28efcc616ffcb81f12668dc72ed4f22d2a05a586aede2e5d1ef3bbe454dbc2"
+    }
+   },
+   "package_classification": [
+    "iv"
+   ],
+   "has_maintainer_scripts": false
+  },
+  "libexpat1": {
+   "file": "libexpat1_2.9.0-1~deb13u1_amd64.deb",
+   "control_tar": "control.tar.xz",
+   "control_members": [
+    "control",
+    "md5sums",
+    "shlibs",
+    "symbols",
+    "triggers"
+   ],
+   "scripts": {},
+   "declarative": {
+    "triggers": {
+     "size": 68,
+     "sha256": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4",
+     "lines": [
+      "activate-noawait ldconfig"
+     ]
+    },
+    "shlibs": {
+     "size": 110,
+     "sha256": "c2bf8adb4044b2770bfb9c375d386ee1f27a6b94832007a85b35c87e4eafc606"
+    },
+    "symbols": {
+     "size": 6095,
+     "sha256": "ba116f2ece04ec292550362ad99267adc5ef35f806b29104814b8cf6cf714bc3"
+    },
+    "md5sums": {
+     "size": 440,
+     "sha256": "6779b13800f0bde0ed1b89d4287dfa4753fc0d68999d2bd22998bb7ecf35e197"
+    }
+   },
+   "package_classification": [
+    "iv"
+   ],
+   "has_maintainer_scripts": false
+  },
+  "libffi8": {
+   "file": "libffi8_3.4.8-2_amd64.deb",
+   "control_tar": "control.tar.xz",
+   "control_members": [
+    "control",
+    "md5sums",
+    "shlibs",
+    "symbols",
+    "triggers"
+   ],
+   "scripts": {},
+   "declarative": {
+    "triggers": {
+     "size": 68,
+     "sha256": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4",
+     "lines": [
+      "activate-noawait ldconfig"
+     ]
+    },
+    "shlibs": {
+     "size": 45,
+     "sha256": "2f23815a23d49c38e919cbb48429766efb602b37a508d24609fdcddec5b0784f"
+    },
+    "symbols": {
+     "size": 1748,
+     "sha256": "4ceda0da7cdf53a3c45e145aa9ee216f6efe4b045c28a287d7f673e9bd27b29a"
+    },
+    "md5sums": {
+     "size": 217,
+     "sha256": "4ca3a6a77bb915fa202009f823e61299e87b846864aa98b7e8938ffcf5341aac"
+    }
+   },
+   "package_classification": [
+    "iv"
+   ],
+   "has_maintainer_scripts": false
+  },
+  "libgcc-s1": {
+   "file": "libgcc-s1_14.2.0-19_amd64.deb",
+   "control_tar": "control.tar.xz",
+   "control_members": [
+    "control",
+    "md5sums",
+    "shlibs",
+    "symbols",
+    "triggers"
+   ],
+   "scripts": {},
+   "declarative": {
+    "triggers": {
+     "size": 68,
+     "sha256": "d375177f2ddeec375a8af756e66177c556566ad114898ad292bfd205b4fcdd74",
+     "lines": [
+      "activate-noawait ldconfig"
+     ]
+    },
+    "shlibs": {
+     "size": 21,
+     "sha256": "129044530cd4b04ede35d89ac0477b64ce3e56c2c27d90985c380439332cf223"
+    },
+    "symbols": {
+     "size": 5469,
+     "sha256": "403e97d68d009374c76fd43851350ec7b426c5122fc273fb3ca70d78f205a8b5"
+    },
+    "md5sums": {
+     "size": 145,
+     "sha256": "fb30b61e483f6708ac4dcde252199d6def7a5a51424fa7696ec58bc3bc0e6f50"
+    }
+   },
+   "package_classification": [
+    "iv"
+   ],
+   "has_maintainer_scripts": false
+  },
+  "liblzma5": {
+   "file": "liblzma5_5.8.1-1+deb13u2_amd64.deb",
+   "control_tar": "control.tar.xz",
+   "control_members": [
+    "control",
+    "md5sums",
+    "shlibs",
+    "symbols",
+    "triggers"
+   ],
+   "scripts": {},
+   "declarative": {
+    "triggers": {
+     "size": 68,
+     "sha256": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4",
+     "lines": [
+      "activate-noawait ldconfig"
+     ]
+    },
+    "shlibs": {
+     "size": 71,
+     "sha256": "f629bbb41acd2d372eb4d20e396180256e6f6262007b2c2fd702046e9faa4382"
+    },
+    "symbols": {
+     "size": 5853,
+     "sha256": "0cd6eb601b4f1b6fbb992b6b40241fecbd67f895cc6aa187b07af16f9e6d58f0"
+    },
+    "md5sums": {
+     "size": 487,
+     "sha256": "091cee8c0c9dc29be37e24fc8b197d878b36b2fd61cb6325589256a030af745f"
+    }
+   },
+   "package_classification": [
+    "iv"
+   ],
+   "has_maintainer_scripts": false
+  },
+  "libncursesw6": {
+   "file": "libncursesw6_6.5+20250216-2_amd64.deb",
+   "control_tar": "control.tar.xz",
+   "control_members": [
+    "control",
+    "md5sums",
+    "shlibs",
+    "symbols",
+    "triggers"
+   ],
+   "scripts": {},
+   "declarative": {
+    "triggers": {
+     "size": 68,
+     "sha256": "d375177f2ddeec375a8af756e66177c556566ad114898ad292bfd205b4fcdd74",
+     "lines": [
+      "activate-noawait ldconfig"
+     ]
+    },
+    "shlibs": {
+     "size": 183,
+     "sha256": "265009cbfbc64f97da903ef068b40b474238546077cfe32af46ff09d8d257df3"
+    },
+    "symbols": {
+     "size": 30703,
+     "sha256": "b272165349af32ed23c949bace7dc33f4cf787490efbd6977e72b32ead96e820"
+    },
+    "md5sums": {
+     "size": 304,
+     "sha256": "12ed9e0b006a08bb233226f82521926c4401443ec15d43cc470e0f9350db84ed"
+    }
+   },
+   "package_classification": [
+    "iv"
+   ],
+   "has_maintainer_scripts": false
+  },
+  "libpython3.13-minimal": {
+   "file": "libpython3.13-minimal_3.13.5-2+deb13u5_amd64.deb",
+   "control_tar": "control.tar.xz",
+   "control_members": [
+    "conffiles",
+    "control",
+    "md5sums",
+    "postinst",
+    "postrm",
+    "prerm"
+   ],
+   "scripts": {
+    "postinst": {
+     "interpreter": "#! /bin/sh",
+     "size": 157,
+     "sha256": "5a64ba566896edb9350037136a5d2bd7c811e415f98862cb0a0820451127c2f2",
+     "commands": [
+      "[ ! -f ]",
+      "cat <<-EOF (prints a comment to stdout; does not write file)",
+      "exit 0"
+     ],
+     "classification": [
+      "ii"
+     ],
+     "note": "Harmless: file already shipped as conffile."
+    },
+    "prerm": {
+     "interpreter": "#! /bin/sh",
+     "size": 1089,
+     "sha256": "2a64912925f4ee75d53c05ea5c9a2e2e58eaed6f85601c5b974df15d189ba72a",
+     "commands": [
+      "xargs --show-limits",
+      "awk",
+      "dpkg -L",
+      "dpkg-query",
+      "grep",
+      "wc",
+      "xargs",
+      "rm -f",
+      "find",
+      "rm -rf"
+     ],
+     "classification": [
+      "ii",
+      "iii-removal-only"
+     ],
+     "note": "remove/upgrade only: deletes __pycache__ bytecode. Not run on fresh install."
+    },
+    "postrm": {
+     "interpreter": "#! /bin/sh",
+     "size": 480,
+     "sha256": "34908b371b5ea85d6be2dc5bbbdf68df6300092e0cd9be17315e53adb4c45e5f",
+     "commands": [
+      "dpkg-query",
+      "grep",
+      "wc",
+      "find",
+      "xargs",
+      "rm",
+      "rmdir"
+     ],
+     "classification": [
+      "ii",
+      "iii-/etc-conffile-purge"
+     ],
+     "note": "purge only."
+    }
+   },
+   "declarative": {
+    "conffiles": {
+     "size": 33,
+     "sha256": "32865229d7df96720c78bf564c26c9cb52e002ea077533fea677daa5a665e972",
+     "lines": [
+      "/etc/python3.13/sitecustomize.py"
+     ]
+    },
+    "md5sums": {
+     "size": 21156,
+     "sha256": "9c120e763d3bdf6136169965d48e63bda5628005020dfb4402bcb7befc59e041"
+    }
+   },
+   "package_classification": [
+    "ii",
+    "iii-/etc-conffile-purge",
+    "iii-removal-only"
+   ],
+   "has_maintainer_scripts": true
+  },
+  "libpython3.13-stdlib": {
+   "file": "libpython3.13-stdlib_3.13.5-2+deb13u5_amd64.deb",
+   "control_tar": "control.tar.xz",
+   "control_members": [
+    "control",
+    "md5sums",
+    "prerm"
+   ],
+   "scripts": {
+    "prerm": {
+     "interpreter": "#! /bin/sh",
+     "size": 1189,
+     "sha256": "d9eea94ff65b7be15c2980d5a310c4d168da80eef55bfa32083bd68d180fd67a",
+     "commands": [
+      "xargs",
+      "awk",
+      "dpkg -L",
+      "dpkg-query",
+      "grep",
+      "wc",
+      "rm",
+      "find"
+     ],
+     "classification": [
+      "ii",
+      "iii-removal-only"
+     ],
+     "note": "remove/upgrade only; comment says bytecode compiled in the python3.13 postinst (package not in closure)."
+    }
+   },
+   "declarative": {
+    "md5sums": {
+     "size": 28770,
+     "sha256": "90bdc31fbd4bbc7b5996794c50c8d97c4f163e2506382f4bfdd14a08af06676a"
+    }
+   },
+   "package_classification": [
+    "ii",
+    "iii-removal-only"
+   ],
+   "has_maintainer_scripts": true
+  },
+  "libreadline8t64": {
+   "file": "libreadline8t64_8.2-6_amd64.deb",
+   "control_tar": "control.tar.xz",
+   "control_members": [
+    "control",
+    "md5sums",
+    "postrm",
+    "preinst",
+    "shlibs",
+    "symbols",
+    "triggers"
+   ],
+   "scripts": {
+    "preinst": {
+     "interpreter": "#!/bin/sh",
+     "size": 396,
+     "sha256": "3e80595cce09408210cd772572b7ebcfba3d04f21a882bd6863b9eac27eba75b",
+     "commands": [
+      "dpkg-divert --package libreadline8t64 --no-rename --divert <path>.usr-is-merged --add (x4: libhistory.so.8, .8.2, libreadline.so.8, .8.2 under /lib/x86_64-linux-gnu)"
+     ],
+     "classification": [
+      "ii",
+      "iii-diversions"
+     ],
+     "note": "install/upgrade. Diversion database only; no rename."
+    },
+    "postrm": {
+     "interpreter": "#!/bin/sh",
+     "size": 380,
+     "sha256": "c58d2634c82e1f30f8272346f22132c5ba72ce90e0fad9211688821e992a98e4",
+     "commands": [
+      "dpkg-divert --remove (x4)"
+     ],
+     "classification": [
+      "ii",
+      "iii-diversions"
+     ],
+     "note": "remove only."
+    }
+   },
+   "declarative": {
+    "triggers": {
+     "size": 66,
+     "sha256": "1dbe55839bbaebb58e032a4d423751e5a53fc12f159a1deda90daaec8b3dc500",
+     "lines": [
+      "activate-noawait ldconfig"
+     ]
+    },
+    "shlibs": {
+     "size": 170,
+     "sha256": "2175c7136cad4e94efc1a376662ee71863a0564aabce534051a116864656a2c2"
+    },
+    "symbols": {
+     "size": 24636,
+     "sha256": "443ebc70a532677af5877abce9a79e425ae49176e250d7268cfb2daa9aaddaa6"
+    },
+    "md5sums": {
+     "size": 698,
+     "sha256": "76308a597a9df402d2f8a12c85527bd043d67f20a2adc79c9ca5ebc489fa1d24"
+    }
+   },
+   "package_classification": [
+    "ii",
+    "iii-diversions"
+   ],
+   "has_maintainer_scripts": true
+  },
+  "libsqlite3-0": {
+   "file": "libsqlite3-0_3.46.1-7+deb13u2_amd64.deb",
+   "control_tar": "control.tar.xz",
+   "control_members": [
+    "control",
+    "md5sums",
+    "shlibs",
+    "symbols",
+    "triggers"
+   ],
+   "scripts": {},
+   "declarative": {
+    "triggers": {
+     "size": 68,
+     "sha256": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4",
+     "lines": [
+      "activate-noawait ldconfig"
+     ]
+    },
+    "shlibs": {
+     "size": 38,
+     "sha256": "b608ccb712792cf70c54bc7053404e799acdb57f1e5f31ba1858ba4537ef380a"
+    },
+    "symbols": {
+     "size": 49459,
+     "sha256": "d54b5c4887971448db8ea752bcbddcea066fb6f5c90ed30d639228a1e93b5c0c"
+    },
+    "md5sums": {
+     "size": 459,
+     "sha256": "df4fbdcbc71b1f2c036be9e7d9ea67423fa356b673fffd99039eb6d05206e8e4"
+    }
+   },
+   "package_classification": [
+    "iv"
+   ],
+   "has_maintainer_scripts": false
+  },
+  "libssl3t64": {
+   "file": "libssl3t64_3.5.10-1~deb13u1_amd64.deb",
+   "control_tar": "control.tar.xz",
+   "control_members": [
+    "control",
+    "md5sums",
+    "shlibs",
+    "symbols",
+    "triggers"
+   ],
+   "scripts": {},
+   "declarative": {
+    "triggers": {
+     "size": 68,
+     "sha256": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4",
+     "lines": [
+      "activate-noawait ldconfig"
+     ]
+    },
+    "shlibs": {
+     "size": 153,
+     "sha256": "26d27b0db21e5f19928787bbb3c91ead4e8325280165f6a1c0a35fbe4718d9b6"
+    },
+    "symbols": {
+     "size": 274434,
+     "sha256": "b5d974955de723360d52cdf975283d2de687904dca346170dbf010d9276f49b7"
+    },
+    "md5sums": {
+     "size": 755,
+     "sha256": "ddd2e011b0ce2352b134f5830d15c89028dd496fc5b24809019bf1372981da92"
+    }
+   },
+   "package_classification": [
+    "iv"
+   ],
+   "has_maintainer_scripts": false
+  },
+  "libtinfo6": {
+   "file": "libtinfo6_6.5+20250216-2_amd64.deb",
+   "control_tar": "control.tar.xz",
+   "control_members": [
+    "control",
+    "md5sums",
+    "shlibs",
+    "symbols",
+    "triggers"
+   ],
+   "scripts": {},
+   "declarative": {
+    "triggers": {
+     "size": 68,
+     "sha256": "d375177f2ddeec375a8af756e66177c556566ad114898ad292bfd205b4fcdd74",
+     "lines": [
+      "activate-noawait ldconfig"
+     ]
+    },
+    "shlibs": {
+     "size": 99,
+     "sha256": "c1cdf0f3078c21ab47d12b266c2543c89205a24931485502aa33db9e6b25eae9"
+    },
+    "symbols": {
+     "size": 14980,
+     "sha256": "6f5e5dc9327573fbaf950be83a3655da6ca5ccb519b8b2f1b2337baf084df16b"
+    },
+    "md5sums": {
+     "size": 365,
+     "sha256": "10fb78c0ea42c3195bcdeb6a16c6f34797735b1d5a54e337ed23090543130a60"
+    }
+   },
+   "package_classification": [
+    "iv"
+   ],
+   "has_maintainer_scripts": false
+  },
+  "libuuid1": {
+   "file": "libuuid1_2.41.5-0+deb13u1_amd64.deb",
+   "control_tar": "control.tar.xz",
+   "control_members": [
+    "control",
+    "md5sums",
+    "shlibs",
+    "symbols",
+    "triggers"
+   ],
+   "scripts": {},
+   "declarative": {
+    "triggers": {
+     "size": 68,
+     "sha256": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4",
+     "lines": [
+      "activate-noawait ldconfig"
+     ]
+    },
+    "shlibs": {
+     "size": 69,
+     "sha256": "40369661b5f36e35364402a3edb54aee2adf400c733e233beb466ff267588b60"
+    },
+    "symbols": {
+     "size": 1109,
+     "sha256": "d8bce81d1b31adc5d5bcd5ebfac4b31760851ff7a3785689e956e0b024570264"
+    },
+    "md5sums": {
+     "size": 362,
+     "sha256": "3f76a6e4d996ac0f08850d3fcc4f3f538b5bbd17c53ff0ab9b395a378d22d2f5"
+    }
+   },
+   "package_classification": [
+    "iv"
+   ],
+   "has_maintainer_scripts": false
+  },
+  "libzstd1": {
+   "file": "libzstd1_1.5.7+dfsg-1+deb13u1_amd64.deb",
+   "control_tar": "control.tar.xz",
+   "control_members": [
+    "control",
+    "md5sums",
+    "shlibs",
+    "triggers"
+   ],
+   "scripts": {},
+   "declarative": {
+    "triggers": {
+     "size": 68,
+     "sha256": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4",
+     "lines": [
+      "activate-noawait ldconfig"
+     ]
+    },
+    "shlibs": {
+     "size": 71,
+     "sha256": "5a4f1c1f917cc3e2c97cec17f51048724fb8d77ecadfacc2fa6558a239e6793a"
+    },
+    "md5sums": {
+     "size": 290,
+     "sha256": "9b1bab33e3dcfacd7a28c74a72dd9165f48ef9d97d8fb878f3ec38ca61ddc57f"
+    }
+   },
+   "package_classification": [
+    "iv"
+   ],
+   "has_maintainer_scripts": false
+  },
+  "media-types": {
+   "file": "media-types_13.0.0_all.deb",
+   "control_tar": "control.tar.xz",
+   "control_members": [
+    "conffiles",
+    "control",
+    "md5sums"
+   ],
+   "scripts": {},
+   "declarative": {
+    "conffiles": {
+     "size": 16,
+     "sha256": "d2b69f164fa3885ebcc4c6d0b5607272dd7fc771133f2d9c06ce362431f757b5",
+     "lines": [
+      "/etc/mime.types"
+     ]
+    },
+    "md5sums": {
+     "size": 211,
+     "sha256": "fb4ec9a3445a2b4800f35f816844f3c03b5501a83431fea326bfdf46c09a77ec"
+    }
+   },
+   "package_classification": [
+    "iv"
+   ],
+   "has_maintainer_scripts": false
+  },
+  "netbase": {
+   "file": "netbase_6.5_all.deb",
+   "control_tar": "control.tar.xz",
+   "control_members": [
+    "conffiles",
+    "control",
+    "md5sums",
+    "postinst",
+    "postrm"
+   ],
+   "scripts": {
+    "postinst": {
+     "interpreter": "#!/bin/sh -e",
+     "size": 511,
+     "sha256": "f1f034ca93a9e934b934239acb18d12904d1a20c5b5dd74730af30dbd480585c",
+     "commands": [
+      "[ -e ]",
+      "cat > /etc/hosts (only if missing)",
+      "cat > /etc/networks (only if missing)"
+     ],
+     "classification": [
+      "ii",
+      "iii-/etc"
+     ],
+     "note": "configure with empty $2 only. Writes default /etc/hosts and /etc/networks if absent."
+    },
+    "postrm": {
+     "interpreter": "#!/bin/sh -e",
+     "size": 452,
+     "sha256": "4080f4b3f4245e8a1a490c8ea07d4cda9820fa76cc9380c023c5cdb305680cc9",
+     "commands": [
+      "md5sum",
+      "sed",
+      "rm /etc/hosts|/etc/networks (purge, if md5 equals default)"
+     ],
+     "classification": [
+      "ii",
+      "iii-/etc"
+     ],
+     "note": "purge only."
+    }
+   },
+   "declarative": {
+    "conffiles": {
+     "size": 54,
+     "sha256": "bd3908f24977392b6a94b6ddedf0668dd6d1336ab054da3879bcc3613f2edf67",
+     "lines": [
+      "/etc/ethertypes",
+      "/etc/protocols",
+      "/etc/rpc",
+      "/etc/services"
+     ]
+    },
+    "md5sums": {
+     "size": 135,
+     "sha256": "ef0276ef8c499705809b3f72480078d8065ba28da0fb99e5c12bfedbe1e2f4cc"
+    }
+   },
+   "package_classification": [
+    "ii",
+    "iii-/etc"
+   ],
+   "has_maintainer_scripts": true
+  },
+  "openssl-provider-legacy": {
+   "file": "openssl-provider-legacy_3.5.10-1~deb13u1_amd64.deb",
+   "control_tar": "control.tar.xz",
+   "control_members": [
+    "control",
+    "md5sums"
+   ],
+   "scripts": {},
+   "declarative": {
+    "md5sums": {
+     "size": 341,
+     "sha256": "4e44a80fb2fb42c6abda05be6e59bb7bd63622d85ffe26c2acbdd01c4d35b959"
+    }
+   },
+   "package_classification": [
+    "iv"
+   ],
+   "has_maintainer_scripts": false
+  },
+  "python3.13-minimal": {
+   "file": "python3.13-minimal_3.13.5-2+deb13u5_amd64.deb",
+   "control_tar": "control.tar.xz",
+   "control_members": [
+    "control",
+    "md5sums",
+    "postinst",
+    "postrm",
+    "preinst",
+    "prerm"
+   ],
+   "scripts": {
+    "preinst": {
+     "interpreter": "#!/bin/sh",
+     "size": 315,
+     "sha256": "7da899fb7aaf449eca6ea89eb41aef9bf9ee05a31d5db5716b8412ccca4126fa",
+     "commands": [
+      "mkdir -p /var/lib/python",
+      "touch /var/lib/python/python3.13_installed"
+     ],
+     "classification": [
+      "ii",
+      "iii-/var/lib"
+     ],
+     "note": "install only."
+    },
+    "postinst": {
+     "interpreter": "#! /bin/sh",
+     "size": 2669,
+     "sha256": "889fccd49312f43c74e44f01bd751aa9282894934d5a61bb4f387f79a486ff9d",
+     "commands": [
+      "cat <<-EOF",
+      "[ -e /etc/staff-group-for-usr-local ]",
+      "mkdir -p, chmod 2755|755, chown root:staff|root on /usr/local/lib/python3.13 and .../dist-packages",
+      "command -v update-binfmts; update-binfmts --import python3.13 (skipped if binfmt-support absent)",
+      "rm -f /etc/python3.13/sysconfig.cfg",
+      "ls -L /usr/lib/python3.13/sitecustomize.py",
+      "dpkg -L libpython3.13-minimal:amd64 | sed -n | cat or fgrep -v",
+      "/usr/bin/python3.13 -E -S /usr/lib/python3.13/py_compile.py $files   <-- CLOSURE CODE",
+      "grep -sq ... /etc/python/debian_config (absent -> no -O pass)",
+      "grep -sq ... /usr/share/python/debian_defaults (absent -> bc=no)",
+      "bc=no hard-coded; the rtinstall hook loop / dpkg -s / awk branch is unreachable"
+     ],
+     "classification": [
+      "i",
+      "ii",
+      "iii-/usr/local-perms-setgid-conditional,binfmt-conditional"
+     ],
+     "note": "Key line: \"/usr/bin/python3.13 -E -S /usr/lib/python3.13/py_compile.py $files\". Executes the freshly unpacked closure interpreter and closure-shipped py_compile.py on the 288 libpython3.13-minimal .py files (the data tar ships zero .pyc), writing __pycache__ under /usr/lib/python3.13 (and /etc/python3.13). Needs dpkg -L to list files (dpkg status entry for libpython3.13-minimal:amd64 must exist)."
+    },
+    "prerm": {
+     "interpreter": "#! /bin/sh",
+     "size": 825,
+     "sha256": "efa50159885d76387da4859b0289b98de2a2b43a8f3970a4e6870f88eb734472",
+     "commands": [
+      "rtremove hook loop over /usr/share/python3/runtime.d/*.rtremove (glob unmatched; [ -x ] guard)",
+      "update-binfmts --remove (if present)",
+      "rmdir"
+     ],
+     "classification": [
+      "ii",
+      "iii-removal-only"
+     ],
+     "note": "remove only."
+    },
+    "postrm": {
+     "interpreter": "#! /bin/sh",
+     "size": 290,
+     "sha256": "c93aee47d65d1c29253701fc7a31114132f850d35d3895273e0bb856d78722d5",
+     "commands": [
+      "rm",
+      "rmdir --parents"
+     ],
+     "classification": [
+      "ii"
+     ],
+     "note": "remove only."
+    }
+   },
+   "declarative": {
+    "md5sums": {
+     "size": 581,
+     "sha256": "7b58089907b9dd6bdc5f0287e3e7a0ca46d5d6490540361984beedae15a11174"
+    }
+   },
+   "package_classification": [
+    "i",
+    "ii",
+    "iii-/usr/local-perms-setgid-conditional,binfmt-conditional",
+    "iii-/var/lib",
+    "iii-removal-only"
+   ],
+   "has_maintainer_scripts": true
+  },
+  "readline-common": {
+   "file": "readline-common_8.2-6_all.deb",
+   "control_tar": "control.tar.xz",
+   "control_members": [
+    "control",
+    "md5sums",
+    "postinst",
+    "postrm"
+   ],
+   "scripts": {
+    "postinst": {
+     "interpreter": "#! /bin/sh -e",
+     "size": 205,
+     "sha256": "94506bc8b626670c34c3f328df3615033b8520e4b686e3a9e74814bf0219aee1",
+     "commands": [
+      "cp -p /usr/share/readline/inputrc /etc/inputrc (configure, fresh install only, if absent)"
+     ],
+     "classification": [
+      "ii",
+      "iii-/etc"
+     ],
+     "note": "Copies a file shipped by the same package."
+    },
+    "postrm": {
+     "interpreter": "#! /bin/sh -e",
+     "size": 66,
+     "sha256": "3bcd47c5a1a275c6560f9ae897766697d3768699e874179533ae23276809f307",
+     "commands": [
+      "rm -f /etc/inputrc (purge)"
+     ],
+     "classification": [
+      "ii",
+      "iii-/etc"
+     ],
+     "note": "purge only."
+    }
+   },
+   "declarative": {
+    "md5sums": {
+     "size": 669,
+     "sha256": "57921d1ad30fdda944e1f41ad2746bc9b7fb9675541ba63d3425480f47df2020"
+    }
+   },
+   "package_classification": [
+    "ii",
+    "iii-/etc"
+   ],
+   "has_maintainer_scripts": true
+  },
+  "tzdata": {
+   "file": "tzdata_2026f-0+deb13u1_all.deb",
+   "control_tar": "control.tar.xz",
+   "control_members": [
+    "config",
+    "control",
+    "md5sums",
+    "postinst",
+    "postrm",
+    "templates"
+   ],
+   "scripts": {
+    "postinst": {
+     "interpreter": "#! /bin/sh",
+     "size": 1394,
+     "sha256": "555ed6cfc95b70d0e209ffcbfbcef31670cf50bea5e9ff686f6f9c456acb0f46",
+     "commands": [
+      ". /usr/share/debconf/confmodule",
+      "db_version",
+      "db_get tzdata/Areas",
+      "db_get tzdata/Zones/$AREA",
+      "db_stop",
+      "readlink",
+      "realpath -m -s",
+      "ln -nsf /usr/share/zoneinfo/$TIMEZONE /etc/localtime.dpkg-new; mv -f -> /etc/localtime",
+      "which restorecon; restorecon (guarded)",
+      "echo > /etc/timezone (only if file exists)",
+      "date (LC_ALL=C TZ=UTC0; date -d)"
+     ],
+     "classification": [
+      "i",
+      "ii",
+      "iii-/etc/localtime,debconf-db"
+     ],
+     "note": "configure only. First db_* call makes confmodule re-exec the debconf frontend (perl scripts shipped by debconf, in closure, run by parent perl). Defaults to Etc/UTC; creates /etc/localtime symlink into /usr/share/zoneinfo (tzdata data)."
+    },
+    "postrm": {
+     "interpreter": "#!/bin/sh",
+     "size": 317,
+     "sha256": "8489ab1ec595bea8563532bc92c3950447a810d3e30f93163907321beb43d411",
+     "commands": [
+      "rm -f /etc/localtime /etc/timezone (purge)",
+      "db_purge (purge)"
+     ],
+     "classification": [
+      "ii",
+      "iii-/etc"
+     ],
+     "note": "purge only."
+    },
+    "config": {
+     "interpreter": "#! /bin/sh",
+     "size": 8297,
+     "sha256": "8eb3b42a48eeaf411b61c854cdba35dcfeefa9c990e41aa7b0520932cc819ab1",
+     "commands": [
+      ". confmodule",
+      "db_* many",
+      "readlink",
+      "realpath",
+      "head",
+      "grep",
+      "tr",
+      "echo"
+     ],
+     "classification": [
+      "i",
+      "ii",
+      "iii-debconf-db"
+     ],
+     "note": "Only via dpkg-preconfigure (apt); not run by plain dpkg (inference)."
+    }
+   },
+   "declarative": {
+    "templates": {
+     "size": 277567,
+     "sha256": "538041323dd8097545ca358f19278645f3b788c4770b4751f6744cdee998fd0d"
+    },
+    "md5sums": {
+     "size": 30960,
+     "sha256": "87fd8fa82d6d9659d464d2dd1bc6dc62bf54f74dbbfcadfe3a625150eebdeaf5"
+    }
+   },
+   "package_classification": [
+    "i",
+    "ii",
+    "iii-/etc",
+    "iii-/etc/localtime,debconf-db",
+    "iii-debconf-db"
+   ],
+   "has_maintainer_scripts": true
+  },
+  "zlib1g": {
+   "file": "zlib1g_1.3.dfsg+really1.3.1-1+deb13u1_amd64.deb",
+   "control_tar": "control.tar.xz",
+   "control_members": [
+    "control",
+    "md5sums",
+    "shlibs",
+    "symbols",
+    "triggers"
+   ],
+   "scripts": {},
+   "declarative": {
+    "triggers": {
+     "size": 68,
+     "sha256": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4",
+     "lines": [
+      "activate-noawait ldconfig"
+     ]
+    },
+    "shlibs": {
+     "size": 83,
+     "sha256": "b83364c157bf331505e018105935763d36db4e070e26d1f7d6c08ea576fc7d5c"
+    },
+    "symbols": {
+     "size": 3243,
+     "sha256": "59df14756eb30dbb5f3dfd195f25bd93f3e9573eab752017a79ec5098ba262b7"
+    },
+    "md5sums": {
+     "size": 281,
+     "sha256": "7201f98bda871448292d21454638b9aec9a6ced2b0f2417b9a8196b7bb5b69ba"
+    }
+   },
+   "package_classification": [
+    "iv"
+   ],
+   "has_maintainer_scripts": false
+  }
+ },
+ "class_legend": {
+  "i": "runs a binary/script/interpreter shipped by the 25 packages",
+  "ii": "runs only parent-image tools (sh, coreutils, perl, dpkg, debconf not in closure)",
+  "iii": "touches network/systemd/users-groups/alternatives//etc/setuid/dpkg db (suffix says which)",
+  "iv": "purely declarative"
+ }
+}

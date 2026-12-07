@@ -49,7 +49,7 @@ jobs:
         run: |
           .local/security-tools/syft oci-archive:work/option-c/postgres-option-c.oci.tar -o syft-json=work/option-c/image-sbom.json
           .local/security-tools/grype sbom:work/option-c/image-sbom.json -o json --file work/option-c/image-cves.json
-          python3 -B tools/proofs/postgres_option_c.py summarize-scan --out-dir work/option-c
+          python3 -B tools/proofs/postgres_option_c.py summarize-scan --out-dir work/option-c --kev-pin infra/security/kev-pin.json --kev-json development/evidence/kev-pin-refresh-2026-12-07/raw/source-1.bytes
       - name: Preserve Option C build, inspection, and scan evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

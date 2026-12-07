@@ -82,20 +82,21 @@ print(json.dumps({"migrations": "applied", "postgres_family": 17, "psycopg_impl"
         capture_output=True, text=True, timeout=60,
     )
     if ingestion.returncode:
-        allowed_stages = {'migration-roundtrip', 'read-fences', 'write-recovery', 'partial-output',
+        allowed_stages = {'scan-invocation-spend-1-restart', 'scan-invocation-spend-5-unique-dispatch', 'scan-invocation-spend-2-race', 'scan-invocation-spend-2b-holding', 'scan-invocation-spend-3-gate-refusal', 'scan-invocation-spend-3b-redispatch', 'scan-invocation-spend-4-ambiguous-commit', 'scan-invocation-spend-6-reverse-guard', 'scan-invocation-spend-7-constraints', 'migration-roundtrip', 'read-fences', 'write-recovery', 'partial-output',
                           'final-sql-rollback', 'reservation-sql-rollback', 'withdraw-during-write',
                           'outer-atomic', 'reverse-guard', 'competing-reservations', 'legacy-canonical',
                           'injection', 'consent-cleanup', 'cleanup-interrupted', 'cleanup-takeover',
                           'protected-source-writer', 'cleanup-command', 'protected-cleanup-command',
                           'durable-claims-lifecycle', 'durable-claims-failures', 'durable-claims-binding',
-                          'durable-claims-constraints', 'durable-claims-rollback', 'authority-bridge', 'broker-transitions', 'registration-fence'}
+                          'durable-claims-constraints', 'durable-claims-rollback', 'authority-bridge', 'broker-transitions', 'registration-fence',
+                          'scan-invocation-spend'}
         stages = [line.removeprefix('ingestion_probe_case:') for line in ingestion.stderr.splitlines()
                   if line.startswith('ingestion_probe_case:')
                   and line.removeprefix('ingestion_probe_case:') in allowed_stages]
         stage = stages[-1] if stages else 'unknown'
         pytest.fail(f"Synthetic PostgreSQL ingestion broker probe failed with exit {ingestion.returncode}; stage {stage}; connection details withheld.")
     ingestion_result = json.loads(ingestion.stdout)
-    assert ingestion_result['count'] == 90 and ingestion_result['injection_fixtures'] == 30
+    assert ingestion_result['count'] == 98 and ingestion_result['injection_fixtures'] == 30
     assert {
         'bridge-registration-consent-withdraw-both-orders-no-stale-registration',
         'bridge-registration-upload-withdraw-both-orders-no-stale-registration',
@@ -173,6 +174,14 @@ print(json.dumps({"migrations": "applied", "postgres_family": 17, "psycopg_impl"
         'protected-cleanup-command-held-manifest-retains-exact-output-and-charge',
         'protected-cleanup-command-directory-sync-failure-never-confirms-or-refunds',
         'protected-cleanup-command-released-writers-single-credit-replay-and-regrant-survivor',
+        'scan-invocation-spend-survives-new-bridge-and-gate',
+        'scan-invocation-spend-unique-dispatch-refuses-fresh-invocation',
+        'scan-invocation-spend-race-two-connections-single-gate-call',
+        'scan-invocation-spend-race-holding-commit-refuses-rollback-admits',
+        'scan-invocation-spend-then-gate-refusal-row-persists-withdraw-recovers',
+        'scan-invocation-spend-ambiguous-commit-refuses-before-gate',
+        'scan-invocation-spend-migration-reverse-guard',
+        'scan-invocation-spend-constraint-negatives',
     } <= set(ingestion_result['checks'])
     assert ingestion_result['actual_parser_scanner_or_sandbox'] is False
     result = json.loads(verified.stdout)

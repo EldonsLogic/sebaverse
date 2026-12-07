@@ -65,9 +65,9 @@ def test_reclassified_resource_refuses_processing_before_scan(broker):
 
 @pytest.mark.parametrize("stage", ["scan", "parse"])
 def test_reclassification_during_processing_discards_result(broker, stage):
-    def scan(_source):
+    def scan(_source, binding):
         reclassify(broker)
-        return broker.scanner.scan.return_value
+        return broker.sign(binding)
 
     def parse(source, expected):
         reclassify(broker)

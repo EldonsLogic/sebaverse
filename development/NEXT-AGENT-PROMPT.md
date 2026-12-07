@@ -1,15 +1,77 @@
-# Continue Sebaverse after scanner A3
+# Continue Sebaverse (DEV-010) after S1 (AUTH-048)
 
-Use /Users/eldon/Documents/Sebaverse. Read AGENTS, CURRENT-STATE, QUALITY-BAR, ACTIVE-HANDOFF; verify Git/remote/PRs 32-34 and the A3 branch, then python3 tools/brief.py DEV-010. Read development/evidence/scanner-a3-run-47562863991.md. A3 failed one classification assertion; fail-closed property held. Do nothing native or re-run until the founder decides (AUTH-036). If re-run is authorized: fix tools/proofs/scanner_a3.py mapper precedence so Heuristics.Limits.Exceeded.* is incomplete even with Infected files: 1, add the replay and mixed tests, independent preparation review, new absent reserved ref, one push. Never reuse consumed refs; no official definitions; no held PR merges.
+Self-contained prompt for Antigravity, Codex or Claude; no chat history needed.
 
+## Setup
+- Repo `/Users/eldon/Documents/Sebaverse`, branch `codex/pdf-worker-glibc-base-proposal-2026-12-06` (PR 40, stacked on PRs 32-39). Never push to `main`, never force-push, feature branches only, no attribution lines in commits or PR text. Do not merge held PRs #20-23.
+- Read `AGENTS.md`, `development/CURRENT-STATE.md`, `development/QUALITY-BAR.md`, `development/ACTIVE-HANDOFF.md`; run `python3 tools/brief.py DEV-010`. Verify Git state and CI yourself; do not trust this file. Run Python on downloaded data with `-I`, in new empty directories.
 
-Update (AUTH-036): A3 re-run passed on authored data (run 47572788335); no native budget left. Next software unit: typed scan verdicts + remove caller-supplied assets + bind scan command line. Do not claim scanner qualified.
+## State (6 December 2026)
+- Ingestion broker and bridge: built, CI-tested (`6f60359`), typed registry-pinned scan verdicts. Scanner and parser images are NOT qualified. Official definitions, real uploads and F3 are held. `infra/scanner/approved-assets.json` is empty. Pins, thresholds (`critical=0, high=0, unknown=0, kev=0, ignored=0`) and review bindings are unchanged and must stay so.
+- Parser route history:
+  - P1, P2-1, P2-2 (AUTH-039, run 47640820899, ref `codex/parser-p2-2-authorized-20261206` **consumed**, stopped at scan gate: 3 Critical, 28 High, 0 KEV; image never loaded/run), P2-3 (AUTH-040) done.
+  - **Alpine E1a (AUTH-041, data-only)** is complete: `development/evidence/parser-e1a-alpine-closure-2026-12-06/README.md` (pre-download manifest committed at `7a88b3a`; all 17 Alpine `v3.24/main/x86_64` `.apk`s and `pypdfium2 5.15.2` `musllinux_1_2_x86_64` wheel verified; concurrent disjoint inspection; independent review **ACCEPT WITH CORRECTIONS**, both minor corrections applied).
+  - Key E1a result: minimal 4-package Alpine owned filesystem (`musl`, `python3`, `libffi`, `zlib`) cleanly omits `libexpat` and GPL-3 `readline` (11 `lib-dynload/*.so` pruned, 0 unmet `DT_NEEDED` across 70 ELFs, 0 control scripts/triggers, runtime-untested), **but** `auditwheel 6.8.2` bundled **Alpine GCC `14.2.0-r6` `libstdc++-5d72f927.so.6.0.33` and `libgcc_s-0cd532bd.so.1`** inside `pypdfium2.libs/` (declared in `dist-info/sboms/auditwheel.cdx.json`, loaded via `DT_RPATH=$ORIGIN/../pypdfium2.libs`). Alpine v3.24 cannot patch this vendored C++ runtime (`CVE-2026-95619`, `CVE-2026-102010`). **Recommendation: E1b is NOT justified on this wheel; hold E1b.**
+- KEV gap: AUTH-039 fetched CISA KEV at runtime without saving it. Before ANY future CI scan (E1b or otherwise), the builder/gate must save the KEV JSON as an artifact and record `source_url`, `catalogVersion`, `dateReleased`, `count`, and `sha256` in the scan summary, and fail closed if missing or mismatched.
 
+## Approvals still needed (founder only; none is granted)
+1. **Option A (Recommended):** Hold E1b on the musllinux wheel; evaluate Candidate B (Wolfi glibc + `manylinux_2_17_x86_64` wheel, read-only security feed & static C++ runtime provenance check) or wait for an upstream `pypdfium2` musllinux wheel rebuilt on a patched GCC toolchain.
+2. **Option B:** Authorize a diagnostic E1b scan-only attempt (only after KEV-provenance control + Alpine 4-package builder prep & independent review), knowing upfront that even a 0-High scan would not clear the known vendored GCC `14.2.0-r6` `libstdc++` finding.
+3. **Option C:** Stop parser image work for now and keep the parser worker held.
+(Any future native probe requires a separate authorization after a clean scan.)
 
-Update: typed ScanVerdict branch codex/ingestion-typed-scan-verdict-2026-12-05; check its CI first. Open: remove caller-supplied assets (finding 1), bind digests in bridge.
+## You may do without new authorization
+Software-only work:
+1. DONE (6 Dec, incl. integration into summaries/gate/controller; launcher change and KEV pin awaiting founder): KEV provenance control (`tools/proofs/kev_provenance.py`) and `workers/parser/scan_result_mapper.py`; both unwired. Remaining software: wire them in small reviewed changes (no CI run, no consumed ref) and get a second review of the post-review corrections.
+2. DONE (7 Dec): legacy `attest_scan` removed; advisory-id gate fix reviewed and corrected. Proposals P1 (launcher, held file), P2 (KEV pin; fetch needs authorization) and P3 (broker/bridge accept only controller-signed scan results) are in `development/evidence/launcher-binding-proposal-2026-12-07/README.md`; AUTH-042 (7 Dec) authorizes all three as software only, in order P3 → P2 → P1; P3, P2 and P1 are done (section 6 of that README); live-validation decisions are listed in its section 7 and the final status table and next action in section 8. Status: preparation complete within authorized scope; do not start any fetch, pin, workflow change, scanner run or E1b work without a new authorization. Still not authorized: KEV fetch/real pin, workflow `--kev-pin` wiring, scanner runs, builds, CI activation, registry/approved-assets changes.
+3. AUTH-043 (7 Dec) done:
+   - 7-day pin age enforced;
+   - first pin and evidence on branch `codex/kev-pin-initial-2026-12-07` (draft PR into PR 40);
+   - AI review only.
 
-Update: branch codex/ingestion-server-owned-assets-2026-12-06 removes caller-supplied assets; check CI first. Open: in-process parser, inline scan dict in _process, legacy process skips gate.
+   Pending founder decisions:
+   - (a) the AI review was accepted as sufficient (it is still an AI review);
+   - (b) merge PR 41;
+   - (c) activation and refresh choices A1, A2 and R, in section 4 of `evidence/kev-pin-activation-refresh-proposal-2026-12-07.md`;
+   - (d) the gates refuse this pin from 2026-12-11T18:49Z, and the pin expires 2026-12-14T11:21:00Z;
+   - (e) the CDN headers were redacted; the unredacted record remains in public history.
 
-Update: branch codex/ingestion-verdict-digest-binding-2026-12-06; check CI first. Open: scanner controller producing verdicts via from_run, in-process parser, legacy path skips gate.
+   Do not refetch, merge or activate without that.
+4. AUTH-044 (7 Dec):
+   - PR 41 merged (`5fbdb657`).
+   - A1 and the fetch script are done on branch `codex/kev-pin-a1-no-fetch-2026-12-07` (not merged; no PR unless the founder asks).
+   - Next decision: A2, then A2b, per `evidence/kev-pin-a2-workflow-proposal-2026-12-07/README.md`.
+   - Do not apply either patch, fetch, schedule, or touch `.github/` without that decision.
+5. AUTH-045 (7 Dec): A1 + A2 + A2b are on draft PR 42 (CI 6/6 green on `40db9c5e`). Pending founder decisions:
+   - (a) merge PR 42 into the PR 40 branch;
+   - (b) authorize one KEV refresh (one GET per allowlisted URL with `tools/proofs/kev_fetch_once.py`, new pin chained to the current one, review, PR) before 2026-12-11T18:49Z if proof consumers are needed, and in any case before 2026-12-14T11:21Z, when `skeleton` turns red.
 
-Update: branch codex/ingestion-remove-legacy-process-2026-12-06; check CI first. Open: scanner controller via from_run, isolated parser worker wiring (held), probe unexecuted.
+   No reserved proof runs, candidate runs, schedules, threshold or trigger-ref changes.
+6. AUTH-046 (7 Dec): PR 42 is merged into the PR 40 branch as `55bda58bec1e3a97cefc7702b3913bb17f2fce44`; merge CI 6/6 green.
+   - KEV pin accepted by proof consumers until 2026-12-11T18:49:17.5459Z, and by `skeleton`/F2 until 2026-12-14T11:21:00Z (then red until a refresh).
+   - PR 40 stays unmerged.
+   - Pending founder decisions:
+     - (a) the recommended software step: the result-key custody proposal for `SCAN_RESULT_KEYS` (RISK-F3-004), records only, no key, install or execution; see "Next step toward the synthetic upload pipeline" in `CURRENT-STATE.md`;
+     - (b) a KEV refresh authorization.
+7. AUTH-047 (7 Dec): the key-custody proposal and retention reconciliation are done (documentation only).
+   - Pending: the founder decision on S1 (section 9 of `evidence/scan-result-key-custody-proposal-2026-12-07.md`).
+   - Do not generate or provision keys, install `cryptography`/PyNaCl, or implement S1 without that decision.
+8. AUTH-048 (7 Dec): S1 is done and CI is green on `8957d4a2`; see `evidence/s1-result-key-custody-2026-12-07/README.md`.
+   - Pending founder decisions:
+     - (a) a KEV refresh before 2026-12-11 / 2026-12-14;
+     - (b) automatic re-dispatch after a gate refusal that follows a spend;
+     - (c) R1 real-key custody, later.
+   - Do not create real keys, adopt `cryptography`, populate `SCAN_RESULT_KEYS` outside tests, or reverse migration 0010 within 180 s of a spend.
+9. AUTH-049 (7 Dec): one KEV refresh done; draft PR 43 into the PR 40 branch, **unmerged**. Catalog unchanged (2026.12.04, byte-identical, 0 added / 0 removed); new chained pin expires 2026-12-14T13:56:00Z. Proof consumers still end 2026-12-11T18:49:17.5459Z; skeleton/F2 ends 2026-12-14T13:56:00Z once merged. See `evidence/kev-pin-refresh-2026-12-07/README.md`.
+   - Pending founder decisions: (a) merge PR 43; (b) a further refresh once CISA publishes a newer catalog (the only way to extend proof consumers); (c) automatic re-dispatch, still not implemented; manual withdraw-and-re-upload stays the recovery.
+   - Do not fetch again, merge PR 43 or PR 40, or touch triggers without authorization.
+10. AUTH-050 (7 Dec): PR 43 merged into the PR 40 branch as `22e44efa`. KEV acceptance: proof consumers 2026-12-11T18:49:17.5459Z, skeleton/F2 2026-12-14T13:56:00Z. No further refresh is authorized.
+   - Recommended next step: S2 bound-launcher diagnostic (see "Upload-pipeline blockers, reconciled" in `CURRENT-STATE.md`). Software prep with fake runners needs no new authorization; the workflow file and the single run do.
+   - Do not start S2's workflow, push a ref or run a container without that authorization.
+11. Keep handover records current and read CI.
+
+## Never without a new authorization
+Reuse a consumed ref, retry AUTH-039, activate E1b or native probes, download new packages/images/wheels, install or run any candidate, download official definitions, use real uploads, edit `approved-assets.json`/pins/gates/thresholds, or make qualification claims.
+
+## Checkpoint rules
+After each unit update `CURRENT-STATE.md`, `ACTIVE-HANDOFF.md`, this file, `WORK-LOG.md`, `tasks.json` evidence, `APPROVALS.md`; commit, push, verify the remote SHA; append `Decisions.md` and `Log.md` in `/Users/eldon/Documents/SecondBrain/01-Projects/Sebaverse/` (no secrets). Run `python3 tools/validate_project.py`, `python3 tools/model_economics.py` (when docs change), and `python3 tools/check_foundation.py` + negative-fixture tests for record/foundation changes.

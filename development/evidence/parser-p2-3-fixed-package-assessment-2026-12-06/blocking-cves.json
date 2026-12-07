@@ -1,0 +1,166 @@
+{
+ "CVE-2026-141595": {
+  "severity": "High",
+  "description": "libexpat through 2.11.0 contains a denial of service vulnerability in storeAtts() in lib/xmlparse.c that scans valueless default attribute declarations for every start tag. Attackers can supply XML with an internal DTD declaring many #IMPLIED attributes for one element followed by many start tags, c",
+  "urls": [],
+  "pkgs": [
+   "libexpat1 2.9.0-1~deb13u1 [not-fixed]"
+  ]
+ },
+ "CVE-2026-19445": {
+  "severity": "Critical",
+  "description": "A remote, unauthenticated TLS client can make a server crash or call through a freed pointer if its sni_callback assigns a different context to SSLSocket.context (the documented way to select a certificate per server name) and nothing else keeps the original ssl.SSLContext alive. Typical cases are s",
+  "urls": [],
+  "pkgs": [
+   "libpython3.13-minimal 3.13.5-2+deb13u5 [wont-fix]",
+   "libpython3.13-stdlib 3.13.5-2+deb13u5 [wont-fix]",
+   "python3.13-minimal 3.13.5-2+deb13u5 [wont-fix]"
+  ]
+ },
+ "CVE-2026-15308": {
+  "severity": "High",
+  "description": "The incremental HTML parser (html.parser.HTMLParser) allows for CPU denial-of-service through repeated unterminated markup declarations when processing uncontrolled data.",
+  "urls": [],
+  "pkgs": [
+   "libpython3.13-minimal 3.13.5-2+deb13u5 [wont-fix]",
+   "libpython3.13-stdlib 3.13.5-2+deb13u5 [wont-fix]",
+   "python3.13-minimal 3.13.5-2+deb13u5 [wont-fix]"
+  ]
+ },
+ "CVE-2026-141596": {
+  "severity": "High",
+  "description": "libexpat through 2.11.0 contains a NULL pointer dereference vulnerability in doContent() in lib/xmlparse.c that mishandles parser suspension inside CDATA sections within internal general entities. Attackers can supply a crafted XML document to applications whose handlers suspend the parser inside th",
+  "urls": [],
+  "pkgs": [
+   "libexpat1 2.9.0-1~deb13u1 [not-fixed]"
+  ]
+ },
+ "CVE-2026-7210": {
+  "severity": "High",
+  "description": "`xml.parsers.expat` and `xml.etree.ElementTree` use insufficient entropy for Expat hash-flooding protection, which allows a crafted XML document to trigger hash flooding.\\r\\n\\r\\nFully mitigating this vulnerability requires both updating libexpat to 2.8.0 or later and applying this patch.",
+  "urls": [],
+  "pkgs": [
+   "libpython3.13-minimal 3.13.5-2+deb13u5 [wont-fix]",
+   "libpython3.13-stdlib 3.13.5-2+deb13u5 [wont-fix]",
+   "python3.13-minimal 3.13.5-2+deb13u5 [wont-fix]"
+  ]
+ },
+ "CVE-2026-137992": {
+  "severity": "High",
+  "description": "libexpat through 2.11.0 contains a denial of service vulnerability in defineAttribute() of lib/xmlparse.c that fails to detect duplicate non-ID #IMPLIED or #REQUIRED attribute declarations. Attackers can supply a crafted XML document with repeated ATTLIST declarations in an internal DTD subset to ca",
+  "urls": [],
+  "pkgs": [
+   "libexpat1 2.9.0-1~deb13u1 [not-fixed]"
+  ]
+ },
+ "CVE-2026-95619": {
+  "severity": "High",
+  "description": "A flaw was found in libstdc++. An integer overflow can occur when processing large inputs to the aligned operator new in the C++ library. This vulnerability could lead to an undersized memory allocation, potentially causing memory corruption or application instability.",
+  "urls": [],
+  "pkgs": [
+   "gcc-14-base 14.2.0-19 [wont-fix]",
+   "libgcc-s1 14.2.0-19 [wont-fix]"
+  ]
+ },
+ "CVE-2026-19553": {
+  "severity": "High",
+  "description": "ssl.SSLContext.wrap_bio() didn't require the server_hostname argument to not be None if ssl.SSLContext.check_hostname was set. Due to a missing parameter check in SSLObject, if the server_hostname argument isn't supplied then hostname verification would be silently skipped.   This defect could lead ",
+  "urls": [],
+  "pkgs": [
+   "libpython3.13-minimal 3.13.5-2+deb13u5 [wont-fix]",
+   "libpython3.13-stdlib 3.13.5-2+deb13u5 [wont-fix]",
+   "python3.13-minimal 3.13.5-2+deb13u5 [wont-fix]"
+  ]
+ },
+ "CVE-2026-117610": {
+  "severity": "High",
+  "description": "libexpat through 2.9.0 contains a NULL pointer dereference vulnerability in externalEntityInitProcessor2() in lib/xmlparse.c that mishandles the XML_TOK_NONE token from empty input. Attackers who control stream chunking can force an empty non-final first parse on an external entity subparser, causin",
+  "urls": [],
+  "pkgs": [
+   "libexpat1 2.9.0-1~deb13u1 [not-fixed]"
+  ]
+ },
+ "CVE-2026-118370": {
+  "severity": "High",
+  "description": "libexpat through 2.9.0 contains a signed integer overflow vulnerability in storeAtts() in lib/xmlparse.c that allows attackers to trigger out-of-bounds writes via oversized attribute counts. Attackers can supply a multi-gigabyte document with a start tag carrying over 2^30 attributes to overflow att",
+  "urls": [],
+  "pkgs": [
+   "libexpat1 2.9.0-1~deb13u1 [not-fixed]"
+  ]
+ },
+ "CVE-2026-115506": {
+  "severity": "High",
+  "description": "libexpat through 2.9.0 contains a denial of service vulnerability because billion laughs protection in accountingDiffTolerated() in xmlparse.c detects entity amplification too late. Attackers can supply a moderately sized XML document with a large DTD and nested entity expansions to consume tens of ",
+  "urls": [],
+  "pkgs": [
+   "libexpat1 2.9.0-1~deb13u1 [wont-fix]"
+  ]
+ },
+ "CVE-2026-113351": {
+  "severity": "High",
+  "description": "libexpat 2.7.2 through 2.9.0 contains a denial of service vulnerability because XML_ParserReset zeroes the direct byte count but never offsets tracked heap allocations. Attackers can submit a large XML document so later documents on the same reset parser fail with XML_ERROR_NO_MEMORY until it is rec",
+  "urls": [],
+  "pkgs": [
+   "libexpat1 2.9.0-1~deb13u1 [wont-fix]"
+  ]
+ },
+ "CVE-2026-102010": {
+  "severity": "High",
+  "description": "A flaw was found in GCC. When an application calls the erase_if function on a binary heap priority queue in libstdc++, the library reallocates storage but fails to update its internal entry pointer. An attacker capable of triggering this operation can exploit this use-after-free condition, leading t",
+  "urls": [],
+  "pkgs": [
+   "gcc-14-base 14.2.0-19 [wont-fix]",
+   "libgcc-s1 14.2.0-19 [wont-fix]"
+  ]
+ },
+ "CVE-2026-84243": {
+  "severity": "High",
+  "description": "The gettext family of functions in the GNU C Library version 2.0 and later accept LANGUAGE environment variable entries that contain '/' or that are equal to \"..\", unless the program is setuid or setgid (AT_SECURE).  An attacker who can set LANGUAGE in the environment of a program that uses gettext ",
+  "urls": [],
+  "pkgs": [
+   "libc6 2.41-12+deb13u5 [wont-fix]"
+  ]
+ },
+ "CVE-2026-78408": {
+  "severity": "High",
+  "description": "The nsenter --join-cgroup option opens the target cgroup.procs file as root and leaves that file descriptor open across later namespace and credential changes and across execve(). Because the kernel checks later cgroup migrations using the credentials from the original open, a program run in an atta",
+  "urls": [],
+  "pkgs": [
+   "libuuid1 2.41.5-0+deb13u1 [wont-fix]"
+  ]
+ },
+ "CVE-2026-76642": {
+  "severity": "High",
+  "description": "util-linux versions through 2.41.5 and 2.42.2 fail to check mount helper exit status before running post-mount hooks, allowing unprivileged users to execute privileged operations on pre-existing filesystems. Attackers can exploit X-mount.idmap or X-mount.owner hooks to clone filesystems with inherit",
+  "urls": [],
+  "pkgs": [
+   "libuuid1 2.41.5-0+deb13u1 [wont-fix]"
+  ]
+ },
+ "CVE-2026-78409": {
+  "severity": "High",
+  "description": "The X-mount.subdir option uses a detached-tree fast path on Linux 6.15 and later and passes the configured subdirectory to open_tree() with AT_SYMLINK_NOFOLLOW. That flag does not stop intermediate symlink traversal or keep resolution inside the newly mounted filesystem. A local unprivileged user wi",
+  "urls": [],
+  "pkgs": [
+   "libuuid1 2.41.5-0+deb13u1 [wont-fix]"
+  ]
+ },
+ "CVE-2026-78410": {
+  "severity": "High",
+  "description": "A flaw was found in util-linux. Restricted bind mounts take the source path from fstab but do not pin that source before the privileged mount. A local unprivileged user who can replace the authorized source or a writable ancestor can redirect SUID mount(8) to bind another host directory. If the fsta",
+  "urls": [],
+  "pkgs": [
+   "libuuid1 2.41.5-0+deb13u1 [wont-fix]"
+  ]
+ },
+ "CVE-2026-82049": {
+  "severity": "High",
+  "description": "In CPython 3.13 and earlier, the tarfile\u00a0module's data\u00a0and tar extraction filters are vulnerable to crafted archives containing a hard link to a symbolic link. Such archives may cause extraction to modify the permissions or modification time of a file outside the destination directory, or expose the",
+  "urls": [],
+  "pkgs": [
+   "libpython3.13-minimal 3.13.5-2+deb13u5 [wont-fix]",
+   "libpython3.13-stdlib 3.13.5-2+deb13u5 [wont-fix]",
+   "python3.13-minimal 3.13.5-2+deb13u5 [wont-fix]"
+  ]
+ }
+}
