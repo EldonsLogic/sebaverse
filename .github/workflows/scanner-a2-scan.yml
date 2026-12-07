@@ -49,7 +49,7 @@ jobs:
         run: |
           .local/security-tools/syft oci-archive:work/scanner-a2/scanner-alpine.oci.tar -o syft-json=work/scanner-a2/image-sbom.json
           .local/security-tools/grype sbom:work/scanner-a2/image-sbom.json -o json --file work/scanner-a2/image-cves.json
-          python3 -B tools/proofs/scanner_alpine.py summarize-scan --out-dir work/scanner-a2 --kev-pin infra/security/kev-pin.json --kev-json development/evidence/kev-pin-initial-2026-12-07/raw/source-1.bytes
+          python3 -B tools/proofs/scanner_alpine.py summarize-scan --out-dir work/scanner-a2 --kev-pin infra/security/kev-pin.json --kev-json development/evidence/kev-pin-refresh-2026-12-07/raw/source-1.bytes
       - name: Preserve scanner candidate build, inspection, and scan evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
