@@ -17,6 +17,10 @@ import unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
+_fx_spec = importlib.util.spec_from_file_location("kev_pin_fixture", ROOT / "tools/tests/kev_pin_fixture.py")
+kev_fx = importlib.util.module_from_spec(_fx_spec)
+_fx_spec.loader.exec_module(kev_fx)
+KEV_FIXTURE_IDS = ["CVE-2026-999998"] + [f"CVE-2026-{n}" for n in range(10000, 10600)]
 REPORTS = {
     "image-cves.json": "image-sbom.json",
     "system-native-cves.json": "system-native-sbom.json",
@@ -46,6 +50,8 @@ class SecurityReportPolicyTests(unittest.TestCase):
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / "tools/security" / name, target)
         shutil.copyfile(ROOT / "tools/run_postgres_smoke.py", self.root / "tools/run_postgres_smoke.py")
+        (self.root / "tools/proofs").mkdir(parents=True)
+        shutil.copyfile(ROOT / "tools/proofs/kev_provenance.py", self.root / "tools/proofs/kev_provenance.py")
         self.now = datetime.now(timezone.utc).replace(microsecond=0)
         self.image_digest = "sha256:" + "2" * 64
         self.image_metadata = {"manifestDigest": self.image_digest, "architecture": "amd64", "os": "linux",
@@ -62,9 +68,13 @@ class SecurityReportPolicyTests(unittest.TestCase):
         self.write("work/f2-security/kev.json", {
             "title": "SYNTHETIC KEV fixture, not an advisory feed",
             "catalogVersion": self.now.strftime("%Y.%m.%d"),
-            "dateReleased": self.stamp(), "count": 1,
-            "vulnerabilities": [{"cveID": "CVE-2026-999998"}],
+            "dateReleased": self.stamp(), "count": len(KEV_FIXTURE_IDS),
+            "vulnerabilities": [{"cveID": cve} for cve in KEV_FIXTURE_IDS],
         })
+        # SYNTHETIC KEV pin over the fixture catalog, supplied via the documented env var.
+        self.kev_pin_path = kev_fx.write_pin(self.root / "synthetic-kev-pin.json",
+                                             kev_fx.synthetic_pin((self.directory / "kev.json").read_bytes(), now=self.now))
+        os.environ["SEBAVERSE_KEV_PIN"] = str(self.kev_pin_path)
         self.write("infra/security-reviewed-findings.json", {"schema_version": 1, "findings": []})
         self.receipt()
 
@@ -180,8 +190,8 @@ class SecurityReportPolicyTests(unittest.TestCase):
         self.write("work/f2-security/scan-execution.json", {"schema_version": 1, "scanner_version": "0.121.3",
                    "scanner_sha256": digest(binary), "configuration_sha256": digest(config), "scans": scans})
 
-    def run_checker(self):
-        result = subprocess.run([sys.executable, str(self.root / "tools/security/check_reports.py"), "--directory", "work/f2-security"],
+    def run_checker(self, *extra):
+        result = subprocess.run([sys.executable, str(self.root / "tools/security/check_reports.py"), "--directory", "work/f2-security", *extra],
                                 cwd=self.root, text=True, capture_output=True, timeout=15)
         output = self.directory / "preuse-result.json"
         self.assertTrue(output.is_file(), "Checker must emit a failure record rather than crash: " + result.stderr)
@@ -376,6 +386,90 @@ class SecurityReportPolicyTests(unittest.TestCase):
     def test_report_changed_since_scan_receipt_fails(self):
         self.mutate("work/f2-security/image-cves.json", lambda data: data.update(synthetic_changed_after_scan=True), receipt=False)
         self.assert_fail('Scanner input/output receipt hashes changed')
+
+    # DEV-010 P2: KEV pin in the F2 consumer.
+    def test_standard_scope_with_verified_pin_records_pin_and_binds_file(self):
+        output = self.assert_pass()
+        self.assertEqual(output["kev_pin_status"], "verified")
+        self.assertEqual(output["kev_pin_sha256"], digest(self.kev_pin_path))
+        self.assertIsNone(output["kev_pin_note"])
+        self.assertEqual(output["input_hashes"][str(self.kev_pin_path)], digest(self.kev_pin_path))
+
+    def test_standard_scope_refuses_without_pin(self):
+        os.environ.pop("SEBAVERSE_KEV_PIN")
+        output = self.assert_fail("kev_pin_missing")
+        self.assertEqual(output["kev_pin_status"], "rejected")
+        os.environ["SEBAVERSE_KEV_PIN"] = ""  # empty env var is not a pin
+        self.assert_fail("kev_pin_missing")
+
+    def test_standard_scope_refuses_missing_pin_file(self):
+        os.environ["SEBAVERSE_KEV_PIN"] = str(self.root / "absent-pin.json")
+        self.assert_fail("kev_pin_missing")
+
+    def test_cli_kev_pin_argument_supplies_pin(self):
+        os.environ.pop("SEBAVERSE_KEV_PIN")
+        result, output = self.run_checker("--kev-pin", str(self.kev_pin_path))
+        self.assertEqual(result.returncode, 0, output)
+        self.assertEqual(output["kev_pin_status"], "verified")
+
+    def test_standard_scope_refuses_mismatched_and_expired_pins(self):
+        kev = (self.directory / "kev.json").read_bytes()
+        other = json.loads(kev)
+        other["vulnerabilities"] = other["vulnerabilities"][:-1]
+        other["count"] -= 1
+        cases = {
+            "kev_digest_mismatch": kev_fx.synthetic_pin(json.dumps(other).encode(), now=self.now),
+            "kev_pin_expired": kev_fx.synthetic_pin(kev, now=self.now - timedelta(days=2), expires_after=timedelta(days=1)),
+            "kev_pin_malformed": {**kev_fx.synthetic_pin(kev, now=self.now), "note": "unknown field"},
+        }
+        for reason, pin in cases.items():
+            with self.subTest(reason):
+                kev_fx.write_pin(self.kev_pin_path, pin)
+                output = self.assert_fail(reason)
+                self.assertEqual(output["kev_pin_status"], "rejected")
+
+    def test_synthetic_ci_without_pin_outside_github_actions_fails(self):
+        os.environ.pop("SEBAVERSE_KEV_PIN")
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("GITHUB_ACTIONS", None)
+            result, output = self.run_checker("--scope", "synthetic-ci")
+        self.assertNotEqual(result.returncode, 0, output)
+        self.assertEqual(output["kev_pin_status"], "rejected")
+        self.assertIn("kev_pin_missing", json.dumps(output))
+
+    def test_synthetic_ci_without_pin_records_unpinned_and_passes(self):
+        os.environ.pop("SEBAVERSE_KEV_PIN")
+        with patch.dict(os.environ, {"GITHUB_ACTIONS": "true"}):
+            result, output = self.run_checker("--scope", "synthetic-ci")
+        self.assertEqual(result.returncode, 0, output)
+        self.assertEqual(output["status"], "pass")
+        self.assertEqual(output["kev_pin_status"], "unpinned")
+        self.assertIsNone(output["kev_pin_sha256"])
+        self.assertIn("not usable as pre-use clearance outside synthetic CI", output["kev_pin_note"])
+
+    def test_synthetic_ci_with_mismatched_pin_fails(self):
+        other = json.loads((self.directory / "kev.json").read_text())
+        other["catalogVersion"] = "2001.01.01"
+        kev_fx.write_pin(self.kev_pin_path, kev_fx.synthetic_pin(json.dumps(other).encode(), now=self.now))
+        result, output = self.run_checker("--scope", "synthetic-ci")
+        self.assertNotEqual(result.returncode, 0, output)
+        self.assertEqual(output["status"], "fail")
+        self.assertEqual(output["kev_pin_status"], "rejected")
+        self.assertIn("kev_digest_mismatch", " ".join(output["errors"]))
+
+    def test_synthetic_ci_with_verified_pin_records_verified(self):
+        result, output = self.run_checker("--scope", "synthetic-ci")
+        self.assertEqual(result.returncode, 0, output)
+        self.assertEqual((output["kev_pin_status"], output["kev_pin_sha256"]), ("verified", digest(self.kev_pin_path)))
+
+    def test_existing_kev_count_and_duplicate_checks_still_apply_with_valid_pin(self):
+        def duplicate(data):
+            data["vulnerabilities"][1] = data["vulnerabilities"][0]
+        self.mutate("work/f2-security/kev.json", duplicate)
+        kev_fx.write_pin(self.kev_pin_path, kev_fx.synthetic_pin((self.directory / "kev.json").read_bytes(), now=self.now))
+        self.assert_fail("KEV duplicate IDs")
+        self.mutate("work/f2-security/kev.json", lambda data: data.update(count=5))
+        self.assert_fail("KEV catalog count mismatch")
 
     def test_stale_kev_catalog_fails(self):
         self.mutate("work/f2-security/kev.json", lambda data: data.update(dateReleased=self.stamp(self.now - timedelta(days=31))))

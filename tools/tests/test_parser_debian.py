@@ -37,6 +37,10 @@ NOTICES_MODULES = ROOT / "development/evidence/parser-p2-1-notices-modules-2026-
 
 KEV_URL = "https://raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json"
 
+_kev_fx_spec = importlib.util.spec_from_file_location("kev_pin_fixture", ROOT / "tools" / "tests" / "kev_pin_fixture.py")
+kev_fx = importlib.util.module_from_spec(_kev_fx_spec)
+_kev_fx_spec.loader.exec_module(kev_fx)
+
 
 def synthetic_kev(extra=(), n=600, released_days_ago=1, fetched_days_ago=0):
     """Offline synthetic KEV catalog (>= min_count ids) as (bytes, fetched_at) kwargs for summarize_scan."""
@@ -44,7 +48,9 @@ def synthetic_kev(extra=(), n=600, released_days_ago=1, fetched_days_ago=0):
     ids = [f"CVE-2025-{1000 + i}" for i in range(n)] + list(extra)
     doc = {"catalogVersion": "2026.12.05", "dateReleased": (now - timedelta(days=released_days_ago)).isoformat(),
            "count": len(ids), "vulnerabilities": [{"cveID": i} for i in ids]}
-    return {"kev_bytes": json.dumps(doc).encode(), "kev_fetched_at": (now - timedelta(days=fetched_days_ago)).isoformat()}
+    raw = json.dumps(doc).encode()
+    return {"kev_bytes": raw, "kev_fetched_at": (now - timedelta(days=fetched_days_ago)).isoformat(),
+            "kev_pin": kev_fx.synthetic_pin(raw, now=now)}
 
 
 def _no_network(*_a, **_k):
@@ -658,6 +664,7 @@ class SyftComponentsGate(NetGuard):
         kev = synthetic_kev()
         prov = P.kp.parse_kev_bytes(kev["kev_bytes"], source_url=KEV_URL, fetched_at=kev["kev_fetched_at"])
         (self.tmp / "kev.json").write_bytes(kev["kev_bytes"])
+        self.kev_pin_path = kev_fx.write_pin(self.tmp / "synthetic-kev-pin.json", kev["kev_pin"])
         (self.tmp / "cves.json").write_text(json.dumps({"matches": [{"vulnerability": {"id": "CVE-2026-0001"}}]}))
         docs["scan"].update({"kev_provenance": prov.to_record(), "cves_path": str(self.tmp / "cves.json"),
                              "cves_sha256": P.sha256_file(self.tmp / "cves.json"),
@@ -678,7 +685,7 @@ class SyftComponentsGate(NetGuard):
 
     def gate(self, **over):
         p = self.write_inputs(**over)
-        return P.scan_gate(self.archive, p["inspection"], p["syft"], p["components"], p["scan"])
+        return P.scan_gate(self.archive, p["inspection"], p["syft"], p["components"], p["scan"], kev_pin=self.kev_pin_path)
 
     def test_gate_passes_only_when_all_pass(self):
         self.assertEqual(self.gate()["verdict"], "pass")
@@ -708,7 +715,7 @@ class SyftComponentsGate(NetGuard):
     def _gate_problems(self, mutate):
         p = self.write_inputs()
         mutate(p)
-        gate = P.scan_gate(self.archive, p["inspection"], p["syft"], p["components"], p["scan"])
+        gate = P.scan_gate(self.archive, p["inspection"], p["syft"], p["components"], p["scan"], kev_pin=self.kev_pin_path)
         self.assertEqual(gate["verdict"], "fail")
         self.assertIs(gate["kev_provenance_verified"], False)
         return " ".join(gate["problems"])
@@ -733,6 +740,7 @@ class SyftComponentsGate(NetGuard):
             prov = P.kp.parse_kev_bytes(kev["kev_bytes"], source_url=KEV_URL,
                                         fetched_at=kev["kev_fetched_at"])
             (self.tmp / "kev.json").write_bytes(kev["kev_bytes"])
+            kev_fx.write_pin(self.kev_pin_path, kev["kev_pin"])
             self._edit_scan(p, kev_provenance=prov.to_record())
 
         def stale(p):
@@ -740,6 +748,7 @@ class SyftComponentsGate(NetGuard):
             prov = P.kp.parse_kev_bytes(kev["kev_bytes"], source_url=KEV_URL,
                                         fetched_at=kev["kev_fetched_at"])
             (self.tmp / "kev.json").write_bytes(kev["kev_bytes"])
+            kev_fx.write_pin(self.kev_pin_path, kev["kev_pin"])
             self._edit_scan(p, kev_provenance=prov.to_record())
 
         def off_allowlist(p):
@@ -766,10 +775,11 @@ class SyftComponentsGate(NetGuard):
             prov = P.kp.parse_kev_bytes(kev["kev_bytes"], source_url=KEV_URL,
                                         fetched_at=kev["kev_fetched_at"])
             (self.tmp / "kev.json").write_bytes(kev["kev_bytes"])
+            kev_fx.write_pin(self.kev_pin_path, kev["kev_pin"])
             self._edit_scan(p, kev_provenance=prov.to_record(), kev_matches=1)
         p = self.write_inputs()
         real_hit(p)
-        gate = P.scan_gate(self.archive, p["inspection"], p["syft"], p["components"], p["scan"])
+        gate = P.scan_gate(self.archive, p["inspection"], p["syft"], p["components"], p["scan"], kev_pin=self.kev_pin_path)
         self.assertEqual(gate["verdict"], "fail")  # provenance verifies, but the unchanged kev=0 threshold blocks
         self.assertIs(gate["kev_provenance_verified"], True)
         self.assertIs(gate["scan_pass"], False)
@@ -784,9 +794,34 @@ class SyftComponentsGate(NetGuard):
         self.assertIn("KEV provenance not verified", self._gate_problems(
             lambda p: (self.tmp / "kev.json").write_text(deep)))
 
+    def test_gate_refuses_without_or_with_mismatched_kev_pin(self):
+        p = self.write_inputs()
+        for pin, reason in ((None, "kev_pin_missing"), (self.tmp / "absent-pin.json", "kev_pin_missing")):
+            with self.subTest(reason=reason, pin=str(pin)):
+                gate = P.scan_gate(self.archive, p["inspection"], p["syft"], p["components"], p["scan"], kev_pin=pin)
+                self.assertEqual(gate["verdict"], "fail")
+                self.assertIs(gate["kev_provenance_verified"], False)
+                self.assertIn(reason, " ".join(gate["problems"]))
+        other = synthetic_kev(("CVE-2026-0001",))
+        kev_fx.write_pin(self.kev_pin_path, other["kev_pin"])
+        gate = P.scan_gate(self.archive, p["inspection"], p["syft"], p["components"], p["scan"], kev_pin=self.kev_pin_path)
+        self.assertEqual(gate["verdict"], "fail")
+        self.assertIn("kev_digest_mismatch", " ".join(gate["problems"]))
+
+    def test_scan_gate_cli_without_kev_pin_fails(self):
+        p = self.write_inputs()
+        out = self.tmp / "gate-cli.json"
+        rc = P.main(["scan-gate", "--archive", str(self.archive), "--inspection", str(p["inspection"]),
+                     "--syft-check", str(p["syft"]), "--components", str(p["components"]),
+                     "--scan-summary", str(p["scan"]), "--out", str(out)])
+        self.assertNotEqual(rc, 0)
+        gate = json.loads(out.read_text())
+        self.assertEqual(gate["verdict"], "fail")
+        self.assertIn("kev_pin_missing", " ".join(gate["problems"]))
+
     def test_valid_gate_requires_kev_flag(self):
         p = self.write_inputs()
-        gate = P.scan_gate(self.archive, p["inspection"], p["syft"], p["components"], p["scan"])
+        gate = P.scan_gate(self.archive, p["inspection"], p["syft"], p["components"], p["scan"], kev_pin=self.kev_pin_path)
         self.assertEqual(gate["verdict"], "pass")
         gp = self.tmp / "gate.json"
         gp.write_text(json.dumps(gate))
@@ -874,7 +909,7 @@ class Clock:
 class RunCandidate(SyftComponentsGate):
     def passing_gate(self):
         p = self.write_inputs()
-        gate = P.scan_gate(self.archive, p["inspection"], p["syft"], p["components"], p["scan"])
+        gate = P.scan_gate(self.archive, p["inspection"], p["syft"], p["components"], p["scan"], kev_pin=self.kev_pin_path)
         path = self.tmp / "gate.json"
         path.write_text(json.dumps(gate))
         return path

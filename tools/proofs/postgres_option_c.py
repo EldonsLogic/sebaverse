@@ -883,12 +883,16 @@ def _fetch_kev_bytes() -> bytes:
     return _https_get(KEV_URL, max_bytes=kp.MAX_KEV_BYTES, timeout=30)
 
 
-def resolve_kev(kev_bytes: bytes | None, kev_fetched_at: str | None, now: datetime | None = None, fetcher=None):
-    """Return (raw, KevProvenance, verified id set). Fetches only when kev_bytes is None.
+def resolve_kev(kev_bytes: bytes | None, kev_fetched_at: str | None, now: datetime | None = None, fetcher=None,
+                kev_pin=None):
+    """Return (raw, KevProvenance, verified id set, KevPin). Fetches only when kev_bytes is None.
 
     Bytes passed in must say when they were fetched. The parsed result is re-verified (hash, counts,
-    allowlisted URL, size, freshness) so a summary can never carry unverified KEV data.
+    allowlisted URL, size, freshness) and checked against the required reviewed KEV pin (path,
+    mapping or KevPin), so a summary can never carry unverified KEV data. A missing pin refuses
+    (kev_pin_missing) before any fetch.
     """
+    pin = kp.load_kev_pin(kev_pin)
     now = now or datetime.now(timezone.utc)
     if kev_bytes is None:
         raw, fetched_at = (fetcher or _fetch_kev_bytes)(), now.isoformat()
@@ -896,8 +900,8 @@ def resolve_kev(kev_bytes: bytes | None, kev_fetched_at: str | None, now: dateti
         _require(bool(kev_fetched_at), "kev_fetched_at is required when kev_bytes is supplied")
         raw, fetched_at = kev_bytes, kev_fetched_at
     prov = kp.parse_kev_bytes(raw, source_url=KEV_URL, fetched_at=fetched_at)
-    ids = kp.verify_kev_provenance(prov.to_record(), raw, max_age_days=KEV_MAX_AGE_DAYS, now=now)
-    return bytes(raw), prov, ids
+    ids = kp.verify_kev_provenance(prov.to_record(), raw, max_age_days=KEV_MAX_AGE_DAYS, pin=pin, now=now)
+    return bytes(raw), prov, ids, pin
 
 
 def summarize_scan(
@@ -907,6 +911,7 @@ def summarize_scan(
     kev_bytes: bytes | None = None,
     kev_fetched_at: str | None = None,
     now: datetime | None = None,
+    kev_pin=None,
 ) -> dict:
     """Summarize Syft SBOM + Grype CVE scan results against CISA KEV and prior blocking CVEs.
 
@@ -917,7 +922,7 @@ def summarize_scan(
 
     sbom_doc = json.loads(sbom_path.read_text(encoding="utf-8"))
     cves_doc = json.loads(cves_path.read_text(encoding="utf-8"))
-    kev_raw, kev_prov, active_kev = resolve_kev(kev_bytes, kev_fetched_at, now)
+    kev_raw, kev_prov, active_kev, pin = resolve_kev(kev_bytes, kev_fetched_at, now, kev_pin=kev_pin)
 
     by_severity = {
         "critical": 0,
@@ -976,6 +981,7 @@ def summarize_scan(
         "by_severity": by_severity,
         "kev_matches": kev_matches,
         "kev_provenance": kev_prov.to_record(),
+        "kev_pin_sha256": pin.pin_sha256,
         "previous_5_blocking_cleared": all(cve not in seen_ids for cve in PREVIOUS_5_BLOCKING_CVES),
         "auth_007_openssl_cleared": all(cve not in seen_ids for cve in AUTH_007_OPENSSL_CVES),
         "remaining_actionable": remaining_actionable,
@@ -1001,6 +1007,8 @@ def main(argv: list[str] | None = None) -> int:
     p_scan.add_argument("--sbom", type=Path, default=None)
     p_scan.add_argument("--cves", type=Path, default=None)
     p_scan.add_argument("--out", type=Path, default=None)
+    p_scan.add_argument("--kev-pin", type=Path, default=None,
+                        help="Reviewed sebaverse.kev-pin.v1 file. Required: without it the summary refuses (kev_pin_missing).")
 
     args = parser.parse_args(argv)
     if args.command == "fetch-verify":
@@ -1011,7 +1019,7 @@ def main(argv: list[str] | None = None) -> int:
         sbom_path = args.sbom or (args.out_dir / "image-sbom.json")
         cves_path = args.cves or (args.out_dir / "image-cves.json")
         out_path = args.out or (args.out_dir / "scan-summary.json")
-        result = summarize_scan(sbom_path, cves_path, out_path)
+        result = summarize_scan(sbom_path, cves_path, out_path, kev_pin=args.kev_pin)
     else:
         parser.error(f"Unknown command: {args.command}")
         return 2

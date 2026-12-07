@@ -31,6 +31,10 @@ CRATE_BLOB = (
     b"registry/src/github.com-1ecc6299db9ec823/zip-0.6.6-beta.1+x/src/y.rs"
 )
 
+_kev_fx_spec = importlib.util.spec_from_file_location("kev_pin_fixture", ROOT / "tools" / "tests" / "kev_pin_fixture.py")
+kev_fx = importlib.util.module_from_spec(_kev_fx_spec)
+_kev_fx_spec.loader.exec_module(kev_fx)
+
 
 def synthetic_kev(extra=(), n=600, released_days_ago=1, fetched_days_ago=0):
     """Offline synthetic KEV catalog (>= min_count ids) as (bytes, fetched_at) kwargs for summarize_scan."""
@@ -38,7 +42,9 @@ def synthetic_kev(extra=(), n=600, released_days_ago=1, fetched_days_ago=0):
     ids = [f"CVE-2025-{1000 + i}" for i in range(n)] + list(extra)
     doc = {"catalogVersion": "2026.12.05", "dateReleased": (now - timedelta(days=released_days_ago)).isoformat(),
            "count": len(ids), "vulnerabilities": [{"cveID": i} for i in ids]}
-    return {"kev_bytes": json.dumps(doc).encode(), "kev_fetched_at": (now - timedelta(days=fetched_days_ago)).isoformat()}
+    raw = json.dumps(doc).encode()
+    return {"kev_bytes": raw, "kev_fetched_at": (now - timedelta(days=fetched_days_ago)).isoformat(),
+            "kev_pin": kev_fx.synthetic_pin(raw, now=now)}
 
 
 def load_helper():
@@ -816,9 +822,28 @@ class ScanSummaryTests(unittest.TestCase):
         s = self._run(kev={"CVE-2026-0077"})
         record = json.loads((self.root / "kev.provenance.json").read_text(encoding="utf-8"))
         self.assertEqual(record, s["kev_provenance"])
-        ids = self.m.kp.verify_kev_provenance(record, self.root / "kev.json", max_age_days=self.m.KEV_MAX_AGE_DAYS)
+        pin = kev_fx.synthetic_pin((self.root / "kev.json").read_bytes())
+        ids = self.m.kp.verify_kev_provenance(record, self.root / "kev.json", max_age_days=self.m.KEV_MAX_AGE_DAYS, pin=pin)
         self.assertIn("CVE-2026-0077", ids)
         self.assertEqual(s["kev_matches"], 1)
+        self.assertRegex(s["kev_pin_sha256"], "^[0-9a-f]{64}$")
+
+    def test_summary_refuses_without_kev_pin(self):
+        self._cves([])
+        kev = synthetic_kev()
+        del kev["kev_pin"]
+        with mock.patch.object(self.m, "_fetch_kev_bytes", side_effect=AssertionError("no fetch without a pin")):
+            for kw in (kev, {}):
+                with self.subTest(kw=sorted(kw)), self.assertRaisesRegex(ValueError, "kev_pin_missing"):
+                    self.m.summarize_scan(self.sbom, self.cves, self.out, inspection_path=self.inspection, **kw)
+            with self.assertRaisesRegex(ValueError, "kev_pin_missing"):
+                self.m.main(["summarize-scan", "--out-dir", str(self.root)])
+        self.assertFalse(self.out.exists())
+        self.assertFalse((self.root / "kev.json").exists())
+        expired = kev_fx.synthetic_pin(kev["kev_bytes"], now=datetime.now(timezone.utc) - timedelta(days=3))
+        with self.assertRaisesRegex(ValueError, "kev_pin_expired"):
+            self.m.summarize_scan(self.sbom, self.cves, self.out, inspection_path=self.inspection, kev_pin=expired, **kev)
+        self.assertFalse(self.out.exists())
 
     def test_match_id_groups_keeps_related_cves_and_rejects_malformed_related(self):
         v = {"vulnerability": {"id": "GHSA-aaaa-bbbb-cccc"}}
@@ -848,9 +873,11 @@ class ScanSummaryTests(unittest.TestCase):
     def test_cli_defaults_and_kev_fetch(self):
         self._cves([self._match("CVE-2026-0005", "High")])
         stdout = io.StringIO()
-        with mock.patch.object(self.m, "_fetch_kev_bytes", return_value=synthetic_kev(("CVE-2026-0005",))["kev_bytes"]) as fetch, \
+        kev = synthetic_kev(("CVE-2026-0005",))
+        pin_path = kev_fx.write_pin(self.root / "synthetic-kev-pin.json", kev["kev_pin"])
+        with mock.patch.object(self.m, "_fetch_kev_bytes", return_value=kev["kev_bytes"]) as fetch, \
              mock.patch.object(sys, "stdout", stdout):
-            rc = self.m.main(["summarize-scan", "--out-dir", str(self.root)])
+            rc = self.m.main(["summarize-scan", "--out-dir", str(self.root), "--kev-pin", str(pin_path)])
         self.assertEqual(rc, 0)
         fetch.assert_called_once_with()
         s = json.loads(self.out.read_text())

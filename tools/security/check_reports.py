@@ -3,6 +3,13 @@
 The JSON contracts follow Syft 1.57.1 (schema 16.1.13) and Grype 0.121.3.
 A capture receipt binds actual scanner invocations to the exact input/output bytes.
 This detects stale/incomplete evidence; it is not cryptographic attestation of CI.
+
+KEV pin (DEV-010 P2): kev.json is also checked against a reviewed `sebaverse.kev-pin.v1` file
+(tools/proofs/kev_provenance.py), passed with --kev-pin PATH or the SEBAVERSE_KEV_PIN environment
+variable (no default file). execution_scope "standard" requires a verified pin; "synthetic-ci"
+verifies a supplied pin but records kev_pin_status "unpinned" when none is supplied, and such a
+result is not usable as pre-use clearance outside synthetic CI. The run_postgres_smoke.py replay
+calls evaluate() without arguments, so it sees the pin only through SEBAVERSE_KEV_PIN.
 """
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -27,7 +34,11 @@ REQUIRED = ["tools.json", "kev.json", "system-native.json", "image-sbom.json",
             "scan-execution.json"]
 POLICY_FILES = ["infra/images.lock.json", "tools/security/check_reports.py",
                 "tools/security/bootstrap.py", "tools/security/native_chain.py",
-                "tools/security/postgres_core.py", "tools/run_postgres_smoke.py"]
+                "tools/security/postgres_core.py", "tools/run_postgres_smoke.py",
+                "tools/proofs/kev_provenance.py"]
+KEV_PIN_ENV = "SEBAVERSE_KEV_PIN"
+KEV_PIN_UNPINNED_NOTE = ("No KEV pin supplied: the KEV catalog is unpinned (synthetic-ci only). "
+                         "This result is not usable as pre-use clearance outside synthetic CI.")
 HEX = re.compile(r"[0-9a-f]{64}")
 MISSING = object()
 
@@ -379,13 +390,51 @@ def validate_symbol_evidence(directory, root, native, bind, now):
             "Static native/Python object coverage incomplete or changed")
 
 
-def evaluate(directory, root=None, now=None, execution_scope="standard"):
+def load_kev_pin_module(root):
+    """Load the shared KEV pin verifier from the evidence root (bound as a POLICY_FILES input)."""
+    import importlib.util
+    path = Path(root) / "tools/proofs/kev_provenance.py"
+    spec = importlib.util.spec_from_file_location("sebaverse_f2_kev_provenance", path)
+    require(spec is not None and spec.loader is not None, "KEV pin verifier is unavailable")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module  # dataclasses resolve their module by name
+    spec.loader.exec_module(module)
+    return module
+
+
+def check_kev_pin(directory, root, now, execution_scope, kev_pin, bind):
+    """Return (status, pin sha256 or None, error or None) for kev.json against the reviewed pin."""
+    source = kev_pin if kev_pin is not None else (os.environ.get(KEV_PIN_ENV) or None)
+    if source is None:
+        # Same CI-only guard as the AUTH-022 exception: a local synthetic-ci run cannot pass unpinned.
+        if execution_scope == "synthetic-ci" and os.environ.get("GITHUB_ACTIONS") == "true":
+            return "unpinned", None, None
+        if execution_scope == "synthetic-ci":
+            return "rejected", None, "kev_pin_missing: unpinned synthetic-ci is allowed only on GitHub Actions"
+        return "rejected", None, "kev_pin_missing: execution_scope standard requires a reviewed KEV pin (--kev-pin or " + KEV_PIN_ENV + ")"
+    try:
+        kp = load_kev_pin_module(root)
+        if not isinstance(source, dict):
+            path = Path(source)
+            if not path.is_absolute():
+                path = Path.cwd() / path
+            if path.is_file() and not path.is_symlink():
+                bind(path)
+        pin = kp.load_kev_pin(source)
+        kp.verify_against_pin(directory / "kev.json", pin, now=now)
+    except (ValueError, OSError, TypeError, ImportError) as exc:
+        return "rejected", None, "KEV pin not verified: " + str(exc)
+    return "verified", pin.pin_sha256, None
+
+
+def evaluate(directory, root=None, now=None, execution_scope="standard", kev_pin=None):
     root = Path(root or ROOT).resolve()
     directory = Path(directory).resolve()
     now = now or datetime.now(timezone.utc)
     errors, reports, hashes = [], [], {}
     pin, selected, runtime, derived = {}, {}, None, None
     exception_summary = None
+    kev_pin_status, kev_pin_sha256 = "not_checked", None
 
     def bind(path, expected=MISSING):
         path = Path(path).resolve()
@@ -461,6 +510,9 @@ def evaluate(directory, root=None, now=None, execution_scope="standard"):
         text(kev.get("catalogVersion"), "KEV catalog version")
         kev_ids = {text(v.get("cveID"), "KEV CVE ID") for v in kev["vulnerabilities"]}
         require(len(kev_ids) == kev["count"], "KEV duplicate IDs")
+        kev_pin_status, kev_pin_sha256, kev_pin_error = check_kev_pin(directory, root, now, execution_scope, kev_pin, bind)
+        if kev_pin_error:
+            errors.append(kev_pin_error)
         native = mapping(read_json(directory / "system-native.json"), "Native manifest")
         require(native.get("schema_version") == 1 and native.get("status") == "identified" and native.get("binding") == "python/system-libpq", "Native identification incomplete")
         fresh(native.get("created_at_utc"), "Native inventory", now, timedelta(days=1))
@@ -635,6 +687,8 @@ def evaluate(directory, root=None, now=None, execution_scope="standard"):
             "platform_manifest_digest": runtime["platform_manifest_digest"] if runtime else selected.get("digest"), "image_runtime": runtime,
             "created_at_utc": now.isoformat(), "execution_scope": execution_scope, "temporary_exception": exception_summary, "policy": policy_summary,
             "status": "fail" if errors else "pass", "errors": errors, "reports": reports, "input_hashes": hashes,
+            "kev_pin_status": kev_pin_status, "kev_pin_sha256": kev_pin_sha256,
+            "kev_pin_note": KEV_PIN_UNPINNED_NOTE if kev_pin_status == "unpinned" else None,
             "scope": "Linux system-libpq + pinned linux/amd64 image + supplier core; not hostOS, bundled-wheel, redistribution or application security certification"}
 
 
@@ -643,12 +697,15 @@ def main():
     parser.add_argument("--directory", default="work/f2-security")
     parser.add_argument("--capture-scans", action="store_true")
     parser.add_argument("--scope", choices=["standard", "synthetic-ci"], default="standard")
+    parser.add_argument("--kev-pin", default=None,
+                        help="Reviewed sebaverse.kev-pin.v1 file (else $" + KEV_PIN_ENV + "; no default file). "
+                             "Required in standard scope; verified when supplied in synthetic-ci.")
     args = parser.parse_args()
     directory = Path(args.directory).resolve()
     if args.capture_scans:
         capture_scans(directory, ROOT)
         return 0
-    output = evaluate(directory, execution_scope=args.scope)
+    output = evaluate(directory, execution_scope=args.scope, kev_pin=args.kev_pin)
     directory.mkdir(parents=True, exist_ok=True)
     (directory / "preuse-result.json").write_text(json.dumps(output, indent=2) + "\n")
     print(json.dumps(output, indent=2))

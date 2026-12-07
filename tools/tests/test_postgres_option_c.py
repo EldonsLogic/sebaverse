@@ -28,6 +28,10 @@ WORKFLOW = ROOT / ".github" / "workflows" / "postgres-option-c-scan.yml"
 RECIPE_DIR = ROOT / "infra" / "local" / "postgres-option-c"
 GOSU_SOURCE = ROOT / "infra" / "local" / "postgres" / "gosu-disabled.sh"
 
+_kev_fx_spec = importlib.util.spec_from_file_location("kev_pin_fixture", ROOT / "tools" / "tests" / "kev_pin_fixture.py")
+kev_fx = importlib.util.module_from_spec(_kev_fx_spec)
+_kev_fx_spec.loader.exec_module(kev_fx)
+
 
 def synthetic_kev(extra=(), n=600, released_days_ago=1, fetched_days_ago=0):
     """Offline synthetic KEV catalog (>= min_count ids) as (bytes, fetched_at) kwargs for summarize_scan."""
@@ -35,7 +39,9 @@ def synthetic_kev(extra=(), n=600, released_days_ago=1, fetched_days_ago=0):
     ids = [f"CVE-2025-{1000 + i}" for i in range(n)] + list(extra)
     doc = {"catalogVersion": "2026.12.05", "dateReleased": (now - timedelta(days=released_days_ago)).isoformat(),
            "count": len(ids), "vulnerabilities": [{"cveID": i} for i in ids]}
-    return {"kev_bytes": json.dumps(doc).encode(), "kev_fetched_at": (now - timedelta(days=fetched_days_ago)).isoformat()}
+    raw = json.dumps(doc).encode()
+    return {"kev_bytes": raw, "kev_fetched_at": (now - timedelta(days=fetched_days_ago)).isoformat(),
+            "kev_pin": kev_fx.synthetic_pin(raw, now=now)}
 
 
 def load_helper():
@@ -957,9 +963,34 @@ class ScanSummaryTests(unittest.TestCase):
         self.assertEqual(raw, kev["kev_bytes"])
         record = json.loads((self.root / "kev.provenance.json").read_text(encoding="utf-8"))
         self.assertEqual(record, summary["kev_provenance"])
-        ids = kp.verify_kev_provenance(record, raw, max_age_days=self.m.KEV_MAX_AGE_DAYS)
+        ids = kp.verify_kev_provenance(record, raw, max_age_days=self.m.KEV_MAX_AGE_DAYS, pin=kev["kev_pin"])
         self.assertIn("CVE-2026-999999", ids)
         self.assertEqual(summary["kev_matches"], 1)
+        self.assertEqual(summary["kev_pin_sha256"], kp.load_kev_pin(kev["kev_pin"]).pin_sha256)
+
+    def test_summary_refuses_without_kev_pin_before_fetching(self):
+        self._write_cves([self._match("CVE-2026-100001", "Low", "postgresql17", "17.12-r0")])
+        kev = synthetic_kev()
+        del kev["kev_pin"]
+        with mock.patch.object(self.m, "_fetch_kev_bytes", side_effect=AssertionError("no fetch without a pin")):
+            for kw in (kev, {}):
+                with self.subTest(kw=sorted(kw)), self.assertRaisesRegex(ValueError, "kev_pin_missing"):
+                    self.m.summarize_scan(self.sbom_path, self.cves_path, self.out_path, **kw)
+                with self.assertRaisesRegex(ValueError, "kev_pin_missing"):
+                    self.m.resolve_kev(None, None, kev_pin=None)
+        self.assertFalse(self.out_path.exists())
+        self.assertFalse((self.root / "kev.json").exists())
+        other = synthetic_kev(("CVE-2026-777777",))
+        with self.assertRaisesRegex(ValueError, "kev_digest_mismatch"):
+            self.m.summarize_scan(self.sbom_path, self.cves_path, self.out_path, **{**kev, "kev_pin": other["kev_pin"]})
+        self.assertFalse(self.out_path.exists())
+
+    def test_summarize_scan_cli_without_kev_pin_refuses(self):
+        self._write_cves([self._match("CVE-2026-999999", "High", "postgresql17", "17.12-r0")])
+        with mock.patch.object(self.m, "_fetch_kev_bytes", side_effect=AssertionError("no fetch without a pin")), \
+             self.assertRaisesRegex(ValueError, "kev_pin_missing"):
+            self.m.main(["summarize-scan", "--out-dir", str(self.root)])
+        self.assertFalse(self.out_path.exists())
 
     def test_summary_cannot_be_produced_without_verified_kev(self):
         self._write_cves([self._match("CVE-2026-100001", "Low", "postgresql17", "17.12-r0")])
@@ -985,9 +1016,10 @@ class ScanSummaryTests(unittest.TestCase):
         self._write_cves([self._match("CVE-2026-999999", "High", "postgresql17", "17.12-r0")])
         stdout = io.StringIO()
         kev = synthetic_kev(("CVE-2026-999999",))
+        pin_path = kev_fx.write_pin(self.root / "synthetic-kev-pin.json", kev["kev_pin"])
         with mock.patch.object(self.m, "_fetch_kev_bytes", return_value=kev["kev_bytes"]) as fetch_kev, \
              mock.patch.object(sys, "stdout", stdout):
-            rc = self.m.main(["summarize-scan", "--out-dir", str(self.root)])
+            rc = self.m.main(["summarize-scan", "--out-dir", str(self.root), "--kev-pin", str(pin_path)])
         self.assertEqual(rc, 0)
         fetch_kev.assert_called_once_with()
         self.assertTrue(self.out_path.is_file())

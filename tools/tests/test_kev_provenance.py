@@ -16,6 +16,9 @@ _spec = importlib.util.spec_from_file_location("kev_provenance", ROOT / "tools" 
 kp = importlib.util.module_from_spec(_spec)
 sys.modules[_spec.name] = kp
 _spec.loader.exec_module(kp)
+_fx_spec = importlib.util.spec_from_file_location("kev_pin_fixture", ROOT / "tools" / "tests" / "kev_pin_fixture.py")
+fx = importlib.util.module_from_spec(_fx_spec)
+_fx_spec.loader.exec_module(fx)
 
 NOW = datetime(2026, 12, 6, 12, 0, tzinfo=timezone.utc)
 URL = sorted(kp.DEFAULT_ALLOWED_URLS)[0]
@@ -34,21 +37,24 @@ def enc(d):
     return json.dumps(d).encode()
 
 
+PIN = fx.synthetic_pin(enc(doc()), now=NOW, expires_after=timedelta(days=30))
+
+
 class KevProvenanceTests(unittest.TestCase):
     def parse(self, raw=None, **kw):
         return kp.parse_kev_bytes(raw if raw is not None else enc(doc()),
                                   source_url=kw.get("url", URL), fetched_at=kw.get("fetched", FETCHED),
                                   min_count=kw.get("min_count", kp.DEFAULT_MIN_COUNT))
 
-    def verify(self, rec, raw, days=7):
-        return kp.verify_kev_provenance(rec, raw, max_age_days=days, now=NOW)
+    def verify(self, rec, raw, days=7, pin=PIN):
+        return kp.verify_kev_provenance(rec, raw, max_age_days=days, pin=pin, now=NOW)
 
     def test_happy_path(self):
         raw = enc(doc(IDS + ("CVE-2024-0001",)))
         p = self.parse(raw)
         self.assertEqual((p.count, len(p.cve_ids), p.duplicate_cve_count), (601, 600, 1))
         self.assertEqual(p.sha256, hashlib.sha256(raw).hexdigest())
-        self.assertEqual(self.verify(p.to_record(), raw), p.cve_ids)
+        self.assertEqual(self.verify(p.to_record(), raw, pin=fx.synthetic_pin(raw, now=NOW)), p.cve_ids)
 
     def test_parse_rejections(self):
         bad = {
@@ -110,7 +116,7 @@ class KevProvenanceTests(unittest.TestCase):
                 self.parse(min_count=mc)
         rec = self.parse().to_record()
         with self.assertRaises(kp.KevProvenanceError):
-            kp.verify_kev_provenance(rec, enc(doc()), max_age_days=7, now=NOW, min_count=601)
+            kp.verify_kev_provenance(rec, enc(doc()), max_age_days=7, pin=PIN, now=NOW, min_count=601)
 
     def test_save_roundtrip_and_overwrite_refusal(self):
         raw = enc(doc())
@@ -172,7 +178,7 @@ class KevProvenanceTests(unittest.TestCase):
         raw = enc(doc())
         rec = self.parse(raw).to_record()
         with self.assertRaisesRegex(kp.KevProvenanceError, "stale"):
-            kp.verify_kev_provenance(rec, raw, max_age_days=7, now=NOW + timedelta(days=8))
+            kp.verify_kev_provenance(rec, raw, max_age_days=7, pin=PIN, now=NOW + timedelta(days=8))
         # dateReleased stale while fetched_at fresh (re-fetched an old catalog)
         old = enc(doc(dateReleased="2026-10-01T00:00:00Z"))
         rec2 = self.parse(old).to_record()
@@ -186,7 +192,7 @@ class KevProvenanceTests(unittest.TestCase):
             self.verify(self.parse(after).to_record(), after)
         for bad in (0, -1, True, "7", None, 10**400, 1e308, float("inf"), float("nan"), 3651):
             with self.subTest(bad), self.assertRaises(kp.KevProvenanceError):
-                kp.verify_kev_provenance(rec, raw, max_age_days=bad, now=NOW)
+                kp.verify_kev_provenance(rec, raw, max_age_days=bad, pin=PIN, now=NOW)
 
     def test_oversized_saved_file_refused(self):
         rec = self.parse().to_record()
@@ -202,7 +208,7 @@ class KevProvenanceTests(unittest.TestCase):
         groups = [["CVE-2024-0001"], ["CVE-2030-9999", "CVE-2024-0002"], "CVE-2030-1111"]
 
         def gate(summary, data=raw, g=groups):
-            return kp.require_kev_for_gate(summary, data, scanned_id_groups=g, max_age_days=7, now=NOW)
+            return kp.require_kev_for_gate(summary, data, scanned_id_groups=g, max_age_days=7, pin=PIN, now=NOW)
 
         self.assertEqual(len(gate({"kev_matches": 2, "kev_provenance": rec})), 600)
         ok = {"kev_matches": 2, "kev_provenance": rec}
@@ -238,7 +244,7 @@ class HardeningTests(unittest.TestCase):
         self.rec = self.prov.to_record()
 
     def verify(self, src, **kw):
-        return kp.verify_kev_provenance(self.rec, src, max_age_days=7, now=NOW, **kw)
+        return kp.verify_kev_provenance(self.rec, src, max_age_days=7, pin=PIN, now=NOW, **kw)
 
     def with_alarm(self, fn):
         signal.signal(signal.SIGALRM, lambda *a: (_ for _ in ()).throw(AssertionError("hung")))
@@ -269,7 +275,7 @@ class HardeningTests(unittest.TestCase):
 
         def gate(groups, matches=1):
             return kp.require_kev_for_gate({**summary, "kev_matches": matches}, self.raw,
-                                           scanned_id_groups=groups, max_age_days=7, now=NOW)
+                                           scanned_id_groups=groups, max_age_days=7, pin=PIN, now=NOW)
         self.assertEqual(len(gate(["CVE-2024-0001", "CVE-2030-0001"])), 600)  # str group in KEV counted
         self.assertEqual(len(gate(["CVE-2024-0001", "CVE-2024-0001"], 2)), 600)
         # Non-CVE advisory ids (Grype primary ids such as GHSA) are ignored, not fatal; KEV lists only CVEs.
@@ -297,10 +303,10 @@ class HardeningTests(unittest.TestCase):
     def test_typed_errors_for_odd_inputs(self):
         e = kp.KevProvenanceError
         with self.assertRaises(e):
-            kp.verify_kev_provenance(self.rec, self.raw, max_age_days=7, now=datetime(2026, 12, 6))
+            kp.verify_kev_provenance(self.rec, self.raw, max_age_days=7, pin=PIN, now=datetime(2026, 12, 6))
         for now in ("2026-12-06", 5):
             with self.subTest(repr(now)), self.assertRaises(e):
-                kp.verify_kev_provenance(self.rec, self.raw, max_age_days=7, now=now)
+                kp.verify_kev_provenance(self.rec, self.raw, max_age_days=7, pin=PIN, now=now)
         with self.assertRaises(e):
             self.verify(self.raw, allowed_urls=5)
         with self.assertRaises(e):
@@ -317,7 +323,7 @@ class HardeningTests(unittest.TestCase):
             kp.save_kev_artifact(self.raw, self.rec, self.dir)
         rec = dict(self.rec, fetched_at=None)
         with self.assertRaises(e):
-            kp.verify_kev_provenance(rec, self.raw, max_age_days=7, now=NOW)
+            kp.verify_kev_provenance(rec, self.raw, max_age_days=7, pin=PIN, now=NOW)
 
     def test_save_rejects_mismatched_provenance_and_leaves_nothing(self):
         other = enc(doc(ids=IDS[:-1] + ("CVE-2031-0001",)))
