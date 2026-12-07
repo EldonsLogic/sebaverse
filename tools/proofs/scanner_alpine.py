@@ -791,8 +791,11 @@ def summarize_scan(
     inspection_path: Path | None = None,
     manifest: dict | None = None,
     embedded_path: Path | None = None,
+    kev_pin=None,
 ) -> dict:
-    """Summarize Syft SBOM + Grype results. Fails closed on missing/malformed inputs; never claims qualification."""
+    """Summarize Syft SBOM + Grype results. Fails closed on missing/malformed inputs; never claims qualification.
+
+    `kev_pin` (path, mapping or KevPin) is required; without it the summary refuses (kev_pin_missing)."""
     sbom_path, cves_path, out_path = Path(sbom_path), Path(cves_path), Path(out_path)
     sbom_doc = _load_json_object(sbom_path, "SBOM")
     cves_doc = _load_json_object(cves_path, "Grype report")
@@ -810,7 +813,7 @@ def summarize_scan(
     embedded_inconclusive = None
     if embedded_path is not None and Path(embedded_path).is_file():
         embedded_inconclusive = _load_json_object(embedded_path, "embedded-components.json").get("inventory_inconclusive")
-    kev_raw, kev_prov, active_kev = resolve_kev(kev_bytes, kev_fetched_at, now, _fetch_kev_bytes)
+    kev_raw, kev_prov, active_kev, pin = resolve_kev(kev_bytes, kev_fetched_at, now, _fetch_kev_bytes, kev_pin=kev_pin)
 
     by_severity = {s: 0 for s in SEVERITIES}
     kev_matches = 0
@@ -886,6 +889,7 @@ def summarize_scan(
         "by_severity": by_severity,
         "kev_matches": kev_matches,
         "kev_provenance": kev_prov.to_record(),
+        "kev_pin_sha256": pin.pin_sha256,
         "pipeline_verdict": pipeline_verdict,
         "pipeline_problems": pipeline_problems,
         "security_clearance_verdict": clearance,
@@ -919,6 +923,8 @@ def main(argv: list[str] | None = None) -> int:
     p_scan.add_argument("--sbom", type=Path, default=None)
     p_scan.add_argument("--cves", type=Path, default=None)
     p_scan.add_argument("--out", type=Path, default=None)
+    p_scan.add_argument("--kev-pin", type=Path, default=None,
+                        help="Reviewed sebaverse.kev-pin.v1 file. Required: without it the summary refuses (kev_pin_missing).")
 
     args = parser.parse_args(argv)
     if args.command == "fetch-verify":
@@ -932,6 +938,7 @@ def main(argv: list[str] | None = None) -> int:
             args.out or (args.out_dir / "scan-summary.json"),
             inspection_path=args.out_dir / "inspection.json",
             embedded_path=args.out_dir / "embedded-components.json",
+            kev_pin=args.kev_pin,
         )
     else:
         parser.error(f"Unknown command: {args.command}")

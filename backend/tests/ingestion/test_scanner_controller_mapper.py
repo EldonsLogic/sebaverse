@@ -20,6 +20,7 @@ from .test_scanner_controller import (
     ISSUED_AT,
     ISSUED_MONOTONIC_NS,
     PIN,
+    RESULT_KEY_A,
     SCAN_KEY_A,
     SECOND_NS,
     SIGS,
@@ -52,7 +53,7 @@ def _go(record_fn, *, pin=PIN, rules_digest=None, raw=None, controller=None):
 
     def call():
         return ctrl.attest_scan_run(
-            supervisor_epoch=EPOCH_1, grant=grant, scan_key=SCAN_KEY_A, source_reader=lambda: raw,
+            supervisor_epoch=EPOCH_1, grant=grant, scan_key=SCAN_KEY_A, result_key=RESULT_KEY_A, source_reader=lambda: raw,
             scan_run_runner=runner, now_before=NOW_BEFORE, now_before_monotonic_ns=ISSUED_MONOTONIC_NS + 2 * SECOND_NS,
             now_after=NOW_AFTER, now_after_monotonic_ns=ISSUED_MONOTONIC_NS + 5 * SECOND_NS)
 

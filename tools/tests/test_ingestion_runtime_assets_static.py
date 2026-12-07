@@ -85,13 +85,17 @@ class RuntimeAssetsStaticTests(unittest.TestCase):
                                     "def _process(): pass\npartial(_legacy_process_transition, 1)"), [])
         self.assertEqual(violations("backend/modules/other/x.py", "def process_upload(): pass"), [])
 
-    def test_process_consumes_typed_verdict_only(self):
+    def test_process_consumes_controller_signed_result_only(self):
+        # AUTH-042 P3: broker and bridge accept only a controller-signed result envelope, never a raw ScanVerdict.
         src = (ROOT / "backend/modules/ingestion/service.py").read_text()
-        self.assertIn("assets.accepts_verdict(scan,upload.source_sha256)", src)
+        self.assertIn("verified_scan_result(envelope,scanner_id,str(dispatch),upload.source_sha256,", src)
+        self.assertNotIn("accepts_verdict", src)
         self.assertNotIn("set(scan)", src)
         self.assertNotIn("scan['asset_id']", src)
         bridge = (ROOT / "backend/modules/ingestion/authority_bridge.py").read_text()
-        self.assertIn("_service.RUNTIME_ASSETS.accepts_verdict(verdict, registration.expected['source_sha256'])", bridge)
+        self.assertIn("_service.verified_scan_result(", bridge)
+        self.assertNotIn("accepts_verdict", bridge)
+        self.assertNotIn("type(verdict) is not ScanVerdict", bridge)
 
     def test_no_production_code_assigns_runtime_assets(self):
         for path in (ROOT / "backend").rglob("*.py"):

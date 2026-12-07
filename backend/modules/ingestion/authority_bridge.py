@@ -22,7 +22,6 @@ from modules.access.service import authorized_witnesses
 from modules.identity import consent
 from workers.parser.digital_pdf import _SCANNER_ID, _matches
 from workers.parser.dispatch_deadline import DispatchDeadline
-from workers.parser.scan_verdict import ScanVerdict
 from workers.parser.release_gate import (
     REASON_CODES, BrokerCommitOutcome, ReleaseGate, ReleaseGateError, ScanAttestation, SourceIdentity,
 )
@@ -177,6 +176,9 @@ class SyntheticAuthorityBridge:
         self._gate = gate
         self._supervisor_epoch = supervisor_epoch
         self._registrations = {}
+        # Controller invocation ids already used for a clean scan through this bridge (never reusable).
+        self._used_invocations = set()
+        self._invocation_lock = threading.Lock()
 
     def pinned_witnesses(self, dispatch_id):
         if type(dispatch_id) is not UUID:
@@ -373,31 +375,40 @@ class SyntheticAuthorityBridge:
         )
 
     @_command
-    def record_clean_scan(self, scanner_claim_id, verdict, scan_expires_at):
-        """Bind a typed clean scan verdict to its original scanner release.
+    def record_clean_scan(self, scanner_claim_id, result_envelope, scan_expires_at):
+        """Bind a controller-signed clean scan result envelope to its original scanner release.
 
-        Only a clean `ScanVerdict` is accepted; plain dicts are refused. Its scanner id and source hash must match
-        the registration, and its definitions and command digests must equal the server-owned registry row
-        (`service.RUNTIME_ASSETS`, empty until a scanner is qualified). The type only format-checks the digests; no
-        qualified scanner controller produces them yet (see development/evidence/scanner-a3-run-47572788335.md).
+        Only a result envelope signed by `ScannerController.attest_scan_run` with the server-owned key in
+        `service.SCAN_RESULT_KEYS` is accepted; a `ScanVerdict`, other objects and unsigned dicts are refused. It must
+        bind this registration's dispatch, source hash, byte count and scanner id and the definitions and command
+        digests of the server registry row (`service.RUNTIME_ASSETS`, empty until a scanner is qualified). Each
+        controller invocation id is usable once. Every refusal happens before the gate is called.
         """
-        if type(verdict) is not ScanVerdict or not verdict.is_clean:
+        if type(result_envelope) is not dict:
             raise ReleaseGateError('invalid_argument')
         claim = _committed_claim(scanner_claim_id)
         registration = self._registrations.get(claim.dispatch_id)
         if registration is None or not registration.matches_scanner(claim):
             raise ReleaseGateError('authority_denied')
-        if (verdict.scanner_id != registration.scanner_id
-                or verdict.source_sha256 != registration.expected['source_sha256']):
-            raise ReleaseGateError('invalid_argument')
-        # Server-owned registry binds the definitions identity and the validated command shape.
-        if not _service.RUNTIME_ASSETS.accepts_verdict(verdict, registration.expected['source_sha256']):
+        expected = registration.expected
+        if expected['dispatch_id'] != str(claim.dispatch_id):
+            raise ReleaseGateError('authority_denied')
+        payload = _service.verified_scan_result(
+            result_envelope, registration.scanner_id, expected['dispatch_id'],
+            expected['source_sha256'], expected['byte_count'],
+        )
+        if payload is None:
             raise ReleaseGateError('invalid_argument')
         attestation = ScanAttestation(
             dispatch_id=str(claim.dispatch_id), scanner_id=registration.scanner_id,
             expected=dict(registration.expected), source_identity=registration.source_identity,
             scan_expires_at=scan_expires_at, status='clean',
         )
+        # Spend the invocation before the gate is asked, so no outcome lets the same result be used again.
+        with self._invocation_lock:
+            if payload['invocation_id'] in self._used_invocations:
+                raise ReleaseGateError('invalid_argument')
+            self._used_invocations.add(payload['invocation_id'])
         self._gate.record_clean_scan(supervisor_epoch=self._supervisor_epoch, attestation=attestation,
                                      now=datetime.now(timezone.utc), now_monotonic_ns=monotonic_ns())
 

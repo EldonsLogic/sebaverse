@@ -4,11 +4,12 @@ from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum, auto
 from functools import partial
-import copy,hashlib,json,re,uuid
+from types import MappingProxyType
+import copy,hashlib,json,re,time,uuid
 from django.db import connection,transaction
 from django.utils import timezone
 from modules.access.service import authorized_resource
-from workers.parser.scan_verdict import ScanVerdict
+from workers.parser.scan_result_envelope import ScanResultEnvelopeError, verify_scan_result
 from modules.identity.models import Learner,Membership
 from .models import Upload,UploadQuota,ReviewGrant
 from .contracts import declaration,detect_type,canonical,validate_result,MAX_OUTPUT
@@ -162,13 +163,14 @@ class RuntimeAssets:
         return any(row.get('kind')==kind and row.get('id')==asset_id and row.get('reviewed') is True
                    and row.get('scope')=='authored_fixture_only' and source_hash in row.get('source_hashes',[]) for row in self.records)
 
-    def accepts_verdict(self,verdict,source_hash):
-        """Only a typed clean verdict bound to this scanner row, source hash, definitions and command digests."""
-        return (type(verdict) is ScanVerdict and verdict.is_clean and verdict.source_sha256==source_hash
-                and any(row.get('kind')=='scanner' and row.get('id')==verdict.scanner_id and row.get('reviewed') is True
-                        and row.get('scope')=='authored_fixture_only' and source_hash in row.get('source_hashes',[])
-                        and row.get('definitions_sha256')==verdict.definitions_sha256
-                        and row.get('scan_args_sha256')==verdict.scan_args_sha256 for row in self.records))
+    def scanner_digests(self,scanner_id,source_hash):
+        """(definitions_sha256, scan_args_sha256) of the one reviewed scanner row for this source, else None."""
+        found={(row.get('definitions_sha256'),row.get('scan_args_sha256')) for row in self.records
+               if row.get('kind')=='scanner' and row.get('id')==scanner_id and row.get('reviewed') is True
+               and row.get('scope')=='authored_fixture_only' and source_hash in row.get('source_hashes',[])}
+        if len(found)!=1:return None
+        digests=found.pop()
+        return digests if all(type(d) is str and re.fullmatch('[0-9a-f]{64}',d) for d in digests) else None
 
 
 # Server-owned registry (module state, not a same-process security boundary). No caller can pass a registry: process()/process_upload() read this module value, which is
@@ -176,6 +178,31 @@ class RuntimeAssets:
 # empty). Empty means every upload stays quarantined with scanner_unavailable. Tests grant fixture assets by
 # monkeypatching this name, never through a parameter.
 RUNTIME_ASSETS=RuntimeAssets()
+
+# Server-owned controller result keys, scanner_id -> exact bytes (module state like RUNTIME_ASSETS, not a parameter).
+# Empty until a qualified controller's key is provisioned; tests monkeypatch it. A clean scan is accepted only as
+# a result envelope signed with this key by ScannerController.attest_scan_run (workers/parser/scan_result_envelope).
+SCAN_RESULT_KEYS=MappingProxyType({})
+
+
+def verified_scan_result(envelope,scanner_id,dispatch_id,source_sha256,byte_count):
+    """Verify a controller result envelope against broker-owned facts; return its payload or None.
+
+    Expected values come only from the caller's broker state and the server registry/key map, never the envelope.
+    """
+    keys=SCAN_RESULT_KEYS
+    key=keys.get(scanner_id) if type(keys) in (dict,MappingProxyType) and type(scanner_id) is str else None
+    digests=RUNTIME_ASSETS.scanner_digests(scanner_id,source_sha256)
+    if type(key) is not bytes or digests is None:
+        return None
+    expected={'dispatch_id':dispatch_id,'source_sha256':source_sha256,'byte_count':byte_count,'scanner_id':scanner_id,
+              'definitions_sha256':digests[0],'scan_args_sha256':digests[1]}
+    payload=None
+    try:
+        payload=verify_scan_result(envelope,key,expected=expected,now=time.time())
+    except ScanResultEnvelopeError:
+        payload=None
+    return payload
 
 
 def _continue_dispatch(upload, generation, dispatch):
@@ -271,8 +298,12 @@ def _process(upload_id, store, scanner, parser, run_transition, *, abort_errors=
         data=store.read(str(upload.id))
         if len(data) != attempt.scanner_claim.stored_bytes or hashlib.sha256(data).hexdigest() != upload.source_sha256:
             raise ValueError('Original source drift')
-        scan=scanner.scan(data)
-        if not assets.accepts_verdict(scan,upload.source_sha256) or scan.scanner_id!=scanner_id:raise ValueError('Scan did not clear')
+        # The scanner gets a copy of the dispatch facts; the expected binding is rebuilt from broker state.
+        scan_binding={'dispatch_id':str(dispatch),'source_sha256':upload.source_sha256,
+                      'byte_count':attempt.scanner_claim.stored_bytes}
+        envelope=scanner.scan(data,dict(scan_binding))
+        if verified_scan_result(envelope,scanner_id,str(dispatch),upload.source_sha256,
+                                attempt.scanner_claim.stored_bytes) is None:raise ValueError('Scan did not clear')
         parser_id = parser.asset_id
         if not assets.permits('parser',parser_id,upload.source_sha256):raise ValueError('Parser not reviewed/available')
         expected={'object_id':str(upload.id),'source_sha256':upload.source_sha256,'generation':generation,

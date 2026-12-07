@@ -4,6 +4,8 @@
 
 > **Amendment, 7 December 2026 (DEV-010).** The runner-asserted `ScannerVerdict` type and `attest_scan(... scan_runner ...)` were removed. The only signing method is `attest_scan_run`: the runner returns a raw `ScanRunRecord` and the controller derives the verdict itself with `workers.parser.scan_result_mapper.map_scan_run`. Sections below are amended to match; the 1 December text is superseded where it differs. Evidence: `development/evidence/launcher-binding-proposal-2026-12-07/README.md`.
 
+> **Amendment, 7 December 2026 (DEV-010 P3, AUTH-042).** `attest_scan_run` takes a required `result_key` (exact `bytes`, 32–4096, not equal to `scan_key`; otherwise `invalid_argument` before the dispatch is burned). On success `SignedScanResult` also carries `result_envelope` (frozen; `as_result_envelope_dict()` returns a fresh copy), signed by `workers/parser/scan_result_envelope.sign_scan_result` over exactly `schema` (`sebaverse.scan-result.v1`), `dispatch_id`, the controller-measured `source_sha256` and `byte_count`, the controller's `invocation_id`, the registry `scanner_id`, the mapped verdict's `definitions_sha256` (equal to `expected_rules_digest`) and `scan_args_sha256`, `status` `clean` and `expires_at` = min(grant scan expiry, `now_after` + 120 s). A signing failure is `verdict_rejected` (`scan_reasons=("result_sign_failed",)`). `REASON_CODES` and the step 8 launcher scan envelope are unchanged. The broker (`service._process`, scanner protocol `scan(data, binding)`) and `SyntheticAuthorityBridge.record_clean_scan` accept a clean scan only as this envelope, verified with the server-owned `service.SCAN_RESULT_KEYS` (empty by default) against broker state and the `RUNTIME_ASSETS` row; the bridge also spends each `invocation_id` once. A raw `ScanVerdict` or dict is refused. Trust left: the result key is in-process and its provisioning is not built; the runner is still trusted for run facts.
+
 ## Scope and ownership
 
 - Module author owns only `workers/parser/scanner_controller.py`.
@@ -58,7 +60,7 @@ Constructed as `ScannerController(*, supervisor_epoch: int, definitions_expected
 - Non-reentrant `threading.Lock` protecting consumed `dispatch_id`s and controller-wide monotonic clock watermarks (`_last_wall`, `_last_monotonic_ns`).
 
 Method:
-`attest_scan_run(*, supervisor_epoch: int, grant: ScanGrant, scan_key: bytes, source_reader: Callable[[], bytes], scan_run_runner: Callable[[str], ScanRunRecord], now_before: datetime, now_before_monotonic_ns: int, now_after: datetime, now_after_monotonic_ns: int) -> SignedScanResult`
+`attest_scan_run(*, supervisor_epoch: int, grant: ScanGrant, scan_key: bytes, result_key: bytes, source_reader: Callable[[], bytes], scan_run_runner: Callable[[str], ScanRunRecord], now_before: datetime, now_before_monotonic_ns: int, now_after: datetime, now_after_monotonic_ns: int) -> SignedScanResult`
 
 Exact fail-closed sequence (under `self._lock`):
 1. Validate exact `supervisor_epoch` (`"epoch_mismatch"`), `type(grant) is ScanGrant`, `grant.supervisor_epoch == supervisor_epoch` (`"epoch_mismatch"`), `type(scan_key) is bytes and 32 <= len(scan_key) <= 4096` (`"invalid_argument"`), `callable(source_reader)` and `callable(scan_run_runner)` (`"invalid_argument"`).

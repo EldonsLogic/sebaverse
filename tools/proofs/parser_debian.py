@@ -1292,7 +1292,7 @@ def _grype_source_target(cves: Path):
 
 def summarize_scan(sbom: Path, cves: Path, archive: Path, out: Path, inspection: Path, manifest_path: Path,
                    kev_bytes: bytes | None = None, kev_fetched_at: str | None = None,
-                   now: datetime | None = None) -> dict:
+                   now: datetime | None = None, kev_pin=None) -> dict:
     """Wrap scanner_alpine.summarize_scan UNCHANGED (its standard critical/high/unknown/KEV thresholds) for this image."""
     ident = archive_identity(archive)
     insp = _load_json(inspection, "E_SCAN_INPUT", "inspection")
@@ -1310,7 +1310,8 @@ def summarize_scan(sbom: Path, cves: Path, archive: Path, out: Path, inspection:
     })
     summary = scanner_alpine.summarize_scan(sbom, cves, out, kev_bytes=kev_bytes, kev_fetched_at=kev_fetched_at, now=now,
                                             inspection_path=adapter,
-                                            manifest=load_manifest(manifest_path), embedded_path=None)
+                                            manifest=load_manifest(manifest_path), embedded_path=None,
+                                            kev_pin=kev_pin)
     summary.update({
         "summarizer": "tools/proofs/scanner_alpine.py summarize_scan (unchanged thresholds)",
         "summarizer_sha256": sha256_file(Path(scanner_alpine.__file__)),
@@ -1328,10 +1329,12 @@ def summarize_scan(sbom: Path, cves: Path, archive: Path, out: Path, inspection:
     return summary
 
 
-def _kev_problem(summary: dict, scan_summary: Path, now: datetime | None) -> str | None:
-    """None when the summary's KEV provenance verifies against the saved kev.json and its kev_matches
-    is recomputed from the scanned findings' ids; otherwise the reason (fail closed)."""
+def _kev_problem(summary: dict, scan_summary: Path, now: datetime | None, kev_pin=None) -> str | None:
+    """None when the summary's KEV provenance verifies against the saved kev.json and the required
+    reviewed KEV pin, and its kev_matches is recomputed from the scanned findings' ids; otherwise the
+    reason (fail closed; a missing pin reports kev_pin_missing)."""
     try:
+        kev_pin = kp.load_kev_pin(kev_pin)
         cves_path = Path(str(summary.get("cves_path")))
         if not cves_path.is_file():
             cves_path = Path(scan_summary).with_name(cves_path.name)
@@ -1343,15 +1346,16 @@ def _kev_problem(summary: dict, scan_summary: Path, now: datetime | None) -> str
             return "KEV check: Grype report matches must be a list"
         kp.require_kev_for_gate(summary, Path(scan_summary).with_name(kp.RAW_NAME),
                                 scanned_id_groups=scanner_alpine.match_id_groups(matches),
-                                max_age_days=scanner_alpine.KEV_MAX_AGE_DAYS, now=now)
+                                max_age_days=scanner_alpine.KEV_MAX_AGE_DAYS, pin=kev_pin, now=now)
     except (ValueError, OSError, AttributeError, TypeError, RecursionError) as exc:
         return f"KEV provenance not verified: {exc}"
     return None
 
 
 def scan_gate(archive: Path, inspection: Path, syft: Path, components: Path, scan_summary: Path,
-              now: datetime | None = None) -> dict:
-    """Fail closed unless I, C, K, G all pass and all carry the archive's image digest."""
+              now: datetime | None = None, kev_pin=None) -> dict:
+    """Fail closed unless I, C, K, G all pass and all carry the archive's image digest.
+    `kev_pin` (path, mapping or KevPin) is required for the KEV check; without it the gate refuses."""
     ident = archive_identity(archive)
     problems: list[str] = []
     docs = {}
@@ -1384,7 +1388,7 @@ def scan_gate(archive: Path, inspection: Path, syft: Path, components: Path, sca
         and g.get("sbom_bound_to_archive") is True
         and sbom_chain and grype_bound
     )
-    kev_problem = _kev_problem(g, scan_summary, now)
+    kev_problem = _kev_problem(g, scan_summary, now, kev_pin)
     if kev_problem:
         problems.append(kev_problem)
     flags = {
@@ -1782,6 +1786,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--inspection", type=Path, required=True)
     p.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
     p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--kev-pin", type=Path, default=None, help="Reviewed KEV pin; required (refuses with kev_pin_missing).")
     p = sub.add_parser("scan-gate")
     p.add_argument("--archive", type=Path, required=True)
     p.add_argument("--inspection", type=Path, required=True)
@@ -1789,6 +1794,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--components", type=Path, required=True)
     p.add_argument("--scan-summary", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--kev-pin", type=Path, default=None, help="Reviewed KEV pin; required (gate fails with kev_pin_missing).")
     p = sub.add_parser("load-verify")
     p.add_argument("--archive", type=Path, required=True)
     p.add_argument("--gate", type=Path, required=True)
@@ -1838,10 +1844,12 @@ def main(argv: list[str] | None = None) -> int:
         _write_json(args.out, doc)
         rc = 0 if doc["verdict"] == "pass" else 3
     elif cmd == "summarize-scan":
-        doc = summarize_scan(args.sbom, args.cves, args.archive, args.out, args.inspection, args.manifest)
+        doc = summarize_scan(args.sbom, args.cves, args.archive, args.out, args.inspection, args.manifest,
+                             kev_pin=args.kev_pin)
         rc = 0
     elif cmd == "scan-gate":
-        doc = scan_gate(args.archive, args.inspection, args.syft_check, args.components, args.scan_summary)
+        doc = scan_gate(args.archive, args.inspection, args.syft_check, args.components, args.scan_summary,
+                        kev_pin=args.kev_pin)
         _write_json(args.out, doc)
         rc = 0 if doc["verdict"] == "pass" else 3
     elif cmd == "load-verify":

@@ -29,7 +29,8 @@ from modules.ingestion.cleanup import run_batch
 from modules.operations.models import ConsentCleanupIntent
 from modules.ingestion import cleanup as cleanup_module, service as service_module
 from modules.ingestion.storage import PrivateObjects
-from workers.parser.scan_verdict import ScanVerdict
+from types import MappingProxyType
+from tests.ingestion.scan_result_fixture import RESULT_KEY as FIXTURE_RESULT_KEY, signed_result
 from tests.ingestion.legacy_runner import legacy_process as _service_process
 from modules.ingestion.service import allocate,accept_bytes,approve,resolve,withdraw,RuntimeAssets,Denied,Conflict,review_manifest
 
@@ -51,6 +52,7 @@ def _granted(assets):
     with _GRANT_LOCK:
         _GRANT_DEPTH += 1
         service_module.RUNTIME_ASSETS = assets if assets is not None else RuntimeAssets()
+        service_module.SCAN_RESULT_KEYS = MappingProxyType({FixtureScanner.asset_id: FIXTURE_RESULT_KEY})
     try:
         yield
     finally:
@@ -58,6 +60,7 @@ def _granted(assets):
             _GRANT_DEPTH -= 1
             if _GRANT_DEPTH == 0:
                 service_module.RUNTIME_ASSETS = RuntimeAssets()
+                service_module.SCAN_RESULT_KEYS = MappingProxyType({})
 
 
 def process(upload_id, store, scanner, parser, assets=None):
@@ -69,15 +72,20 @@ FIXTURE_DEFINITIONS_SHA256 = 'd' * 64
 FIXTURE_SCAN_ARGS_SHA256 = 'e' * 64
 
 
-def _typed_verdict(result):
-    """Authored fixture dict -> typed verdict; the bridge refuses plain dicts."""
-    return ScanVerdict(result['asset_id'], result['sha256'], result['status'],
-                       FIXTURE_DEFINITIONS_SHA256, FIXTURE_SCAN_ARGS_SHA256)
+def _signed_result(binding):
+    """Synthetic stand-in for a controller-signed result envelope for exactly this dispatch binding."""
+    return signed_result(binding, FixtureScanner.asset_id, definitions=FIXTURE_DEFINITIONS_SHA256,
+                         scan_args=FIXTURE_SCAN_ARGS_SHA256)
 
 
-def _record_clean(assets, authority, claim_pk, verdict, expires):
+def _claim_result(claim, sha256):
+    return _signed_result({'dispatch_id': str(claim.dispatch_id), 'source_sha256': sha256,
+                           'byte_count': claim.stored_bytes})
+
+
+def _record_clean(assets, authority, claim_pk, result, expires):
     with _granted(assets):
-        authority.record_clean_scan(claim_pk, verdict, expires)
+        authority.record_clean_scan(claim_pk, result, expires)
 
 
 class FixtureScanner:
@@ -87,10 +95,11 @@ class FixtureScanner:
         self.calls=0
         self.before_return=before_return
 
-    def scan(self,data):
+    def scan(self,data,binding):
         self.calls+=1
         if self.status=='timeout':raise TimeoutError('fixture failure')
-        result = _typed_verdict({'asset_id':self.asset_id,'sha256':hashlib.sha256(data).hexdigest(),'status':self.status})
+        # Only a clean run gets a signed result; any other status is an unsigned dict the broker refuses.
+        result = _signed_result(binding) if self.status=='clean' else {'status':self.status}
         if self.before_return is not None:
             self.before_return()
         return result
@@ -207,7 +216,7 @@ def authority_bridge_checks():
             self.captures = []
             self.claim = None
 
-        def scan(self, data):
+        def scan(self, data, binding):
             assert not connection.in_atomic_block
             upload = Upload.objects.get(pk=self.case.upload.pk)
             self.claim = DispatchStageClaim.objects.get(upload=upload,
@@ -228,7 +237,7 @@ def authority_bridge_checks():
             if self.compute:
                 self.compute(self)
             assert captured == [payload]
-            result = super().scan(captured[0])
+            result = super().scan(captured[0], binding)
             self.authority.record_clean_scan(self.claim.pk, result,
                 timezone.now() + timedelta(seconds=60))
             return result
@@ -435,8 +444,8 @@ def authority_bridge_checks():
             gate, authority = bridge()
             claim, source = manual(case, authority)
             release(authority, claim, source, [])
-            _record_clean(assets, authority, claim.pk, _typed_verdict({'asset_id': FixtureScanner.asset_id,
-                'sha256': digest, 'status': 'clean'}), timezone.now() + timedelta(seconds=60))
+            _record_clean(assets, authority, claim.pk, _claim_result(claim, digest),
+                timezone.now() + timedelta(seconds=60))
             with transaction.atomic():
                 _, upload = service_module.locked(case.upload.pk)
                 parser_claim = record_parser_claim(upload, claim, FixtureParser.asset_id)
@@ -460,8 +469,8 @@ def authority_bridge_checks():
         other_captures = []
         release(authority, other_claim, other_source, other_captures)
         assert other_captures == ['captured']
-        _record_clean(assets, authority, other_claim.pk, _typed_verdict({'asset_id': FixtureScanner.asset_id,
-            'sha256': digest, 'status': 'clean'}), timezone.now() + timedelta(seconds=60))
+        _record_clean(assets, authority, other_claim.pk, _claim_result(other_claim, digest),
+            timezone.now() + timedelta(seconds=60))
         assert Upload.objects.get(pk=unrelated.upload.pk).status == 'processing'
         checks.append('bridge-upload-withdraw-selective-object-fence')
 
@@ -939,9 +948,8 @@ def authority_bridge_checks():
             raise AssertionError('Expected PinnedWitnesses to be frozen')
         captures = []
         release(authority, claim, source, captures)
-        _record_clean(assets, authority, claim.pk, _typed_verdict({
-            'asset_id': FixtureScanner.asset_id, 'sha256': digest, 'status': 'clean',
-        }), timezone.now() + timedelta(seconds=60))
+        _record_clean(assets, authority, claim.pk, _claim_result(claim, digest),
+            timezone.now() + timedelta(seconds=60))
         with transaction.atomic():
             _, upload = service_module.locked(case.upload.pk)
             parser_claim = record_parser_claim(upload, claim, FixtureParser.asset_id)
@@ -1111,8 +1119,8 @@ def authority_bridge_checks():
             scanner, parser = controllers(case, authority)
             if stage == 'scanner':
                 scan = scanner.scan
-                def invalidate_after_scan(data):
-                    result = scan(data)
+                def invalidate_after_scan(data, binding):
+                    result = scan(data, binding)
                     gate.invalidate(supervisor_epoch=1, object_id=str(case.upload.pk))
                     return result
                 scanner.scan = invalidate_after_scan
@@ -1595,10 +1603,10 @@ def main():
 
         clean_claims = claim_upload('clean')
         class ClaimScanner(FixtureScanner):
-            def scan(self, source):
+            def scan(self, source, binding):
                 assert not connection.in_atomic_block
                 assert committed_stages(clean_claims) == ['scanner']
-                return super().scan(source)
+                return super().scan(source, binding)
         class ClaimParser(FixtureParser):
             def parse(self, source, expected):
                 assert not connection.in_atomic_block
