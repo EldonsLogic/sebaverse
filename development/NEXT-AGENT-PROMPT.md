@@ -1,4 +1,4 @@
-# Continue Sebaverse after AUTH-055 (tutoring journey focus)
+# Continue Sebaverse after AUTH-056 (content-driven teaching alpha)
 
 Self-contained prompt for Antigravity, Codex or Claude; no chat history needed.
 
