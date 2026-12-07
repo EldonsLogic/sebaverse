@@ -28,6 +28,14 @@ Restart snapshot. Historical checkpoints are in Git history and `development/evi
     - `skeleton.yml` already downloads the KEV catalog unpinned on every push and PR. This predates AUTH-043, and it ran for PR 41's pushes.
   - Second AI review (Claude Opus 5.5) of PR 41 at `7bcaeea6`: READY WITH NOTES, nothing blocking; all 7 notes were applied as record/proposal wording only.
   - Not merged, not activated; workflows unchanged; no fetch or schedule. Next: founder decisions in section 4 of the proposal, and merge of PR 41.
+- **PR 41 merged (7 Dec):** merge commit `5fbdb657eeb9217bd490a5c8a7455a71037c522d` on `codex/pdf-worker-glibc-base-proposal-2026-12-06` (parents `ec37ac4c`, `d151060f`); CI was green on `d151060f` (6/6). PR 40 stays draft and unmerged; `main` unchanged (`eaf7a880`).
+- **A1 in progress (7 Dec):** branch `codex/kev-pin-a1-no-fetch-2026-12-07` from `5fbdb657`.
+  - Done: `resolve_kev` never downloads. `_fetch_kev_bytes` was removed, and the `fetcher` parameter is gone.
+  - It takes committed bytes or a path (`--kev-json`); the order is pin first, then bytes.
+  - The retrieval time comes from the pin's KEV_URL source; any other caller value fails with `kev_fetched_at_mismatch`.
+  - New `tools/proofs/kev_fetch_once.py` records headers from an allowlist only, so no location headers or CDN request IDs are written. It is not wired to CI.
+  - Tests: no-network guards and mutation checks. Tools 664 OK; ingestion 1322; backend 1789.
+  - Independent review is pending. Workflows are unchanged.
 - **Do not** reuse a consumed ref, activate E1b or native probes, merge held PRs, change pins/thresholds/bindings/approved-assets.json, install or run anything native, or claim a scanner or parser is qualified, without a new authorization.
 - **Next action:** founder decision on E1a recommendation (Option A recommended: hold E1b on musllinux wheel, do zero-auth software work — KEV-provenance control + scan-verdict controller — and evaluate Wolfi/manylinux or wait for rebuilt wheel; Option B: diagnostic E1b scan-only after KEV-control/builder prep; Option C: stop parser image work). Read `development/NEXT-AGENT-PROMPT.md`.
 

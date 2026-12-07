@@ -32,7 +32,6 @@ from postgres_option_c import (  # noqa: E402
     SHA,
     _apply_layer_to_fs,
     KEV_MAX_AGE_DAYS,
-    _fetch_kev_bytes,
     kp,
     resolve_kev,
     _https_get,
@@ -813,7 +812,7 @@ def summarize_scan(
     embedded_inconclusive = None
     if embedded_path is not None and Path(embedded_path).is_file():
         embedded_inconclusive = _load_json_object(embedded_path, "embedded-components.json").get("inventory_inconclusive")
-    kev_raw, kev_prov, active_kev, pin = resolve_kev(kev_bytes, kev_fetched_at, now, _fetch_kev_bytes, kev_pin=kev_pin)
+    kev_raw, kev_prov, active_kev, pin = resolve_kev(kev_bytes, kev_fetched_at, now, kev_pin=kev_pin)
 
     by_severity = {s: 0 for s in SEVERITIES}
     kev_matches = 0
@@ -925,6 +924,8 @@ def main(argv: list[str] | None = None) -> int:
     p_scan.add_argument("--out", type=Path, default=None)
     p_scan.add_argument("--kev-pin", type=Path, default=None,
                         help="Reviewed sebaverse.kev-pin.v1 file. Required: without it the summary refuses (kev_pin_missing).")
+    p_scan.add_argument("--kev-json", type=Path, default=None,
+                        help="Committed KEV catalog bytes that hash to the pin. Required (kev_bytes_missing); never downloaded.")
 
     args = parser.parse_args(argv)
     if args.command == "fetch-verify":
@@ -938,6 +939,7 @@ def main(argv: list[str] | None = None) -> int:
             args.out or (args.out_dir / "scan-summary.json"),
             inspection_path=args.out_dir / "inspection.json",
             embedded_path=args.out_dir / "embedded-components.json",
+            kev_bytes=args.kev_json,
             kev_pin=args.kev_pin,
         )
     else:

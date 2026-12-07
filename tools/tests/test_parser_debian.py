@@ -49,8 +49,11 @@ def synthetic_kev(extra=(), n=600, released_days_ago=1, fetched_days_ago=0):
     doc = {"catalogVersion": "2026.12.05", "dateReleased": (now - timedelta(days=released_days_ago)).isoformat(),
            "count": len(ids), "vulnerabilities": [{"cveID": i} for i in ids]}
     raw = json.dumps(doc).encode()
-    return {"kev_bytes": raw, "kev_fetched_at": (now - timedelta(days=fetched_days_ago)).isoformat(),
-            "kev_pin": kev_fx.synthetic_pin(raw, now=now)}
+    pin = kev_fx.synthetic_pin(raw, now=now)
+    pinned = next(s["fetched_at"] for s in pin["sources"] if s["final_url"].startswith("https://raw.githubusercontent.com/"))
+    # A1: pinned bytes carry the pin's own retrieval time; any other value is refused (kev_fetched_at_mismatch).
+    fetched = pinned if not fetched_days_ago else (now - timedelta(days=fetched_days_ago)).isoformat()
+    return {"kev_bytes": raw, "kev_fetched_at": fetched, "kev_pin": pin}
 
 
 def _no_network(*_a, **_k):
@@ -853,6 +856,31 @@ class SyftComponentsGate(NetGuard):
         cves.write_text(json.dumps({"descriptor": {"name": "grype"}, "matches": []}))
         doc = P.summarize_scan(sbom, cves, self.archive, self.tmp / "s2/sum.json", insp, self.env.manifest, **synthetic_kev())
         self.assertEqual(doc["security_clearance_verdict"], "CANDIDATE_ZERO_HIGH_CRITICAL_UNKNOWN_KEV")
+
+    def test_summarize_scan_cli_uses_committed_kev_json_and_never_downloads(self):
+        insp = self.tmp / "insp.json"
+        insp.write_text(json.dumps({"verdict": "pass", "image_digest": self.ident["image_digest"]}))
+        sbom = self.tmp / "sbom.json"
+        sbom.write_text(json.dumps(sbom_for(self.env.manifest_doc, self.ident)))
+        cves = self.tmp / "cves.json"
+        cves.write_text(json.dumps({"descriptor": {"name": "grype"}, "matches": []}))
+        kev = synthetic_kev()
+        pin = self.tmp / "pin.json"
+        pin.write_text(json.dumps(kev["kev_pin"]))
+        kev_file = self.tmp / "committed-kev.json"
+        kev_file.write_bytes(kev["kev_bytes"])
+        base = ["summarize-scan", "--sbom", str(sbom), "--cves", str(cves), "--archive", str(self.archive),
+                "--inspection", str(insp), "--manifest", str(self.env.manifest), "--kev-pin", str(pin)]
+        import urllib.request
+        with mock.patch.object(socket, "socket", _no_network), \
+             mock.patch.object(socket, "create_connection", _no_network), \
+             mock.patch.object(urllib.request, "urlopen", _no_network):
+            with self.assertRaisesRegex(ValueError, "kev_bytes_missing"):
+                P.main(base + ["--out", str(self.tmp / "c1/sum.json")])
+            self.assertFalse((self.tmp / "c1/sum.json").exists())
+            rc = P.main(base + ["--out", str(self.tmp / "c2/sum.json"), "--kev-json", str(kev_file)])
+        self.assertEqual(rc, 0)
+        self.assertEqual((self.tmp / "c2/kev.json").read_bytes(), kev["kev_bytes"])
 
 
 # ---------------------------------------------------------------- docker identity + run_candidate
