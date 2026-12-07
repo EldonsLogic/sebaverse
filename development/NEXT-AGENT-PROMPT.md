@@ -68,9 +68,9 @@ Software-only work:
 10. AUTH-050 (7 Dec): PR 43 merged into the PR 40 branch as `22e44efa`. KEV acceptance: proof consumers 2026-12-11T18:49:17.5459Z, skeleton/F2 2026-12-14T13:56:00Z. No further refresh is authorized.
    - Recommended next step: S2 bound-launcher diagnostic (see "Upload-pipeline blockers, reconciled" in `CURRENT-STATE.md`). Software prep with fake runners needs no new authorization; the workflow file and the single run do.
    - Do not start S2's workflow, push a ref or run a container without that authorization.
-11. AUTH-051 (7 Dec): S2 preparation done on `codex/s2-bound-launcher-prep-2026-12-07`, reviewed code `394e5e6a0af3c11af9546da395c6a92438d1c791` (AI review APPROVE WITH NITS). Evidence: `evidence/s2-bound-launcher-preparation-2026-12-07/README.md`.
-   - Pending founder decision: activation. If yes, push exactly `394e5e6a0af3c11af9546da395c6a92438d1c791` once to `refs/heads/codex/scanner-s2-authorized-20261207` (verify it is still absent first), read the single run, record it; no retry, no re-run, no second push. It must finish before 2026-12-11T18:49:17.5459Z.
-   - Do not push that ref, run containers or change the workflow without that answer. If the code changes, the review must be repeated and the activation SHA changes.
+11. AUTH-051/AUTH-052 (7 Dec): S2 prepared (reviewed `394e5e6a0af3c11af9546da395c6a92438d1c791`) and run once. Ref `refs/heads/codex/scanner-s2-authorized-20261207` is **consumed**. S2 run 47855400655 (attempt 1, only run): **success**, 17/17 cases as expected, 6 real clamscan launches on the gated image `sha256:1a81d949…` (platform manifest), security gate 0 critical/high/unknown/KEV/ignored, no containers or networks left, no key material. Independent AI review ACCEPT WITH NOTES (0 blocking); 7 refusal cases pass by outcome only (reason not isolated). Not qualified; embedded-component inventory unresolved. Evidence: `development/evidence/scanner-s2-run-47855400655/README.md`.
+   - Pending founder decision: the next step toward scanner qualification (R040), recommended: a records-only rights and provenance assessment of official ClamAV definitions; alternatives are a software-only follow-up (typed refusal reasons in the probe, the review nits) or R1 key custody.
+   - Do not re-run S2, push or recreate that ref, download official definitions, change the registry or approved-assets, or claim qualification without a new authorization.
 12. Keep handover records current and read CI.
 
 ## Never without a new authorization

@@ -435,3 +435,5 @@ previously absent ref `refs/heads/codex/scanner-s2-authorized-20261207`.
   signed-result behaviour and cleanup, distinguishing passed, failed, skipped and unproven cases; preserve bounded
   non-secret evidence; record the consumed authorization and ref; update the handover; commit, push and verify. PR 40 stays
   unmerged.
+
+**Use (7 December 2026):** consumed. One push of `394e5e6a0af3c11af9546da395c6a92438d1c791` to `refs/heads/codex/scanner-s2-authorized-20261207` at 2026-12-07T15:32:48Z. S2 run 47855400655 (attempt 1, only run): **success**, 17/17 cases as expected, 6 real clamscan launches on the gated image `sha256:1a81d949…` (platform manifest), security gate 0 critical/high/unknown/KEV/ignored, no containers or networks left, no key material. Independent AI review ACCEPT WITH NOTES (0 blocking); 7 refusal cases pass by outcome only (reason not isolated). Not qualified; embedded-component inventory unresolved. Evidence: `development/evidence/scanner-s2-run-47855400655/README.md`. PR 40 unmerged.

@@ -691,7 +691,8 @@
         "development/evidence/scan-result-key-custody-proposal-2026-12-07.md",
         "development/evidence/s1-result-key-custody-2026-12-07/README.md",
         "development/evidence/kev-pin-refresh-2026-12-07/README.md",
-        "development/evidence/s2-bound-launcher-preparation-2026-12-07/README.md"
+        "development/evidence/s2-bound-launcher-preparation-2026-12-07/README.md",
+        "development/evidence/scanner-s2-run-47855400655/README.md"
       ],
       "files": [
         "backend/modules/ingestion/",

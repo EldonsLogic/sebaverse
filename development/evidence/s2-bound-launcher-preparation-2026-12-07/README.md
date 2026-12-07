@@ -1,6 +1,8 @@
 # S2 bound-launcher diagnostic — preparation (AUTH-051, 7 December 2026)
 
-Status: **prepared, not executed.** The reserved trigger ref has never been pushed. No scanner container, image load or
+Status (updated after the run): **executed once under AUTH-052** as run 47855400655; result in `../scanner-s2-run-47855400655/README.md`. The text below describes the prepared state.
+
+Original status: **prepared, not executed.** The reserved trigger ref has never been pushed. No scanner container, image load or
 real-mode probe has run. Nothing here qualifies the scanner, admits a registry row or changes `approved-assets.json`.
 Activation needs a separate founder decision.
 
