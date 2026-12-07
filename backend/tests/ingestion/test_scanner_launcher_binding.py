@@ -16,6 +16,7 @@ import pytest
 
 from workers.parser import scanner_controller as scanner_controller_module
 from workers.parser.scan_result_envelope import binaries_digest, verify_scan_result
+from tests.ingestion.scan_result_fixture import keyring as _result_keyring
 from workers.parser.scan_result_mapper import measure_definitions
 from workers.parser.scanner_controller import (
     REASON_CODES,
@@ -208,14 +209,15 @@ def test_end_to_end_clean_path_signs_verifiable_result_envelope(env):
     assert run.image_id == IMG and run.binary_sha256 == BIN_HASHES
     assert [c for c in docker.calls if c[:2] == ["docker", "run"]] == [list(run.docker_argv)]
     assert f"sebaverse-p1-{result.invocation_id}" in run.docker_argv
-    payload = verify_scan_result(result.as_result_envelope_dict(), RESULT_KEY_A, expected={
+    payload = verify_scan_result(result.as_result_envelope_dict(), _result_keyring(RESULT_KEY_A),
+                                 environment="synthetic", expected={
         "dispatch_id": grant.dispatch_id, "source_sha256": sha, "byte_count": len(raw),
         "scanner_id": grant.registry.scanner_id, "definitions_sha256": grant.expected_rules_digest,
         "scan_args_sha256": A3_SCAN_ARGS_DIGEST(), "image_id": IMG,
         "binaries_sha256": binaries_digest(BIN_HASHES), "positive_control": True,
     }, now=NOW_AFTER.timestamp())
     assert payload["invocation_id"] == result.invocation_id and payload["status"] == "clean"
-    assert payload["schema"] == "sebaverse.scan-result.v2"
+    assert payload["schema"] == "sebaverse.scan-result.v3" and payload["key_id"] == RESULT_KEY_A.key_id
 
 
 def A3_SCAN_ARGS_DIGEST():

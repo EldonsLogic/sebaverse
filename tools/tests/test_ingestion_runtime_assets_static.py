@@ -94,13 +94,17 @@ class RuntimeAssetsStaticTests(unittest.TestCase):
         self.assertNotIn("scan['asset_id']", src)
         bridge = (ROOT / "backend/modules/ingestion/authority_bridge.py").read_text()
         self.assertIn("_service.verified_scan_result(", bridge)
+        # AUTH-048 S1: the verifier gets the whole keyring plus the configured environment, never a bare key.
+        self.assertIn("verify_scan_result(envelope,keyring,expected=expected,environment=environment,now=time.time())",
+                      src)
         self.assertNotIn("accepts_verdict", bridge)
         self.assertNotIn("type(verdict) is not ScanVerdict", bridge)
 
     def test_no_production_code_assigns_runtime_assets(self):
         # Server-owned registry and result-key map: only service.py's single module-level assignment of each is
         # allowed. Nested assignments, setattr(..., NAME) and __dict__/vars()/globals() subscript writes are refused.
-        guarded = {"RUNTIME_ASSETS", "SCAN_RESULT_KEYS"}
+        # AUTH-048 S1: the configured key environment is guarded like the keyring.
+        guarded = {"RUNTIME_ASSETS", "SCAN_RESULT_KEYS", "SCAN_RESULT_KEY_ENVIRONMENT"}
         service = "backend/modules/ingestion/service.py"
         seen = {name: [] for name in guarded}
         for path in (ROOT / "backend").rglob("*.py"):

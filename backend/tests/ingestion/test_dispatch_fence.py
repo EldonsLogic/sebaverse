@@ -356,8 +356,25 @@ def test_valid_envelope_is_refused_without_server_key_or_registry_row(broker, mo
 
 
 def test_key_for_another_scanner_does_not_verify(broker, monkeypatch):
-    monkeypatch.setattr(service, "SCAN_RESULT_KEYS", scan_results.MappingProxyType(
-        {"other-scanner.v1": scan_results.RESULT_KEY}))
+    # Same key material, filed for another scanner: the broker's scanner id selects no entry.
+    monkeypatch.setattr(service, "SCAN_RESULT_KEYS", scan_results.keyring(scan_results.result_entry("other-scanner.v1")))
+    broker.run()
+    _assert_scan_failure_state(broker)
+
+
+@pytest.mark.parametrize("state", ["unconfigured_environment", "other_environment", "revoked", "expired"])
+def test_valid_envelope_is_refused_under_unusable_key_state(broker, monkeypatch, state):
+    # AUTH-048 S1: each keyring refusal leaves the upload quarantined like any other scan failure.
+    entry = next(iter(service.SCAN_RESULT_KEYS.values()))
+    if state == "unconfigured_environment":
+        monkeypatch.setattr(service, "SCAN_RESULT_KEY_ENVIRONMENT", None)
+    elif state == "other_environment":
+        monkeypatch.setattr(service, "SCAN_RESULT_KEY_ENVIRONMENT", "production")
+    else:
+        changed = scan_results.result_entry(
+            entry.scanner_id, material=entry.material,
+            status="revoked" if state == "revoked" else "active", not_after=1 if state == "expired" else entry.not_after)
+        monkeypatch.setattr(service, "SCAN_RESULT_KEYS", scan_results.keyring(changed))
     broker.run()
     _assert_scan_failure_state(broker)
 

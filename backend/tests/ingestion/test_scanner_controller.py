@@ -7,6 +7,7 @@ import hashlib
 import io
 from pathlib import Path
 import re
+import secrets
 import shutil
 import tempfile
 import threading
@@ -33,6 +34,7 @@ from workers.parser.release_gate import ReleaseGate, ScanAttestation, SourceIden
 from workers.parser.scan_result_envelope import binaries_digest
 from workers.parser.scan_result_mapper import ScanRunResult, measure_definitions
 from workers.parser.scan_verdict import ScanVerdict
+from tests.ingestion.scan_result_fixture import keyring as _result_keyring, result_entry as _result_entry
 from workers.parser.scanner_controller import (
     REASON_CODES,
     ScanGrant,
@@ -128,7 +130,9 @@ LAUNCHER_CRED = "2" * 64
 SCANNER_CRED = "3" * 64
 
 SCAN_KEY_A = b"S" * 32
-RESULT_KEY_A = b"R" * 32
+# AUTH-048 S1: the result key is a keyring entry with in-process random material (no literal key committed).
+RESULT_KEY_A_MATERIAL = secrets.token_bytes(32)
+RESULT_KEY_A = _result_entry(SCANNER_ID_A, material=RESULT_KEY_A_MATERIAL)
 JOB_KEY_A = b"J" * 32
 
 # AUTH-042 P1: synthetic pinned scanner image; every signed run must report exactly this image and binary set.
@@ -1346,18 +1350,63 @@ def test_clean_mapper_verdict_for_another_scanner_is_not_signed(monkeypatch) -> 
 # ---------------------------------------------------------------------------
 
 
-def test_result_key_must_be_exact_bounded_bytes_distinct_from_scan_key() -> None:
+def test_result_key_must_be_a_signing_entry_for_the_registry_scanner_distinct_from_scan_key() -> None:
+    from modules.ingestion.keyring import ALG_ED25519
+
     raw = _clean_pdf_bytes()
     grant = _make_grant(raw)
     controller = _controller()
-    for bad_key in (b"x" * 31, b"x" * 4097, bytearray(RESULT_KEY_A), _BytesSub(RESULT_KEY_A), "R" * 32, None,
-                    SCAN_KEY_A, bytes(SCAN_KEY_A)):
+    not_after = int((ISSUED_AT + timedelta(seconds=2)).timestamp())
+    bad_keys = (
+        RESULT_KEY_A_MATERIAL, bytearray(RESULT_KEY_A_MATERIAL), _BytesSub(RESULT_KEY_A_MATERIAL), "R" * 32, None,
+        SCAN_KEY_A, {"scanner_id": SCANNER_ID_A}, _result_entry(SCANNER_ID_A, material=SCAN_KEY_A),
+        _result_entry(SCANNER_ID_OTHER, material=RESULT_KEY_A_MATERIAL),
+        _result_entry(SCANNER_ID_A, status="verify_only", material=RESULT_KEY_A_MATERIAL),
+        _result_entry(SCANNER_ID_A, status="revoked", material=RESULT_KEY_A_MATERIAL),
+        # Usable at now_before (1 s) but not at now_after (2 s == not_after): refused before the burn.
+        _result_entry(SCANNER_ID_A, not_after=not_after, material=RESULT_KEY_A_MATERIAL),
+        _result_entry(SCANNER_ID_A, alg=ALG_ED25519, material=RESULT_KEY_A_MATERIAL),
+    )
+    for bad_key in bad_keys:
         with pytest.raises(ScannerControllerError) as exc_info:
             _attest(controller, grant, raw, before_s=1, after_s=2, result_key=bad_key)
-        _assert_private_error(exc_info.value, "invalid_argument", forbidden_substrings=("xxxx", "RRRR", "SSSS"))
+        _assert_private_error(exc_info.value, "invalid_argument",
+                              forbidden_substrings=("SSSS", RESULT_KEY_A_MATERIAL.hex(), repr(RESULT_KEY_A_MATERIAL)))
     # Key validation happens before the dispatch is burned.
     assert controller.is_dispatch_consumed(grant.dispatch_id) is False
     assert REASON_CODES == EXPECTED_REASON_CODES
+    assert RESULT_KEY_A_MATERIAL.hex() not in repr(RESULT_KEY_A) and RESULT_KEY_A_MATERIAL.hex() not in str(RESULT_KEY_A)
+
+
+def test_rotation_controller_signs_with_the_active_entry_and_both_entries_verify() -> None:
+    from workers.parser.scan_result_envelope import ScanResultEnvelopeError, verify_scan_result
+
+    old = _result_entry(SCANNER_ID_A, status="verify_only", material=secrets.token_bytes(32))
+    new = _result_entry(SCANNER_ID_A, material=secrets.token_bytes(32))
+    raw = _clean_pdf_bytes()
+    with pytest.raises(ScannerControllerError):
+        _attest(_controller(), _make_grant(raw), raw, before_s=1, after_s=2, result_key=old)
+    result = _attest(_controller(), _make_grant(raw), raw, before_s=2, after_s=5, result_key=new)
+    envelope = result.as_result_envelope_dict()
+    assert envelope["payload"]["key_id"] == new.key_id and envelope["payload"]["environment"] == "synthetic"
+    payload = envelope["payload"]
+    expected = {k: payload[k] for k in ("dispatch_id", "source_sha256", "byte_count", "scanner_id",
+                                        "definitions_sha256", "scan_args_sha256", "image_id", "binaries_sha256",
+                                        "positive_control")}
+    now = int((ISSUED_AT + timedelta(seconds=5)).timestamp())
+    both = _result_keyring(old, new)
+    assert verify_scan_result(envelope, both, expected=expected, environment="synthetic", now=now) == payload
+    with pytest.raises(ScanResultEnvelopeError) as caught:
+        verify_scan_result(envelope, _result_keyring(old), expected=expected, environment="synthetic", now=now)
+    assert caught.value.code == "unknown_key"
+
+
+def test_result_envelope_expiry_never_exceeds_the_key_not_after() -> None:
+    raw = _clean_pdf_bytes()
+    not_after = int((ISSUED_AT + timedelta(seconds=30)).timestamp())
+    entry = _result_entry(SCANNER_ID_A, not_after=not_after, material=secrets.token_bytes(32))
+    result = _attest(_controller(), _make_grant(raw), raw, before_s=2, after_s=5, result_key=entry)
+    assert result.result_envelope["payload"]["expires_at"] == not_after
 
 
 def test_result_envelope_binds_controller_measured_facts_and_verifies() -> None:
@@ -1371,6 +1420,8 @@ def test_result_envelope_binds_controller_measured_facts_and_verifies() -> None:
     payload = envelope["payload"]
     assert payload == {
         "schema": SCHEMA,
+        "key_id": RESULT_KEY_A.key_id,
+        "environment": "synthetic",
         "dispatch_id": grant.dispatch_id,
         "source_sha256": hashlib.sha256(raw).hexdigest(),
         "byte_count": len(raw),
@@ -1389,14 +1440,16 @@ def test_result_envelope_binds_controller_measured_facts_and_verifies() -> None:
                                         "definitions_sha256", "scan_args_sha256", "image_id", "binaries_sha256",
                                         "positive_control")}
     now = int((ISSUED_AT + timedelta(seconds=5)).timestamp())
-    assert verify_scan_result(envelope, RESULT_KEY_A, expected=expected, now=now) == payload
+    keys = _result_keyring(RESULT_KEY_A)
+    assert verify_scan_result(envelope, keys, expected=expected, environment="synthetic", now=now) == payload
     from workers.parser.scan_result_envelope import ScanResultEnvelopeError
-    for key in (SCAN_KEY_A,):
-        with pytest.raises(ScanResultEnvelopeError):
-            verify_scan_result(envelope, key, expected=expected, now=now)
+    scan_key_entry = _result_keyring(_result_entry(SCANNER_ID_A, material=SCAN_KEY_A))
+    with pytest.raises(ScanResultEnvelopeError):
+        verify_scan_result(envelope, scan_key_entry, expected=expected, environment="synthetic", now=now)
     # The launcher scan envelope is unchanged and is not a result envelope.
     with pytest.raises(ScanResultEnvelopeError):
-        verify_scan_result(result.as_envelope_dict(), SCAN_KEY_A, expected=expected, now=now)
+        verify_scan_result(result.as_envelope_dict(), scan_key_entry, expected=expected, environment="synthetic",
+                           now=now)
     # Frozen on the result; the dict copy is fresh.
     with pytest.raises(TypeError):
         result.result_envelope["payload"]["status"] = "dirty"  # type: ignore[index]

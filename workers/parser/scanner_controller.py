@@ -19,10 +19,13 @@ Pure standard-library coordination model for DEV-010 / RISK-F3-004:
   modules.ingestion.contracts.verify_manifest and
   workers.parser.launcher_preflight.prepare_request) and a ScanAttestation
   ready for ReleaseGate.record_clean_scan only when every invariant holds.
-- Also emits a separate result envelope (workers.parser.scan_result_envelope)
-  signed with a distinct result_key over the controller-measured source,
-  invocation, registry scanner and mapped definitions/argument digests; the
-  broker and authority bridge accept a clean scan only through it.
+- Also emits a separate v3 result envelope (workers.parser.scan_result_envelope)
+  signed with a distinct result_key (an active keyring KeyEntry for the
+  registry scanner, AUTH-048 S1) over the controller-measured source,
+  invocation, registry scanner, mapped definitions/argument digests and the
+  entry's key_id/environment; the broker and authority bridge accept a clean
+  scan only through it. HMAC custody separation from the verifiers is custody
+  only, not a boundary against code in the same process.
 
 Explicit non-claims:
 - Models and tests the trusted scanner-controller attestation boundary outside
@@ -46,6 +49,7 @@ import threading
 from types import MappingProxyType
 
 from modules.ingestion.contracts import MAX_BYTES, canonical
+from modules.ingestion.keyring import KeyEntry
 
 from .digital_pdf import _SCANNER_ID, _SHA256, _matches
 from .dispatch_deadline import (
@@ -77,6 +81,14 @@ __all__ = (
 )
 
 _EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
+
+
+def _epoch_seconds(moment: datetime) -> int:
+    """Whole UTC epoch seconds (floor) of an already-validated aware datetime."""
+    delta = moment - _EPOCH
+    return delta.days * 86_400 + delta.seconds
+
+
 _ASCII_TOKEN_128 = re.compile(r"[\x21-\x7e]{1,128}")
 _MIN_KEY_BYTES = 32
 _MAX_KEY_BYTES = 4096
@@ -422,7 +434,7 @@ class ScannerController:
         supervisor_epoch: int,
         grant: ScanGrant,
         scan_key: bytes,
-        result_key: bytes,
+        result_key: KeyEntry,
         source_reader: Callable[[], bytes],
         scan_run_runner: Callable[[str], ScanRunRecord],
         now_before: datetime,
@@ -438,8 +450,13 @@ class ScannerController:
         created_at). The mapper pre-validates the definitions snapshots, but that the launcher mounts the measured
         directory read-only at scan_path remains a launcher contract. Signs only when the mapper result is clean
         AND its verdict binds the measured source hash, registry scanner_id and the grant rules digest.
-        `result_key` (exact bytes, 32-4096, different from `scan_key`) signs the separate result envelope the
-        broker and authority bridge verify.
+        `result_key` (an exact keyring `KeyEntry` for the registry scanner, usable for signing at now_before and
+        now_after, whose material differs from `scan_key`) signs the separate v3 result envelope the broker and
+        authority bridge verify; the payload carries the entry's `key_id` and `environment`, and its expiry never
+        exceeds the entry's `not_after`. Only `active` entries sign; `verify_only`, `revoked`, expired or ed25519
+        entries are refused before the dispatch is burned. The controller does not check `result_key.environment`
+        against any configured value; the verifier refuses an entry or envelope from another key environment with
+        `environment_mismatch`.
         """
 
         def check(result: object, invocation_id: str, measured_bytes: int, measured_sha256: str) -> ScanVerdict:
@@ -539,7 +556,7 @@ class ScannerController:
         supervisor_epoch: int,
         grant: ScanGrant,
         scan_key: bytes,
-        result_key: bytes,
+        result_key: KeyEntry,
         source_reader: Callable[[], bytes],
         scan_run_runner: Callable[[str], object],
         check: Callable[[object, str, int, str], ScanVerdict],
@@ -563,9 +580,9 @@ class ScannerController:
             ):
                 raise ScannerControllerError("invalid_argument")
             if (
-                type(result_key) is not bytes
-                or not _MIN_KEY_BYTES <= len(result_key) <= _MAX_KEY_BYTES
-                or hmac.compare_digest(result_key, scan_key)
+                type(result_key) is not KeyEntry
+                or result_key.scanner_id != grant.registry.scanner_id
+                or hmac.compare_digest(result_key.material, scan_key)
             ):
                 raise ScannerControllerError("invalid_argument")
             if not callable(source_reader) or not callable(scan_run_runner):
@@ -593,6 +610,9 @@ class ScannerController:
                 remaining_before = None
             if remaining_before is None:
                 raise ScannerControllerError("deadline_denied")
+            if not (result_key.usable_for_signing(_epoch_seconds(now_before))
+                    and result_key.usable_for_signing(_epoch_seconds(now_after))):
+                raise ScannerControllerError("invalid_argument")
 
             # 3. Enforce one-time per-dispatch execution; burn before any callback.
             dispatch_id = grant.dispatch_id
@@ -685,8 +705,7 @@ class ScannerController:
 
             # 10. Sign the result envelope over controller-owned facts only. Its expiry never exceeds the grant's
             # scan expiry nor the verifier's bounded window after the post-scan clock sample.
-            after_delta = now_after - _EPOCH
-            after_ts = after_delta.days * 86_400 + after_delta.seconds
+            after_ts = _epoch_seconds(now_after)
             result_envelope: dict[str, object] | None = None
             try:
                 result_envelope = sign_scan_result(
@@ -703,9 +722,12 @@ class ScannerController:
                         "binaries_sha256": self._image_pin[2],
                         "positive_control": self._launch_binding is not None,
                         "status": "clean",
-                        "expires_at": min(expires_at_ts, after_ts + MAX_TTL_SECONDS),
+                        "expires_at": min(expires_at_ts, after_ts + MAX_TTL_SECONDS, result_key.not_after),
+                        "key_id": result_key.key_id,
+                        "environment": result_key.environment,
                     },
                     result_key,
+                    now=after_ts,
                 )
             except ScanResultEnvelopeError:
                 result_envelope = None

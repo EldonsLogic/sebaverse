@@ -187,31 +187,38 @@ class RuntimeAssets:
 # monkeypatching this name, never through a parameter.
 RUNTIME_ASSETS=RuntimeAssets()
 
-# Server-owned controller result keys, scanner_id -> exact bytes (module state like RUNTIME_ASSETS, not a parameter).
-# Empty until a qualified controller's key is provisioned; tests monkeypatch it. A clean scan is accepted only as
-# a result envelope signed with this key by ScannerController.attest_scan_run (workers/parser/scan_result_envelope).
+# Server-owned controller result keyring (AUTH-048 S1; module state like RUNTIME_ASSETS, not a parameter): a read-only
+# MappingProxyType {(scanner_id, key_id): modules.ingestion.keyring.KeyEntry}. Empty until a qualified controller's key
+# is provisioned; tests monkeypatch it. SCAN_RESULT_KEY_ENVIRONMENT is the configured key-environment identifier
+# (separate from SEBAVERSE_ENV); None refuses everything. A clean scan is accepted only as a v3 result envelope signed
+# by ScannerController.attest_scan_run (workers/parser/scan_result_envelope) with an entry of this keyring.
 SCAN_RESULT_KEYS=MappingProxyType({})
+SCAN_RESULT_KEY_ENVIRONMENT=None
 
 
 def verified_scan_result(envelope,scanner_id,dispatch_id,source_sha256,byte_count,*,assets=None):
     """Verify a controller result envelope against broker-owned facts; return its payload or None.
 
-    Expected values come only from the caller's broker state and the server registry/key map, never the envelope.
-    `assets` lets _process pass the registry snapshot it already checked; default is the live RUNTIME_ASSETS. The key
-    map must be a read-only MappingProxyType of exact 32-4096 byte keys; anything else refuses.
+    Expected values come only from the caller's broker state and the server registry/keyring, never the envelope;
+    the key is selected by the broker's scanner_id and the envelope key_id, and its algorithm comes from the entry.
+    `assets` lets _process pass the registry snapshot it already checked; default is the live RUNTIME_ASSETS. The
+    keyring must be an exact MappingProxyType of KeyEntry values and the key environment must be configured;
+    anything else refuses.
     """
-    keys=SCAN_RESULT_KEYS
-    key=keys.get(scanner_id) if type(keys) is MappingProxyType and type(scanner_id) is str else None
+    keyring=SCAN_RESULT_KEYS
+    environment=SCAN_RESULT_KEY_ENVIRONMENT
     registry=RUNTIME_ASSETS if assets is None else assets
+    if type(keyring) is not MappingProxyType or type(environment) is not str or type(scanner_id) is not str:
+        return None
     digests=registry.scanner_digests(scanner_id,source_sha256) if type(registry) is RuntimeAssets else None
-    if type(key) is not bytes or not 32<=len(key)<=4096 or digests is None:
+    if digests is None:
         return None
     expected={'dispatch_id':dispatch_id,'source_sha256':source_sha256,'byte_count':byte_count,'scanner_id':scanner_id,
               'definitions_sha256':digests[0],'scan_args_sha256':digests[1],'image_id':digests[2],
               'binaries_sha256':digests[3],'positive_control':digests[4]}
     payload=None
     try:
-        payload=verify_scan_result(envelope,key,expected=expected,now=time.time())
+        payload=verify_scan_result(envelope,keyring,expected=expected,environment=environment,now=time.time())
     except ScanResultEnvelopeError:
         payload=None
     return payload

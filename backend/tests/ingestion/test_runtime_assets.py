@@ -81,29 +81,35 @@ class _BytesSub(bytes):
     pass
 
 
-def test_result_key_map_must_be_read_only_with_exact_bounded_byte_keys(monkeypatch):
-    """Positive control first, then every malformed key map or key refuses a correctly signed envelope."""
+def test_result_keyring_must_be_read_only_keyentries_with_a_configured_environment(monkeypatch):
+    """Positive control first, then every malformed keyring, entry or environment refuses a correctly signed envelope."""
     from types import MappingProxyType
     from tests.ingestion import scan_result_fixture as fx
     binding = {'dispatch_id': '11111111-1111-4111-8111-111111111111', 'source_sha256': 'a' * 64, 'byte_count': 10}
+    assert service.SCAN_RESULT_KEY_ENVIRONMENT is None
     monkeypatch.setattr(service, 'RUNTIME_ASSETS', service.RuntimeAssets((_row(),)))
+    entry = fx.result_entry('s.v1')
+    good = fx.signed_result(binding, 's.v1')
 
-    def verify(keys, key_bytes=fx.RESULT_KEY):
+    def verify(keys, environment='synthetic', envelope=good, scanner_id='s.v1'):
         monkeypatch.setattr(service, 'SCAN_RESULT_KEYS', keys)
-        envelope = fx.raw_signed(fx.payload_for(binding, 's.v1'), key=key_bytes)
-        return service.verified_scan_result(envelope, 's.v1', binding['dispatch_id'], 'a' * 64, 10)
+        monkeypatch.setattr(service, 'SCAN_RESULT_KEY_ENVIRONMENT', environment)
+        return service.verified_scan_result(envelope, scanner_id, binding['dispatch_id'], 'a' * 64, 10)
 
-    assert verify(MappingProxyType({'s.v1': fx.RESULT_KEY})) is not None
-    assert verify({'s.v1': fx.RESULT_KEY}) is None
-    assert verify(fx.DictSub({'s.v1': fx.RESULT_KEY})) is None
-    for key in (b'k' * 31, b'k' * 4097, bytearray(b'k' * 32), _BytesSub(b'k' * 32), 'k' * 32, fx.StrSub('k' * 32)):
-        signing = bytes(key) if isinstance(key, (bytes, bytearray)) and 32 <= len(key) <= 4096 else b'k' * 32
-        assert verify(MappingProxyType({'s.v1': key}), signing) is None, key
-    assert verify(MappingProxyType({'s.v1': b'k' * 4096}), b'k' * 4096) is not None
+    ring = fx.keyring(entry)
+    assert verify(ring) is not None
+    # The server default (environment None) refuses even with a correct keyring.
+    for environment in (None, 'staging-x', fx.StrSub('synthetic'), b'synthetic'):
+        assert verify(ring, environment) is None, environment
+    assert verify(dict(ring)) is None
+    assert verify(fx.DictSub(ring)) is None
+    # Legacy bare map {scanner_id: bytes}, or non-KeyEntry values, never verify.
+    assert verify(MappingProxyType({'s.v1': fx.RESULT_KEY})) is None
+    assert verify(MappingProxyType({('s.v1', entry.key_id): fx.RESULT_KEY})) is None
+    # An entry filed under the wrong keyring slot is refused.
+    assert verify(MappingProxyType({('s.v1', entry.key_id): fx.result_entry('other.v1')})) is None
     # A str-subclass scanner id never selects a key.
-    monkeypatch.setattr(service, 'SCAN_RESULT_KEYS', MappingProxyType({'s.v1': fx.RESULT_KEY}))
-    envelope = fx.signed_result(binding, 's.v1')
-    assert service.verified_scan_result(envelope, fx.StrSub('s.v1'), binding['dispatch_id'], 'a' * 64, 10) is None
+    assert verify(ring, scanner_id=fx.StrSub('s.v1')) is None
 
 
 def test_process_uses_the_registry_snapshot_it_checked():

@@ -1,17 +1,24 @@
-"""Synthetic controller-result signing for broker/bridge tests (DEV-010 P3). Synthetic keys only.
+"""Synthetic controller-result signing for broker/bridge tests (DEV-010 P3, AUTH-048 S1). Synthetic keys only.
 
-Stands in for `ScannerController.attest_scan_run` output where a test needs a valid result envelope for a known
-dispatch without running the controller. The key is a fixed synthetic test value granted by monkeypatching
-`service.SCAN_RESULT_KEYS`, never passed to the broker.
+Stands in for `ScannerController.attest_scan_run` output where a test needs a valid v3 result envelope for a known
+dispatch without running the controller. Key material is generated in-process at import (`secrets.token_bytes`), never
+committed or persisted. The keyring is granted by monkeypatching `service.SCAN_RESULT_KEYS` and
+`service.SCAN_RESULT_KEY_ENVIRONMENT`, never passed to the broker.
 """
 import secrets
 import time
 from types import MappingProxyType
 
+from modules.ingestion.keyring import ALG_HMAC_SHA256, KeyEntry, key_fingerprint
 from workers.parser.scan_result_envelope import SCHEMA, binaries_digest, sign_scan_result
 
-RESULT_KEY = b'synthetic-result-key-0123456789abcdef'
-OTHER_RESULT_KEY = b'synthetic-other-result-key-0123456789'
+RESULT_KEY_MATERIAL = secrets.token_bytes(32)
+OTHER_RESULT_KEY_MATERIAL = secrets.token_bytes(32)
+# Compatibility names for existing callers: raw synthetic material, not a KeyEntry.
+RESULT_KEY = RESULT_KEY_MATERIAL
+OTHER_RESULT_KEY = OTHER_RESULT_KEY_MATERIAL
+ENVIRONMENT = 'synthetic'
+NOT_AFTER = 2**40  # far future; tests that exercise not_after pass their own
 DEFINITIONS = 'd' * 64
 SCAN_ARGS = 'e' * 64
 # AUTH-042 P1 (schema v2): synthetic pinned scanner image and binary digests.
@@ -20,17 +27,43 @@ BINARIES = {'usr/bin/clamscan': '8' * 64, 'usr/lib/libclamav.so.12.0.3': '9' * 6
 BINARIES_SHA256 = binaries_digest(BINARIES)
 POSITIVE_CONTROL = True
 V1_SCHEMA = 'sebaverse.scan-result.v1'
+V2_SCHEMA = 'sebaverse.scan-result.v2'
 
 
 def image_row_fields(*, image_id=IMAGE_ID, binaries_sha256=BINARIES_SHA256, positive_control=POSITIVE_CONTROL):
-    """Registry row fields a v2 result envelope is verified against."""
+    """Registry row fields a v2/v3 result envelope is verified against."""
     return {'image_id': image_id, 'binaries_sha256': binaries_sha256, 'positive_control': positive_control}
+
+
+def result_entry(scanner_id, *, status='active', environment=ENVIRONMENT, not_after=NOT_AFTER,
+                 material=RESULT_KEY_MATERIAL, alg=ALG_HMAC_SHA256):
+    """A synthetic keyring entry whose key_id is the material's fingerprint."""
+    return KeyEntry(scanner_id=scanner_id, key_id=key_fingerprint(alg, material), alg=alg, status=status,
+                    environment=environment, not_after=not_after, material=material)
+
+
+def keyring(*entries):
+    return MappingProxyType({(e.scanner_id, e.key_id): e for e in entries})
+
+
+def _material(key):
+    return key.material if type(key) is KeyEntry else key
+
+
+def _entry(scanner_id, key):
+    """An entry from raw material, or the given KeyEntry when it belongs to scanner_id (never rebound silently)."""
+    if type(key) is KeyEntry:
+        if key.scanner_id != scanner_id:
+            raise AssertionError('fixture KeyEntry belongs to another scanner')
+        return key
+    return result_entry(scanner_id, material=key)
 
 
 def payload_for(binding, scanner_id, *, definitions=DEFINITIONS, scan_args=SCAN_ARGS, invocation_id=None,
                 expires_in=60, now=None, image_id=IMAGE_ID, binaries_sha256=BINARIES_SHA256,
-                positive_control=POSITIVE_CONTROL):
+                positive_control=POSITIVE_CONTROL, key=RESULT_KEY, key_id=None, environment=None):
     current = int(time.time() if now is None else now)
+    entry = _entry(scanner_id, key) if key_id is None or environment is None else None
     return {
         'schema': SCHEMA,
         'dispatch_id': binding['dispatch_id'],
@@ -45,15 +78,24 @@ def payload_for(binding, scanner_id, *, definitions=DEFINITIONS, scan_args=SCAN_
         'positive_control': positive_control,
         'status': 'clean',
         'expires_at': current + expires_in,
+        'key_id': entry.key_id if key_id is None else key_id,
+        'environment': entry.environment if environment is None else environment,
     }
 
 
 def signed_result(binding, scanner_id, *, key=RESULT_KEY, **overrides):
-    return sign_scan_result(payload_for(binding, scanner_id, **overrides), key)
+    """Sign with the entry for (scanner_id, key); `key` is raw synthetic material or a KeyEntry for that scanner."""
+    entry = _entry(scanner_id, key)
+    payload = payload_for(binding, scanner_id, key=entry, **overrides)
+    return sign_scan_result(payload, entry, now=int(time.time() if overrides.get('now') is None else overrides['now']))
 
 
 def grant_result_key(monkeypatch, service, scanner_id, key=RESULT_KEY):
-    monkeypatch.setattr(service, 'SCAN_RESULT_KEYS', MappingProxyType({scanner_id: key}))
+    """Install a keyring holding one active synthetic entry for scanner_id and configure the key environment."""
+    entry = _entry(scanner_id, key)
+    monkeypatch.setattr(service, 'SCAN_RESULT_KEYS', keyring(entry))
+    monkeypatch.setattr(service, 'SCAN_RESULT_KEY_ENVIRONMENT', entry.environment)
+    return entry
 
 
 def raw_signed(payload, key=RESULT_KEY):
@@ -61,7 +103,8 @@ def raw_signed(payload, key=RESULT_KEY):
     import hashlib
     import hmac
     from modules.ingestion.contracts import canonical
-    return {'payload': payload, 'signature': hmac.new(key, canonical(payload), hashlib.sha256).hexdigest()}
+    return {'payload': payload,
+            'signature': hmac.new(_material(key), canonical(payload), hashlib.sha256).hexdigest()}
 
 
 class StrSub(str):
@@ -137,13 +180,24 @@ def bad_results(binding, scanner_id):
                                       if k not in ('image_id', 'binaries_sha256', 'positive_control')},
                                    'schema': V1_SCHEMA}),
         'v1_schema_with_v2_fields': resigned(schema=V1_SCHEMA),
+        # AUTH-048 S1: v2 envelopes (no key_id/environment) and v2 schema with v3 fields never verify.
+        'v2_envelope': raw_signed({**{k: v for k, v in p.items() if k not in ('key_id', 'environment')},
+                                   'schema': V2_SCHEMA}),
+        'v2_schema_with_v3_fields': resigned(schema=V2_SCHEMA),
+        'unknown_key_id': raw_signed({**p, 'key_id': '0' * 32}),
+        'missing_key_id': without('key_id'),
+        # Known key_id, wrong material: the lookup succeeds and the MAC fails (signature_mismatch).
+        'wrong_material_known_key_id': raw_signed(dict(p), key=OTHER_RESULT_KEY),
+        'missing_environment': without('environment'),
+        'other_environment': signed_result(binding, scanner_id,
+                                           key=result_entry(scanner_id, environment='staging-other')),
         'expired': signed_result(binding, scanner_id, expires_in=-5),
         'expires_now': signed_result(binding, scanner_id, expires_in=0),
         'far_future': signed_result(binding, scanner_id, expires_in=121),
         'very_far_future': signed_result(binding, scanner_id, expires_in=10**8),
     }
     for field in ('dispatch_id', 'source_sha256', 'invocation_id', 'scanner_id', 'definitions_sha256',
-                  'scan_args_sha256', 'image_id', 'binaries_sha256'):
+                  'scan_args_sha256', 'image_id', 'binaries_sha256', 'key_id', 'environment'):
         value = p[field]
         cases['tamper_' + field] = tampered(field, value[:-1] + ('0' if value[-1] != '0' else '1'))
     cases['tamper_byte_count'] = tampered('byte_count', p['byte_count'] + 1)
