@@ -386,3 +386,30 @@ Founder authorized (chat, 7 December 2026) merging PR 43 into the PR 40 branch, 
 - **Then:** reconcile scanner, parser, isolation and key-provisioning evidence and recommend the single smallest bounded step that demonstrates new end-to-end functionality.
 - **Use (7 Dec):** merged as `22e44efa5a626fce04d243df0d1bc89242c87d00`.
 
+
+## AUTH-051 — S2 bound-launcher diagnostic: preparation only, 7 December 2026
+Founder authorized (chat, 7 December 2026) S2 **preparation**:
+- command-line integration;
+- simulated-container tests;
+- a new diagnostic workflow restricted to one fresh, never-used trigger branch.
+
+Do not push to that trigger branch or execute the diagnostic yet.
+
+**The prepared run must:**
+- use an exact immutable scanner image, and verify its existing provenance and current security evidence before execution;
+- use synthetic fixtures and authored test signatures only (no official definitions, no real uploads);
+- keep containers isolated with the existing resource, network, mount and teardown controls;
+- generate an ephemeral test key inside the run, never logged, persisted or uploaded;
+- exercise the real launcher through the controller and signed-result verification into the release checks, proving clean acceptance and refusal of non-clean, malformed, tampered and replayed results;
+- use an isolated test registry and configuration, without changing production approvals or `approved-assets.json`;
+- preserve bounded diagnostic receipts and cleanup evidence, without secret material.
+
+**Also required:**
+- Define the exact timeout, no-spend limits, stop conditions and the one-attempt/no-retry rule.
+- Do not bypass stale KEV evidence to meet a deadline.
+- Get independent review of the final source and workflow.
+- Check the pending CI on `f1567b1d`, run the preparation tests and follow ordinary preparation CI to completion.
+- Update the handover, push the preparation branch, verify remote SHAs and confirm the reserved trigger ref stays absent.
+- Return one activation question.
+
+**Unchanged:** PR 40 stays unmerged and every qualification hold is unchanged.
