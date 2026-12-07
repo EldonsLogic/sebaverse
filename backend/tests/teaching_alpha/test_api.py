@@ -247,7 +247,7 @@ def test_connected_session_evidence_source_and_replay(browser, hints, fresh, exp
         assert marker not in json.dumps(view)
     if hints:
         action('hint')
-        assert view['question']['hint_used'] and view['question']['hints']
+        assert view['question']['hint_used'] and view['question']['hints'] == list(lessons.get(LESSON['lesson_id']).items[0].hints)
         error(post(browser, 'action', cmd(view['revision'], 'hint', command_id='extra-hint'), token), 409, 'invalid_action')
     answer = action('answer', 'b')
     assert view['feedback']['correct'] is True

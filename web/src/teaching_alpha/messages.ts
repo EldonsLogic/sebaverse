@@ -37,6 +37,7 @@ export const copy = {
   hint: 'عايز تلميح؟',
   hintAnother: 'عايز تلميح كمان؟',
   hintShown: 'استخدمت تلميح',
+  hintsAllShown: 'استخدمت كل التلميحات',
   hintProgress: (used: string, limit: string) => `تلميح ${used} من ${limit}`,
   nextQuestion: 'جرّب السؤال الجديد',
   viewSummary: 'شوف الملخّص',

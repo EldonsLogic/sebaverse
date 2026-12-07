@@ -350,7 +350,7 @@ export function TeachingAlpha() {
                       aria-controls="alpha-hint-text" aria-expanded={question.hint_used}
                       aria-disabled={!question.hint_allowed || controlsLocked}
                       onClick={() => { if (!controlsLocked && question.hint_allowed) action({ action: 'hint' }); }}>
-                      {!question.hint_allowed ? copy.hintShown : question.hint_used ? copy.hintAnother : copy.hint}
+                      {!question.hint_allowed ? (question.hint_limit > 1 ? copy.hintsAllShown : copy.hintShown) : question.hint_used ? copy.hintAnother : copy.hint}
                     </button>
                     {question.hints.length > 0 && question.hint_limit > 1 && (
                       <span className="alpha-hint-progress" data-alpha-hint-progress>

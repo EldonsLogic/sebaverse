@@ -138,7 +138,8 @@ function isQuestion(value: unknown): value is Question {
   return (phase === 'guided' || phase === 'practice') && text(prompt) && answerShape
     && typeof hint_allowed === 'boolean' && typeof hint_used === 'boolean'
     && integer(hint_limit, 0, 8)
-    && Array.isArray(hints) && hints.length <= 8 && hints.every((hint) => text(hint));
+    && Array.isArray(hints) && hints.length <= 8 && hints.every((hint) => text(hint))
+    && typeof hint_limit === 'number' && hints.length <= hint_limit && (!hint_allowed || phase === 'guided');
 }
 
 function isAttempt(value: unknown): value is Attempt {

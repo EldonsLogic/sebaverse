@@ -19,8 +19,6 @@ from .types import (
 )
 
 
-# Every demonstration-reviewed lesson must list the review actually performed (AUTH-056).
-REQUIRE_REVIEWER = True
 
 REVIEW_STATUS = 'demonstration-reviewed'
 REVIEWER_KINDS = ('ai', 'educator', 'native_speaker')
@@ -50,7 +48,7 @@ def _check_review(lesson):
             _text(getattr(reviewer, name)) for name in ('name', 'scope', 'date', 'receipt')
         ):
             _fail('invalid_reviewer')
-    if REQUIRE_REVIEWER and not review.reviewers:
+    if not review.reviewers:
         _fail('missing_reviewer')
     kinds = {reviewer.kind for reviewer in review.reviewers}
     if type(review.educator_reviewed) is not bool or type(review.native_speaker_reviewed) is not bool:
@@ -149,12 +147,24 @@ def _check_lesson(lesson_id, lesson):
         _fail('content_changed_after_review')
 
 
+
+def _check_distinct_review_refs(lessons):
+    """Two lessons must not share one review reference (AUTH-056 review finding 4)."""
+    seen = set()
+    for lesson in lessons.values():
+        refs = {record.get('reviewer_ref') for record in lesson.bundle['records']}
+        if refs & seen:
+            _fail('reviewer_ref_shared')
+        seen |= refs
+
+
 def validate_lessons(lessons):
     """Fail closed unless every lesson in the registry is complete, approved and unchanged since review."""
     if not isinstance(lessons, Mapping) or not lessons:
         _fail('invalid_registry')
     for lesson_id, lesson in lessons.items():
         _check_lesson(lesson_id, lesson)
+    _check_distinct_review_refs(lessons)
     return lessons
 
 
@@ -167,3 +177,4 @@ def get(lesson_id):
     if type(lesson_id) is not str:
         return None
     return LESSONS.get(lesson_id)
+

@@ -471,3 +471,14 @@ def test_full_walk_summary_and_no_leaks(lesson_id, hints, first, second, keys, a
     for body in learner.bodies:
         for marker in markers:
             assert marker not in body, marker
+
+
+def test_action_cap_refuses_without_change(monkeypatch):
+    monkeypatch.setattr(service, 'MAX_ACTIONS', 2)
+    learner = Learner()
+    learner.start(FRACTIONS)
+    learner.act('continue')
+    learner.act('hint')
+    before = learner.state()
+    error(learner.post('action', learner.command('answer', choice='b')), 429, 'action_limit')
+    assert learner.state() == before

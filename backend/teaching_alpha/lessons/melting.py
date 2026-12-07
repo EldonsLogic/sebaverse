@@ -133,7 +133,7 @@ LESSON = Lesson(
         ),
         educator_reviewed=False,
         native_speaker_reviewed=False,
-        content_sha256='953695085e3a7f596f42bd0fbd83417325d56c1b98defa19b9fc229d6a456eeb',
+        content_sha256='7ccf7ec6d5a598f80ed431a08197515f0c185f83a892337968881eae278e226f',
     ),
     edition_id=EDITION_ID,
     objective_id=OBJECTIVE_ID,

@@ -145,9 +145,8 @@ def test_registry_rejects_missing_review(lesson_id):
 
 
 @pytest.mark.parametrize('lesson_id', [FRACTIONS, MELTING])
-def test_registry_requires_reviewer_when_enabled(monkeypatch, lesson_id):
-    monkeypatch.setattr(lessons, 'REQUIRE_REVIEWER', True)
-    validate_lessons({FRACTIONS: LESSONS[FRACTIONS]})
+def test_registry_always_requires_a_reviewer(lesson_id):
+    assert not hasattr(lessons, 'REQUIRE_REVIEWER')
     lesson = LESSONS[lesson_id]
     assert_rejected(resign(replace(lesson, review=replace(lesson.review, reviewers=()))), 'missing_reviewer')
 
@@ -413,3 +412,12 @@ def test_numeric_empty_is_refused_by_grader(value):
     # The 400 for empty and 17-character values belongs to the service/view (backend agent), before grading.
     with pytest.raises(AssessmentError, match='invalid_submission'):
         grade_submission(*_melting_numeric(), value)
+
+
+def test_registry_rejects_shared_review_refs():
+    fractions = LESSONS[FRACTIONS]
+    twin = resign(replace(fractions, lesson_id='fractions-twin'))
+    with pytest.raises(LessonRegistryError) as caught:
+        validate_lessons({FRACTIONS: fractions, 'fractions-twin': twin})
+    assert str(caught.value) == 'reviewer_ref_shared'
+    validate_lessons(LESSONS)

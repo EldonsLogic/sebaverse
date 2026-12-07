@@ -84,6 +84,7 @@ def learner_visible_digest(lesson):
     source_text = [record.get('content') for record in lesson.bundle['records'] if record.get('kind') == 'material']
     visible = {
         'lesson_id': lesson.lesson_id, 'version': lesson.version, 'subject': lesson.subject, 'title': lesson.title,
+        'art': lesson.art,
         'summary': lesson.summary, 'intro_title': lesson.intro_title, 'intro_body': lesson.intro_body,
         'source_title': lesson.source_title, 'explanation_title': lesson.explanation_title,
         'source_text': source_text, 'summary_note': lesson.summary_note,
