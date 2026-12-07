@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "authority": "AUTH-051",
+  "status": "pass",
+  "checked_at_utc": "2026-12-07T15:34:48.536208+00:00",
+  "recipe": {
+    "dockerfile_sha256": "c91856e113b15d549b158bddc4cce7bb09210a6263f70a1881173d4329a0e3b0",
+    "parent_platform_manifest_digest": "sha256:0f49f331d9212aff11b932863be4eb01cdf962969aa86dab7d1ee21ac6f5f52b",
+    "parent_config_digest": "sha256:3ea06e4cb95e726ea6c6cc4377570ac4c4050d78710004cbd631ca809daf7e8e",
+    "parent_layer_digest": "sha256:881fc932939efef04ca120ad44bbd2c0917851eb247aa4995428afb1e80ede17"
+  },
+  "archive_sha256": "33e6571f35b53865d29dbfbd3f74d4d5896b05270debd694b3dd492ad2830966",
+  "image_digests": {
+    "index_digest": "sha256:542f5874fa5e528ad2d319156b742714c6b7a0b94716604bdf61400600b503dd",
+    "platform_manifest_digest": "sha256:1a81d9492810c87db078bb263ff5fa40d86f8d0c50c108ae0678415c37b44366",
+    "config_digest": "sha256:01fb2afd69406d1a0c458d9bb0d3ef1548e7ebc8fd70bff6d2723ce6a5afae16"
+  },
+  "scan_summary_created_at_utc": "2026-12-07T15:34:48.452350+00:00",
+  "kev_pin_sha256": "5fe4ecef32f109eb610d1f1b1d80c12882fadd506cc124eb696069afaae50c66",
+  "kev_catalog_version": "2026.12.04",
+  "kev_date_released": "2026-12-04T18:49:17.5459Z",
+  "embedded_inventory_inconclusive": true,
+  "github_sha": "394e5e6a0af3c11af9546da395c6a92438d1c791",
+  "note": "Pre-execution check only. Medium matches are recorded in scan-summary.json; nothing is qualified. embedded_inventory_inconclusive=true means components statically embedded in binaries were not fully inventoried, so the zero-severity result does not cover them."
+}

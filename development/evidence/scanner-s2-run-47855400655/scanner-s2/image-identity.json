@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "authority": "AUTH-051",
+  "image_id": "sha256:1a81d9492810c87db078bb263ff5fa40d86f8d0c50c108ae0678415c37b44366",
+  "matches": [
+    "platform_manifest_digest"
+  ],
+  "archive_sha256": "33e6571f35b53865d29dbfbd3f74d4d5896b05270debd694b3dd492ad2830966"
+}

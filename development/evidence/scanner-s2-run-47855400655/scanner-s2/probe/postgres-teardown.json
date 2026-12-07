@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "authority": "AUTH-051",
+  "status": "pass",
+  "errors": [],
+  "scope": "task-owned relay/container/network/credential/home only"
+}

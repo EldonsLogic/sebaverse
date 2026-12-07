@@ -1,0 +1,10 @@
+{
+  "catalogVersion": "2026.12.04",
+  "count": 1814,
+  "dateReleased": "2026-12-04T18:49:17.5459Z",
+  "duplicate_cve_count": 0,
+  "fetched_at": "2026-12-07T13:56:38.971476Z",
+  "sha256": "ae395f250f83324e35fc64c4622d654a16646d6e0de9db652c7c74efc796d7e6",
+  "source_url": "https://raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json",
+  "unique_cve_count": 1814
+}

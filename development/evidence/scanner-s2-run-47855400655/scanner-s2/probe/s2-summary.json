@@ -1,0 +1,139 @@
+{
+  "authority": "AUTH-051",
+  "canary_sha256": "523b6e78a85141e97269063342bf4a01fcb2122645ca8594f9e5ce6764b72818",
+  "cases": [
+    {
+      "case": "clean-accepted",
+      "expected": "accepted",
+      "gate_clean": true,
+      "outcome": "accepted",
+      "spends": 1
+    },
+    {
+      "case": "clean-parser-release",
+      "expected": "released",
+      "outcome": "released"
+    },
+    {
+      "case": "replay-same-bridge",
+      "expected": "invalid_argument",
+      "outcome": "invalid_argument",
+      "spends": 1
+    },
+    {
+      "case": "replay-new-bridge-and-gate",
+      "expected": "invalid_argument",
+      "gate_clean": false,
+      "outcome": "invalid_argument",
+      "spends": 1
+    },
+    {
+      "case": "replay-fresh-invocation-same-dispatch",
+      "expected": "invalid_argument",
+      "gate_clean": false,
+      "outcome": "invalid_argument",
+      "spends": 1
+    },
+    {
+      "case": "tampered-payload-field",
+      "expected": "invalid_argument",
+      "outcome": "invalid_argument",
+      "spends": 0
+    },
+    {
+      "case": "tampered-signature",
+      "expected": "invalid_argument",
+      "outcome": "invalid_argument",
+      "spends": 0
+    },
+    {
+      "case": "tampered-then-original-accepted",
+      "expected": "accepted",
+      "gate_clean": true,
+      "outcome": "accepted",
+      "spends": 1
+    },
+    {
+      "case": "wrong-key",
+      "expected": "invalid_argument",
+      "outcome": "invalid_argument",
+      "spends": 0
+    },
+    {
+      "case": "wrong-key-environment",
+      "expected": "invalid_argument",
+      "gate_clean": false,
+      "outcome": "invalid_argument",
+      "spends": 0
+    },
+    {
+      "case": "non-clean-controller-refuses",
+      "expected": "verdict_rejected:infected",
+      "outcome": "verdict_rejected:infected",
+      "spends": 0
+    },
+    {
+      "case": "non-clean-unsigned-result",
+      "expected": "invalid_argument",
+      "outcome": "invalid_argument",
+      "spends": 0
+    },
+    {
+      "case": "non-clean-parser-release",
+      "expected": "refused",
+      "gate_clean": false,
+      "outcome": "refused"
+    },
+    {
+      "case": "malformed-empty",
+      "expected": "invalid_argument",
+      "outcome": "invalid_argument",
+      "spends": 0
+    },
+    {
+      "case": "malformed-no-signature",
+      "expected": "invalid_argument",
+      "outcome": "invalid_argument",
+      "spends": 0
+    },
+    {
+      "case": "malformed-wrong-schema",
+      "expected": "invalid_argument",
+      "outcome": "invalid_argument",
+      "spends": 0
+    },
+    {
+      "case": "malformed-not-a-dict",
+      "expected": "invalid_argument",
+      "outcome": "invalid_argument",
+      "spends": 0
+    }
+  ],
+  "definitions_created_at": "2026-12-07T15:36:00+00:00",
+  "definitions_files": {
+    "s2.hdb": "03acdddc87a61ae0e47e484ea56a9e946577ba73d4917717a0a2f6287a159a89",
+    "s2.ndb": "cc719eebd5ce833406325c933555694abfbad0eec15e63db6175ff2c7cc88e5f"
+  },
+  "fixtures_sha256": {
+    "clean": "747ca54b9097688412ded131f793c36b45b98b0c4a071dda3398eccde55f50b1",
+    "hit": "f07b310b7abacec4d3cbb11c0dace3500bcb6ceb9b417079417f2868b8a8c83e"
+  },
+  "github_sha": "394e5e6a0af3c11af9546da395c6a92438d1c791",
+  "image_id": "sha256:1a81d9492810c87db078bb263ff5fa40d86f8d0c50c108ae0678415c37b44366",
+  "keys": "generated in process memory; never written; checked absent from output",
+  "launch_receipts": [
+    "bound-launch-0f93d3864ccd8944ef7e3a857352319b.json",
+    "bound-launch-3edf759b21701891ab6c4664c800353a.json",
+    "bound-launch-61b64e21318357672ee5437862a7eb5e.json",
+    "bound-launch-bb9c10c54160156ed3df4373b0639046.json",
+    "bound-launch-d8b2718ca186787451c029ce8a3dff42.json",
+    "bound-launch-f999e18ead01b3ad14c550fc13685dd1.json"
+  ],
+  "mode": "real",
+  "note": "S2 diagnostic. Simulated mode starts no container and is not scanner evidence. Real mode is one diagnostic run on authored signatures and synthetic fixtures; it qualifies nothing.",
+  "parser_executed": false,
+  "problems": [],
+  "scanner_id": "s2-bound-clamav-diagnostic.v1",
+  "scanner_qualified": false,
+  "schema_version": 1
+}
