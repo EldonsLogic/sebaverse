@@ -1,6 +1,6 @@
 # Draft enquiry on official ClamAV database licensing (AUTH-054). Not sent.
 
-**Status: DRAFT FOR FOUNDER APPROVAL. Not sent.** No message, subscription or post has been made. This enquiry addresses only
+**Status: HELD by founder (AUTH-055, 7 December 2026). Not sent.** Do not subscribe or send without a new decision. No message, subscription or post has been made. This enquiry addresses only
 the definitions-rights rows (assessment `README.md` §7 rows 5–6, §10 Q1–Q2). Every other open row of the scanner checklist is
 unchanged, and no qualification is implied.
 

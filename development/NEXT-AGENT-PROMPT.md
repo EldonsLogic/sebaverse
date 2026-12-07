@@ -1,9 +1,9 @@
-# Continue Sebaverse (DEV-010) after AUTH-053
+# Continue Sebaverse after AUTH-055 (tutoring journey focus)
 
 Self-contained prompt for Antigravity, Codex or Claude; no chat history needed.
 
 ## Setup
-- Repo `/Users/eldon/Documents/Sebaverse`. Branches: PR 40 `codex/pdf-worker-glibc-base-proposal-2026-12-06` (stacked on PRs 32-39); S2 records `codex/s2-bound-launcher-prep-2026-12-07` (head `b52bbf4a`); AUTH-053 `codex/clamav-definitions-rights-2026-12-07` (latest; all unmerged). Never push to `main`, never force-push, feature branches only, no attribution lines in commits or PR text. Do not merge held PRs #20-23.
+- Repo `/Users/eldon/Documents/Sebaverse`. Branches: PR 40 `codex/pdf-worker-glibc-base-proposal-2026-12-06` (stacked on PRs 32-39); S2 records `codex/s2-bound-launcher-prep-2026-12-07` (head `b52bbf4a`); AUTH-053/054 `codex/clamav-definitions-rights-2026-12-07` (head `094190a7`); AUTH-055 `codex/tutoring-journey-2026-12-07` (latest; all unmerged). Never push to `main`, never force-push, feature branches only, no attribution lines in commits or PR text. Do not merge held PRs #20-23.
 - Read `AGENTS.md`, `development/CURRENT-STATE.md`, `development/QUALITY-BAR.md`, `development/ACTIVE-HANDOFF.md`; run `python3 tools/brief.py DEV-010`. Verify Git state and CI yourself; do not trust this file. Run Python on downloaded data with `-I`, in new empty directories.
 
 ## State (6 December 2026; later items below run to 7 December, AUTH-053)
@@ -72,7 +72,7 @@ Software-only work:
    - ~~Pending founder decision~~ (resolved: AUTH-053 did the assessment, item 12). Was: the next step toward scanner qualification (R040), recommended: a records-only rights and provenance assessment of official ClamAV definitions; alternatives are a software-only follow-up (typed refusal reasons in the probe, the review nits) or R1 key custody.
    - Do not re-run S2, push or recreate that ref, download official definitions, change the registry or approved-assets, or claim qualification without a new authorization.
 12. AUTH-053 (7 Dec): records-only definitions rights/provenance assessment done: `development/evidence/clamav-definitions-rights-assessment-2026-12-07/README.md`. Database licence and commercial-use terms are **unresolved** (no statement found; a `COPYING` member inside the containers is unread). Definitions rights are one blocker among several (§7).
-   - AUTH-054: enquiry drafted, **not sent**: `development/evidence/clamav-definitions-rights-assessment-2026-12-07/enquiry-draft.md` (recipient `clamav-users@lists.clamav.net`, public archive). Awaiting founder approval; the founder sends it.
+   - AUTH-054: enquiry drafted, **not sent, held under AUTH-055** (no subscribe/send): `development/evidence/clamav-definitions-rights-assessment-2026-12-07/enquiry-draft.md` (recipient `clamav-users@lists.clamav.net`, public archive). Held; the founder decides later whether to send.
    - Recommended next decision (was): a founder-approved written enquiry to the ClamAV/Cisco Talos team on database licensing for internal commercial SaaS scanning (an external send; needs explicit approval of recipient and text). Alternatives: an authorized one-time FreshClam download to read only the `COPYING` member (no redistribution, no commit or artifact), or a software-only follow-up (internal reason codes, `--pull=never`, tmpfs `nodev`, `--memory-swap`).
    - Do not download definitions, contact Cisco/ClamAV, run a scanner or claim qualification without that authorization.
 13. AUTH-055 (7 Dec): ClamAV enquiry **held**; focus is the tutoring journey. The connected alpha (`development/CONNECTED-ALPHA.md`) is the working journey (re-verified). Pending founder decision: AUTH-056 in `development/evidence/tutoring-journey-next-step-2026-12-07.md` §3. Do not change `backend/teaching_alpha/` or `web/src/teaching_alpha/` source without it.

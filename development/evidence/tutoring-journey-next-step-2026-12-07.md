@@ -39,65 +39,108 @@ Checks run on 7 December 2026:
   and ledger have no subject strings.
 - The **alpha wrapper is not**. The lesson, item order, two-event summary, choice-only answer route, copy and the fractions
   illustration are hard-coded in:
-  - `service.py` l.17–23, l.141–164, l.209–216, l.264–283;
+  - `content.py` l.7–17, l.51–96 (lesson text and items); `service.py` l.141–164, l.209–216, l.264–283;
   - `views.py` l.153–163;
   - `web/src/teaching_alpha/messages.ts`;
   - `TeachingAlpha.tsx` l.36–47.
 
   A second lesson cannot run without source changes.
-- The repository already has reviewed authored multi-subject fixtures in `evals/fixtures/curriculum-v1.json` (DEV-007,
-  done): quantitative, science and language (German) profiles, items and rubrics. The alpha bundle itself is not passed
-  through `curriculum/contracts.py` `validate_bundle` (l.250).
+- The repository has authored multi-subject fixtures in `evals/fixtures/curriculum-v1.json` (DEV-007): quantitative,
+  science and language (German) profiles, items and rubrics. Every record is `status: draft` with `reviewer_ref: null`:
+  they are authored schema fixtures, **not reviewed content**. The proposed lesson is **new original content** that follows
+  that schema; it does not reuse the fixture text.
+- The alpha does not call `curriculum/contracts.py` `validate_bundle` (l.250) at runtime. A read-only run on 7 December
+  2026 showed the current fractions `content.BUNDLE` **passes** it, so requiring validation does not conflict with keeping
+  that lesson unchanged.
 - **Approval boundary.** AUTH-023 permits "fixed original content" only, and the evidence records that both correction
   allowances are used: "no further source changes without a fresh scoped decision"
   (`evidence/connected-alpha-2026-11-29.md` l.15). So the next step needs a new decision. It does not reopen any settled
   decision.
 
-## 3. Proposed decision: AUTH-056 (not yet authorized)
+## 3. Proposed decision (proposal only; would be recorded as AUTH-056 if approved)
 **Content-driven local alpha with a second-subject demonstration lesson.** This is a bounded extension of the AUTH-023
-alpha.
+alpha. Each lesson keeps the existing two-item shape: **item 1** is a guided item with hints, and **item 2** is a fresh
+independent item without hints. The summary still reads exactly two evidence events (`service.py` l.155).
 
 **Scope**
-1. **Backend (`backend/teaching_alpha/`, `backend/tests/teaching_alpha/`).**
-   - Replace the hard-coded lesson with an allowlisted **lesson registry** of authored bundles keyed by `lesson_id`.
-     `start` takes a `lesson_id` from that allowlist and never a client-supplied bundle.
-   - Derive the item sequence (guided item with a hint ladder, then a fresh independent item) and the summary from
-     the bundle, not from constants.
-   - Keep the existing fractions lesson byte-for-byte equivalent in learner-visible behaviour.
-2. **Second demonstration lesson.**
-   - One short original **science** lesson authored to the `curriculum-v1` schema: an explanation with a source card,
-     one guided item with hints, and one fresh independent item, graded by existing rubric types.
-   - Use `choice.v1`, plus one `numeric.v1` or `exact-set.v1` item only if the typed-answer route below is in scope.
-   - Arabic, Egyptian register, consistent with the existing lesson. It is demonstration content, not curriculum
-     coverage.
-3. **Typed answers.** Add one strictly validated `answer` field type for numeric or exact-set submissions (bounded length,
-   no free text to any model), graded by the existing grader. Choice answers keep their current validation.
-4. **Validation.** Every registry bundle must pass `curriculum.contracts.validate_bundle` at load, and fail closed
-   otherwise.
-5. **Frontend (`web/src/teaching_alpha/`, `web/vite.alpha.config.mjs`).**
-   - A lesson picker on the alpha start page.
-   - Lesson copy comes from the server response.
-   - The fractions illustration is shown only for that lesson. A neutral layout serves lessons without art.
-   - Same tokens and accessibility standard.
-6. **Browser checks (`tools/browser/alpha-smoke.mjs`).** Extend the checks to both lessons.
+1. **Lesson registry (`backend/teaching_alpha/`).**
+   - Replace the hard-coded lesson with an allowlisted registry of authored bundles keyed by `lesson_id`. `start` takes a
+     `lesson_id` from that allowlist and never a client-supplied bundle.
+   - Derive item order, hint text, feedback and summary labels from the bundle. There are no lesson-specific branches in
+     `service.py` or `views.py`.
+2. **Science demonstration lesson.** New original content authored to the `curriculum-v1` schema; it does not reuse the
+   draft fixture text. Arabic in the Egyptian register, matching the existing lesson. It is demonstration content, not
+   curriculum coverage.
+   - Explanation and source card on melting as a physical change, in which mass is conserved.
+   - Item 1 (`choice.v1`, up to 2 hints): is melting ice a physical or a chemical change?
+   - Item 2 (`numeric.v1`, no hints): "50 g of ice melts completely in a closed container. What is the mass of the water in
+     grams?" The rubric is fixed as `expected` 50, `tolerance` 0, `unit` null. It asks for reasoning (conservation), not
+     recall.
+3. **Typed numeric answer (item 2 only).**
+   - Request schema: `answer` actions carry **either** `choice` (a/b/c, as now) **or** `value`. `value` is a string of at
+     most 16 characters, enforced in the alpha layer. The view chooses the field from the current item's grader. A request
+     carrying both fields, or the wrong one for the item, gets `invalid_request`.
+   - Grading uses the existing `numeric.v1` behaviour (`grader.py` l.84–96, l.140–195):
+     - absolute tolerance;
+     - leading `+`/`-` accepted;
+     - Western (0–9) and Arabic-Indic (٠–٩) digits accepted, as is the `٫` decimal mark;
+     - internal spaces, thousands separators, scientific notation, the Arabic comma (`،`) and Persian-variant digits
+       rejected as unparseable, which grades as incorrect with feedback.
+4. **Hint ladder (generic service change).**
+   - The service's hint gate (`service.py` l.273) changes from "only in `practice` with no hints yet" to "on item 1 while
+     revealed hints are fewer than the bundle's hint count". The bundle's hint count is 1–2 and stays within
+     `MAX_HINTS_PER_ITEM = 3` (`state_machine.py` l.27).
+   - The fractions lesson keeps exactly one hint, so its learner-visible flow is unchanged.
+   - **Hints never state the answer**: an authored-content rule that review checks. The fresh item is unhinted, so the
+     learner must finish the last step alone.
+5. **Content status and review.**
+   - The state machine and grader accept only `approved` items and rubrics (`grader.py` l.71–74, `state_machine.py`
+     l.245–246). As in AUTH-023 (`content.py` l.33–34), the new bundle carries `status: approved` with
+     `reviewer_ref: review.auth-056-local-fixture`.
+   - That ref means only "checked for this local demonstration". It is **not** educator, curriculum or native-speaker
+     review, and the records say so.
+   - Science facts, numeric rubric values and the hint/answer rule are checked by root and by the independent AI review.
+     Egyptian-Arabic register review by a native human reviewer is **open** and named as a limitation.
+6. **Validation.** Every registry bundle must pass `curriculum.contracts.validate_bundle` when the server starts, or the
+   alpha refuses to start. The current fractions bundle already passes (§2).
+7. **Frontend (`web/src/teaching_alpha/`, `web/alpha/`, `web/vite.alpha.config.mjs`).**
+   - Allowed UI changes:
+     - a lesson picker on the start page;
+     - a numeric input (`inputmode="decimal"`, visible label, RTL-safe digit entry, result announced to screen readers);
+     - a neutral layout for lessons without art.
+   - Lesson copy comes from the server. The fractions illustration appears only for that lesson.
+   - After the picker, the fractions lesson's learner-visible flow and copy are equivalent to today's.
+8. **Browser checks (`tools/browser/alpha-smoke.mjs`).**
+   - First run the **unmodified** 34 fractions assertions behind a picker shim. Then add the new checks. Record the diff of
+     the check list.
+9. **Base branch.** A new branch from `main`, where the alpha lives, not the held PR 40 ingestion stack. This keeps the
+   work independent of that stack's KEV pin date: skeleton goes red there after 2026-12-14T13:56Z without a refresh.
 
 **Acceptance criteria**
-- **Both lessons** run through the same start, continue, hint, answer and summary flow, with no lesson-specific branches in
+- **Same flow for both lessons:** start, continue, hint, answer and summary, with no lesson-specific branches in
   `service.py` or `views.py`.
 - **Server authority.**
   - Answer keys and rubric configs are absent from every response.
   - The client cannot select an unlisted lesson, item, rubric or bundle.
   - An unknown `lesson_id` gets the same uniform refusal.
-- **Evidence classes.** Hinted attempts are recorded as **assisted** and unhinted as **independent** for both lessons. The
-  summary makes no mastery, score or retention claim.
-- **Invalid content fails closed.** A registry bundle that fails `validate_bundle` stops the alpha from starting (negative
-  test).
-- **Typed answers.** Over-long, non-numeric or malformed input gets a uniform `invalid_request`; an equivalent numeric form
-  is graded per `numeric.v1`.
+- **Hints.**
+  - Each revealed hint is recorded, and any hint makes the item-1 attempt **assisted**.
+  - A hint request beyond the bundle's count, or on item 2, is refused without changing state.
+  - The fractions lesson offers exactly one hint.
+- **Numeric answers.**
+  - `50` and `٥٠` are graded correct; `49` is graded incorrect with feedback.
+  - Over 16 characters, both fields, or the wrong field for the item gets uniform `invalid_request`.
+  - `5,0`, `5 0` and `5e1` are graded as unparseable or incorrect, never correct.
+- **Summary.** Outcomes and assistance only, with no mastery, score or retention claim, for both lessons.
+- **Fail closed.** A registry bundle that fails `validate_bundle`, or a record that is not approved, stops the alpha from
+  starting (negative tests).
+- **Memory bounds unchanged:** `_SESSION_LIMIT = 20` and the 30-minute TTL (`service.py` l.17–18). A concurrency test
+  shows the 21st session is refused, whichever lesson it is for.
 - **Regression.**
-  - The existing 15 backend tests and 34 browser checks still pass, extended to the new lesson (the browser checks cover
-    the second lesson at 360, 390, 768 and 1440 px, keyboard focus on stage change, RTL and no term/operator wrapping in
-    worked expressions).
+  - The existing 15 backend tests pass unchanged.
+  - The unmodified 34 browser assertions pass for fractions through the picker shim.
+  - New browser checks pass for the science lesson at 360, 390, 768 and 1440 px: keyboard focus on stage change, RTL,
+    numeric input accessibility, and no wrapping of worked expressions.
   - The default app build and the AUTH-017 demo are unchanged.
   - The documentation checks pass.
 - **Unchanged limits:**
@@ -106,13 +149,14 @@ alpha.
   - no model, provider or paid calls;
   - no uploads or real people;
   - loopback only and default-disabled.
-- **Review.** An independent AI review of the source and tests (recorded as AI), with corrections applied before the
-  commit.
+- **Review.** An independent AI review of the source, tests and authored content (recorded as AI), with corrections
+  applied before the commit.
 - **Budget.** Two engineering days and at most two correction cycles, as for AUTH-023.
 
 **Ownership (concurrent agents, disjoint files):**
-- **backend worker:** `backend/teaching_alpha/`, `backend/tests/teaching_alpha/`.
-- **content author:** the new lesson bundle module only. Its arithmetic and science facts are checked by root.
+- **backend worker:** `backend/teaching_alpha/{service,views,urls}.py`, `backend/tests/teaching_alpha/`.
+- **content author:** a new `backend/teaching_alpha/lessons/` package, holding the existing fractions content moved
+  unchanged and the science bundle.
 - **frontend worker:** `web/src/teaching_alpha/`, `web/alpha/`, `web/vite.alpha.config.mjs`.
 - **review agent:** `tools/browser/alpha-smoke.mjs` and the review receipt.
 - **root:** integrates and owns the records.
@@ -120,9 +164,16 @@ alpha.
 **Not included:**
 - DEV-013 activation, AG-UI or SSE, persistence or accounts;
 - parent reports;
+- retry after a wrong answer;
+- `exact-set.v1` answers;
 - F3 or F4 phase passes;
 - any upload or scanner work (a separate held workstream);
 - normal app integration or deployment.
+
+**Review of this proposal:** independent AI review (fresh read-only agent; not human), ACCEPT WITH CORRECTIONS: 3 blocking
+(two-item numbering, a single-hint service gate, approval status of the new content), 4 should-fix and 5 missing criteria.
+All are addressed in this version. The §2 citation that pointed `service.py` l.17–23 at lesson content was corrected; those
+lines are session limits.
 
 ## 4. Unchanged holds
 - The scanner is **not qualified**. The official definitions-rights question is open (assessment
