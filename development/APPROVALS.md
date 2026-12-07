@@ -513,3 +513,18 @@ Conditions stated by the founder:
 Implementation contract: `development/content-driven-alpha-contract.md` (baseline deviation from §3 item 9 recorded there).
 
 Use note (7 December 2026): built within the stated limits on `codex/content-driven-alpha-2026-12-07`; no dependency, account, persistence, AI call, upload, real learner or spend. Correction cycles used: content 1 of 2, code 1 of 2. Reviews were AI only (named in the lesson records and `evidence/content-driven-alpha-2026-12-07/`); no educator or native-speaker review. No F3/F4 gate passed. PR 40 unmerged.
+
+## AUTH-057 — Two bounded refinements to the local teaching alpha, 7 December 2026
+Founder authorized (chat, 7 December 2026) a new follow-up, separate from AUTH-056, preserving the completed AUTH-056
+checkpoint `15c93391`:
+1. Replace the melting question that gives away "50" with a prediction-and-reason task requiring application of
+   conservation of mass; keep the closed-container assumption explicit, server-side grading and Arabic/Western digit
+   support.
+2. Stack answer choices on narrow mobile screens, with readable text, clear selection and adequate touch targets.
+
+Conditions: no other feature expansion; keep the lesson picker, fractions experience and honest assisted/independent
+summaries. Independent content and code review; relevant backend tests and browser checks at the existing widths. Human
+educator and native-speaker review remain outstanding and AI review does not substitute for them. Existing no-spend,
+no-new-dependency and local-only limits apply; no uploads, accounts, saved progress, AI calls, deployment or PR 40 merge.
+Complete, follow final CI, update the handover, verify the pushed SHA, return the link and results.
+Branch: `codex/alpha-refinements-2026-12-07` from `15c93391`.
