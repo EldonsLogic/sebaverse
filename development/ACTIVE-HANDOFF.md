@@ -80,14 +80,21 @@ Restart snapshot. Historical checkpoints are in Git history and `development/evi
   - **Retention:** U25/AUTH-015 are preserved and the code matches them. The remaining founder/G3 gap is the fields, access and lifetime of post-purge records, plus backup expiry and replay after restore (D015). Two imprecise records were corrected (CURRENT-STATE line; appended note in `consent-cleanup-acceptance.md`).
   - **Review:** AI (Claude Opus 5.5) ACCEPT WITH CORRECTIONS, 1 blocking finding (spend-before-gate ordering). All 12 findings applied; verification is in WORK-LOG.
   - Nothing executed; no key, dependency, registry or KEV action. PR 40 unmerged.
-- **AUTH-048 S1 in progress (7 Dec):** see `development/evidence/s1-result-key-custody-2026-12-07/`.
-  - **Unit A (keyring loader):** pushed `bf6af416`. AI review ACCEPT WITH CORRECTIONS; corrections VERIFIED WITH NOTES. 130 tests.
-  - **Unit B (envelope v3, controller, broker keyring):** local commit `f64ca81`, not pushed, so that CI never runs with the old probe key map. AI review ACCEPT WITH CORRECTIONS; corrections applied.
-  - **Unit C (durable spend, migration 0010, bridge, `service.py` wiring, 8 PostgreSQL probe cases, count 90→98):** uncommitted; review in progress. Local: ingestion 1549 passed / 56 skipped, tools 675 OK, `makemigrations --check` clean. PostgreSQL cases are NOT RUN until CI.
-  - **Next:** apply the review, commit unit C, push units B and C together, follow CI, then write the final records.
-  - **If this session ends:** `f64ca81` exists only locally. Re-run tests, review the unit C diff, then commit and push.
+- **AUTH-048 S1 done (7 Dec), software only.** Evidence: `development/evidence/s1-result-key-custody-2026-12-07/README.md`. Code tested by CI: `8957d4a2`.
+  - **What it adds:** keyring and fail-closed loader; envelope v3 with signed `key_id`/`environment` and the algorithm owned by the server; controller, broker and bridge integration; durable spend (migration `0010`, unique invocation and dispatch, committed before the gate).
+  - **Reviews (AI, Claude Opus 5.5):** units A, B and C each ACCEPT WITH CORRECTIONS; corrections verified; the post-CI probe fixes were re-checked as VERIFIED WITH NOTES.
+  - **Local:** ingestion 1549 passed / 56 skipped; backend 2016; tools 675 OK; migrations clean.
+  - **CI on `8957d4a2`: 6/6 success.** The real PostgreSQL probe has 98 cases, including the 8 replay cases: restart, unique dispatch, race, holding commit and rollback, refusal after spend with withdraw recovery, ambiguous commit, reverse guard, constraints.
+  - **Rollback limit:** reversing 0010 loses consumption history. It is safe only 180 s after the last spend, with code and schema rolled back together.
+  - **Unchanged:** no real keys, crypto dependency, scanner run, registry admission, real uploads, KEV refresh or qualification. PR 40 is draft and unmerged; thresholds are unchanged.
+  - **Open founder decision:** should a gate refusal after a spend (including transient `epoch_mismatch`/`reconciliation_required`) become a scan failure that re-dispatches automatically? Today the upload stays `processing` until withdrawn and re-uploaded.
+  - No agents are running.
 - **Do not** reuse a consumed ref, activate E1b or native probes, merge held PRs, change pins/thresholds/bindings/approved-assets.json, install or run anything native, or claim a scanner or parser is qualified, without a new authorization.
-- **Next action (7 Dec, after AUTH-047):** founder decisions on (1) S1 in section 9 of the key-custody proposal, and (2) a KEV refresh before 2026-12-14T11:21Z (proof consumers refuse from 2026-12-11T18:49Z). The parser E1a Options A/B/C question remains open. Read `development/NEXT-AGENT-PROMPT.md`.
+- **Next action (7 Dec, after AUTH-048):** founder decisions.
+  - (1) **KEV refresh:** time-critical. Proof consumers refuse from 2026-12-11T18:49Z, and skeleton fails from 2026-12-14T11:21Z.
+  - (2) **Re-dispatch after a refusal:** whether a refusal after a spend should re-dispatch (S1 README).
+  - (3) **R1 real-key custody:** later; needs the controller to have its own OS identity first.
+  - The parser E1a Options A/B/C question remains open. Read `development/NEXT-AGENT-PROMPT.md`.
 
 > Older checkpoints below are history. Where they say 'not run' or 'activation question pending', the AUTH-039 and P2-3 entries above and below supersede them.
 

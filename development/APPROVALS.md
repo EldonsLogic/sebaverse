@@ -353,3 +353,9 @@ Conditions:
 - **Records:** maintain the handover throughout, commit and push checkpoints, verify remote SHAs. Finish with the review results, actual test evidence and the next bounded step.
 
 **Not authorized:** real keys, crypto dependency adoption, scanner execution, registry admission, real uploads, a KEV refresh or qualification. PR 40 stays unmerged. Security thresholds are unchanged.
+
+Use (AUTH-048):
+- **Delivered:** S1 as scoped, on the PR 40 branch. CI 6/6 green on `8957d4a2`, including the real PostgreSQL probe (98 cases). Records: `development/evidence/s1-result-key-custody-2026-12-07/README.md`.
+- **Tests:** the founder-required categories are covered by unit, mutation and PostgreSQL tests. Migration rollback limits are recorded.
+- **Not done:** no real key, crypto dependency, scanner execution, registry admission, real upload, KEV refresh or qualification. Thresholds are unchanged; PR 40 is unmerged.
+- **Raised for decision:** automatic re-dispatch after a gate refusal that follows a spend.

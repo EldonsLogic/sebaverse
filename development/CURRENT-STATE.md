@@ -1,6 +1,6 @@
 # Current state — 7 December 2026 (DEV-010, F3 held)
 
-Snapshot only. History lives in `development/evidence/`, `WORK-LOG.md`, `APPROVALS.md` and Git. Last refreshed after the PR 42 merge (AUTH-046).
+Snapshot only. History lives in `development/evidence/`, `WORK-LOG.md`, `APPROVALS.md` and Git. Last refreshed after S1 (AUTH-048).
 
 ## Where ingestion stands
 - **Built and CI-tested (synthetic):** broker, fences, authority bridge, release gate, typed `ScanVerdict` with registry-pinned digests, server-owned `RUNTIME_ASSETS` (empty), no public ungated `process()`; `process_upload` is the only entry. The PostgreSQL ingestion probe (90 cases) runs in the skeleton workflow (`skeleton.yml` → `tools/run_postgres_smoke.py` → `test_postgres_integration.py` → `ingestion/postgres_probe.py`) and passed on the tested source `6f60359` (run 47628794254, 1 passed in 34.69 s); earlier "not executed" records carry dated corrections.
@@ -81,3 +81,10 @@ The KEV refresh decision is separate and time-critical.
 - **Production path:** Ed25519.
 - **Decision requested:** S1, software with test keys only. R1 (real keys, crypto dependency) is separate.
 - **Retention gap:** post-purge record fields and lifetime, plus backup expiry and restore replay (D015). Founder scope and full-purge decisions are unchanged.
+
+**AUTH-048 (7 Dec), S1 done (software only, test keys only):**
+- **Built:** scan-result keyring with a fail-closed, default-disabled loader; envelope v3 (`key_id`/`environment` signed, algorithm from the server); controller, broker and bridge integration.
+- **Durable replay spend:** migration `0010`, unique invocation and dispatch, committed before the gate.
+- **CI on `8957d4a2`:** 6/6 green, including 98 real PostgreSQL probe cases (8 new replay cases). Evidence: `evidence/s1-result-key-custody-2026-12-07/README.md`.
+- **Unchanged:** `SCAN_RESULT_KEYS` and `RUNTIME_ASSETS` stay empty in every environment until R1 and scanner qualification, so all uploads stay quarantined.
+- **Open founder decision:** automatic re-dispatch after a gate refusal that follows a spend.

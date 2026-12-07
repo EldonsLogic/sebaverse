@@ -1,4 +1,4 @@
-# Continue Sebaverse (DEV-010) after the PR 42 merge (AUTH-046)
+# Continue Sebaverse (DEV-010) after S1 (AUTH-048)
 
 Self-contained prompt for Antigravity, Codex or Claude; no chat history needed.
 
@@ -56,7 +56,13 @@ Software-only work:
 7. AUTH-047 (7 Dec): the key-custody proposal and retention reconciliation are done (documentation only).
    - Pending: the founder decision on S1 (section 9 of `evidence/scan-result-key-custody-proposal-2026-12-07.md`).
    - Do not generate or provision keys, install `cryptography`/PyNaCl, or implement S1 without that decision.
-8. Keep handover records current and read CI.
+8. AUTH-048 (7 Dec): S1 is done and CI is green on `8957d4a2`; see `evidence/s1-result-key-custody-2026-12-07/README.md`.
+   - Pending founder decisions:
+     - (a) a KEV refresh before 2026-12-11 / 2026-12-14;
+     - (b) automatic re-dispatch after a gate refusal that follows a spend;
+     - (c) R1 real-key custody, later.
+   - Do not create real keys, adopt `cryptography`, populate `SCAN_RESULT_KEYS` outside tests, or reverse migration 0010 within 180 s of a spend.
+9. Keep handover records current and read CI.
 
 ## Never without a new authorization
 Reuse a consumed ref, retry AUTH-039, activate E1b or native probes, download new packages/images/wheels, install or run any candidate, download official definitions, use real uploads, edit `approved-assets.json`/pins/gates/thresholds, or make qualification claims.
