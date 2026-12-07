@@ -303,3 +303,31 @@ Use:
 - **Unchanged:** `main` stays at `eaf7a880`; PR 40 is open, draft and unmerged.
 - **Merge CI on `55bda58b`: 6/6 success.** push runs 47821234275, 47821234282 and 47821234372; PR 40 pull_request runs 47821250498, 47821250327 and 47821250305. `skeleton` used the pinned bytes (`kev_pin_status: "verified"`) with no KEV download step.
 - **KEV acceptance deadlines:** proof consumers until 2026-12-11T18:49:17.5459Z; skeleton/F2 until 2026-12-14T11:21:00Z.
+
+## AUTH-047 — Scan-result key-custody proposal and retention reconciliation, 7 December 2026
+Founder authorized (chat, 7 December 2026) a bounded proposal, documentation and inspection only.
+- **Compare:**
+  - per-scanner HMAC keys with tightly restricted controller/backend custody;
+  - public-key signatures, which separate signing from verification.
+- **Explain the trust boundary:** HMAC holders can forge; verifier-only public-key holders cannot sign; a compromised signer is not protected against.
+- **Define:**
+  - key loading and permissions;
+  - signer/verifier separation;
+  - key IDs, rotation and revocation;
+  - replay protection;
+  - environment separation;
+  - fail-closed behaviour.
+- **Map** the design to the controller, broker and bridge.
+- **Review** commercial-use rights and maintenance of any proposed crypto dependency, without installing it.
+- **Recommend** one design for the synthetic milestone with its production migration path. End with one implementation/provisioning decision, separating software changes from real-key authorization.
+- **Reconcile** the retention blocker against U25/AUTH-015 (narrow consent-withdrawal scope; deletion of originals plus derived files). Preserve those decisions and name the exact remaining policy gap.
+- **Process:** independent review, doc checks, handover, commit, push, verify the remote SHA.
+- **Not authorized:**
+  - key generation or provisioning;
+  - dependency installation;
+  - scanner execution;
+  - registry admission;
+  - a KEV refresh;
+  - any change to execution or qualification holds.
+
+  PR 40 stays unmerged.
