@@ -272,6 +272,40 @@ class ReviewPinChangeTests(PinTestCase):
         self.assertReason("kev_pin_missing", kp.review_pin_change, None, pin(new_raw), RAW, new_raw)
 
 
+class PinAgePolicyTests(PinTestCase):
+    """Founder AUTH-043: 7-day maximum pin age; expiry blocks acceptance, not refresh."""
+
+    def test_max_age_is_seven_days_from_earliest_retrieval(self):
+        self.assertEqual(kp.MAX_PIN_AGE_DAYS, 7)
+        fetched = NOW - timedelta(minutes=35)  # fixture: reviewed = NOW-30m, fetched = reviewed-5m
+        exact = fx.stamp(fetched + timedelta(days=7))
+        self.assertEqual(kp.load_kev_pin(pin(pin_expires_at=exact)).pin_expires_at, exact)
+        over = fx.stamp(fetched + timedelta(days=7, seconds=1))
+        self.assertReason("kev_pin_malformed", kp.load_kev_pin, pin(pin_expires_at=over))
+        long = pin(expires_after=timedelta(days=30))
+        self.assertReason("kev_pin_malformed", kp.load_kev_pin, long)
+
+    def test_age_measured_from_earliest_source(self):
+        p = pin(pin_expires_at=fx.stamp(NOW + timedelta(days=6)))
+        p["sources"][1]["fetched_at"] = fx.stamp(NOW - timedelta(days=1, minutes=1))
+        p["reviewed_at"] = fx.stamp(NOW - timedelta(minutes=1))
+        self.assertReason("kev_pin_malformed", kp.load_kev_pin, p)
+
+    def test_expired_pin_blocks_acceptance_but_not_refresh(self):
+        old = pin()
+        later = NOW + timedelta(days=3)
+        self.assertReason("kev_pin_expired", kp.verify_against_pin, RAW, old, now=later)
+        # Refresh: the expired old pin still loads and is compared with its replacement.
+        self.assertIsNotNone(kp.load_kev_pin(old))
+        new_ids = IDS + ("CVE-2026-9999",)
+        new_raw = catalog(new_ids, version="2026.12.09", released="2026-12-09T15:00:00Z")
+        new = fx.synthetic_pin(new_raw, now=later)
+        out = kp.review_pin_change(old, new, RAW, new_raw)
+        self.assertEqual(out["added"], ["CVE-2026-9999"])
+        self.assertFalse(out["accepted"])
+        self.assertEqual(len(kp.verify_against_pin(new_raw, new, now=later)), len(new_ids))
+
+
 class NoRealPinTests(unittest.TestCase):
     def test_no_real_pin_file_or_default_validity_in_code(self):
         self.assertFalse((ROOT / "infra" / "security" / "kev-pin.json").exists())
