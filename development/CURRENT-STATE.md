@@ -75,3 +75,9 @@ RISK-F3-005: cleanup code exists and passed synthetic PostgreSQL runs. What rema
 - No key is generated, no dependency is installed and nothing is executed. It ends in a founder decision that turns "key provisioning" into a concrete authorization.
 
 The KEV refresh decision is separate and time-critical.
+
+**AUTH-047 (7 Dec):** result-key custody proposal at `evidence/scan-result-key-custody-proposal-2026-12-07.md`. AI-reviewed (ACCEPT WITH CORRECTIONS), corrections applied.
+- **Recommended:** option A, an HMAC keyring with key IDs, rotation and revocation, environment separation, a strict loader and a durable invocation spend.
+- **Production path:** Ed25519.
+- **Decision requested:** S1, software with test keys only. R1 (real keys, crypto dependency) is separate.
+- **Retention gap:** post-purge record fields and lifetime, plus backup expiry and restore replay (D015). Founder scope and full-purge decisions are unchanged.

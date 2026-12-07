@@ -53,7 +53,10 @@ Software-only work:
    - Pending founder decisions:
      - (a) the recommended software step: the result-key custody proposal for `SCAN_RESULT_KEYS` (RISK-F3-004), records only, no key, install or execution; see "Next step toward the synthetic upload pipeline" in `CURRENT-STATE.md`;
      - (b) a KEV refresh authorization.
-7. Keep handover records current and read CI.
+7. AUTH-047 (7 Dec): the key-custody proposal and retention reconciliation are done (documentation only).
+   - Pending: the founder decision on S1 (section 9 of `evidence/scan-result-key-custody-proposal-2026-12-07.md`).
+   - Do not generate or provision keys, install `cryptography`/PyNaCl, or implement S1 without that decision.
+8. Keep handover records current and read CI.
 
 ## Never without a new authorization
 Reuse a consumed ref, retry AUTH-039, activate E1b or native probes, download new packages/images/wheels, install or run any candidate, download official definitions, use real uploads, edit `approved-assets.json`/pins/gates/thresholds, or make qualification claims.

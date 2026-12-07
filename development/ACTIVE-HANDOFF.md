@@ -64,12 +64,24 @@ Restart snapshot. Historical checkpoints are in Git history and `development/evi
     - `skeleton`/F2 `check_reports`: accepted until **2026-12-14T11:21:00Z**, then `kev_pin_expired`. From then, every `skeleton` run on the PR 40 branch and its descendants is red until an authorized refresh lands.
   - Not authorized: refresh fetch, schedule, proof runs, candidate execution, registry admission, threshold change or qualification.
   - Next-step assessment and recommendation: `CURRENT-STATE.md` "Next step toward the synthetic upload pipeline".
-- **AUTH-047 in progress (7 Dec): result-key custody proposal and retention reconciliation, documentation and inspection only.**
-  - Planned output: `development/evidence/scan-result-key-custody-proposal-2026-12-07.md`.
-  - Scratch analyses (gitignored): `work/key-custody/{crypto-rights,retention-reconciliation}.md`. Three read-only agents are running: crypto rights, key-path map and retention reconciliation.
-  - No key generation, provisioning, dependency install, scanner run, registry admission or KEV refresh. If this session ends, restart from the plan in APPROVALS AUTH-047.
+- **AUTH-047 (7 Dec): result-key custody proposal and retention reconciliation, documentation only.**
+  - Proposal: `development/evidence/scan-result-key-custody-proposal-2026-12-07.md`. Crypto rights notes: `development/evidence/scan-result-key-custody-crypto-rights-2026-12-07.md`.
+  - **Trust boundary:**
+    - HMAC lets every key holder forge.
+    - Ed25519 stops verifier-only holders from signing.
+    - Neither protects against a compromised signer, a verifier that skips verification, or same-process code.
+  - **Recommended for the synthetic milestone, option A:**
+    - per-scanner HMAC keyring with `key_id` and `not_after`, `alg` taken from the keyring entry;
+    - envelope v3 (`key_id` and `environment` signed);
+    - strict, default-disabled file loader;
+    - durable invocation spend committed before the gate.
+    - Ed25519 (`cryptography`) is the production path once the controller has its own OS identity.
+  - **Decision requested:** authorize **S1**, a software change with test keys only. Real keys and dependency adoption are **R1**, separate and not requested now.
+  - **Retention:** U25/AUTH-015 are preserved and the code matches them. The remaining founder/G3 gap is the fields, access and lifetime of post-purge records, plus backup expiry and replay after restore (D015). Two imprecise records were corrected (CURRENT-STATE line; appended note in `consent-cleanup-acceptance.md`).
+  - **Review:** AI (Claude Opus 5.5) ACCEPT WITH CORRECTIONS, 1 blocking finding (spend-before-gate ordering). All 12 findings applied; verification is in WORK-LOG.
+  - Nothing executed; no key, dependency, registry or KEV action. PR 40 unmerged.
 - **Do not** reuse a consumed ref, activate E1b or native probes, merge held PRs, change pins/thresholds/bindings/approved-assets.json, install or run anything native, or claim a scanner or parser is qualified, without a new authorization.
-- **Next action (7 Dec, after AUTH-046):** founder decisions. (1) The recommended bounded software step is the result-key custody proposal (`CURRENT-STATE.md`, "Next step toward the synthetic upload pipeline"). (2) Separately and time-critical: a KEV refresh authorization before 2026-12-14T11:21Z. Superseded wording kept in Git history: the E1a Options A/B/C question is still open for the parser route. Read `development/NEXT-AGENT-PROMPT.md`.
+- **Next action (7 Dec, after AUTH-047):** founder decisions on (1) S1 in section 9 of the key-custody proposal, and (2) a KEV refresh before 2026-12-14T11:21Z (proof consumers refuse from 2026-12-11T18:49Z). The parser E1a Options A/B/C question remains open. Read `development/NEXT-AGENT-PROMPT.md`.
 
 > Older checkpoints below are history. Where they say 'not run' or 'activation question pending', the AUTH-039 and P2-3 entries above and below supersede them.
 

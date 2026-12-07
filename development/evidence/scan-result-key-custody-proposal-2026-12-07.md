@@ -19,7 +19,7 @@
 | Per-dispatch keys | `workers/parser/dispatch_provisioner.py:337-341` | `job_key` and `scan_key` drawn with `secrets.token_bytes(32)`, redrawn if equal, zeroed after use. No result-key role. |
 | Environment | `backend/config/environment.py:17-19` | Only `SEBAVERSE_ENV` (`local`/`production`, default production). No ingestion key reads from a file, an environment variable or settings anywhere. |
 
-ADR-014 (`architecture/adr/ADR-014-minimal-digital-pdf-poc.md:34-38`) already fixes the roles:
+ADR-014 (`architecture/adr/ADR-014-minimal-digital-pdf-poc.md:34`) already fixes the roles:
 - the trusted launcher verifies job envelopes;
 - the broker verifies scan envelopes;
 - the controller issues the source-bound attestation;
@@ -30,7 +30,7 @@ This proposal fills in the custody of the **result** key inside those roles. It 
 ## 2. The actual trust boundary
 **HMAC (today).**
 - Signing and verifying use the same secret. Every holder of the result key can forge a clean result for any dispatch whose broker-side facts it knows or can guess.
-- Today the holders are the controller and every verifier: the broker and the bridge, and any process, backup, crash dump or log that sees the key.
+- Today no key is provisioned anywhere; only tests hold keys. Under the design as built, the holders would be the controller and every verifier: the broker and the bridge, and any process, backup, crash dump or log that sees the key.
 - Each new verifier therefore widens the forging surface.
 
 **Public-key signatures (Ed25519).**
@@ -42,7 +42,7 @@ This proposal fills in the custody of the **result** key inside those roles. It 
 3. **The runner's raw facts.** The controller maps raw run facts that it still trusts from the runner (stated in the envelope docstring). Neither scheme makes a scan a malware clearance.
 4. **Same-process code.** While the controller and the broker share a process (today's tests and any synthetic composition), key separation of either kind is not a security boundary.
 
-So the asymmetric benefit is real but narrow. It matters once the signer and the verifiers run under **different OS identities**, and when verify-only material is more widely distributed than signing material. Before that separation exists, it adds a dependency without adding protection.
+So the asymmetric benefit is real but narrow. It matters once the signer and the verifiers run under **different OS identities**, and when verify-only material is more widely distributed than signing material. Before that separation exists the benefit is **reduced, not zero**. Copies on the verifier side (backups, settings dumps, replicas) would hold only public keys, so leaking them would be harmless. But in-process hostile code and the decision path stay exposed, and the dependency cost is paid in full.
 
 ## 3. Options compared
 | | A. Per-scanner HMAC, restricted custody | B. Ed25519 signatures |
@@ -58,16 +58,17 @@ So the asymmetric benefit is real but narrow. It matters once the signer and the
 ## 4. Common design (applies to both options)
 **4.1 Keyring, not a bare map.**
 - `SCAN_RESULT_KEYS` becomes a read-only keyring of entries `{scanner_id, key_id, alg, status, environment, material}`.
-- `alg` is one of `hmac-sha256` or `ed25519`. `status` is one of `active`, `verify_only` or `revoked`.
+- `alg` is one of `hmac-sha256` or `ed25519`. `status` is one of `active`, `verify_only` or `revoked`. Each entry also has a `not_after` (UTC); a key past `not_after` refuses for both signing and verifying.
+- The verifier also checks that the entry's `scanner_id` equals the scanner ID the broker supplies from its own state, never the one in the envelope.
 - The verifier looks up `(scanner_id, key_id)`. The **algorithm comes from the keyring entry, never from the envelope**, so there is no algorithm-confusion path.
 - An empty keyring keeps today's behaviour: every upload stays quarantined.
 
 **4.2 Envelope v3.**
-- New fields: `key_id` and `environment`. `environment` is also a domain separator alongside `schema`.
+- New fields: `key_id` and `environment`. Both sit **inside the signed payload**. `environment` is also a domain separator alongside `schema`.
 - The verifier supplies the expected `environment` from server configuration. A v2 envelope is refused, as v1 is today.
 - `key_id` has 128 bits:
-  - HMAC: `sha256("sebaverse.scan-result.key-id.v1" ‖ key)` truncated. This is a domain-separated fingerprint, never the key.
-  - Ed25519: the same construction over the raw public key.
+  - It is `sha256("sebaverse.scan-result.key-id.v1:" ‖ alg ‖ ":" ‖ material)`, truncated. `material` is the HMAC key or the raw Ed25519 public key. The `alg` label keeps fingerprints of the two algorithms apart.
+  - For HMAC the fingerprint is a public commitment to the secret. That is safe only because keys must come from a CSPRNG at 32 bytes or more; the loader cannot check entropy. R1 must generate keys with a CSPRNG and never derive them from passwords.
 
 **4.3 Signer/verifier separation.**
 - The controller receives a *signing* key object for one `(scanner_id, key_id)`.
@@ -79,28 +80,30 @@ So the asymmetric benefit is real but narrow. It matters once the signer and the
 - Keys load once at process start from a file named by a setting. The proposed name is `SEBAVERSE_SCAN_RESULT_KEYRING`, holding a path only. Key bytes never go in an environment variable (visible in `/proc`, crash reports and CI logs), in `settings.py`, the database or the repository.
 - The loader refuses, with a fixed reason code and no content, unless all of the following hold:
   - the path is absolute and outside the repository and the upload/storage roots;
-  - it is opened with `O_NOFOLLOW`, and it is a regular file;
-  - the owner equals the process euid, and the mode has no group or other bits (`0400`/`0600`);
-  - the parent directory is not group- or other-writable;
+  - it is opened with `O_NOFOLLOW`, and every following check uses `fstat` on the opened descriptor: it is a regular file, its owner equals the process euid, and its mode has no group or other bits (`0400`/`0600`);
+  - `O_NOFOLLOW` covers only the last path component, so every parent directory up to the root must be owned by root or the service user and must not be group- or other-writable;
   - the size is bounded;
   - the JSON is strict: duplicate keys refused, exact fields, base64 material of exact length (HMAC 32–64 bytes; Ed25519 32 bytes);
   - each `key_id` is unique and equals the recomputed fingerprint;
   - `environment` equals the configured environment.
 - On any refusal the keyring is empty, so the system fails closed, and the operational log carries only the reason code.
 - No runtime reload: rotation needs a restart, or a later reviewed atomic reload.
-- Bytes are held in the `MappingProxyType` only. No logging, repr or exception text includes material.
+- The loader keeps no references to key bytes outside the `MappingProxyType`. Python cannot guarantee erasure of transient copies (file buffer, JSON strings, base64 decode), and no such claim is made. No logging, repr or exception text includes material.
 
 **4.5 Environment separation.**
-- Each environment has its own keys: synthetic/test, any future staging, and production. They are never shared or copied between environments.
+- Each environment has its own keys: synthetic/test, any future staging, and production.
+- `SEBAVERSE_ENV` accepts only `local` or `production` (`backend/config/environment.py:17-19`), so a staging deployment would currently run as `production`. The keyring therefore uses its own exact-match key-environment identifier, for example `synthetic`, `staging-<name>` or `production`, set separately from `SEBAVERSE_ENV`. Defining staging values belongs to R1. They are never shared or copied between environments.
 - Tests create keys in-process per run and never persist them. No key is committed, matching today's fixtures.
-- Production (`SEBAVERSE_ENV=production`) refuses any entry or envelope whose `environment` is not `production`. `local` refuses `production` entries.
+- The verifier refuses any entry or envelope whose `environment` differs from the configured key-environment identifier. `production` key entries are accepted only when `SEBAVERSE_ENV=production`, and `local` refuses them.
 - The envelope's `environment` field stops cross-environment replay even if keys were mistakenly shared.
 
 **4.6 Rotation and revocation.**
-- Envelopes live at most 120 s, so rotation needs only a short overlap:
-  1. add the new key as `active`;
-  2. move the old key to `verify_only` for at least `MAX_TTL_SECONDS` plus clock skew;
-  3. remove it.
+- Envelopes live at most 120 s, so rotation needs only a short overlap. Order matters:
+  1. load the new key on every verifier as `verify_only`;
+  2. make it `active` on the signer. The controller signs only with an `active` entry and refuses any other;
+  3. move the old key to `verify_only` and keep it for at least `MAX_TTL_SECONDS` plus clock skew **after the last signature made with it**;
+  4. remove it.
+- Reversing steps 1 and 2 fails closed, but it causes an outage.
 - On suspected compromise the key is removed or marked `revoked` at once. In-flight results then fail, and the existing rule applies: retry needs a new dispatch and scan (ADR-014).
 - Revocation never reactivates an old claim.
 
@@ -109,13 +112,21 @@ So the asymmetric benefit is real but narrow. It matters once the signer and the
   - binding to broker-owned dispatch, source, byte count, scanner and registry digests;
   - the 120 s expiry window;
   - the per-dispatch durable scanner claim.
-- Close one gap: the bridge's `_used_invocations` set is in memory only. Make consumption of `invocation_id` durable. The proposal is a unique-constraint row written in the same transaction as the gate, so a restart within the TTL cannot reuse a result.
+- Close one gap: the bridge's `_used_invocations` set is in memory only (`authority_bridge.py:180`).
+- Make consumption of `invocation_id` durable, keeping today's ordering: the invocation is spent **before** the gate is called (`authority_bridge.py:411-415`).
+  - The row (unique on `invocation_id`, carrying `expires_at`) commits in **its own transaction before** the gate call.
+  - A duplicate, or an ambiguous commit, is a refusal.
+  - A later gate rollback never makes the result reusable.
+  - Rows may be pruned only after `expires_at` plus clock skew.
+- The bridge's `_registrations` (L178, L346) is also in memory, so after a restart `record_clean_scan` refuses an unknown dispatch until it is registered again.
+  - Whether the gate's one-use registration refuses re-registering the same dispatch after a restart was **not verified here**.
+  - The durable row closes the replay path whatever that answer is.
 - Before qualification the PostgreSQL concurrency behaviour of that row needs CI evidence. Until then it stays a synthetic-scope control.
 
 **4.8 Fail-closed behaviour.**
 - Each of the following leaves the upload `quarantined`, with existing codes, and never falls back to another key or algorithm:
   - missing file, bad permissions or malformed keyring;
-  - unknown `key_id`, revoked or `verify_only`-expired key;
+  - unknown `key_id`, a `revoked` key, a key past `not_after`, or signing with a non-`active` key;
   - environment mismatch, algorithm mismatch, signature mismatch or binding mismatch;
   - expiry;
   - a reused invocation.
@@ -128,6 +139,7 @@ So the asymmetric benefit is real but narrow. It matters once the signer and the
 | `service.verified_scan_result` / `_process` | Look up the keyring by `(scanner_id, envelope key_id)`, supply the expected `environment` and keep all broker-owned bindings. |
 | `authority_bridge.record_clean_scan` | Same lookup, plus durable invocation consumption (4.7). |
 | New `backend/modules/ingestion/keyring.py` | Strict loader (4.4). Default-disabled: with no setting, the keyring is empty. |
+| New migration | Durable invocation table (4.7). It must be reversible. |
 | `backend/config/environment.py` | An optional keyring path read, validated as a path only. |
 | Tests | Keys created in-process per test. Refusal cases for every item in 4.4 and 4.8. Mutation checks that removing a refusal fails a test. |
 
@@ -151,7 +163,7 @@ This is read-only research by an AI research agent on 7 December 2026, from prim
 | Licence | PSF | `Apache-2.0 OR BSD-3-Clause` | Apache-2.0 |
 | Bundled native code | — | Statically linked OpenSSL (Apache-2.0) and Rust crates (some licences UNVERIFIED) | libsodium 1.0.20 (ISC) |
 | Notice duty when redistributed in an image | — | Wheel metadata lists only pyca's licence files. OpenSSL and crate notices must be assembled by us; whether the wheel ships them is UNVERIFIED | libsodium licence shipped in the wheel metadata |
-| Wheels | — | abi3 (covers CPython 3.14), manylinux and musllinux_1_2, x86-64/aarch64 | abi3, manylinux and musllinux_1_2 |
+| Wheels | — | cp311-abi3, which covers this project's runtimes: backend `>=3.12,<3.13` (`backend/pyproject.toml:5`) and the python3.13 worker images. manylinux and musllinux_1_2, x86-64/aarch64 | abi3, manylinux and musllinux_1_2 |
 | Maintenance | — | Frequent releases; three "vulnerable OpenSSL in wheels" advisories (2024-09, 2025-02, 2026-06); none seen for Ed25519 | Slow cadence (a 3.5-year gap before 1.6.0) |
 | Commercial use | yes | yes (permissive), with notice duties | yes (permissive), with notice duties |
 
@@ -167,7 +179,7 @@ This is read-only research by an AI research agent on 7 December 2026, from prim
 - **Shell-out to the `openssl` command line is rejected:** it depends on whatever OpenSSL the image has, keys pass through files or arguments, and errors must be parsed from output.
 - **Choice of library:**
   - No choice is needed for S1, which uses the standard library only.
-  - For R1, `cryptography` is the default candidate: it is actively maintained, and the project already depends on OpenSSL-class patch handling.
+  - For R1, `cryptography` is the default candidate: it is actively maintained. Inference, not sourced: the existing image/KEV pre-use process can carry its OpenSSL patch cadence.
   - This choice must still pass the existing native/dependency pre-use process, which includes notices, SBOM and pinned hashes.
   - It is a recommendation, not an adoption.
 
@@ -212,7 +224,7 @@ None of this qualifies a scheduler, process supervision, production storage, bac
 **One decision: authorize software change S1.**
 - **What S1 is:** keyring module, strict loader, envelope v3 (`key_id`, `environment`), signing-key objects in the controller, keyring lookup in the broker and bridge, and durable invocation consumption.
 - **Keys:** test keys only, created in-process. HMAC only; `ed25519` reserved and refused.
-- **Process:** independent review, local tests, and the ordinary foundation, dependency and skeleton CI the push triggers.
+- **Process:** independent review, local tests, and the ordinary foundation, dependency and skeleton CI the push triggers. S1 adds one reversible migration (the durable invocation table). That CI supplies PostgreSQL concurrency evidence only if the skeleton probe actually runs a concurrent duplicate-invocation case; otherwise S1 records it as not run.
 
 **Separate, and not requested now, R1 (real-key authorization):**
 - generating and provisioning any real staging or production result key;
@@ -223,4 +235,29 @@ None of this qualifies a scheduler, process supervision, production storage, bac
 S1 does not depend on R1. R1 should wait until the controller has its own OS identity, which is a runtime question that is still held.
 
 ## 10. Independent review
-SEE_REVIEW
+**Reviewer:** an independent AI agent (Claude Opus 5.5), read-only, 7 December 2026, at `d1fa5c5c`. This is not a human review.
+
+**Verdict:** ACCEPT WITH CORRECTIONS. The reviewer found:
+- the citations accurate;
+- the ADR-014 role split preserved;
+- nothing beyond AUTH-047;
+- the U25/AUTH-015 quotes correct;
+- the section 8 reconciliation accurate.
+
+**Findings and how they were applied:**
+1. **BLOCKING:** the durable invocation row was written "in the same transaction as the gate", which would undo spend-before-gate. Fixed in 4.7: the row commits in its own transaction before the gate; duplicate or ambiguous commits refuse; pruning only after expiry plus skew; restart behaviour of `_registrations` stated.
+2. **MINOR:** "expired" had no field to make it true, and the rotation order was unsafe. Added `not_after`; rotation now loads verifiers first and keeps the old key for TTL plus skew after its last signature; the signer uses only `active` keys.
+3. **MINOR:** `SEBAVERSE_ENV` cannot separate staging from production. A separate exact-match key-environment identifier is added; staging values belong to R1.
+4. **MINOR:** the envelope now states that `key_id` and `environment` are signed. The entry's `scanner_id` must match the broker's. `alg` is in the fingerprint label. The CSPRNG requirement is stated.
+5. **MINOR:** checks use `fstat` on the descriptor and cover parent directories. The overclaim about erasing bytes is reworded.
+6. **MINOR:** the benefit before OS separation is "reduced, not zero".
+7. **MINOR:** "today's holders" corrected: no key is provisioned.
+8. **MINOR:** the wheel row names this project's runtimes; the OpenSSL-cadence claim is marked as an inference.
+9. **MINOR:** the ADR-014 citation is now `:34`.
+10. **MINOR:** the consent-cleanup correction note now also names backup expiry and restore replay.
+11. **NOTE:** no change needed.
+12. **NOTE:** S1 states that its migration is reversible and when PostgreSQL concurrency evidence counts as not run.
+
+**Re-check of the corrections (same AI reviewer, read-only, against the uncommitted diff):** VERIFIED WITH NOTES. Finding 1 is confirmed correct, and findings 2–10 and 12 introduced no errors. This is not a fresh independent review. Two minor notes, both applied:
+1. The 4.5 production bullet contradicted the separate key-environment identifier. It now refuses on any mismatch with the configured identifier, and `production` entries need `SEBAVERSE_ENV=production`.
+2. This header wording.
