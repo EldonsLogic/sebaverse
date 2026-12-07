@@ -417,3 +417,21 @@ Do not push to that trigger branch or execute the diagnostic yet.
 **Use (7 December 2026):** preparation done within this scope on `codex/s2-bound-launcher-prep-2026-12-07`; reviewed commit
 `394e5e6a0af3c11af9546da395c6a92438d1c791`. Reserved ref `refs/heads/codex/scanner-s2-authorized-20261207` never pushed; nothing executed. Evidence:
 `development/evidence/s2-bound-launcher-preparation-2026-12-07/README.md`. Activation question returned to the founder.
+
+## AUTH-052 — S2 bound-launcher diagnostic: one activation push, 7 December 2026
+Founder authorized (chat, 7 December 2026) **one push** of exact commit `394e5e6a0af3c11af9546da395c6a92438d1c791` to the
+previously absent ref `refs/heads/codex/scanner-s2-authorized-20261207`.
+- **Precondition, checked before the push:** reviewed hashes, remote ref absence, and that the workflow requires the newly
+  built image's exact digest to pass static inspection, inventory checks and the unchanged vulnerability/KEV gates before
+  it is loaded or executed (earlier binary matches alone are insufficient). Result: enforced (`build-inspect` →
+  Syft/Grype + KEV-pinned `summarize-scan` → `preflight` digest binding and gates → `load-image` accepts only a preflighted
+  digest → binary match), so activation proceeded.
+- **Limits:** one attempt; 45-minute job limit and existing resource limits; no retry, re-run, ref recreation or additional
+  activation push; security acceptance before the KEV cutoff 2026-12-11T18:49:17.5459Z, no override.
+- **Scope:** synthetic fixtures, authored signatures and ephemeral test keys only. No production registry or approved-assets
+  change, official definitions, real uploads, real keys or qualification claims. Embedded-component inventory remains an
+  explicit unresolved limitation.
+- **After the run:** follow it to completion; independent review of the actual receipts, security-gate binding,
+  signed-result behaviour and cleanup, distinguishing passed, failed, skipped and unproven cases; preserve bounded
+  non-secret evidence; record the consumed authorization and ref; update the handover; commit, push and verify. PR 40 stays
+  unmerged.
