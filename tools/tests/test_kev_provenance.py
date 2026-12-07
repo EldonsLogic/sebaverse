@@ -278,6 +278,11 @@ class HardeningTests(unittest.TestCase):
         for g in ([["GHSA bad"]], [[""]], [["cve_2024_1"]], [["CVE-24-1"]]):
             with self.subTest(repr(g)), self.assertRaises(kp.KevProvenanceError):
                 gate(g)
+        # Mangled or prefixed CVE-like ids must fail as malformed even when kev_matches=0 would otherwise agree.
+        for cid in ("cve_2024_1", "CVE-24-1", "cve-2024-0001", "DEBIAN-CVE-2024-0001", "ALPINE-CVE-2024-0001",
+                    "NVD-CVE-2024-0001", "xcvex"):
+            with self.subTest(cid), self.assertRaisesRegex(kp.KevProvenanceError, "malformed"):
+                gate([[cid]], 0)
         def boom():
             yield ["CVE-2024-0001"]
             raise RuntimeError("x")

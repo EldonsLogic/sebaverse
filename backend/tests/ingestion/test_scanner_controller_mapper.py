@@ -1,11 +1,8 @@
 """attest_scan_run: the controller maps raw run facts itself and trusts no runner-asserted verdict."""
 
-import atexit
 import dataclasses
 import hashlib
-import shutil
-import tempfile
-from pathlib import Path
+from datetime import timedelta
 
 import pytest
 
@@ -14,60 +11,27 @@ from workers.parser.scanner_controller import (
     REASON_CODES,
     ScannerController,
     ScannerControllerError,
-    ScanRunRecord,
     SignedScanResult,
 )
 
 from .test_scanner_controller import (
+    ARGV,
     EPOCH_1,
     ISSUED_AT,
     ISSUED_MONOTONIC_NS,
+    PIN,
     SCAN_KEY_A,
     SECOND_NS,
+    SIGS,
     _clean_pdf_bytes,
     _make_grant,
+    _ok,
+    _record,
+    _snap,
 )
-from datetime import timedelta
 
-_TMP = Path(tempfile.mkdtemp(prefix="ctrl-defs-"))
-atexit.register(shutil.rmtree, _TMP, ignore_errors=True)
-SIGS_BYTES = {"a.hdb": b"hdb\n", "a.ndb": b"ndb\n"}
-
-
-def _mk(name, files=SIGS_BYTES):
-    d = _TMP / name
-    d.mkdir()
-    for n, b in files.items():
-        (d / n).write_bytes(b)
-    return d
-
-
-SIGS = _mk("sigs")
 NOW_BEFORE = ISSUED_AT + timedelta(seconds=2)
 NOW_AFTER = ISSUED_AT + timedelta(seconds=5)
-CREATED = (ISSUED_AT + timedelta(seconds=1)).isoformat()
-PIN = {"files": {n: hashlib.sha256(b).hexdigest() for n, b in SIGS_BYTES.items()}}
-ARGV = ["--database=/sigs", "--max-filesize=1M", "--max-scansize=1M", "--max-scantime=5000",
-        "--alert-exceeds-max=yes", "--stdout", "/in/clean.pdf"]
-
-
-def _snap():
-    return measure_definitions(SIGS, scan_path="/sigs", created_at=CREATED)
-
-
-def _ok(path="/in/clean.pdf"):
-    return (f"{path}: OK\n\n----------- SCAN SUMMARY -----------\nKnown viruses: 3\nEngine version: 1.4.7\n"
-            "Scanned directories: 0\nScanned files: 1\nInfected files: 0\nData scanned: 0.00 MB\n"
-            "Time: 0.010 sec (0 m 0 s)\n")
-
-
-def _record(raw, inv=None, **over):
-    h = hashlib.sha256(raw).hexdigest()
-    base = dict(invocation_id=inv, exit_code=0, stdout=_ok(), stderr="", timed_out=False, argv=list(ARGV),
-                expected_path="/in/clean.pdf", input_size=len(raw), sha256_before=h, sha256_after=h,
-                claimed_sha256=h, definitions_before=_snap(), definitions_after=_snap())
-    base.update(over)
-    return ScanRunRecord(**base)
 
 
 def _rules_digest():

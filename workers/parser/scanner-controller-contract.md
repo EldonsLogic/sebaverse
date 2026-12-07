@@ -2,6 +2,8 @@
 
 1 December 2026 · DEV-010 AUTH-004/AUTH-013 ADR-014 · R039/R040/R041/R046 · RISK-F3-004. Threat: forged, partial, timed-out, skipped, unsupported, dirty, indeterminate, or rule-drifted scan verdicts producing a clean attestation, or unmeasured/mutated source bytes bypassing scan verification; current exposure authored synthetic bytes and fake supervised invocation callbacks only. Budget: one bounded stdlib controller module, independent tests (including end-to-end pure-stdlib composition with `DispatchProvisioner`, `ReleaseGate`, and `launcher_preflight`), and independent `pro` review, at most two correction cycles. No native scanner execution, OS process/IPC isolation, live DB/broker wiring, new dependencies, or spend (`U39` / `R040` HOLD preserved).
 
+> **Amendment, 7 December 2026 (DEV-010).** The runner-asserted `ScannerVerdict` type and `attest_scan(... scan_runner ...)` were removed. The only signing method is `attest_scan_run`: the runner returns a raw `ScanRunRecord` and the controller derives the verdict itself with `workers.parser.scan_result_mapper.map_scan_run`. Sections below are amended to match; the 1 December text is superseded where it differs. Evidence: `development/evidence/launcher-binding-proposal-2026-12-07/README.md`.
+
 ## Scope and ownership
 
 - Module author owns only `workers/parser/scanner_controller.py`.
@@ -20,8 +22,8 @@
 - `"duplicate_dispatch"` (dispatch ID already processed by this controller; one-time per dispatch)
 - `"source_measurement_mismatch"` (independently measured byte count or SHA-256 differs from grant `expected` or `source_identity`, or exceeds `MAX_BYTES` / is empty, or reader raises)
 - `"deadline_denied"` (strict `DispatchDeadline.remaining_ns` failed, expired, or controller-wide clock rolled back)
-- `"runner_failed"` (supervised scan runner callback raised or returned non-`ScannerVerdict`)
-- `"verdict_rejected"` (verdict is not strictly clean, incomplete, timed out, skipped, unsupported, native error, wrong invocation ID, wrong scanner ID, unpinned rules digest, or `bytes_scanned != measured_byte_count`)
+- `"runner_failed"` (supervised run callback raised or returned a non-exact `ScanRunRecord`)
+- `"verdict_rejected"` (wrong invocation ID; mapper result not clean; mapper raised (`scan_reasons=("mapper_failed",)`); or the mapped verdict does not bind the registry scanner ID, measured source SHA-256 and grant rules digest (`scan_reasons=("verdict_binding_mismatch",)`)). The error carries `scan_status` and `scan_reasons` from the mapper's fixed vocabulary, never scanner text.
 
 Never include raw source bytes, scan keys, rules digests, scope strings, or raw exception messages in `ScannerControllerError`. Raise outside `except` blocks (or `from None`) so `__cause__` and `__context__` remain `None`.
 
@@ -37,17 +39,7 @@ Never include raw source bytes, scan keys, rules digests, scope strings, or raw 
    - `job_expires_at: datetime` (exact UTC `datetime`, `fold == 0`)
    - `scan_expires_at: datetime` (exact UTC `datetime`, `fold == 0`, whole-second UTC timestamp so integer `expires_at` matches `launcher_preflight` exactly: `scan_expires_at.microsecond == 0`)
    - Convenience property `dispatch_id -> str` returning `self.expected["dispatch_id"]`.
-2. `ScannerVerdict(frozen=True, slots=True)`:
-   - `invocation_id: str` (non-empty exact ASCII printable non-whitespace `str`, <= 128)
-   - `scanner_id: str` (exact `_SCANNER_ID`)
-   - `rules_digest: str` (exact `_SHA256`)
-   - `status: str` (non-empty exact ASCII `str`, <= 32)
-   - `bytes_scanned: int` (exact `int >= 0`)
-   - `complete: bool` (exact `bool`)
-   - `timed_out: bool` (exact `bool`)
-   - `skipped: bool` (exact `bool`)
-   - `unsupported: bool` (exact `bool`)
-   - `native_error: bool` (exact `bool`)
+2. `ScanRunRecord(frozen=True, slots=True)`: raw, untrusted run facts (`invocation_id`, `exit_code`, `stdout`, `stderr`, `timed_out`, `argv`, `expected_path`, `input_size`, `sha256_before`, `sha256_after`, `claimed_sha256`, `definitions_before`, `definitions_after`). Fields are unvalidated on construction; `map_scan_run` fails closed on anything malformed. `definitions_before/after` must be sealed `DefinitionsSnapshot`s from `measure_definitions`. `input_size` is ignored (the controller's measured size is used). The runner is still trusted for every other fact it reports.
 3. `SignedScanResult(frozen=True, slots=True)`:
    - `dispatch_id: str`
    - `invocation_id: str`
@@ -60,31 +52,21 @@ Never include raw source bytes, scan keys, rules digests, scope strings, or raw 
 
 ### Coordinator: `ScannerController`
 
-Constructed as `ScannerController(*, supervisor_epoch: int)`:
+Constructed as `ScannerController(*, supervisor_epoch: int, definitions_expected: Mapping | None = None)`:
 - `supervisor_epoch`: exact `int >= 1`.
+- `definitions_expected`: the pinned definitions file set the mapper compares measured snapshots against; `None` means no clean verdict can be produced.
 - Non-reentrant `threading.Lock` protecting consumed `dispatch_id`s and controller-wide monotonic clock watermarks (`_last_wall`, `_last_monotonic_ns`).
 
 Method:
-`attest_scan(*, supervisor_epoch: int, grant: ScanGrant, scan_key: bytes, source_reader: Callable[[], bytes], scan_runner: Callable[[str], ScannerVerdict], now_before: datetime, now_before_monotonic_ns: int, now_after: datetime, now_after_monotonic_ns: int) -> SignedScanResult`
+`attest_scan_run(*, supervisor_epoch: int, grant: ScanGrant, scan_key: bytes, source_reader: Callable[[], bytes], scan_run_runner: Callable[[str], ScanRunRecord], now_before: datetime, now_before_monotonic_ns: int, now_after: datetime, now_after_monotonic_ns: int) -> SignedScanResult`
 
 Exact fail-closed sequence (under `self._lock`):
-1. Validate exact `supervisor_epoch` (`"epoch_mismatch"`), `type(grant) is ScanGrant`, `grant.supervisor_epoch == supervisor_epoch` (`"epoch_mismatch"`), `type(scan_key) is bytes and 32 <= len(scan_key) <= 4096` (`"invalid_argument"`), `callable(source_reader)` and `callable(scan_runner)` (`"invalid_argument"`).
+1. Validate exact `supervisor_epoch` (`"epoch_mismatch"`), `type(grant) is ScanGrant`, `grant.supervisor_epoch == supervisor_epoch` (`"epoch_mismatch"`), `type(scan_key) is bytes and 32 <= len(scan_key) <= 4096` (`"invalid_argument"`), `callable(source_reader)` and `callable(scan_run_runner)` (`"invalid_argument"`).
 2. Validate `now_before`, `now_before_monotonic_ns`, `now_after`, `now_after_monotonic_ns` (exact UTC datetimes, valid monotonic ints, `now_after >= now_before`, `now_after_monotonic_ns >= now_before_monotonic_ns`, and non-regression against controller `_last_wall`/`_last_monotonic_ns`). Check `grant.deadline.remaining_ns(stage="parser", now=now_before, now_monotonic_ns=now_before_monotonic_ns, job_expires_at=grant.job_expires_at, scan_expires_at=grant.scan_expires_at)` BEFORE consuming or running anything; on failure raise `"deadline_denied"` without mutating clock watermarks.
 3. Check `grant.dispatch_id` not already consumed (`"duplicate_dispatch"`). **Immediately mark `grant.dispatch_id` consumed** so a failed measurement, failed runner, rejected verdict, or post-scan expiry can NEVER be retried under the same dispatch ID!
 4. Independently measure source bytes by calling `source_reader()` once (any exception -> `"source_measurement_mismatch"`). Require `type(raw) is bytes`, `1 <= len(raw) <= MAX_BYTES`, `len(raw) == grant.expected["byte_count"] == grant.source_identity.byte_count`, and `hmac.compare_digest(hashlib.sha256(raw).hexdigest(), grant.expected["source_sha256"])` and `== grant.source_identity.sha256` (`"source_measurement_mismatch"`).
-5. Generate a fresh opaque per-invocation token `invocation_id = secrets.token_hex(16)` and invoke `scan_runner(invocation_id)` once. Any exception or non-exact `ScannerVerdict` return raises `"runner_failed"`.
-6. Strictly validate `verdict`:
-   - `hmac.compare_digest(verdict.invocation_id, invocation_id)`
-   - `verdict.scanner_id == grant.registry.scanner_id`
-   - `hmac.compare_digest(verdict.rules_digest, grant.expected_rules_digest)`
-   - `verdict.status == "clean"`
-   - `verdict.complete is True`
-   - `verdict.timed_out is False`
-   - `verdict.skipped is False`
-   - `verdict.unsupported is False`
-   - `verdict.native_error is False`
-   - `verdict.bytes_scanned == len(raw)`
-   Any violation raises `"verdict_rejected"` and emits NO signature and NO `ScanAttestation`.
+5. Generate a fresh opaque per-invocation token `invocation_id = secrets.token_hex(16)` and invoke `scan_run_runner(invocation_id)` once. Any exception or non-exact `ScanRunRecord` return raises `"runner_failed"`.
+6. Require `type(record.invocation_id) is str` and `hmac.compare_digest` with the token (`invocation_mismatch`). Call `map_scan_run` with the record's run facts plus controller-owned values (registry `scanner_id`, measured size, pinned `definitions_expected`, controller clock). Mapper exception -> `mapper_failed`; non-clean result -> its status and reasons; a clean verdict whose `scanner_id`, `source_sha256` or `definitions_sha256` differs from the registry, measured hash or `grant.expected_rules_digest` -> `verdict_binding_mismatch`. Any of these raises `"verdict_rejected"` and emits NO signature and NO `ScanAttestation`.
 7. Re-check deadline at `now_after` / `now_after_monotonic_ns`: `grant.deadline.remaining_ns(stage="parser", now=now_after, now_monotonic_ns=now_after_monotonic_ns, job_expires_at=grant.job_expires_at, scan_expires_at=grant.scan_expires_at)` AND advance controller `_last_wall`/`_last_monotonic_ns` to `now_after`/`now_after_monotonic_ns`. On failure raise `"deadline_denied"` without signing.
 8. Construct the exact scan payload:
    `payload = {**dict(grant.expected), "scanner_id": grant.registry.scanner_id, "status": "clean", "expires_at": int((grant.scan_expires_at - _EPOCH).total_seconds())}`

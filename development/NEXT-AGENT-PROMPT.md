@@ -23,7 +23,8 @@ Self-contained prompt for Antigravity, Codex or Claude; no chat history needed.
 ## You may do without new authorization
 Software-only work:
 1. DONE (6 Dec, incl. integration into summaries/gate/controller; launcher change and KEV pin awaiting founder): KEV provenance control (`tools/proofs/kev_provenance.py`) and `workers/parser/scan_result_mapper.py`; both unwired. Remaining software: wire them in small reviewed changes (no CI run, no consumed ref) and get a second review of the post-review corrections.
-2. Keep handover records current and read CI.
+2. DONE (7 Dec): legacy `attest_scan` removed; advisory-id gate fix reviewed and corrected. Proposals P1 (launcher, held file), P2 (KEV pin; fetch needs authorization) and P3 (broker/bridge accept only controller-signed scan results) are in `development/evidence/launcher-binding-proposal-2026-12-07/README.md`; do not start them without the founder's go-ahead for each.
+3. Keep handover records current and read CI.
 
 ## Never without a new authorization
 Reuse a consumed ref, retry AUTH-039, activate E1b or native probes, download new packages/images/wheels, install or run any candidate, download official definitions, use real uploads, edit `approved-assets.json`/pins/gates/thresholds, or make qualification claims.

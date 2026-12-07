@@ -771,7 +771,12 @@ def match_id_groups(matches: list) -> list[set[str]]:
         _require(isinstance(match, dict) and isinstance(match.get("vulnerability"), dict), "Malformed Grype match entry")
         vuln_id = str(match["vulnerability"].get("id", ""))
         related = match.get("relatedVulnerabilities", [])
-        ids = {str(r["id"]) for r in related if isinstance(r, dict) and r.get("id")} if isinstance(related, list) else set()
+        # Fail closed: a dropped related CVE would silently lose a KEV match in the gate.
+        _require(isinstance(related, list), "Malformed Grype relatedVulnerabilities")
+        for r in related:
+            _require(isinstance(r, dict) and isinstance(r.get("id"), str) and r["id"] != "",
+                     "Malformed Grype related vulnerability entry")
+        ids = {r["id"] for r in related}
         groups.append(({vuln_id} if vuln_id else set()) | ids)
     return groups
 

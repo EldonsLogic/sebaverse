@@ -1,10 +1,14 @@
-"""Adversarial unit and composition tests for the trusted scanner controller seam."""
+"""Adversarial unit and composition tests for the trusted scanner controller seam (attest_scan_run only)."""
 
+import atexit
 from dataclasses import FrozenInstanceError
 from datetime import datetime, timedelta, timezone
 import hashlib
 import io
+from pathlib import Path
 import re
+import shutil
+import tempfile
 import threading
 from types import MappingProxyType
 
@@ -24,13 +28,16 @@ from workers.parser.dispatch_provisioner import (
 )
 from workers.parser.keyless_transport import read_request
 from workers.parser.launcher_preflight import prepare_request
+from workers.parser import scanner_controller as scanner_controller_module
 from workers.parser.release_gate import ReleaseGate, ScanAttestation, SourceIdentity
+from workers.parser.scan_result_mapper import ScanRunResult, measure_definitions
+from workers.parser.scan_verdict import ScanVerdict
 from workers.parser.scanner_controller import (
     REASON_CODES,
     ScanGrant,
     ScannerController,
     ScannerControllerError,
-    ScannerVerdict,
+    ScanRunRecord,
     SignedScanResult,
 )
 
@@ -48,8 +55,62 @@ DISPATCH_ID_B = "33333333-3333-4333-8333-333333333333"
 DISPATCH_ID_C = "44444444-4444-4444-8444-444444444444"
 
 SCOPE_DIGEST_A = "a" * 64
-RULES_DIGEST_A = "b" * 64
-RULES_DIGEST_DRIFTED = "f" * 64
+
+# Synthetic signature directories measured with the real measure_definitions (no real scanner, no real definitions).
+_TMP = Path(tempfile.mkdtemp(prefix="ctrl-defs-"))
+atexit.register(shutil.rmtree, _TMP, ignore_errors=True)
+SIGS_BYTES = {"a.hdb": b"hdb\n", "a.ndb": b"ndb\n"}
+
+
+def _mk(name, files=SIGS_BYTES):
+    d = _TMP / name
+    d.mkdir()
+    for n, b in files.items():
+        (d / n).write_bytes(b)
+    return d
+
+
+SIGS = _mk("sigs")
+OTHER_SIGS = _mk("other-sigs", {"a.hdb": b"drifted\n", "a.ndb": b"ndb\n"})
+CREATED = (ISSUED_AT + timedelta(seconds=1)).isoformat()
+PIN = {"files": {n: hashlib.sha256(b).hexdigest() for n, b in SIGS_BYTES.items()}}
+ARGV = ["--database=/sigs", "--max-filesize=1M", "--max-scansize=1M", "--max-scantime=5000",
+        "--alert-exceeds-max=yes", "--stdout", "/in/clean.pdf"]
+
+
+def _snap(directory=SIGS):
+    return measure_definitions(directory, scan_path="/sigs", created_at=CREATED)
+
+
+def _ok(path="/in/clean.pdf"):
+    return (f"{path}: OK\n\n----------- SCAN SUMMARY -----------\nKnown viruses: 3\nEngine version: 1.4.7\n"
+            "Scanned directories: 0\nScanned files: 1\nInfected files: 0\nData scanned: 0.00 MB\n"
+            "Time: 0.010 sec (0 m 0 s)\n")
+
+
+def _record(raw, inv=None, **over):
+    h = hashlib.sha256(raw).hexdigest()
+    base = dict(invocation_id=inv, exit_code=0, stdout=_ok(), stderr="", timed_out=False, argv=list(ARGV),
+                expected_path="/in/clean.pdf", input_size=len(raw), sha256_before=h, sha256_after=h,
+                claimed_sha256=h, definitions_before=_snap(), definitions_after=_snap())
+    base.update(over)
+    return ScanRunRecord(**base)
+
+
+def _hashes(data: bytes) -> dict[str, str]:
+    h = hashlib.sha256(data).hexdigest()
+    return {"sha256_before": h, "sha256_after": h, "claimed_sha256": h}
+
+
+def _infected_stdout() -> str:
+    return _ok().replace("clean.pdf: OK", "clean.pdf: Eicar.Test FOUND").replace(
+        "Infected files: 0", "Infected files: 1"
+    )
+
+
+# The grant's rules digest is the measured digest of the pinned synthetic definitions directory.
+RULES_DIGEST_A = _snap().files_sha256
+RULES_DIGEST_DRIFTED = _snap(OTHER_SIGS).files_sha256
 
 REGISTRY_ID_A = "registry-scanner-v1"
 SCANNER_ID_A = "authored-test-scanner.v1"
@@ -112,7 +173,7 @@ class _ScanGrantSub(ScanGrant):
     pass
 
 
-class _ScannerVerdictSub(ScannerVerdict):
+class _ScanRunRecordSub(ScanRunRecord):
     pass
 
 
@@ -212,31 +273,41 @@ def _make_grant(
     )
 
 
-def _make_clean_verdict(
-    invocation_id: str,
+def _controller(supervisor_epoch: int = EPOCH_1) -> ScannerController:
+    return ScannerController(supervisor_epoch=supervisor_epoch, definitions_expected=PIN)
+
+
+def _clean_runner(raw: bytes):
+    return lambda inv_id: _record(raw, inv_id)
+
+
+def _attest(
+    controller: ScannerController,
+    grant: object,
     raw: bytes,
     *,
-    scanner_id: str = SCANNER_ID_A,
-    rules_digest: str = RULES_DIGEST_A,
-    status: str = "clean",
-    bytes_scanned: int | None = None,
-    complete: bool = True,
-    timed_out: bool = False,
-    skipped: bool = False,
-    unsupported: bool = False,
-    native_error: bool = False,
-) -> ScannerVerdict:
-    return ScannerVerdict(
-        invocation_id=invocation_id,
-        scanner_id=scanner_id,
-        rules_digest=rules_digest,
-        status=status,
-        bytes_scanned=len(raw) if bytes_scanned is None else bytes_scanned,
-        complete=complete,
-        timed_out=timed_out,
-        skipped=skipped,
-        unsupported=unsupported,
-        native_error=native_error,
+    before_s: int,
+    after_s: int,
+    before_ns_s: int | None = None,
+    after_ns_s: int | None = None,
+    supervisor_epoch: int = EPOCH_1,
+    scan_key: object = SCAN_KEY_A,
+    reader: object = None,
+    runner: object = None,
+) -> SignedScanResult:
+    """Call attest_scan_run with wall/monotonic samples expressed as whole seconds after issue."""
+    return controller.attest_scan_run(
+        supervisor_epoch=supervisor_epoch,
+        grant=grant,  # type: ignore[arg-type]
+        scan_key=scan_key,  # type: ignore[arg-type]
+        source_reader=(lambda: raw) if reader is None else reader,  # type: ignore[arg-type]
+        scan_run_runner=_clean_runner(raw) if runner is None else runner,  # type: ignore[arg-type]
+        now_before=ISSUED_AT + timedelta(seconds=before_s),
+        now_before_monotonic_ns=ISSUED_MONOTONIC_NS
+        + (before_s if before_ns_s is None else before_ns_s) * SECOND_NS,
+        now_after=ISSUED_AT + timedelta(seconds=after_s),
+        now_after_monotonic_ns=ISSUED_MONOTONIC_NS
+        + (after_s if after_ns_s is None else after_ns_s) * SECOND_NS,
     )
 
 
@@ -292,23 +363,13 @@ def test_value_types_are_frozen_slotted_and_snapshot_immutable() -> None:
     with pytest.raises(FrozenInstanceError):
         grant.supervisor_epoch = 2  # type: ignore[misc]
 
-    verdict = _make_clean_verdict("inv-001", raw)
-    assert not hasattr(verdict, "__dict__")
+    record = _record(raw, "inv-001")
+    assert not hasattr(record, "__dict__")
     with pytest.raises(FrozenInstanceError):
-        verdict.status = "dirty"  # type: ignore[misc]
+        record.exit_code = 1  # type: ignore[misc]
 
-    controller = ScannerController(supervisor_epoch=EPOCH_1)
-    result = controller.attest_scan(
-        supervisor_epoch=EPOCH_1,
-        grant=grant,
-        scan_key=SCAN_KEY_A,
-        source_reader=lambda: raw,
-        scan_runner=lambda inv_id: _make_clean_verdict(inv_id, raw),
-        now_before=ISSUED_AT + timedelta(seconds=1),
-        now_before_monotonic_ns=ISSUED_MONOTONIC_NS + 1 * SECOND_NS,
-        now_after=ISSUED_AT + timedelta(seconds=2),
-        now_after_monotonic_ns=ISSUED_MONOTONIC_NS + 2 * SECOND_NS,
-    )
+    controller = _controller()
+    result = _attest(controller, grant, raw, before_s=1, after_s=2)
 
     assert type(result) is SignedScanResult
     assert not hasattr(result, "__dict__")
@@ -413,70 +474,59 @@ def test_scan_grant_validation_rejects_mismatches_and_bad_types() -> None:
         _assert_private_error(exc_info.value, "invalid_argument")
 
 
-def test_scanner_verdict_validation_rejects_bad_fields() -> None:
+_MALFORMED_RECORD_FIELDS: dict[str, tuple[dict[str, object], str]] = {
+    "exit_code_bool": ({"exit_code": True}, "malformed_input"),
+    "exit_code_str": ({"exit_code": "0"}, "malformed_input"),
+    "exit_code_int_subclass": ({"exit_code": _IntSub(0)}, "malformed_input"),
+    "stdout_bytes": ({"stdout": b"x"}, "malformed_input"),
+    "stdout_str_subclass": ({"stdout": _StrSub(_ok())}, "malformed_input"),
+    "stderr_none": ({"stderr": None}, "malformed_input"),
+    "timed_out_int": ({"timed_out": 0}, "malformed_input"),
+    "expected_path_empty": ({"expected_path": ""}, "malformed_input"),
+    "expected_path_other": ({"expected_path": "/in/other.pdf"}, "argv_target_mismatch"),
+    "argv_none": ({"argv": None}, "invalid_command"),
+    "argv_extra_flag": ({"argv": ARGV + ["--no-summary"]}, "invalid_command"),
+    "sha256_uppercase": ({"claimed_sha256": "A" * 64}, "input_hash_missing_or_malformed"),
+    "sha256_none": ({"sha256_after": None}, "input_hash_missing_or_malformed"),
+    "definitions_none": ({"definitions_before": None}, "definitions_not_measured"),
+}
+
+
+@pytest.mark.parametrize("case_name", sorted(_MALFORMED_RECORD_FIELDS))
+def test_malformed_scan_run_record_fields_fail_closed(case_name: str) -> None:
+    """Runner-reported run facts are never type-trusted: malformed fields reject without signing."""
     raw = _clean_pdf_bytes()
-    bad_kwargs_list: list[dict[str, object]] = [
-        {"invocation_id": ""},
-        {"invocation_id": "has space"},
-        {"invocation_id": "a" * 129},
-        {"invocation_id": "non-ascii-\u00e9"},
-        {"invocation_id": _StrSub("inv-1")},
-        {"scanner_id": ""},
-        {"scanner_id": "bad scanner!"},
-        {"scanner_id": _StrSub(SCANNER_ID_A)},
-        {"rules_digest": "short"},
-        {"rules_digest": _StrSub(RULES_DIGEST_A)},
-        {"status": ""},
-        {"status": "a" * 33},
-        {"status": "clean-\u00e9"},
-        {"status": _StrSub("clean")},
-        {"bytes_scanned": -1},
-        {"bytes_scanned": True},
-        {"bytes_scanned": _IntSub(len(raw))},
-        {"complete": 1},
-        {"timed_out": 0},
-        {"skipped": 0},
-        {"unsupported": 0},
-        {"native_error": 0},
-    ]
-    for overrides in bad_kwargs_list:
-        kwargs = dict(overrides)
-        inv_id = kwargs.pop("invocation_id", "inv-1")
-        with pytest.raises(ScannerControllerError) as exc_info:
-            _make_clean_verdict(inv_id, raw, **kwargs)  # type: ignore[arg-type]
-        _assert_private_error(exc_info.value, "invalid_argument")
+    overrides, reason = _MALFORMED_RECORD_FIELDS[case_name]
+    controller = _controller()
+    grant = _make_grant(raw)
+    with pytest.raises(ScannerControllerError) as exc_info:
+        _attest(controller, grant, raw, before_s=1, after_s=2,
+                runner=lambda inv_id: _record(raw, inv_id, **overrides))
+    _assert_private_error(exc_info.value, "verdict_rejected")
+    assert reason in exc_info.value.scan_reasons
+    assert controller.is_dispatch_consumed(grant.dispatch_id) is True
 
 
 # ---------------------------------------------------------------------------
-# 2. Happy path attest_scan
+# 2. Happy path attest_scan_run
 # ---------------------------------------------------------------------------
 
 
-def test_happy_path_attest_scan_emits_verified_envelope_and_attestation() -> None:
+def test_happy_path_attest_scan_run_emits_verified_envelope_and_attestation() -> None:
     raw = _clean_pdf_bytes()
     grant = _make_grant(raw)
-    controller = ScannerController(supervisor_epoch=EPOCH_1)
+    controller = _controller()
     assert controller.is_dispatch_consumed(grant.dispatch_id) is False
 
     seen_invocations: list[str] = []
 
-    def runner(invocation_id: str) -> ScannerVerdict:
+    def runner(invocation_id: str) -> ScanRunRecord:
         seen_invocations.append(invocation_id)
-        return _make_clean_verdict(invocation_id, raw)
+        # input_size is runner-reported but controller-owned: the measured size is used instead.
+        return _record(raw, invocation_id, input_size=0)
 
-    now_before = ISSUED_AT + timedelta(seconds=2)
     now_after = ISSUED_AT + timedelta(seconds=5)
-    result = controller.attest_scan(
-        supervisor_epoch=EPOCH_1,
-        grant=grant,
-        scan_key=SCAN_KEY_A,
-        source_reader=lambda: raw,
-        scan_runner=runner,
-        now_before=now_before,
-        now_before_monotonic_ns=ISSUED_MONOTONIC_NS + 2 * SECOND_NS,
-        now_after=now_after,
-        now_after_monotonic_ns=ISSUED_MONOTONIC_NS + 5 * SECOND_NS,
-    )
+    result = _attest(controller, grant, raw, before_s=2, after_s=5, runner=runner)
 
     assert len(seen_invocations) == 1
     assert re.fullmatch(r"[0-9a-f]{32}", seen_invocations[0]) is not None
@@ -485,7 +535,7 @@ def test_happy_path_attest_scan_emits_verified_envelope_and_attestation() -> Non
     assert result.dispatch_id == grant.dispatch_id
     assert result.invocation_id == seen_invocations[0]
     assert result.scanner_id == SCANNER_ID_A
-    assert result.rules_digest == RULES_DIGEST_A
+    assert result.rules_digest == RULES_DIGEST_A == _snap().files_sha256
     assert result.measured_bytes == len(raw)
     assert result.measured_sha256 == hashlib.sha256(raw).hexdigest()
 
@@ -627,7 +677,7 @@ def test_end_to_end_pure_stdlib_composition_provisioner_gate_controller_prefligh
     )
     assert scanner_receipt.stage == "scanner"
 
-    # 3. Sign job envelope with job_key (broker) and attest clean scan with scan_key
+    # 3. Sign job envelope with job_key (broker) and attest a mapped clean run with scan_key
     job_envelope = sign_manifest(
         {**expected, "expires_at": int(job_expires_at.timestamp())},
         broker_job_delivery.key_bytes,
@@ -642,17 +692,9 @@ def test_end_to_end_pure_stdlib_composition_provisioner_gate_controller_prefligh
         job_expires_at=job_expires_at,
         scan_expires_at=scan_expires_at,
     )
-    controller = ScannerController(supervisor_epoch=EPOCH_1)
-    scan_result = controller.attest_scan(
-        supervisor_epoch=EPOCH_1,
-        grant=grant,
-        scan_key=scanner_scan_delivery.key_bytes,
-        source_reader=lambda: raw,
-        scan_runner=lambda inv_id: _make_clean_verdict(inv_id, raw),
-        now_before=ISSUED_AT + timedelta(seconds=8),
-        now_before_monotonic_ns=ISSUED_MONOTONIC_NS + 8 * SECOND_NS,
-        now_after=ISSUED_AT + timedelta(seconds=10),
-        now_after_monotonic_ns=ISSUED_MONOTONIC_NS + 10 * SECOND_NS,
+    controller = _controller()
+    scan_result = _attest(
+        controller, grant, raw, before_s=8, after_s=10, scan_key=scanner_scan_delivery.key_bytes
     )
 
     # 4. Record clean scan attestation and release "parser" stage via ReleaseGate
@@ -708,6 +750,10 @@ def test_end_to_end_pure_stdlib_composition_provisioner_gate_controller_prefligh
 # ---------------------------------------------------------------------------
 
 
+def _raising_runner(_inv_id: str) -> ScanRunRecord:
+    raise RuntimeError("boom")
+
+
 @pytest.mark.parametrize(
     "first_outcome",
     [
@@ -721,80 +767,30 @@ def test_end_to_end_pure_stdlib_composition_provisioner_gate_controller_prefligh
 def test_duplicate_dispatch_denied_after_every_consumed_outcome(first_outcome: str) -> None:
     raw = _clean_pdf_bytes()
     grant = _make_grant(raw)
-    controller = ScannerController(supervisor_epoch=EPOCH_1)
-
-    t1_before = ISSUED_AT + timedelta(seconds=1)
-    t1_before_ns = ISSUED_MONOTONIC_NS + 1 * SECOND_NS
-    t1_after = ISSUED_AT + timedelta(seconds=2)
-    t1_after_ns = ISSUED_MONOTONIC_NS + 2 * SECOND_NS
+    controller = _controller()
 
     if first_outcome == "success":
-        controller.attest_scan(
-            supervisor_epoch=EPOCH_1,
-            grant=grant,
-            scan_key=SCAN_KEY_A,
-            source_reader=lambda: raw,
-            scan_runner=lambda inv_id: _make_clean_verdict(inv_id, raw),
-            now_before=t1_before,
-            now_before_monotonic_ns=t1_before_ns,
-            now_after=t1_after,
-            now_after_monotonic_ns=t1_after_ns,
-        )
+        _attest(controller, grant, raw, before_s=1, after_s=2)
     elif first_outcome == "source_measurement_mismatch":
         with pytest.raises(ScannerControllerError) as exc_info:
-            controller.attest_scan(
-                supervisor_epoch=EPOCH_1,
-                grant=grant,
-                scan_key=SCAN_KEY_A,
-                source_reader=lambda: raw[:-1],
-                scan_runner=lambda inv_id: _make_clean_verdict(inv_id, raw),
-                now_before=t1_before,
-                now_before_monotonic_ns=t1_before_ns,
-                now_after=t1_after,
-                now_after_monotonic_ns=t1_after_ns,
-            )
+            _attest(controller, grant, raw, before_s=1, after_s=2, reader=lambda: raw[:-1])
         _assert_private_error(exc_info.value, "source_measurement_mismatch")
     elif first_outcome == "runner_failed":
         with pytest.raises(ScannerControllerError) as exc_info:
-            controller.attest_scan(
-                supervisor_epoch=EPOCH_1,
-                grant=grant,
-                scan_key=SCAN_KEY_A,
-                source_reader=lambda: raw,
-                scan_runner=lambda _inv_id: (_ for _ in ()).throw(RuntimeError("boom")),
-                now_before=t1_before,
-                now_before_monotonic_ns=t1_before_ns,
-                now_after=t1_after,
-                now_after_monotonic_ns=t1_after_ns,
-            )
+            _attest(controller, grant, raw, before_s=1, after_s=2, runner=_raising_runner)
         _assert_private_error(exc_info.value, "runner_failed")
     elif first_outcome == "verdict_rejected":
         with pytest.raises(ScannerControllerError) as exc_info:
-            controller.attest_scan(
-                supervisor_epoch=EPOCH_1,
-                grant=grant,
-                scan_key=SCAN_KEY_A,
-                source_reader=lambda: raw,
-                scan_runner=lambda inv_id: _make_clean_verdict(inv_id, raw, status="dirty"),
-                now_before=t1_before,
-                now_before_monotonic_ns=t1_before_ns,
-                now_after=t1_after,
-                now_after_monotonic_ns=t1_after_ns,
+            _attest(
+                controller, grant, raw, before_s=1, after_s=2,
+                runner=lambda inv_id: _record(raw, inv_id, exit_code=1, stdout=_infected_stdout()),
             )
         _assert_private_error(exc_info.value, "verdict_rejected")
+        assert exc_info.value.scan_status == "infected"
+        assert "signature_found" in exc_info.value.scan_reasons
     elif first_outcome == "post_scan_expired":
         with pytest.raises(ScannerControllerError) as exc_info:
-            controller.attest_scan(
-                supervisor_epoch=EPOCH_1,
-                grant=grant,
-                scan_key=SCAN_KEY_A,
-                source_reader=lambda: raw,
-                scan_runner=lambda inv_id: _make_clean_verdict(inv_id, raw),
-                now_before=t1_before,
-                now_before_monotonic_ns=t1_before_ns,
-                now_after=ISSUED_AT + timedelta(seconds=46),
-                now_after_monotonic_ns=ISSUED_MONOTONIC_NS + 46 * SECOND_NS,
-            )
+            _attest(controller, grant, raw, before_s=1, after_s=46)
         _assert_private_error(exc_info.value, "deadline_denied")
 
     assert controller.is_dispatch_consumed(grant.dispatch_id) is True
@@ -808,23 +804,13 @@ def test_duplicate_dispatch_denied_after_every_consumed_outcome(first_outcome: s
         reader_called = True
         return raw
 
-    def retry_runner(inv_id: str) -> ScannerVerdict:
+    def retry_runner(inv_id: str) -> ScanRunRecord:
         nonlocal runner_called
         runner_called = True
-        return _make_clean_verdict(inv_id, raw)
+        return _record(raw, inv_id)
 
     with pytest.raises(ScannerControllerError) as retry_exc:
-        controller.attest_scan(
-            supervisor_epoch=EPOCH_1,
-            grant=grant,
-            scan_key=SCAN_KEY_A,
-            source_reader=retry_reader,
-            scan_runner=retry_runner,
-            now_before=ISSUED_AT + timedelta(seconds=3),
-            now_before_monotonic_ns=ISSUED_MONOTONIC_NS + 3 * SECOND_NS,
-            now_after=ISSUED_AT + timedelta(seconds=4),
-            now_after_monotonic_ns=ISSUED_MONOTONIC_NS + 4 * SECOND_NS,
-        )
+        _attest(controller, grant, raw, before_s=3, after_s=4, reader=retry_reader, runner=retry_runner)
     _assert_private_error(retry_exc.value, "duplicate_dispatch")
     assert reader_called is False
     assert runner_called is False
@@ -851,10 +837,10 @@ def test_duplicate_dispatch_denied_after_every_consumed_outcome(first_outcome: s
         "reader_raises",
     ],
 )
-def test_source_measurement_mismatch_never_calls_scan_runner(bad_source_kind: str) -> None:
+def test_source_measurement_mismatch_never_calls_runner(bad_source_kind: str) -> None:
     raw = _clean_pdf_bytes()
     grant = _make_grant(raw)
-    controller = ScannerController(supervisor_epoch=EPOCH_1)
+    controller = _controller()
 
     flipped = bytearray(raw)
     flipped[-1] ^= 0x01
@@ -887,23 +873,13 @@ def test_source_measurement_mismatch_never_calls_scan_runner(bad_source_kind: st
 
     runner_called = False
 
-    def runner(inv_id: str) -> ScannerVerdict:
+    def runner(inv_id: str) -> ScanRunRecord:
         nonlocal runner_called
         runner_called = True
-        return _make_clean_verdict(inv_id, raw)
+        return _record(raw, inv_id)
 
     with pytest.raises(ScannerControllerError) as exc_info:
-        controller.attest_scan(
-            supervisor_epoch=EPOCH_1,
-            grant=grant,
-            scan_key=SCAN_KEY_A,
-            source_reader=bad_reader,  # type: ignore[arg-type]
-            scan_runner=runner,
-            now_before=ISSUED_AT + timedelta(seconds=1),
-            now_before_monotonic_ns=ISSUED_MONOTONIC_NS + 1 * SECOND_NS,
-            now_after=ISSUED_AT + timedelta(seconds=2),
-            now_after_monotonic_ns=ISSUED_MONOTONIC_NS + 2 * SECOND_NS,
-        )
+        _attest(controller, grant, raw, before_s=1, after_s=2, reader=bad_reader, runner=runner)
 
     assert runner_called is False
     _assert_private_error(
@@ -920,106 +896,93 @@ def test_source_measurement_mismatch_never_calls_scan_runner(bad_source_kind: st
 
 
 # ---------------------------------------------------------------------------
-# 6. Every rejected verdict condition (verdict_rejected, parametrized)
+# 6. Every non-clean or mismatched run is rejected (verdict_rejected, parametrized)
 # ---------------------------------------------------------------------------
 
+# Each case is a raw run record the controller's own mapping classifies as non-clean, with the
+# fixed-vocabulary reason that must appear in scan_reasons. Old runner-asserted verdict fields map as:
+# status/complete/timed_out/skipped/unsupported/native_error -> run facts the mapper classifies;
+# scanner_id -> argv drift (scanner identity is grant-owned); rules_digest -> drifted definitions;
+# bytes_scanned -> runner hashes of different bytes (size is controller-measured).
+_REJECTED_RUNS: dict[str, tuple[object, str]] = {
+    "status_dirty": (
+        lambda raw, inv: _record(raw, inv, exit_code=1, stdout=_infected_stdout()), "signature_found"),
+    "status_infected_nonzero_summary": (
+        lambda raw, inv: _record(raw, inv, exit_code=1, stdout=_infected_stdout()), "infected_files_nonzero"),
+    "status_indeterminate": (
+        lambda raw, inv: _record(raw, inv, stderr="LibClamAV Error: cannot parse\n"), "stderr_not_empty"),
+    "status_error": (lambda raw, inv: _record(raw, inv, exit_code=2), "exit_code_2"),
+    "status_uppercase_CLEAN": (
+        lambda raw, inv: _record(raw, inv, stdout=_ok().replace("clean.pdf: OK", "clean.pdf: CLEAN")),
+        "file_line_count_or_shape"),
+    "incomplete": (lambda raw, inv: _record(raw, inv, stdout="/in/clean.pdf: OK\n"), "summary_missing"),
+    "timed_out": (lambda raw, inv: _record(raw, inv, timed_out=True, exit_code=None), "timeout"),
+    "skipped": (
+        lambda raw, inv: _record(raw, inv, stdout=_ok().replace("Scanned files: 1", "Scanned files: 0")),
+        "scanned_files_not_one"),
+    "unsupported": (
+        lambda raw, inv: _record(raw, inv, argv=[
+            "--max-filesize=1" if a.startswith("--max-filesize") else a for a in ARGV]),
+        "input_over_max_filesize"),
+    "native_error": (
+        lambda raw, inv: _record(raw, inv, exit_code=2, stderr="LibClamAV Error: x\n"), "exit_code_2"),
+    "wrong_invocation_id": (lambda raw, inv: _record(raw, "forged-invocation-id-0001"), "invocation_mismatch"),
+    "wrong_target_path": (
+        lambda raw, inv: _record(raw, inv, argv=ARGV[:-1] + ["/in/other.pdf"]), "argv_target_mismatch"),
+    "str_subclass_invocation_id": (lambda raw, inv: _record(raw, _StrSub(inv)), "invocation_mismatch"),
+    "drifted_rules_digest": (
+        lambda raw, inv: _record(raw, inv, definitions_before=_snap(OTHER_SIGS),
+                                 definitions_after=_snap(OTHER_SIGS)),
+        "definitions_hash_mismatch"),
+    "zero_bytes_scanned": (lambda raw, inv: _record(raw, inv, **_hashes(b"")), "verdict_binding_mismatch"),
+    "partial_bytes_scanned": (
+        lambda raw, inv: _record(raw, inv, **_hashes(raw[:-1])), "verdict_binding_mismatch"),
+    "overcounted_bytes_scanned": (
+        lambda raw, inv: _record(raw, inv, **_hashes(raw + b"X")), "verdict_binding_mismatch"),
+}
 
-@pytest.mark.parametrize(
-    "case_name,verdict_overrides",
-    [
-        ("status_dirty", {"status": "dirty"}),
-        ("status_infected", {"status": "infected"}),
-        ("status_indeterminate", {"status": "indeterminate"}),
-        ("status_error", {"status": "error"}),
-        ("status_uppercase_CLEAN", {"status": "CLEAN"}),
-        ("incomplete", {"complete": False}),
-        ("timed_out", {"timed_out": True}),
-        ("skipped", {"skipped": True}),
-        ("unsupported", {"unsupported": True}),
-        ("native_error", {"native_error": True}),
-        ("wrong_invocation_id", {"invocation_id": "forged-invocation-id-0001"}),
-        ("wrong_scanner_id", {"scanner_id": SCANNER_ID_OTHER}),
-        ("drifted_rules_digest", {"rules_digest": RULES_DIGEST_DRIFTED}),
-        ("zero_bytes_scanned", {"bytes_scanned": 0}),
-        ("partial_bytes_scanned", {"bytes_scanned": -1}),  # sentinel for len(raw) - 1
-        ("overcounted_bytes_scanned", {"bytes_scanned": -2}),  # sentinel for len(raw) + 1
-    ],
-)
-def test_verdict_rejected_for_every_non_clean_or_mismatched_condition(
-    case_name: str, verdict_overrides: dict[str, object]
-) -> None:
+
+@pytest.mark.parametrize("case_name", sorted(_REJECTED_RUNS))
+def test_verdict_rejected_for_every_non_clean_or_mismatched_condition(case_name: str) -> None:
     raw = _clean_pdf_bytes()
     grant = _make_grant(raw)
-    controller = ScannerController(supervisor_epoch=EPOCH_1)
-
-    def runner(invocation_id: str) -> ScannerVerdict:
-        kwargs: dict[str, object] = dict(verdict_overrides)
-        if kwargs.get("bytes_scanned") == -1:
-            kwargs["bytes_scanned"] = len(raw) - 1
-        elif kwargs.get("bytes_scanned") == -2:
-            kwargs["bytes_scanned"] = len(raw) + 1
-        inv = str(kwargs.pop("invocation_id", invocation_id))
-        return _make_clean_verdict(inv, raw, **kwargs)  # type: ignore[arg-type]
+    controller = _controller()
+    make_record, reason = _REJECTED_RUNS[case_name]
 
     with pytest.raises(ScannerControllerError) as exc_info:
-        controller.attest_scan(
-            supervisor_epoch=EPOCH_1,
-            grant=grant,
-            scan_key=SCAN_KEY_A,
-            source_reader=lambda: raw,
-            scan_runner=runner,
-            now_before=ISSUED_AT + timedelta(seconds=1),
-            now_before_monotonic_ns=ISSUED_MONOTONIC_NS + 1 * SECOND_NS,
-            now_after=ISSUED_AT + timedelta(seconds=2),
-            now_after_monotonic_ns=ISSUED_MONOTONIC_NS + 2 * SECOND_NS,
-        )
+        _attest(controller, grant, raw, before_s=1, after_s=2,
+                runner=lambda inv_id: make_record(raw, inv_id))  # type: ignore[operator]
     _assert_private_error(
         exc_info.value,
         "verdict_rejected",
-        forbidden_substrings=(RULES_DIGEST_A, RULES_DIGEST_DRIFTED, SCANNER_ID_OTHER),
+        forbidden_substrings=(RULES_DIGEST_A, RULES_DIGEST_DRIFTED, SCANNER_ID_OTHER, "LibClamAV", "Eicar"),
     )
+    assert reason in exc_info.value.scan_reasons
+    assert exc_info.value.scan_status in ("infected", "error", "stale", "incomplete")
+    assert controller.is_dispatch_consumed(grant.dispatch_id) is True
 
 
 def test_stale_invocation_id_replay_across_dispatches_is_rejected() -> None:
     raw = _clean_pdf_bytes()
-    controller = ScannerController(supervisor_epoch=EPOCH_1)
+    controller = _controller()
 
     grant_a = _make_grant(raw, dispatch_id=DISPATCH_ID_A)
     grant_b = _make_grant(raw, dispatch_id=DISPATCH_ID_B)
 
-    result_a = controller.attest_scan(
-        supervisor_epoch=EPOCH_1,
-        grant=grant_a,
-        scan_key=SCAN_KEY_A,
-        source_reader=lambda: raw,
-        scan_runner=lambda inv_id: _make_clean_verdict(inv_id, raw),
-        now_before=ISSUED_AT + timedelta(seconds=1),
-        now_before_monotonic_ns=ISSUED_MONOTONIC_NS + 1 * SECOND_NS,
-        now_after=ISSUED_AT + timedelta(seconds=2),
-        now_after_monotonic_ns=ISSUED_MONOTONIC_NS + 2 * SECOND_NS,
-    )
+    result_a = _attest(controller, grant_a, raw, before_s=1, after_s=2)
 
     seen_second: list[str] = []
 
-    def replay_runner(inv_id: str) -> ScannerVerdict:
+    def replay_runner(inv_id: str) -> ScanRunRecord:
         seen_second.append(inv_id)
-        return _make_clean_verdict(result_a.invocation_id, raw)
+        return _record(raw, result_a.invocation_id)
 
     with pytest.raises(ScannerControllerError) as exc_info:
-        controller.attest_scan(
-            supervisor_epoch=EPOCH_1,
-            grant=grant_b,
-            scan_key=SCAN_KEY_A,
-            source_reader=lambda: raw,
-            scan_runner=replay_runner,
-            now_before=ISSUED_AT + timedelta(seconds=3),
-            now_before_monotonic_ns=ISSUED_MONOTONIC_NS + 3 * SECOND_NS,
-            now_after=ISSUED_AT + timedelta(seconds=4),
-            now_after_monotonic_ns=ISSUED_MONOTONIC_NS + 4 * SECOND_NS,
-        )
+        _attest(controller, grant_b, raw, before_s=3, after_s=4, runner=replay_runner)
     assert len(seen_second) == 1
     assert seen_second[0] != result_a.invocation_id
     _assert_private_error(exc_info.value, "verdict_rejected")
+    assert exc_info.value.scan_reasons == ("invocation_mismatch",)
 
 
 # ---------------------------------------------------------------------------
@@ -1029,12 +992,12 @@ def test_stale_invocation_id_replay_across_dispatches_is_rejected() -> None:
 
 @pytest.mark.parametrize(
     "runner_kind",
-    ["raises", "returns_none", "returns_dict", "returns_verdict_subclass"],
+    ["raises", "returns_none", "returns_dict", "returns_record_subclass", "returns_plain_object"],
 )
 def test_runner_failures_raise_runner_failed_without_leaking_details(runner_kind: str) -> None:
     raw = _clean_pdf_bytes()
     grant = _make_grant(raw)
-    controller = ScannerController(supervisor_epoch=EPOCH_1)
+    controller = _controller()
     secret_runner_msg = "native-clamav-crash-secret-token-999"
 
     def bad_runner(inv_id: str) -> object:
@@ -1044,33 +1007,19 @@ def test_runner_failures_raise_runner_failed_without_leaking_details(runner_kind
             return None
         if runner_kind == "returns_dict":
             return {"status": "clean", "invocation_id": inv_id}
-        if runner_kind == "returns_verdict_subclass":
-            return _ScannerVerdictSub(
-                invocation_id=inv_id,
-                scanner_id=SCANNER_ID_A,
-                rules_digest=RULES_DIGEST_A,
-                status="clean",
-                bytes_scanned=len(raw),
-                complete=True,
-                timed_out=False,
-                skipped=False,
-                unsupported=False,
-                native_error=False,
+        if runner_kind == "returns_record_subclass":
+            h = hashlib.sha256(raw).hexdigest()
+            return _ScanRunRecordSub(
+                invocation_id=inv_id, exit_code=0, stdout=_ok(), stderr="", timed_out=False,
+                argv=list(ARGV), expected_path="/in/clean.pdf", input_size=len(raw), sha256_before=h,
+                sha256_after=h, claimed_sha256=h, definitions_before=_snap(), definitions_after=_snap(),
             )
+        if runner_kind == "returns_plain_object":
+            return object()
         raise AssertionError(runner_kind)
 
     with pytest.raises(ScannerControllerError) as exc_info:
-        controller.attest_scan(
-            supervisor_epoch=EPOCH_1,
-            grant=grant,
-            scan_key=SCAN_KEY_A,
-            source_reader=lambda: raw,
-            scan_runner=bad_runner,  # type: ignore[arg-type]
-            now_before=ISSUED_AT + timedelta(seconds=1),
-            now_before_monotonic_ns=ISSUED_MONOTONIC_NS + 1 * SECOND_NS,
-            now_after=ISSUED_AT + timedelta(seconds=2),
-            now_after_monotonic_ns=ISSUED_MONOTONIC_NS + 2 * SECOND_NS,
-        )
+        _attest(controller, grant, raw, before_s=1, after_s=2, runner=bad_runner)
     _assert_private_error(
         exc_info.value,
         "runner_failed",
@@ -1086,7 +1035,7 @@ def test_runner_failures_raise_runner_failed_without_leaking_details(runner_kind
 def test_pre_scan_expired_denies_without_consuming_or_running() -> None:
     raw = _clean_pdf_bytes()
     grant = _make_grant(raw)  # scan_expires_at = ISSUED_AT + 45s
-    controller = ScannerController(supervisor_epoch=EPOCH_1)
+    controller = _controller()
 
     reader_called = False
     runner_called = False
@@ -1096,53 +1045,33 @@ def test_pre_scan_expired_denies_without_consuming_or_running() -> None:
         reader_called = True
         return raw
 
-    def runner(inv_id: str) -> ScannerVerdict:
+    def runner(inv_id: str) -> ScanRunRecord:
         nonlocal runner_called
         runner_called = True
-        return _make_clean_verdict(inv_id, raw)
+        return _record(raw, inv_id)
 
     with pytest.raises(ScannerControllerError) as exc_info:
-        controller.attest_scan(
-            supervisor_epoch=EPOCH_1,
-            grant=grant,
-            scan_key=SCAN_KEY_A,
-            source_reader=reader,
-            scan_runner=runner,
-            now_before=ISSUED_AT + timedelta(seconds=45),
-            now_before_monotonic_ns=ISSUED_MONOTONIC_NS + 45 * SECOND_NS,
-            now_after=ISSUED_AT + timedelta(seconds=46),
-            now_after_monotonic_ns=ISSUED_MONOTONIC_NS + 46 * SECOND_NS,
-        )
+        _attest(controller, grant, raw, before_s=45, after_s=46, reader=reader, runner=runner)
     _assert_private_error(exc_info.value, "deadline_denied")
     assert reader_called is False
     assert runner_called is False
     assert controller.is_dispatch_consumed(grant.dispatch_id) is False
 
 
-def test_post_scan_expired_denies_even_after_clean_verdict() -> None:
+def test_post_scan_expired_denies_even_after_clean_run() -> None:
     raw = _clean_pdf_bytes()
     grant = _make_grant(raw)  # scan_expires_at = ISSUED_AT + 45s
-    controller = ScannerController(supervisor_epoch=EPOCH_1)
+    controller = _controller()
 
     runner_called = False
 
-    def runner(inv_id: str) -> ScannerVerdict:
+    def runner(inv_id: str) -> ScanRunRecord:
         nonlocal runner_called
         runner_called = True
-        return _make_clean_verdict(inv_id, raw)
+        return _record(raw, inv_id)
 
     with pytest.raises(ScannerControllerError) as exc_info:
-        controller.attest_scan(
-            supervisor_epoch=EPOCH_1,
-            grant=grant,
-            scan_key=SCAN_KEY_A,
-            source_reader=lambda: raw,
-            scan_runner=runner,
-            now_before=ISSUED_AT + timedelta(seconds=40),
-            now_before_monotonic_ns=ISSUED_MONOTONIC_NS + 40 * SECOND_NS,
-            now_after=ISSUED_AT + timedelta(seconds=45),
-            now_after_monotonic_ns=ISSUED_MONOTONIC_NS + 45 * SECOND_NS,
-        )
+        _attest(controller, grant, raw, before_s=40, after_s=45, runner=runner)
     assert runner_called is True
     _assert_private_error(exc_info.value, "deadline_denied")
     assert controller.is_dispatch_consumed(grant.dispatch_id) is True
@@ -1150,98 +1079,38 @@ def test_post_scan_expired_denies_even_after_clean_verdict() -> None:
 
 def test_clock_rollbacks_and_watermark_preservation() -> None:
     raw = _clean_pdf_bytes()
-    controller = ScannerController(supervisor_epoch=EPOCH_1)
+    controller = _controller()
 
     # First, advance controller watermarks to t+10s via a valid dispatch A
     grant_a = _make_grant(raw, dispatch_id=DISPATCH_ID_A)
-    controller.attest_scan(
-        supervisor_epoch=EPOCH_1,
-        grant=grant_a,
-        scan_key=SCAN_KEY_A,
-        source_reader=lambda: raw,
-        scan_runner=lambda inv_id: _make_clean_verdict(inv_id, raw),
-        now_before=ISSUED_AT + timedelta(seconds=5),
-        now_before_monotonic_ns=ISSUED_MONOTONIC_NS + 5 * SECOND_NS,
-        now_after=ISSUED_AT + timedelta(seconds=10),
-        now_after_monotonic_ns=ISSUED_MONOTONIC_NS + 10 * SECOND_NS,
-    )
+    _attest(controller, grant_a, raw, before_s=5, after_s=10)
 
     grant_b = _make_grant(raw, dispatch_id=DISPATCH_ID_B)
 
     # 1. now_after < now_before -> deadline_denied
     with pytest.raises(ScannerControllerError) as exc_info:
-        controller.attest_scan(
-            supervisor_epoch=EPOCH_1,
-            grant=grant_b,
-            scan_key=SCAN_KEY_A,
-            source_reader=lambda: raw,
-            scan_runner=lambda inv_id: _make_clean_verdict(inv_id, raw),
-            now_before=ISSUED_AT + timedelta(seconds=15),
-            now_before_monotonic_ns=ISSUED_MONOTONIC_NS + 15 * SECOND_NS,
-            now_after=ISSUED_AT + timedelta(seconds=14),
-            now_after_monotonic_ns=ISSUED_MONOTONIC_NS + 16 * SECOND_NS,
-        )
+        _attest(controller, grant_b, raw, before_s=15, after_s=14, before_ns_s=15, after_ns_s=16)
     _assert_private_error(exc_info.value, "deadline_denied")
 
     # 2. now_after_monotonic_ns < now_before_monotonic_ns -> deadline_denied
     with pytest.raises(ScannerControllerError) as exc_info:
-        controller.attest_scan(
-            supervisor_epoch=EPOCH_1,
-            grant=grant_b,
-            scan_key=SCAN_KEY_A,
-            source_reader=lambda: raw,
-            scan_runner=lambda inv_id: _make_clean_verdict(inv_id, raw),
-            now_before=ISSUED_AT + timedelta(seconds=15),
-            now_before_monotonic_ns=ISSUED_MONOTONIC_NS + 15 * SECOND_NS,
-            now_after=ISSUED_AT + timedelta(seconds=16),
-            now_after_monotonic_ns=ISSUED_MONOTONIC_NS + 14 * SECOND_NS,
-        )
+        _attest(controller, grant_b, raw, before_s=15, after_s=16, before_ns_s=15, after_ns_s=14)
     _assert_private_error(exc_info.value, "deadline_denied")
 
     # 3. Controller-wide wall clock rollback (t+9s < t+10s) -> deadline_denied
     with pytest.raises(ScannerControllerError) as exc_info:
-        controller.attest_scan(
-            supervisor_epoch=EPOCH_1,
-            grant=grant_b,
-            scan_key=SCAN_KEY_A,
-            source_reader=lambda: raw,
-            scan_runner=lambda inv_id: _make_clean_verdict(inv_id, raw),
-            now_before=ISSUED_AT + timedelta(seconds=9),
-            now_before_monotonic_ns=ISSUED_MONOTONIC_NS + 12 * SECOND_NS,
-            now_after=ISSUED_AT + timedelta(seconds=12),
-            now_after_monotonic_ns=ISSUED_MONOTONIC_NS + 13 * SECOND_NS,
-        )
+        _attest(controller, grant_b, raw, before_s=9, after_s=12, before_ns_s=12, after_ns_s=13)
     _assert_private_error(exc_info.value, "deadline_denied")
 
     # 4. Controller-wide monotonic rollback (ns+9s < ns+10s) -> deadline_denied
     with pytest.raises(ScannerControllerError) as exc_info:
-        controller.attest_scan(
-            supervisor_epoch=EPOCH_1,
-            grant=grant_b,
-            scan_key=SCAN_KEY_A,
-            source_reader=lambda: raw,
-            scan_runner=lambda inv_id: _make_clean_verdict(inv_id, raw),
-            now_before=ISSUED_AT + timedelta(seconds=12),
-            now_before_monotonic_ns=ISSUED_MONOTONIC_NS + 9 * SECOND_NS,
-            now_after=ISSUED_AT + timedelta(seconds=13),
-            now_after_monotonic_ns=ISSUED_MONOTONIC_NS + 13 * SECOND_NS,
-        )
+        _attest(controller, grant_b, raw, before_s=12, after_s=13, before_ns_s=9, after_ns_s=13)
     _assert_private_error(exc_info.value, "deadline_denied")
 
     # Watermarks must NOT have been advanced by the failed calls above (still at t+10s),
     # and grant_b must NOT have been consumed; so t+10s succeeds now!
     assert controller.is_dispatch_consumed(DISPATCH_ID_B) is False
-    result_b = controller.attest_scan(
-        supervisor_epoch=EPOCH_1,
-        grant=grant_b,
-        scan_key=SCAN_KEY_A,
-        source_reader=lambda: raw,
-        scan_runner=lambda inv_id: _make_clean_verdict(inv_id, raw),
-        now_before=ISSUED_AT + timedelta(seconds=10),
-        now_before_monotonic_ns=ISSUED_MONOTONIC_NS + 10 * SECOND_NS,
-        now_after=ISSUED_AT + timedelta(seconds=11),
-        now_after_monotonic_ns=ISSUED_MONOTONIC_NS + 11 * SECOND_NS,
-    )
+    result_b = _attest(controller, grant_b, raw, before_s=10, after_s=11)
     assert result_b.dispatch_id == DISPATCH_ID_B
 
 
@@ -1254,42 +1123,22 @@ def test_epoch_mismatch_and_invalid_arguments() -> None:
     raw = _clean_pdf_bytes()
     grant_e1 = _make_grant(raw, supervisor_epoch=EPOCH_1)
     grant_e2 = _make_grant(raw, supervisor_epoch=EPOCH_2)
-    controller = ScannerController(supervisor_epoch=EPOCH_1)
+    controller = _controller()
 
     # Controller constructor rejects invalid epochs
     for bad_epoch in (0, -1, True, False, _IntSub(1), "1", None):
         with pytest.raises(ScannerControllerError) as exc_info:
-            ScannerController(supervisor_epoch=bad_epoch)  # type: ignore[arg-type]
+            ScannerController(supervisor_epoch=bad_epoch, definitions_expected=PIN)  # type: ignore[arg-type]
         _assert_private_error(exc_info.value, "invalid_argument")
 
     # Wrong supervisor_epoch argument
     with pytest.raises(ScannerControllerError) as exc_info:
-        controller.attest_scan(
-            supervisor_epoch=EPOCH_2,
-            grant=grant_e2,
-            scan_key=SCAN_KEY_A,
-            source_reader=lambda: raw,
-            scan_runner=lambda inv_id: _make_clean_verdict(inv_id, raw),
-            now_before=ISSUED_AT + timedelta(seconds=1),
-            now_before_monotonic_ns=ISSUED_MONOTONIC_NS + 1 * SECOND_NS,
-            now_after=ISSUED_AT + timedelta(seconds=2),
-            now_after_monotonic_ns=ISSUED_MONOTONIC_NS + 2 * SECOND_NS,
-        )
+        _attest(controller, grant_e2, raw, before_s=1, after_s=2, supervisor_epoch=EPOCH_2)
     _assert_private_error(exc_info.value, "epoch_mismatch")
 
     # Matching call epoch but grant has mismatched epoch
     with pytest.raises(ScannerControllerError) as exc_info:
-        controller.attest_scan(
-            supervisor_epoch=EPOCH_1,
-            grant=grant_e2,
-            scan_key=SCAN_KEY_A,
-            source_reader=lambda: raw,
-            scan_runner=lambda inv_id: _make_clean_verdict(inv_id, raw),
-            now_before=ISSUED_AT + timedelta(seconds=1),
-            now_before_monotonic_ns=ISSUED_MONOTONIC_NS + 1 * SECOND_NS,
-            now_after=ISSUED_AT + timedelta(seconds=2),
-            now_after_monotonic_ns=ISSUED_MONOTONIC_NS + 2 * SECOND_NS,
-        )
+        _attest(controller, grant_e2, raw, before_s=1, after_s=2)
     _assert_private_error(exc_info.value, "epoch_mismatch")
 
     # Invalid scan_key lengths and types
@@ -1302,17 +1151,7 @@ def test_epoch_mismatch_and_invalid_arguments() -> None:
         None,
     ):
         with pytest.raises(ScannerControllerError) as exc_info:
-            controller.attest_scan(
-                supervisor_epoch=EPOCH_1,
-                grant=grant_e1,
-                scan_key=bad_key,  # type: ignore[arg-type]
-                source_reader=lambda: raw,
-                scan_runner=lambda inv_id: _make_clean_verdict(inv_id, raw),
-                now_before=ISSUED_AT + timedelta(seconds=1),
-                now_before_monotonic_ns=ISSUED_MONOTONIC_NS + 1 * SECOND_NS,
-                now_after=ISSUED_AT + timedelta(seconds=1),
-                now_after_monotonic_ns=ISSUED_MONOTONIC_NS + 1 * SECOND_NS,
-            )
+            _attest(controller, grant_e1, raw, before_s=1, after_s=1, scan_key=bad_key)
         _assert_private_error(exc_info.value, "invalid_argument", forbidden_substrings=("xxxx", "SSSS"))
 
     # Non-exact ScanGrant subclass
@@ -1327,57 +1166,34 @@ def test_epoch_mismatch_and_invalid_arguments() -> None:
         scan_expires_at=ISSUED_AT + timedelta(seconds=45),
     )
     with pytest.raises(ScannerControllerError) as exc_info:
-        controller.attest_scan(
-            supervisor_epoch=EPOCH_1,
-            grant=sub_grant,
-            scan_key=SCAN_KEY_A,
-            source_reader=lambda: raw,
-            scan_runner=lambda inv_id: _make_clean_verdict(inv_id, raw),
-            now_before=ISSUED_AT + timedelta(seconds=1),
-            now_before_monotonic_ns=ISSUED_MONOTONIC_NS + 1 * SECOND_NS,
-            now_after=ISSUED_AT + timedelta(seconds=2),
-            now_after_monotonic_ns=ISSUED_MONOTONIC_NS + 2 * SECOND_NS,
-        )
+        _attest(controller, sub_grant, raw, before_s=1, after_s=2)
     _assert_private_error(exc_info.value, "invalid_argument")
 
-    # Non-callable reader / runner
-    with pytest.raises(ScannerControllerError) as exc_info:
-        controller.attest_scan(
-            supervisor_epoch=EPOCH_1,
-            grant=grant_e1,
-            scan_key=SCAN_KEY_A,
-            source_reader=None,  # type: ignore[arg-type]
-            scan_runner=lambda inv_id: _make_clean_verdict(inv_id, raw),
-            now_before=ISSUED_AT + timedelta(seconds=1),
-            now_before_monotonic_ns=ISSUED_MONOTONIC_NS + 1 * SECOND_NS,
-            now_after=ISSUED_AT + timedelta(seconds=2),
-            now_after_monotonic_ns=ISSUED_MONOTONIC_NS + 2 * SECOND_NS,
-        )
-    _assert_private_error(exc_info.value, "invalid_argument")
-
-    with pytest.raises(ScannerControllerError) as exc_info:
-        controller.attest_scan(
-            supervisor_epoch=EPOCH_1,
-            grant=grant_e1,
-            scan_key=SCAN_KEY_A,
-            source_reader=lambda: raw,
-            scan_runner="not-callable",  # type: ignore[arg-type]
-            now_before=ISSUED_AT + timedelta(seconds=1),
-            now_before_monotonic_ns=ISSUED_MONOTONIC_NS + 1 * SECOND_NS,
-            now_after=ISSUED_AT + timedelta(seconds=2),
-            now_after_monotonic_ns=ISSUED_MONOTONIC_NS + 2 * SECOND_NS,
-        )
-    _assert_private_error(exc_info.value, "invalid_argument")
+    # Non-callable reader / runner (direct call: the helper substitutes defaults for None)
+    for bad_reader, bad_runner in ((None, _clean_runner(raw)), (lambda: raw, "not-callable")):
+        with pytest.raises(ScannerControllerError) as exc_info:
+            controller.attest_scan_run(
+                supervisor_epoch=EPOCH_1,
+                grant=grant_e1,
+                scan_key=SCAN_KEY_A,
+                source_reader=bad_reader,  # type: ignore[arg-type]
+                scan_run_runner=bad_runner,  # type: ignore[arg-type]
+                now_before=ISSUED_AT + timedelta(seconds=1),
+                now_before_monotonic_ns=ISSUED_MONOTONIC_NS + 1 * SECOND_NS,
+                now_after=ISSUED_AT + timedelta(seconds=2),
+                now_after_monotonic_ns=ISSUED_MONOTONIC_NS + 2 * SECOND_NS,
+            )
+        _assert_private_error(exc_info.value, "invalid_argument")
 
     # bool / subclass for monotonic_ns -> rejected by clock validation as deadline_denied
     for bad_ns in (True, _IntSub(ISSUED_MONOTONIC_NS + SECOND_NS)):
         with pytest.raises(ScannerControllerError) as exc_info:
-            controller.attest_scan(
+            controller.attest_scan_run(
                 supervisor_epoch=EPOCH_1,
                 grant=grant_e1,
                 scan_key=SCAN_KEY_A,
                 source_reader=lambda: raw,
-                scan_runner=lambda inv_id: _make_clean_verdict(inv_id, raw),
+                scan_run_runner=_clean_runner(raw),
                 now_before=ISSUED_AT + timedelta(seconds=1),
                 now_before_monotonic_ns=bad_ns,  # type: ignore[arg-type]
                 now_after=ISSUED_AT + timedelta(seconds=2),
@@ -1385,16 +1201,19 @@ def test_epoch_mismatch_and_invalid_arguments() -> None:
             )
         _assert_private_error(exc_info.value, "deadline_denied")
 
+    # None of the rejected calls consumed the dispatch.
+    assert controller.is_dispatch_consumed(grant_e1.dispatch_id) is False
+
 
 # ---------------------------------------------------------------------------
-# 10. Concurrency: two threads racing attest_scan for the same dispatch_id
+# 10. Concurrency: two threads racing attest_scan_run for the same dispatch_id
 # ---------------------------------------------------------------------------
 
 
-def test_concurrent_attest_scan_same_dispatch_at_most_one_succeeds() -> None:
+def test_concurrent_attest_scan_run_same_dispatch_at_most_one_succeeds() -> None:
     raw = _clean_pdf_bytes()
     grant = _make_grant(raw, dispatch_id=DISPATCH_ID_C)
-    controller = ScannerController(supervisor_epoch=EPOCH_1)
+    controller = _controller()
 
     barrier = threading.Barrier(2)
     results: list[SignedScanResult] = []
@@ -1408,25 +1227,15 @@ def test_concurrent_attest_scan_same_dispatch_at_most_one_succeeds() -> None:
         reader_calls += 1
         return raw
 
-    def runner(inv_id: str) -> ScannerVerdict:
+    def runner(inv_id: str) -> ScanRunRecord:
         nonlocal runner_calls
         runner_calls += 1
-        return _make_clean_verdict(inv_id, raw)
+        return _record(raw, inv_id)
 
     def worker() -> None:
         barrier.wait(timeout=5.0)
         try:
-            res = controller.attest_scan(
-                supervisor_epoch=EPOCH_1,
-                grant=grant,
-                scan_key=SCAN_KEY_A,
-                source_reader=reader,
-                scan_runner=runner,
-                now_before=ISSUED_AT + timedelta(seconds=1),
-                now_before_monotonic_ns=ISSUED_MONOTONIC_NS + 1 * SECOND_NS,
-                now_after=ISSUED_AT + timedelta(seconds=1),
-                now_after_monotonic_ns=ISSUED_MONOTONIC_NS + 1 * SECOND_NS,
-            )
+            res = _attest(controller, grant, raw, before_s=1, after_s=1, reader=reader, runner=runner)
             with lock:
                 results.append(res)
         except ScannerControllerError as exc:
@@ -1446,3 +1255,74 @@ def test_concurrent_attest_scan_same_dispatch_at_most_one_succeeds() -> None:
     assert reader_calls == 1
     assert runner_calls == 1
     assert controller.is_dispatch_consumed(DISPATCH_ID_C) is True
+
+
+# ---------------------------------------------------------------------------
+# 11. Regression: the legacy runner-asserted signing path is gone
+# ---------------------------------------------------------------------------
+
+
+def test_controller_has_no_legacy_attest_scan_and_signing_requires_mapper(monkeypatch) -> None:
+    assert not hasattr(ScannerController, "attest_scan")
+    assert not hasattr(scanner_controller_module, "ScannerVerdict")
+    assert "ScannerVerdict" not in scanner_controller_module.__all__
+    public = {n for n in dir(ScannerController) if not n.startswith("_")}
+    # A new public method must be added here deliberately and proven to route through map_scan_run.
+    assert public == {"attest_scan_run", "is_dispatch_consumed"}
+
+    raw = _clean_pdf_bytes()
+    mapper_calls: list[dict] = []
+    real_map = scanner_controller_module.map_scan_run
+
+    def spy(**kwargs):
+        mapper_calls.append(kwargs)
+        return real_map(**kwargs)
+
+    # Clean run: signing happens only after exactly one controller-side mapping, fed controller-owned facts.
+    monkeypatch.setattr(scanner_controller_module, "map_scan_run", spy)
+    result = _attest(_controller(), _make_grant(raw), raw, before_s=1, after_s=2,
+                     runner=lambda inv_id: _record(raw, inv_id, input_size=0))
+    assert type(result) is SignedScanResult
+    assert len(mapper_calls) == 1
+    assert mapper_calls[0]["input_size"] == len(raw)
+    assert mapper_calls[0]["scanner_id"] == SCANNER_ID_A
+    assert mapper_calls[0]["definitions_expected"] == PIN
+
+    # A perfectly clean-looking run must NOT be signed when the mapper says non-clean.
+    monkeypatch.setattr(
+        scanner_controller_module, "map_scan_run",
+        lambda **_kw: ScanRunResult("infected", ("signature_found",), None),
+    )
+    controller = _controller()
+    grant = _make_grant(raw)
+    with pytest.raises(ScannerControllerError) as exc_info:
+        _attest(controller, grant, raw, before_s=1, after_s=2)
+    _assert_private_error(exc_info.value, "verdict_rejected")
+    assert exc_info.value.scan_reasons == ("signature_found",)
+    assert controller.is_dispatch_consumed(grant.dispatch_id) is True
+
+    # A mapper that crashes fails closed too.
+    def crash(**_kw):
+        raise RuntimeError("mapper exploded")
+
+    monkeypatch.setattr(scanner_controller_module, "map_scan_run", crash)
+    with pytest.raises(ScannerControllerError) as exc_info:
+        _attest(_controller(), _make_grant(raw), raw, before_s=1, after_s=2)
+    _assert_private_error(exc_info.value, "verdict_rejected", forbidden_substrings=("exploded",))
+    assert exc_info.value.scan_reasons == ("mapper_failed",)
+
+
+def test_clean_mapper_verdict_for_another_scanner_is_not_signed(monkeypatch) -> None:
+    """The controller re-checks the mapper's verdict against the grant's registry scanner id."""
+    raw = _clean_pdf_bytes()
+    foreign = ScanVerdict.from_run(scanner_id=SCANNER_ID_OTHER, source_sha256=hashlib.sha256(raw).hexdigest(),
+                                   status="clean", definitions_sha256=RULES_DIGEST_A, argv=list(ARGV))
+    monkeypatch.setattr(scanner_controller_module, "map_scan_run",
+                        lambda **_kw: ScanRunResult("clean", (), foreign))
+    controller = _controller()
+    grant = _make_grant(raw)
+    with pytest.raises(ScannerControllerError) as exc_info:
+        _attest(controller, grant, raw, before_s=1, after_s=2)
+    _assert_private_error(exc_info.value, "verdict_rejected")
+    assert exc_info.value.scan_reasons == ("verdict_binding_mismatch",)
+    assert controller.is_dispatch_consumed(grant.dispatch_id) is True

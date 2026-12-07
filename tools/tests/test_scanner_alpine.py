@@ -820,6 +820,16 @@ class ScanSummaryTests(unittest.TestCase):
         self.assertIn("CVE-2026-0077", ids)
         self.assertEqual(s["kev_matches"], 1)
 
+    def test_match_id_groups_keeps_related_cves_and_rejects_malformed_related(self):
+        v = {"vulnerability": {"id": "GHSA-aaaa-bbbb-cccc"}}
+        self.assertEqual(self.m.match_id_groups([{**v, "relatedVulnerabilities": [{"id": "CVE-2026-1234"}]}]),
+                         [{"GHSA-aaaa-bbbb-cccc", "CVE-2026-1234"}])
+        self.assertEqual(self.m.match_id_groups([v]), [{"GHSA-aaaa-bbbb-cccc"}])
+        for related in ({"id": "CVE-2026-1234"}, ["CVE-2026-1234"], [{"id": 5}], [{"id": ""}], [{}], None):
+            with self.subTest(repr(related)), self.assertRaises(Exception) as ctx:
+                self.m.match_id_groups([{**v, "relatedVulnerabilities": related}])
+            self.assertIn("Malformed Grype", str(ctx.exception))
+
     def test_summary_cannot_be_produced_without_verified_kev(self):
         self._cves([])
         with self.assertRaises(TypeError):  # the unverified kev_ids path no longer exists

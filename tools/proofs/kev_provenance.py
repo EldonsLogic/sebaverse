@@ -336,7 +336,7 @@ def require_kev_for_gate(summary, raw_bytes_or_path, *, scanned_id_groups, max_a
         for cid in ids:
             if not isinstance(cid, str) or not _ADVISORY_ID_RE.fullmatch(cid):
                 _fail(f"malformed scanned id: {cid!r}")
-            if _CVE_LIKE_RE.match(cid) and not CVE_RE.fullmatch(cid):
+            if _CVE_LIKE_RE.search(cid) and not CVE_RE.fullmatch(cid):
                 _fail(f"malformed scanned CVE id: {cid!r}")  # a mangled CVE must not silently miss KEV
         actual += 1 if kev.intersection(ids) else 0
     if claimed != actual:
