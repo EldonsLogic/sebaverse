@@ -363,6 +363,17 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
     padding: var(--space-2);
   }
   .alpha-choice:has(input:checked) { padding: calc(var(--space-2) - var(--stroke)); }
+  /* AUTH-057: sentence-length reason choices stay stacked at every width so they remain readable. */
+  .alpha-options[data-phase="reason"] { grid-template-columns: minmax(0, 1fr); }
+  .alpha-options[data-phase="reason"] .alpha-choice {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    min-block-size: var(--target-min);
+    padding: var(--space-2) var(--space-3);
+  }
+  .alpha-options[data-phase="reason"] .alpha-choice:has(input:checked) {
+    padding: calc(var(--space-2) - var(--stroke)) calc(var(--space-3) - var(--stroke));
+  }
   .alpha-foot { grid-column: 1 / -1; }
 }
 

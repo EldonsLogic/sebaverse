@@ -335,7 +335,10 @@ async function journey(width, height) {
   await answer(page, 'b', keyboard);
   await primary();
   await expectStage('feedback', 'guided');
-  assert.equal((await state(page)).feedback.correct, true);
+  const guidedFeedback = (await state(page)).feedback;
+  assert.equal(guidedFeedback.correct, true);
+  assert.equal(guidedFeedback.has_next, true);
+  assert.equal((await page.locator('[data-alpha-primary]').innerText()).trim(), AR.nextQuestion, 'Fractions item 1 feedback leads to the next question');
   await screenshot(page, width, 'guided-feedback');
 
   await primary();
@@ -351,7 +354,10 @@ async function journey(width, height) {
   await answer(page, practiceCorrect ? 'c' : 'a', keyboard);
   await primary();
   await expectStage('feedback', 'practice');
-  assert.equal((await state(page)).feedback.correct, practiceCorrect);
+  const practiceFeedback = (await state(page)).feedback;
+  assert.equal(practiceFeedback.correct, practiceCorrect);
+  assert.equal(practiceFeedback.has_next, false);
+  assert.equal((await page.locator('[data-alpha-primary]').innerText()).trim(), AR.viewSummary, 'Fractions item 2 feedback leads to the summary');
   await screenshot(page, width, 'practice-feedback');
 
   await primary();
@@ -359,6 +365,8 @@ async function journey(width, height) {
   const final = await state(page);
   assert.deepEqual(final.summary.first, { correct: true, assisted: true });
   assert.deepEqual(final.summary.practice, { correct: practiceCorrect, assisted: false });
+  assert.deepEqual(Object.keys(final.summary), ['first', 'practice', 'note'], 'Fractions summary has no reason row');
+  assert.equal(await page.locator('[data-alpha-reason]').count(), 0, 'Fractions summary shows no reason row');
   assert.equal(await page.locator('[data-alpha-first]').getAttribute('data-assisted'), 'true');
   assert.equal(await page.locator('[data-alpha-practice]').getAttribute('data-assisted'), 'false');
   assert.equal(await page.locator('[data-alpha-practice]').getAttribute('data-correct'), String(practiceCorrect));
@@ -472,6 +480,7 @@ async function apiBoundary() {
     const summary = await apply(second, 5, 'continue');
     assert.deepEqual(summary.summary.first, { correct: true, assisted: false });
     assert.deepEqual(summary.summary.practice, { correct: true, assisted: false });
+    assert.deepEqual(Object.keys(summary.summary), ['first', 'practice', 'note']);
 
     for (const isolated of ['/index.html', '/src/app/App.tsx', '/api/v1/health/', '/.env', '/admin/', '/assets/../package.json']) {
       assert.equal((await owner.request.get(base + isolated)).status(), 404, isolated);
@@ -502,18 +511,32 @@ const AR = {
   independent: 'من غير تلميح',
   stale: 'الجلسة اتغيّرت. حدّثها عشان تكمّل من مكانك.',
   meltingInputLabel: 'الكتلة بالجرام (رقم بس)',
-  meltingNote: 'ده ملخّص المحاولتين في التجربة. المحاولات دي ما تقيسش الإتقان ولا بتتحفظ بعد انتهاء الجلسة.',
+  // AUTH-057: the summary note wording is read from the API state; only the no-mastery phrase is fixed here.
+  noMastery: 'ما تقيسش الإتقان',
+  nextQuestion: 'جرّب السؤال الجديد',
+  viewSummary: 'شوف الملخّص',
+  reasonStage: 'سؤال السبب',
+  reasonAttempt: 'سؤال السبب',
 };
 // Positive review/approval claims that must never appear while content is AI-reviewed only.
 // (The AI-only note itself mentions teachers in a negation, so bare "مدرّس" is not forbidden.)
 const APPROVAL_CLAIMS = ['راجعه مدرّس', 'راجعه متحدث', 'معتمد', 'اعتمده', 'اعتماد', 'موافقة المدرّس', 'approved', 'teacher-approved', 'certified'];
+// Item 1 (guided) feedback openings only. Item 2/3 text may change after content review, so it is read from state.
 const MELTING_FEEDBACK = {
   a: 'التلج والمية نفس المادة',
   b: 'في التغيّر الكيميائي بتتكوّن مادة جديدة',
-  correct: 'مظبوط. التلج بقى مية',
-  incorrect: 'لما التلج يسيح في وعاء مقفول',
-  unparseable: 'ما قدرناش نقرا الرقم ده',
 };
+const squash = text => text.replace(/\s+/g, ' ').trim();
+
+async function apiHintRefused(page, label) {
+  const before = await state(page);
+  const token = (await payload(await page.request.get(endpoint('bootstrap')))).csrf_token;
+  await denial(await page.request.post(endpoint('action'), {
+    headers: { Origin: base, 'X-CSRFToken': token },
+    data: { revision: before.revision, command_id: `hint-refused-${label}-${before.revision}`, action: 'hint' },
+  }), [409]);
+  assert.deepEqual(await state(page), before, `${label}: refused hint changed nothing`);
+}
 
 async function pageChecks(page, label) {
   const facts = await page.evaluate(() => ({
@@ -569,7 +592,7 @@ async function radioFor(page, view, choice) {
   return option.label;
 }
 
-async function meltingPass(page, width, { keyboard, hints, choice, value, shots }) {
+async function meltingPass(page, width, { keyboard, hints, choice, value, reasonChoice, shots }) {
   const primary = () => activate(page, '[data-alpha-primary]', keyboard);
   const tag = `${width}-melting`;
   await page.locator(`main[data-alpha-stage="intro"][data-alpha-lesson-id="${MELTING}"]`).waitFor();
@@ -653,6 +676,9 @@ async function meltingPass(page, width, { keyboard, hints, choice, value, shots 
   assert.equal(numeric.question.hint_allowed, false);
   assert.equal(numeric.source_available, false);
   assert.equal(await page.locator('input[type=radio], [data-alpha-hint], [data-alpha-source]').count(), 0);
+  assert.equal(numeric.question.hint_limit, 0);
+  assert.equal(squash(await page.locator('legend').innerText()), squash(numeric.question.prompt), 'Prediction prompt matches state');
+  await apiHintRefused(page, `${tag}-numeric`);
   const input = page.getByLabel(AR.meltingInputLabel, { exact: true });
   assert.equal(await input.getAttribute('id'), 'alpha-answer-input', 'Numeric input has a label');
   assert.notEqual(await input.getAttribute('data-alpha-answer-input'), null);
@@ -681,23 +707,73 @@ async function meltingPass(page, width, { keyboard, hints, choice, value, shots 
   assert.equal(numericFeedback.chosen_label, value.trim());
   const shown = page.locator('.alpha-chosen bdi[dir=ltr]');
   assert.equal((await shown.innerText()).trim(), value.trim(), 'Feedback shows the submitted value');
-  assert((await page.locator('[data-alpha-feedback]').innerText()).startsWith(MELTING_FEEDBACK[kind]), `${kind} feedback text`);
+  assert.equal(typeof numericFeedback.text, 'string');
+  assert(numericFeedback.text.length > 0);
+  assert.equal(squash(await page.locator('[data-alpha-feedback]').innerText()), squash(numericFeedback.text), `${kind} feedback text matches state`);
   assert.equal((await page.locator('#alpha-outcome').innerText()).trim(), kind === 'correct' ? AR.correct : AR.incorrect);
+  assert.equal(numericFeedback.has_next, true, 'Item 2 is followed by the reason item');
+  assert.equal((await page.locator('[data-alpha-primary]').innerText()).trim(), AR.nextQuestion, 'Item 2 feedback leads to the next question');
   await screenshot(page, width, `melting-numeric-${kind}`);
+
+  // AUTH-057 item 3: independent reason choice, no hints, no source card.
+  await primary();
+  await enter(page, 'question', 'reason', `${tag}-reason`);
+  const reason = await state(page);
+  assert.equal(reason.question.phase, 'reason');
+  assert.equal(reason.question.answer_kind, 'choice');
+  assert.equal(reason.question.input, null);
+  assert.equal(reason.question.hint_allowed, false);
+  assert.equal(reason.question.hint_limit, 0);
+  assert.equal(reason.question.hint_used, false);
+  assert.deepEqual(reason.question.hints, []);
+  assert.equal(reason.source_available, false);
+  assert.deepEqual(reason.question.choices.map(entry => entry.id), ['a', 'b', 'c']);
+  assert.equal((await page.locator('.alpha-context span').first().innerText()).trim(), AR.reasonStage, 'Reason stage label');
+  assert.equal(squash(await page.locator('legend').innerText()), squash(reason.question.prompt), 'Reason prompt matches state');
+  assert.equal(await page.locator('[data-alpha-hint], [data-alpha-source], #alpha-answer-input').count(), 0, 'No hint, source or text input on item 3');
+  const optionTexts = await page.locator('.alpha-choice span').allInnerTexts();
+  assert.deepEqual(optionTexts.map(squash), reason.question.choices.map(entry => squash(entry.label)), 'Reason options match state in order');
+  await apiHintRefused(page, `${tag}-reason`);
+  if (shots) {
+    await page.mouse.move(0, 0); // no :hover border in the unanswered item 3 screenshot
+    await screenshot(page, width, 'melting-reason');
+  }
+  const reasonLabel = await radioFor(page, reason, reasonChoice);
+  await answer(page, reasonChoice, keyboard);
+  await primary();
+  await enter(page, 'feedback', 'reason', `${tag}-reason-feedback`);
+  const reasonFeedback = (await state(page)).feedback;
+  assert.equal(reasonFeedback.answer_kind, 'choice');
+  assert.equal(reasonFeedback.correct, reasonChoice === 'b');
+  assert.equal(reasonFeedback.chosen_label, reasonLabel);
+  assert.equal(reasonFeedback.has_next, false, 'Item 3 is the last item');
+  assert.equal(squash(await page.locator('[data-alpha-feedback]').innerText()), squash(reasonFeedback.text), 'Reason feedback text matches state');
+  assert.equal((await page.locator('#alpha-outcome').innerText()).trim(), reasonChoice === 'b' ? AR.correct : AR.incorrect);
+  assert.equal((await page.locator('[data-alpha-primary]').innerText()).trim(), AR.viewSummary, 'Item 3 feedback leads to the summary');
+  await screenshot(page, width, `melting-reason-${reasonChoice}`);
 
   await primary();
   await enter(page, 'summary', undefined, `${tag}-summary`);
   const final = await state(page);
+  assert.deepEqual(Object.keys(final.summary), ['first', 'practice', 'reason', 'note']);
   assert.deepEqual(final.summary.first, { correct: choice === 'a', assisted: hints });
   assert.deepEqual(final.summary.practice, { correct: kind === 'correct', assisted: false });
-  assert.equal(final.summary.note, AR.meltingNote);
-  assert.equal((await page.locator('.alpha-note').innerText()).trim(), AR.meltingNote, 'No-mastery note shown');
+  assert.deepEqual(final.summary.reason, { correct: reasonChoice === 'b', assisted: false });
+  assert(final.summary.note.includes(AR.noMastery), 'Summary note makes no mastery claim');
+  assert.equal((await page.locator('.alpha-note').innerText()).trim(), final.summary.note, 'No-mastery note shown');
   const first = page.locator('[data-alpha-first]');
   const practice = page.locator('[data-alpha-practice]');
+  const reasonRow = page.locator('[data-alpha-reason]');
   assert.equal(await first.getAttribute('data-assisted'), String(hints));
+  assert.equal(await first.getAttribute('data-correct'), String(choice === 'a'));
   assert.equal(await practice.getAttribute('data-assisted'), 'false');
+  assert.equal(await practice.getAttribute('data-correct'), String(kind === 'correct'));
+  assert.equal(await reasonRow.count(), 1, 'Reason row shown');
+  assert.equal(await reasonRow.getAttribute('data-assisted'), 'false');
+  assert.equal(await reasonRow.getAttribute('data-correct'), String(reasonChoice === 'b'));
   assert((await first.innerText()).includes(hints ? AR.assisted : AR.independent), 'Item 1 labelled assisted/independent');
   assert((await practice.innerText()).includes(AR.independent), 'Item 2 labelled independent');
+  assert((await reasonRow.innerText()).includes(AR.reasonAttempt) && (await reasonRow.innerText()).includes(AR.independent), 'Item 3 labelled independent');
   await screenshot(page, width, hints ? 'melting-summary-assisted' : `melting-summary-independent-${kind}`);
   return final;
 }
@@ -716,22 +792,22 @@ async function meltingJourney(width, height) {
   assert.equal(await page.locator('main').getAttribute('data-alpha-lesson-id'), null);
   await pickLesson(page, MELTING, true);
 
-  // Pass A: two hints, choice b at 360 (wrong) and a elsewhere, numeric ٥٠ (correct).
+  // Pass A: two hints, choice b at 360 (wrong) and a elsewhere, numeric ٥٠ (correct), reason b (correct).
   const choice = width === 360 ? 'b' : 'a';
-  await meltingPass(page, width, { keyboard, hints: true, choice, value: '٥٠', shots: true });
+  await meltingPass(page, width, { keyboard, hints: true, choice, value: '٥٠', reasonChoice: 'b', shots: true });
   await activate(page, '[data-alpha-primary]', keyboard); // ابدأ من جديد -> same lesson intro
-  // Pass B: no hints, the other choice, numeric 49 (incorrect); item 1 is independent.
-  await meltingPass(page, width, { keyboard, hints: false, choice: choice === 'a' ? 'b' : 'a', value: '49', shots: false });
+  // Pass B: no hints, the other choice, numeric 49 (incorrect), reason a (wrong); item 1 is independent.
+  await meltingPass(page, width, { keyboard, hints: false, choice: choice === 'a' ? 'b' : 'a', value: '49', reasonChoice: 'a', shots: false });
   // Back to the picker from the summary ends the session.
   await activate(page, '[data-alpha-picker]', keyboard);
   await enter(page, 'picker', undefined, `${width}-summary-to-picker`);
   await denial(await page.request.get(endpoint('state')), [403, 410]);
   await pickLesson(page, MELTING, keyboard);
-  // Pass C: no hints, numeric "5 0" (unparseable).
-  await meltingPass(page, width, { keyboard, hints: false, choice: 'a', value: '5 0', shots: false });
+  // Pass C: no hints, numeric "5 0" (unparseable), reason c (wrong).
+  await meltingPass(page, width, { keyboard, hints: false, choice: 'a', value: '5 0', reasonChoice: 'c', shots: false });
   await activate(page, '[data-alpha-primary]', keyboard);
   await enter(page, 'intro', undefined, `${width}-melting-restart`);
-  results.push({ label: `${width}-melting-journey`, keyboard, firstChoice: choice, numeric: ['٥٠', '49', '5 0'] });
+  results.push({ label: `${width}-melting-journey`, keyboard, firstChoice: choice, numeric: ['٥٠', '49', '5 0'], reason: ['b', 'a', 'c'] });
   await finishBrowser(run);
 }
 
@@ -767,6 +843,11 @@ async function lessonSwitch() {
     await page.locator('#alpha-answer-input').fill('50');
     await page.locator('[data-alpha-primary]').click();
     await stage(page, 'feedback', 'practice');
+    await page.locator('[data-alpha-primary]').click();
+    await stage(page, 'question', 'reason');
+    await page.locator('input[value="b"]').check();
+    await page.locator('[data-alpha-primary]').click();
+    await stage(page, 'feedback', 'reason');
     await page.locator('[data-alpha-primary]').click();
     await stage(page, 'summary');
     await page.locator('[data-alpha-picker]').click();
@@ -828,6 +909,100 @@ async function lessonSwitch() {
   await finishBrowser(run);
 }
 
+// ---- AUTH-057: choice layout (stacked below 768 px, multi-column at 768 px and wider; reason choices stacked at every width) ----
+
+async function choiceLayout(page, width, label) {
+  await page.mouse.move(0, 0); // keep :hover off the options while styles are compared
+  const facts = await page.evaluate(() => {
+    const options = Array.from(document.querySelectorAll('.alpha-options .alpha-choice'));
+    const boxes = options.map(option => option.getBoundingClientRect());
+    const styles = options.map(option => {
+      const style = getComputedStyle(option);
+      return { checked: option.querySelector('input').checked, borderWidth: style.borderTopWidth, background: style.backgroundColor };
+    });
+    return {
+      scrollWidth: document.documentElement.scrollWidth, innerWidth,
+      boxes: boxes.map(box => ({ left: box.left, right: box.right, top: box.top, height: box.height })), styles,
+    };
+  });
+  assert.equal(facts.boxes.length, 3, `${label} has three options`);
+  assert(facts.scrollWidth <= facts.innerWidth, `${label} horizontal overflow ${facts.scrollWidth} > ${facts.innerWidth}`);
+  for (const [index, box] of facts.boxes.entries()) assert(box.height >= 43.99, `${label} option ${index} height ${box.height} < 44`);
+  const stacked = width < 768 || label.endsWith('-reason');
+  if (stacked) {
+    for (const [index, box] of facts.boxes.entries()) {
+      assert(Math.abs(box.left - facts.boxes[0].left) <= 0.5 && Math.abs(box.right - facts.boxes[0].right) <= 0.5,
+        `${label} option ${index} shares the inline position`);
+      if (index > 0) assert(box.top > facts.boxes[index - 1].top + facts.boxes[index - 1].height - 0.5, `${label} option ${index} is below the previous one`);
+    }
+  } else {
+    for (const box of facts.boxes) assert(Math.abs(box.top - facts.boxes[0].top) <= 0.5, `${label} options share the first row`);
+    assert.equal(new Set(facts.boxes.map(box => Math.round(box.left))).size, 3, `${label} options are in three columns`);
+  }
+  const checked = facts.styles.filter(style => style.checked);
+  const unchecked = facts.styles.filter(style => !style.checked);
+  assert.equal(checked.length, 1, `${label} exactly one option checked`);
+  for (const other of unchecked) {
+    // Not colour alone: the checked border is thicker, and the fill differs as well.
+    assert.notEqual(checked[0].borderWidth, other.borderWidth, `${label} checked border width differs`);
+    assert.notEqual(checked[0].background, other.background, `${label} checked background differs`);
+  }
+  results.push({ label: `${width}-${label}-layout`, stacked, heights: facts.boxes.map(box => Math.round(box.height)),
+    checkedBorder: checked[0].borderWidth, uncheckedBorder: unchecked[0].borderWidth });
+}
+
+async function layoutJourney(width, height) {
+  const run = await openBrowser(width, height);
+  const { page } = run;
+  const shots = width < 768;
+  const next = () => page.locator('[data-alpha-primary]').click();
+
+  await pickLesson(page, FRACTIONS, false);
+  await next();
+  await stage(page, 'explanation');
+  await next();
+  await stage(page, 'question', 'guided');
+  await page.locator('input[value="b"]').check();
+  await choiceLayout(page, width, 'fractions-guided');
+  if (shots) await screenshot(page, width, 'fractions-choices-checked');
+  await next();
+  await stage(page, 'feedback', 'guided');
+  await next();
+  await stage(page, 'question', 'practice');
+  await page.locator('input[value="c"]').check();
+  await choiceLayout(page, width, 'fractions-practice');
+  await finishBrowser(run);
+
+  const meltingRun = await openBrowser(width, height);
+  const meltingPage = meltingRun.page;
+  await meltingLayout(meltingPage, width, shots);
+  await finishBrowser(meltingRun);
+}
+
+async function meltingLayout(page, width, shots) {
+  const next = () => page.locator('[data-alpha-primary]').click();
+  await pickLesson(page, MELTING, false);
+  await next();
+  await stage(page, 'explanation');
+  await next();
+  await stage(page, 'question', 'guided');
+  await page.locator('input[value="a"]').check();
+  await choiceLayout(page, width, 'melting-guided');
+  if (shots) await screenshot(page, width, 'melting-choices-checked');
+  await next();
+  await stage(page, 'feedback', 'guided');
+  await next();
+  await stage(page, 'question', 'practice');
+  await page.locator('#alpha-answer-input').fill('50');
+  await next();
+  await stage(page, 'feedback', 'practice');
+  await next();
+  await stage(page, 'question', 'reason');
+  await page.locator('input[value="b"]').check();
+  await choiceLayout(page, width, 'melting-reason');
+  await screenshot(page, width, 'melting-reason-checked');
+}
+
 let problem;
 try {
   await apiBoundary();
@@ -835,6 +1010,7 @@ try {
   await transportRecovery();
   for (const [width, height] of [[360, 900], [390, 844], [768, 1024], [1440, 1080]]) await meltingJourney(width, height);
   await lessonSwitch();
+  for (const [width, height] of [[360, 900], [390, 844], [768, 1024], [1440, 1080]]) await layoutJourney(width, height);
 } catch (error) {
   problem = error;
 } finally {

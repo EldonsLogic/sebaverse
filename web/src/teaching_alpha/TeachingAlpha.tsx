@@ -336,7 +336,7 @@ export function TeachingAlpha() {
                         value={typed} onChange={(event) => setTyped(event.target.value)} />
                     </div>
                   ) : (
-                  <div className="alpha-options" data-count={question.choices.length}>
+                  <div className="alpha-options" data-count={question.choices.length} data-phase={question.phase}>
                     {question.choices.map(({ id, label }) => (
                       <label className="alpha-choice" key={id}>
                         <input type="radio" name="alpha-choice" value={id} aria-label={choiceName(label)} checked={selected === id}

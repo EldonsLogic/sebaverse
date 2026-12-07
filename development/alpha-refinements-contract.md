@@ -69,6 +69,9 @@ three steps).
   order and flow; only the layout direction changes on phones. At 768 px and wider, the current columns stay.
 - Choice targets are at least 44 px high, with readable wrapping and a clear checked state that does not rely on colour
   alone. Tokens and logical properties only.
+- **Amendment (code correction cycle 1 of 2):** the 768 px screenshot showed the reason step's three sentence-length
+  options squeezed into narrow columns. `.alpha-options[data-phase="reason"]` therefore stays one column at every width;
+  short choices (fractions, melting item 1) keep the phone-only rule.
 - The frontend also renders the optional `summary.reason` row and the `reason` phase label. The copy lives in
   `messages.ts`, and the client validator accepts these exact additions and nothing broader.
 
