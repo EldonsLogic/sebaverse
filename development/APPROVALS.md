@@ -459,3 +459,18 @@ provenance.
 **AUTH-053 use note (7 December 2026):** used once for the records-only assessment `development/evidence/clamav-definitions-rights-assessment-2026-12-07/README.md`, S2 `CORRECTIONS.md` and `run-log-excerpt.txt`. Sources read: ClamAV 1.4.7 source and documentation on GitHub, cvdupdate, Alpine aports, and clamav.net pages in a browser. Nothing requested from the definitions hosts; no enquiry sent; no download, install, scanner run, key or registry change. AI review (not human) ACCEPT WITH CORRECTIONS, applied and re-checked. No qualification; PR 40 unmerged.
 
 **AUTH-053 review addendum:** the final two edits (§9 paragraph, C3 tree SHA) were re-checked by the same AI reviewer at `ded4a61a`: VERIFIED.
+
+## AUTH-054 — Draft (not send) an enquiry on official ClamAV database licensing, 7 December 2026
+Founder instructed (chat, 7 December 2026): draft a concise enquiry to the appropriate official ClamAV/Cisco Talos contact,
+identified from an official source, describing the intended use accurately (commercial educational SaaS; `clamscan` as a
+separate process/container; official definitions used internally to scan uploads; no libclamav linking; no public
+redistribution through Git, images, artifacts or caches) and asking five questions (licence and `COPYING` contents; whether
+the use is permitted; attribution/notice/source obligations; supported cloud update/private-mirror approach and rate limits;
+internal storage, backup and provider-access restrictions), requesting links to published terms and separation from
+informal interpretation. **Do not send; do not download definitions.** Check and record the pending skeleton CI. Keep all
+qualification holds and the complete scanner checklist unchanged; the enquiry addresses only the rights question.
+
+**AUTH-054 use note (7 December 2026):** draft written at `development/evidence/clamav-definitions-rights-assessment-2026-12-07/enquiry-draft.md`. Recipient identified from `clamav.net/contact` (browser-read)
+and the list info page: `clamav-users@lists.clamav.net` (public, archived, subscription plus moderator approval; no private
+licensing contact is published). Nothing sent, no subscription, no download. Sending needs the founder's explicit approval
+of recipient and text.

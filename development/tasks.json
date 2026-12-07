@@ -694,7 +694,8 @@
         "development/evidence/s2-bound-launcher-preparation-2026-12-07/README.md",
         "development/evidence/scanner-s2-run-47855400655/README.md",
         "development/evidence/clamav-definitions-rights-assessment-2026-12-07/README.md",
-        "development/evidence/scanner-s2-run-47855400655/CORRECTIONS.md"
+        "development/evidence/scanner-s2-run-47855400655/CORRECTIONS.md",
+        "development/evidence/clamav-definitions-rights-assessment-2026-12-07/enquiry-draft.md"
       ],
       "files": [
         "backend/modules/ingestion/",
