@@ -27,7 +27,9 @@ Contract: [../../alpha-refinements-contract.md](../../alpha-refinements-contract
 | Review | Reviewer | Result |
 |---|---|---|
 | Melting v2 content | claude-opus-5-5, fresh read-only agent (not the author) | R1 ACCEPT WITH CORRECTIONS (S1: reason feedback implied that "same substance" conserves mass; S2: option b copied the card's wording), applied; R2 VERIFIED WITH NOTES. Receipt [melting-v2-content-review.md](melting-v2-content-review.md). Content cycle 1 of 2 |
-| Code `15c93391..4852fc39` | claude-opus-5-5, separate read-only run | ACCEPT WITH CORRECTIONS, 0 blocking. S1: untested ledger-count and item-cursor guards, so two tests were added and mutation-checked (both fail with the guard removed). N1: dead `PHASES` removed. N2: named reason-key constant in the smoke suite. N6: the give-away detector also catches خمسون and "fifty". N3–N5 recorded in the contract. Code cycle 2 of 2 |
+| Code `15c93391..4852fc39` | claude-opus-5-5, separate read-only run | ACCEPT WITH CORRECTIONS, 0 blocking. S1: untested ledger-count and item-cursor guards, so two tests were added and mutation-checked (both fail with the targeted guard clause removed). N1: dead `PHASES` removed. N2: named reason-key constant in the smoke suite. N6: the give-away detector also catches خمسون and "fifty". N3–N5 recorded in the contract. Code cycle 2 of 2 |
+
+| Re-check of corrections `4852fc39..2b5cc54d` | claude-opus-5-5, read-only, mutation checks run on an archive copy | VERIFIED WITH NOTES. Notes, not applied because both code cycles are used: (1) the `len(events) != total` part of the summary guard is untested defence in depth (only the `applied_event_count` part is mutation-covered); (2) smoke pass B hard-codes the wrong reason `a`, and a comment still says "reason b" (a key change would fail loudly) |
 
 Author and reviewers are the same model family in separate runs. AI review does not substitute for educator or
 native-speaker review.
@@ -51,13 +53,22 @@ native-speaker review.
   - item 3: option b correct;
   - summary rows: first question correct with a hint, prediction needs revision without a hint, reason correct without a
     hint; the no-mastery note; no overflow.
-- **Screenshots inspected:** reason choices at 390 and 768 px, and fractions choices at 360 px.
+- **Screenshots inspected:**
+  - reason choices at 390, 768 and 1440 px (stacked at every width);
+  - fractions choices at 360 px;
+  - the melting summary with three rows at 360 px.
+- **Smoke rerun:** the suite was rerun against the server restarted on the committed code `2b5cc54d`: pass, 134 checks,
+  same `report.json` hash. The 134-check run before the commit used a server started before the final test-only and
+  dead-constant edits.
+- **Accessibility checks that ran:** keyboard picker and answers, focus on the stage heading, the skip link, labelled
+  controls, Arabic `lang` and `dir`, no overflow, 44 px targets, and a checked state that does not rely on colour alone.
+  **Not run:** screen reader, automated contrast or axe scan.
 
 ## Limitations
+- **What actually checks conservation.** A learner can reach 50 on item 2 by subtracting the jar alone, without thinking
+  about conservation, so the prediction step does not by itself show conservation. Only the reason step (item 3) checks
+  it, and it tests recognising the explained reason, not producing it.
 - No educator or native-speaker review; the content is not educator-approved.
-- **Item 2.** A correct answer mostly shows the subtraction and near transfer from the card's example, not rejection of
-  "mass shrinks".
-- **Item 3.** It tests recognition of the explained reason, not producing it.
 - Melting feedback a does not address option a's phrase "الفرق صغير مش باين" (a note left for the educator review).
 - The picker body copy is now plural ("أسئلة"), which is also shown for fractions, a lesson with one independent
   question. It was reviewed only in code review.

@@ -28,8 +28,9 @@ three steps).
 - **Item 2, prediction** (`numeric.v1`, expected `"50"`, tolerance `"0"`, unit null, 0 hints, label kept):
   - A closed (sealed) jar is stated explicitly. The empty jar's mass and the sealed jar-plus-ice total are given, using
     neither 50 nor ٥٠ (for example 180 g and 230 g).
-  - The learner predicts the mass of the water after all the ice melts with the jar still closed. Answering needs both
-    conservation and a subtraction.
+  - The learner predicts the mass of the water after all the ice melts with the jar still closed. It is intended to apply
+    conservation plus a subtraction, but as built a learner can reach 50 by subtracting alone (recorded limitation; the
+    reason step is what checks conservation).
   - The feedback covers correct, incorrect (naming the likely step that went wrong: forgetting to subtract the jar, or
     thinking the mass shrinks) and unparseable.
 - **Item 3, reason** (`choice.v1`, 3 options, 0 hints, phase `reason`): why is the water's mass equal to the ice's?
