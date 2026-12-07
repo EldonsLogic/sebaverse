@@ -57,7 +57,7 @@ The synthetic path is already proved in tests: controller `attest_scan_run` → 
 - recorded runs of the four phase-check targets on the current tree;
 - extra synthetic composition and refusal tests.
 
-RISK-F3-005 cleanup code waits on the founder's retained-record policy.
+RISK-F3-005: cleanup code exists and passed synthetic PostgreSQL runs. What remains is the founder/G3 retained-record and backup policy (D015) and runtime qualification (corrected 7 Dec under AUTH-047).
 
 **Needs authorization:**
 - *Scanner:* image pin, `approved-assets.json`/registry admission, definitions rights, any execution on a fresh ref.
