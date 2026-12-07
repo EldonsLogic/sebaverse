@@ -1,5 +1,5 @@
 # Bounded excerpt of GitHub Actions run 47855400655 log (AUTH-052). Full log sha256 2666cdf35c61824c5e96949272256f7846e11d39048149a7403f66224bd9874b (2425 lines, retrieved with `gh run view 47855400655 --log`, not committed).
-# Sections: guard, preflight, PostgreSQL pre-use policy (first 6 and last 30 lines), load-image, probe (last 40 lines), teardown assertion, receipt discard. Lines unchanged; ANSI codes removed.
+# Sections: guard, preflight, native/image pre-use policy (first 6 and last 30 lines), load-image, probe (last 40 lines), teardown assertion, receipt discard. Each line is the log text after gh's job and step columns, otherwise unchanged. The literal `^[[36;1m`/`^[[0m` markers and the byte-order marks at 6 step starts are in the downloaded log as-is (it contains no escape bytes); nothing was stripped. (Header corrected under AUTH-053 review.)
 
 ## One attempt on the reserved ref only (19 lines)
 ﻿2026-12-07T15:32:59.4240890Z ##[group]Run test "$GITHUB_ACTIONS" = "true"

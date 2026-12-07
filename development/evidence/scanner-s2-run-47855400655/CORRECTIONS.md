@@ -7,22 +7,22 @@ fields that read differently after the run, and they record review notes that `R
 - **`scanner-s2/probe/receipts/binary-verification.json`** has `authority: "AUTH-036"` and an `expected_source` pointing at
   the A2 run path.
   - Both values are hard-coded in `verify_binaries` (`tools/proofs/scanner_a3.py`); the S2 `receipt_authority` parameter
-    reaches only `bound-launch-*.json`.
+    reaches only `bound-launch-*.json`. `verify_binaries` uses `docker create`, `docker cp` and `docker rm -f` (l.847).
   - The receipt was produced in this run under AUTH-051 (prepared) and AUTH-052 (activation). The digests it compares
     against are the A2 `EXPECTED_BINARY_SHA256`, which is why the old source is named.
-- **`scanner-a2/*.json`** carry `authority: "AUTH-034"` and the A2 `founder_source`. They were produced by the reviewed A2
+- **`scanner-a2/*.json`:** 3 of the 7 files carry `authority: "AUTH-034"` and the A2 `founder_source`. They were produced by the reviewed A2
   builder (`tools/proofs/scanner_alpine.py`), which this run re-used unchanged under AUTH-052.
 
 ## Stage-specific execution fields
 These fields describe the state at the moment each file was written:
-- `scanner-a2/build-receipt.json` `image_executed: false` is true for the build-and-inspect stage. The same image, by
+- `scanner-a2/build-receipt.json` `image_executed: false` is a hard-coded constant of the builder (`tools/proofs/scanner_alpine.py` l.748), true for the build-and-inspect stage. The same image, by
   platform-manifest digest `sha256:1a81d949…`, was **executed later in this run** by the probe: 6 `docker run` launches
   under AUTH-052.
-- `scanner-a2/scan-summary.json` `qualification_note` says scanner behaviour "was not executed or tested". That was true when
+- `scanner-a2/scan-summary.json` `qualification_note` (a hard-coded constant, `scanner_alpine.py` l.898–901) says scanner behaviour "was not executed or tested". That was true when
   the summary was written (15:34:48Z), before the load (15:35:53Z) and the first scan (15:36:06Z). It remains true that the
   scanner is **not qualified**.
 - `scanner-s2/probe/receipts/binary-verification.json` `container_executed: false` is accurate. It uses `docker create` and
-  `docker cp` only, and never starts the container.
+  `docker cp`, then `docker rm -f`, and never starts the container.
 
 ## Review notes `README.md` stated incompletely
 1. **`--platform`.** The launcher's `docker run` and `docker create` argv lack `--platform` as well as `--pull=never`. See
@@ -33,7 +33,7 @@ These fields describe the state at the moment each file was written:
    (`bound-launch-d8b2718c…`) is identified directly, by its fixture hash and marker detection.
 4. **Some evidence existed only in the run log:**
    - guard-step execution (`REF_CREATED=true`, `REF_FORCED=false`, and the final echo);
-   - the PostgreSQL pre-use policy result;
+   - the "Enforce native/image pre-use policy" step result;
    - step ordering.
 
    The full log (2425 lines, sha256 `2666cdf35c61824c5e96949272256f7846e11d39048149a7403f66224bd9874b`, from
