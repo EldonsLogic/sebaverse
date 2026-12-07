@@ -13,7 +13,7 @@ hold are unchanged.
 |---|---|
 | `raw/source-0.bytes` | Exact response body from `https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json` |
 | `raw/source-1.bytes` | Exact response body from `https://raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json` |
-| `raw/fetch-record.json` | Per-request record written by the fetch script: URL, status, all response headers, TLS version/cipher, peer certificate subject/issuer/validity, start/finish timestamps, length, sha256 |
+| `raw/fetch-record.json` | Per-request record written by the fetch script: URL, status, response headers (four CDN values redacted, section 8), TLS version/cipher, peer certificate subject/issuer/validity, start/finish timestamps, length, sha256 |
 | `fetch_kev_once.py` | The script that made the two requests (stdlib only; one GET per URL; no retry; no redirect following; 16 MiB cap; User-Agent `sebaverse-kev-pin-fetch/1 (data-only, one request per URL)`, which names the project and carries no personal data) |
 | `inspect_kev.py`, `inspection.json` | Read-only inspection of both bodies with the project parser (`tools/proofs/kev_provenance.parse_kev_bytes`); re-run offline after review to record the cveID pattern check |
 | `build_pin.py` | Builds the pin from `raw/` and validates it with `load_kev_pin` and `verify_against_pin` |
@@ -103,10 +103,36 @@ was possible. The first refresh will be the first comparison.
   - The cveID pattern check is now recorded in `inspection.json`.
   - `PIN_MAX_AGE` was restored to the forbidden-name test.
 - **Noted for the founder (not changed):**
-  - `raw/fetch-record.json` keeps the CDN request IDs and edge-location headers (`x-github-edge-region`,
-    `X-Served-By`), which hint at the fetch region. They hold no cookies, tokens or secrets, and are kept as exact
-    provenance. Redaction would be a separate decision.
+  - The CDN request IDs and edge-location headers in `raw/fetch-record.json` were redacted afterwards on founder
+    instruction (section 8).
   - Existing design, not changed here:
     - a pin's `fetched_at` is self-declared and is tied to the evidence only through review;
     - F2 `check_kev_pin` checks the pin's expiry but not how old `dateReleased` is, whereas the proof gates do.
   - `InitialRealPinTests` hard-codes this evidence directory, so the first refresh PR must update it deliberately.
+
+- **Founder acceptance (7 Dec):** the founder accepted this recorded **AI review** as sufficient for the initial KEV
+  evidence checkpoint. It remains an AI review only:
+  - no human review of the catalog took place;
+  - neither the review nor the founder's acceptance authenticates CISA's catalog;
+  - authenticity rests only on the trust anchors in section 4.
+
+## 8. Redaction of location-revealing headers (7 Dec, founder instruction)
+
+- **Redacted:** in `raw/fetch-record.json`, the values (not the names) of four response headers from the
+  raw.githubusercontent.com request were replaced with `[REDACTED 2026-12-07: <reason>]`:
+  - `x-github-edge-region` (CDN edge region);
+  - `X-Served-By` (CDN cache node; both of these reveal the approximate fetch location);
+  - `X-GitHub-Request-Id` and `X-Fastly-Request-ID` (request lookup keys the CDN can correlate with its logs; no
+    provenance value).
+
+  A top-level `redaction_note` field was added. No other field changed; a structural comparison found exactly
+  these four values different. The cisa.gov headers carry no location data and are unchanged.
+- **Unchanged:** `raw/source-0.bytes`, `raw/source-1.bytes`, their sha256 `ae395f25…d7e6`, the catalog metadata,
+  all timestamps, and `infra/security/kev-pin.json`. The pin does not reference the fetch record. `build_pin.py`
+  reads only `saved_as` and `finished_at` from it, so the pin is unaffected.
+- **Record hash:** sha256 of the record before redaction was `a8b8eefe6403b532ee0c85595eab023a40ecea0f7652cd475d786b0518f5e178`; after
+  redaction it is `540177ba78f7166a4b790ca223ffb3c349f20b5c76bd0020231ccb221dbb5882`.
+- **Limitation:** the unredacted record remains in this public branch's Git history, in commits `738c401a` and
+  `6ca49127`. Removing it would need a history rewrite and force-push, which project rules forbid. No unredacted
+  copy was committed anywhere else, and the local scratch copy was deleted. A squash merge would not remove it,
+  because GitHub keeps PR commits reachable. Whether to accept this or ask GitHub support is a founder decision.

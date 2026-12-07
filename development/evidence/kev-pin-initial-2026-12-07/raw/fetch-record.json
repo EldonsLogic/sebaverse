@@ -243,11 +243,11 @@
         ],
         [
           "X-GitHub-Request-Id",
-          "81B2:10160E:3943A:61DB1:6B133D2C"
+          "[REDACTED 2026-12-07: CDN request lookup key]"
         ],
         [
           "x-github-edge-region",
-          "switzerlandnorth"
+          "[REDACTED 2026-12-07: CDN edge region (location)]"
         ],
         [
           "Accept-Ranges",
@@ -263,7 +263,7 @@
         ],
         [
           "X-Served-By",
-          "cache-mrs1530040-MRS"
+          "[REDACTED 2026-12-07: CDN cache node (location)]"
         ],
         [
           "X-Cache",
@@ -291,7 +291,7 @@
         ],
         [
           "X-Fastly-Request-ID",
-          "aa540da2b529d3955ec1945628e296f943120593"
+          "[REDACTED 2026-12-07: CDN request lookup key]"
         ],
         [
           "Expires",
@@ -308,5 +308,6 @@
       "byte_length": 1915270,
       "sha256": "ae395f250f83324e35fc64c4622d654a16646d6e0de9db652c7c74efc796d7e6"
     }
-  ]
+  ],
+  "redaction_note": "Values of x-github-edge-region, X-Served-By, X-GitHub-Request-Id and X-Fastly-Request-ID redacted 2026-12-07 (founder instruction); header names kept; nothing else changed. See README section 8."
 }

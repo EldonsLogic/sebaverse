@@ -30,11 +30,11 @@ Software-only work:
    - AI review only.
 
    Pending founder decisions:
-   - (a) whether the AI review suffices or a human signs off;
-   - (b) merge;
-   - (c) activation of `--kev-pin` in the proof workflows;
-   - (d) refresh authorization and cadence (the pin expires 2026-12-14T11:21:00Z; refresh needs a new fetch authorization);
-   - (e) keep or redact CDN edge headers in `raw/fetch-record.json`.
+   - (a) the AI review was accepted as sufficient (it is still an AI review);
+   - (b) merge PR 41;
+   - (c) activation and refresh choices A1, A2 and R, in section 4 of `evidence/kev-pin-activation-refresh-proposal-2026-12-07.md`;
+   - (d) the gates refuse this pin from 2026-12-11T18:49Z, and the pin expires 2026-12-14T11:21:00Z;
+   - (e) the CDN headers were redacted; the unredacted record remains in public history.
 
    Do not refetch, merge or activate without that.
 4. Keep handover records current and read CI.

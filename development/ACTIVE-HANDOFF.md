@@ -15,15 +15,17 @@ Restart snapshot. Historical checkpoints are in Git history and `development/evi
 - **P1 in progress (7 Dec):** one worker owns `tools/proofs/scanner_a3.py`, `tools/tests/test_scanner_a3.py`, `workers/parser/{scan_result_mapper,scanner_controller}.py`, `scanner-controller-contract.md` and the mapper/controller tests. Preparation edits only, fake runners, no docker. Uncommitted P1 edits are unreviewed.
 - **AUTH-042 complete (7 Dec):** P3, P2, P1 done as software only, each independently reviewed (ACCEPT WITH CORRECTIONS) with corrections verified (VERIFIED WITH NOTES); last three P1 notes fixed but not re-reviewed. No agents running. Recovery branches `codex/checkpoint-auth042-p3-p2-unreviewed-20261207` and `codex/checkpoint-auth042-p1-unreviewed-20261207` are superseded snapshots, never reviewed. Next: founder decisions in section 7 of `evidence/launcher-binding-proposal-2026-12-07/README.md`.
 - **FINAL (7 Dec), AUTH-042: preparation complete within authorized scope.** Code `f6294aaa6ef96df334a61317d32008bf6c63a79e`; records commit follows. Tests after the timeout and reader-exception fixes: ingestion 1322/56 skipped, backend 1789/57, tools 645 OK, KEV py3.12 OK, doc checks exit 0; CI green on `b54072b1` (f6294aaa runs cancelled by concurrency; tree identical except WORK-LOG). Those last fixes were **not** independently reviewed. Binary-path labels: established by inspection that they never reach filesystem/exec except from hard-coded constants (section 8 of `evidence/launcher-binding-proposal-2026-12-07/README.md`). Held: live KEV fetch/pin, workflow `--kev-pin`, image pin/registry, key provisioning, definitions rights, scanner execution, E1b, qualification. No agents running. Next: founder decision (recommended AUTH-043: KEV window + reviewer + one data-only KEV acquisition and pin PR).
-- **AUTH-043 done (7 Dec), draft PR 41 (https://github.com/EldonsLogic/sebaverse/pull/41) pending founder decision:** branch `codex/kev-pin-initial-2026-12-07` (from `ec37ac4c`, base PR 40 branch). Contents:
-  - `0c5197e5`: 7-day max pin age (`MAX_PIN_AGE_DAYS`, earliest fetched_at → pin_expires_at; expiry blocks acceptance only, never load/refresh review).
-  - First pin `infra/security/kev-pin.json`: catalogVersion 2026.12.04, 1814 CVEs, sha256 `ae395f25…d7e6`, expires 2026-12-14T11:21:00Z.
-  - Evidence `development/evidence/kev-pin-initial-2026-12-07/README.md`: one GET per allowlisted URL, both 200 and byte-identical; the sources are mirrors, so agreement is corroboration, not authentication; no historical comparison is possible (first pin).
-  - Reviewer: Claude Opus 5.5 AI review agent, ACCEPT WITH CORRECTIONS, all applied. No human review is recorded.
-  - Tests: ingestion 1322/56 skipped, backend 1789/57, tools 653 OK, KEV py3.12 OK, doc checks exit 0.
-  - Not merged, not activated in any workflow, no workflow run (ordinary push CI only).
-
-  Next: founder decisions listed in the evidence README and NEXT-AGENT-PROMPT. Fetch must not be repeated under AUTH-043.
+- **AUTH-043 done (7 Dec), draft PR 41 (https://github.com/EldonsLogic/sebaverse/pull/41), unmerged:** branch `codex/kev-pin-initial-2026-12-07` (from `ec37ac4c`).
+  - Contents:
+    - 7-day max pin age (`0c5197e5`);
+    - first pin `infra/security/kev-pin.json` (catalog 2026.12.04, 1814 CVEs, sha256 `ae395f25…d7e6`, expires 2026-12-14T11:21:00Z);
+    - evidence `development/evidence/kev-pin-initial-2026-12-07/README.md`.
+  - Review: the founder accepted the **AI review** (Claude Opus 5.5) as sufficient for this checkpoint. It is recorded as AI only, with no human review and no authentication of CISA's catalog.
+  - Follow-up: location-revealing CDN header values in `raw/fetch-record.json` were redacted (README section 8); catalog bytes and hashes are unchanged. The unredacted record stays in public history at `738c401a` and `6ca49127` (no force-push).
+  - Proposal for activation and refresh: `development/evidence/kev-pin-activation-refresh-proposal-2026-12-07.md`.
+    - With the pin, the gates refuse from 2026-12-11T18:49Z (dateReleased + 7 days).
+    - The `summarize-scan` CLI would fetch live unless A1 lands.
+  - Not merged, not activated; workflows unchanged; no fetch or schedule. Next: founder decisions in section 4 of the proposal, and merge of PR 41.
 - **Do not** reuse a consumed ref, activate E1b or native probes, merge held PRs, change pins/thresholds/bindings/approved-assets.json, install or run anything native, or claim a scanner or parser is qualified, without a new authorization.
 - **Next action:** founder decision on E1a recommendation (Option A recommended: hold E1b on musllinux wheel, do zero-auth software work — KEV-provenance control + scan-verdict controller — and evaluate Wolfi/manylinux or wait for rebuilt wheel; Option B: diagnostic E1b scan-only after KEV-control/builder prep; Option C: stop parser image work). Read `development/NEXT-AGENT-PROMPT.md`.
 
