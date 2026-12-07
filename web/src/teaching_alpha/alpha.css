@@ -190,33 +190,38 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
 }
 .alpha-options {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
 }
 .alpha-choice {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
   align-items: center;
   gap: var(--space-1) var(--space-2);
-  min-block-size: var(--space-16);
+  min-block-size: var(--target-min);
   min-inline-size: 0;
-  padding: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   border: var(--stroke) solid var(--line);
   border-radius: var(--radius-control);
   cursor: pointer;
 }
 .alpha-choice:hover, .alpha-choice:has(input:checked) { border-color: var(--blue); }
-.alpha-choice:has(input:checked) { color: var(--blue-hover); background: var(--blue-tint); }
+.alpha-choice:has(input:checked) {
+  color: var(--blue-hover);
+  background: var(--blue-tint);
+  border-width: calc(var(--stroke) * 2);
+  padding: calc(var(--space-2) - var(--stroke)) calc(var(--space-3) - var(--stroke));
+}
 .alpha-choice:has(input:disabled) { cursor: default; }
 .alpha-choice input {
   accent-color: var(--blue);
   inline-size: var(--space-4);
   block-size: var(--space-4);
   margin: 0;
+  flex: none;
 }
-.alpha-options[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.alpha-choice span { min-inline-size: 0; overflow-wrap: anywhere; font-weight: 700; }
+.alpha-choice span { min-inline-size: 0; overflow-wrap: anywhere; font-weight: 700; text-align: start; }
 .alpha-field { display: grid; gap: var(--space-2); justify-items: start; }
 .alpha-field label { font-weight: 650; }
 .alpha-field input {
@@ -349,6 +354,15 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
   .alpha-lessons { grid-template-columns: repeat(auto-fit, minmax(calc(var(--space-16) * 5), 1fr)); }
   .alpha-aside { grid-column: 2; margin-block-start: var(--space-12); }
   .alpha-card { padding: var(--space-8); }
+  .alpha-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .alpha-options[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .alpha-choice {
+    flex-wrap: wrap;
+    justify-content: center;
+    min-block-size: var(--space-16);
+    padding: var(--space-2);
+  }
+  .alpha-choice:has(input:checked) { padding: calc(var(--space-2) - var(--stroke)); }
   .alpha-foot { grid-column: 1 / -1; }
 }
 

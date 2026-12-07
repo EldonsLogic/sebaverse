@@ -1,10 +1,11 @@
-"""AUTH-056 lesson registry: fail-closed validation, unchanged fractions content and both lessons through the core."""
+"""AUTH-056/057 lesson registry: fail-closed validation, unchanged fractions content, melting v2 and the core drive."""
 
 from copy import deepcopy
 from dataclasses import asdict, replace
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
+import re
 
 import pytest
 
@@ -170,7 +171,8 @@ def test_registry_rejects_hint_counts(lesson_id):
     lesson = LESSONS[lesson_id]
     assert_rejected(with_item(lesson, 0, hints=('h1', 'h2', 'h3')), 'hint_count')
     assert_rejected(with_item(lesson, 0, hints=()), 'hint_count')
-    assert_rejected(with_item(lesson, 1, hints=('h1',)), 'hint_count')
+    for index in range(1, len(lesson.items)):
+        assert_rejected(with_item(lesson, index, hints=('h1',)), 'hint_count')
 
 
 @pytest.mark.parametrize('lesson_id', [FRACTIONS, MELTING])
@@ -178,8 +180,10 @@ def test_registry_rejects_kind_grader_mismatch(lesson_id):
     lesson = LESSONS[lesson_id]
     for index, entry in enumerate(lesson.items):
         other = 'numeric' if entry.answer_kind == 'choice' else 'choice'
-        assert_rejected(with_item(lesson, index, answer_kind=other), 'kind_grader_mismatch')
-        assert_rejected(with_item(lesson, index, answer_kind='essay'), 'kind_grader_mismatch')
+        # A reason item must be a choice, so any other kind is a shape error before the grader check.
+        code = 'invalid_items' if entry.phase == 'reason' else 'kind_grader_mismatch'
+        assert_rejected(with_item(lesson, index, answer_kind=other), code)
+        assert_rejected(with_item(lesson, index, answer_kind='essay'), code)
 
 
 def test_registry_rejects_bad_options_feedback_and_label():
@@ -229,9 +233,30 @@ def test_registry_rejects_edit_after_review(lesson_id):
     lesson = LESSONS[lesson_id]
     entry = lesson.items[0]
     edited = replace(entry, hints=tuple(hint + ' الإجابة هي (أ).' for hint in entry.hints))
-    assert_rejected(replace(lesson, items=(edited, lesson.items[1])), 'content_changed_after_review')
+    assert_rejected(replace(lesson, items=(edited, *lesson.items[1:])), 'content_changed_after_review')
     assert_rejected(replace(lesson, intro_body=lesson.intro_body + '.'), 'content_changed_after_review')
     assert_rejected(replace(lesson, summary_note='بيقيس الإتقان.'), 'content_changed_after_review')
+
+
+def test_registry_accepts_two_or_three_items():
+    melting = LESSONS[MELTING]
+    assert [entry.phase for entry in melting.items] == ['guided', 'practice', 'reason']
+    assert [entry.phase for entry in LESSONS[FRACTIONS].items] == ['guided', 'practice']
+    validate_lessons({MELTING: melting})
+    validate_lessons({MELTING: resign(replace(melting, items=melting.items[:2]))})
+
+
+def test_registry_rejects_bad_reason_items():
+    melting = LESSONS[MELTING]
+    guided, practice, reason = melting.items
+    assert_rejected(with_item(melting, 2, hints=('فكّر في الحجم.',)), 'hint_count')
+    # A numeric item in the reason position, fully valid otherwise, is still refused.
+    assert_rejected(resign(replace(melting, items=(guided, practice, replace(practice, phase='reason')))),
+                    'invalid_items')
+    assert_rejected(resign(replace(melting, items=(guided, practice, reason, reason))), 'invalid_items')
+    assert_rejected(resign(replace(melting, items=(guided, reason, practice))), 'invalid_items')
+    assert_rejected(resign(replace(melting, items=(guided, practice, practice))), 'invalid_items')
+    assert_rejected(resign(replace(melting, items=(reason,))), 'invalid_items')
 
 
 def test_registry_rejects_bad_ids_and_empty_registry():
@@ -284,20 +309,34 @@ def test_fractions_strings_equal_auth023_content():
 
 def test_melting_content_shape():
     lesson = LESSONS[MELTING]
-    assert (lesson.version, lesson.subject, lesson.art) == (1, 'علوم', None)
-    guided, practice = lesson.items
+    assert (lesson.version, lesson.subject, lesson.art) == (2, 'علوم', None)
+    guided, practice, reason = lesson.items
     assert guided.answer_kind == 'choice' and len(guided.hints) == 2
     assert [o['id'] for o in guided.item['options']] == ['choice.a', 'choice.b', 'choice.c']
-    assert practice.answer_kind == 'numeric' and practice.hints == () and practice.item['options'] == []
+    assert guided.rubric['config'] == {'correct_option': 'choice.a'}
+    assert practice.phase == 'practice' and practice.answer_kind == 'numeric' and practice.hints == ()
+    assert practice.item['options'] == []
     assert practice.rubric['config'] == {'expected': '50', 'tolerance': '0', 'unit': None}
-    assert 'بالجرام' in practice.input_label
+    assert practice.input_label == 'الكتلة بالجرام (رقم بس)'
+    assert set(practice.feedback) == {'correct', 'incorrect', 'unparseable'}
+    # The prediction states a closed jar, its empty mass and the sealed total, so it needs conservation and a subtraction.
+    assert 'مقفول' in practice.item['prompt'] and 'توقّع' in practice.item['prompt']
+    assert '١٨٠' in practice.item['prompt'] and '٢٣٠' in practice.item['prompt']
+    assert reason.phase == 'reason' and reason.answer_kind == 'choice' and reason.hints == ()
+    assert reason.input_label is None
+    assert [o['id'] for o in reason.item['options']] == ['choice.a', 'choice.b', 'choice.c']
+    assert reason.rubric['config'] == {'correct_option': 'choice.b'}
+    assert reason.rubric['grader_id'] == 'choice.v1' and set(reason.feedback) == {'a', 'b', 'c'}
+    assert len({entry.item['id'] for entry in lesson.items}) == 3
+    assert reason.item['id'] == 'item.alpha-melting-reason' and practice.item['id'] == 'item.alpha-melting-practice'
+    assert {r['version'] for r in lesson.bundle['records']} == {2}
     profile, edition = record(lesson.bundle, 'profile'), record(lesson.bundle, 'edition')
     assert profile['graders'] == ['choice.v1', 'numeric.v1'] and profile['subject_tags'] == ['science']
     assert edition['curriculum_key']['subject'] == 'science'
     rights = record(lesson.bundle, 'rights')
-    assert rights['source_ref'] == 'urn:sebaverse:authored-fixture:alpha-melting:1'
-    assert rights['acquisition_date'] == '2026-12-07' and 'AUTH-056' in rights['restrictions']
-    assert {r['reviewer_ref'] for r in lesson.bundle['records']} == {'review.auth-056-melting-ai'}
+    assert rights['source_ref'] == 'urn:sebaverse:authored-fixture:alpha-melting:2'
+    assert rights['acquisition_date'] == '2026-12-07' and 'AUTH-057' in rights['restrictions']
+    assert {r['reviewer_ref'] for r in lesson.bundle['records']} == {'review.auth-057-melting-ai'}
     assert {r['status'] for r in lesson.bundle['records']} == {'approved'}
     fractions_ids = {r['id'] for r in LESSONS[FRACTIONS].bundle['records']}
     assert not fractions_ids & {r['id'] for r in lesson.bundle['records']}
@@ -306,9 +345,42 @@ def test_melting_content_shape():
         assert 'فيزيائي' not in hint and 'كيميائي' not in hint
     # Feedback for a wrong number does not offer another number.
     assert not any(ch.isdigit() for ch in practice.feedback['incorrect'])
+    assert 'التلاتة' in lesson.summary_note and 'ما تقيسش الإتقان' in lesson.summary_note
     review = lesson.review
     assert review.status == 'demonstration-reviewed'
     assert not review.educator_reviewed and not review.native_speaker_reviewed
+
+
+# --- No give-away: the expected 50 never appears before item 2 is submitted -----------------------------------
+
+_DIGITS = str.maketrans('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹٫', '01234567890123456789.')
+_FIFTY = re.compile(r'(?<![0-9])\+?0*50(?:\.0*)?(?![0-9])|خمسين')
+
+
+def mentions_fifty(text):
+    return bool(_FIFTY.search(text.translate(_DIGITS)))
+
+
+@pytest.mark.parametrize('text, found', [
+    ('50', True), ('٥٠', True), ('50.0', True), ('٥٠٫٠', True), ('كتلتها ٥٠ جرام', True), ('(50)', True),
+    ('+50', True), ('۵۰', True), ('خمسين جرام', True),
+    ('150', False), ('١٥٠', False), ('500', False), ('٥٠٠', False), ('١٨٠ و٢٣٠', False), ('5 0', False),
+])
+def test_fifty_detector(text, found):
+    assert mentions_fifty(text) is found
+
+
+def test_melting_prediction_is_not_given_away():
+    lesson = LESSONS[MELTING]
+    guided, practice, _ = lesson.items
+    before_submit = [
+        lesson.subject, lesson.title, lesson.summary, lesson.intro_title, lesson.intro_body, lesson.source_title,
+        lesson.explanation_title, *(r['content'] for r in lesson.bundle['records'] if r['kind'] == 'material'),
+        guided.title, guided.item['prompt'], *(o['text'] for o in guided.item['options']), *guided.hints,
+        *guided.feedback.values(), practice.title, practice.item['prompt'], practice.input_label,
+    ]
+    assert all(type(text) is str and text for text in before_submit)
+    assert [text for text in before_submit if mentions_fifty(text)] == []
 
 
 # --- Content through the core ---------------------------------------------------------------------------------
@@ -332,10 +404,10 @@ def test_query_retrieves_lesson_material(lesson_id):
     assert response.hits[0].citation.material_id == record(lesson.bundle, 'material')['id']
 
 
-@pytest.mark.parametrize('lesson_id, second_answer', [
-    (FRACTIONS, 'choice.c'), (MELTING, '٥٠'),
+@pytest.mark.parametrize('lesson_id, later_answers', [
+    (FRACTIONS, ('choice.c',)), (MELTING, ('٥٠', 'choice.b')),
 ])
-def test_lesson_runs_through_core(lesson_id, second_answer):
+def test_lesson_runs_through_core(lesson_id, later_answers):
     lesson = LESSONS[lesson_id]
     session_id = f'alpha.{lesson_id}'
     scope = scope_for(lesson, session_id)
@@ -357,7 +429,8 @@ def test_lesson_runs_through_core(lesson_id, second_answer):
     step('check_access')
     step('select_explain', query=lesson.query)
     assert core.state == 'explain' and core.last_grounded is True and len(core.last_citations) == 1
-    guided, practice = lesson.items
+    guided, *later = lesson.items
+    assert len(later) == len(later_answers)
     step('start_practice', item=guided.item)
     for _ in guided.hints:
         step('request_hint')
@@ -365,21 +438,30 @@ def test_lesson_runs_through_core(lesson_id, second_answer):
     first = step('submit_answer', item=guided.item, rubric=guided.rubric,
                  submission=guided.rubric['config']['correct_option'])
     assert first.grade_decision.outcome == 'correct' and not first.grade_decision.needs_human_review
-    step('reflect_next', target_state='select')
-    step('start_practice', item=practice.item)
-    second = step('submit_answer', item=practice.item, rubric=practice.rubric, submission=second_answer)
-    assert second.grade_decision.outcome == 'correct'
-    assert second.grade_decision.grader_id == {'choice': 'choice.v1', 'numeric': 'numeric.v1'}[practice.answer_kind]
+    for entry, answer in zip(later, later_answers):
+        step('reflect_next', target_state='select')
+        step('start_practice', item=entry.item)
+        result = step('submit_answer', item=entry.item, rubric=entry.rubric, submission=answer)
+        assert result.grade_decision.outcome == 'correct'
+        assert result.grade_decision.grader_id == {'choice': 'choice.v1', 'numeric': 'numeric.v1'}[entry.answer_kind]
     step('reflect_next', target_state='schedule')
     step('finish_session')
     assert core.state == 'done'
     projection = project_objective_mastery(core.emitted_events, scope=LedgerScope(**asdict(scope)),
                                            objective_id=lesson.objective_id,
                                            objective_version=lesson.objective_version)
-    assert projection.applied_event_count == 2
-    assert [event.evidence_class for event in core.emitted_events] == ['assisted', 'independent']
+    assert len(core.emitted_events) == projection.applied_event_count == len(lesson.items)
+    assert [event.evidence_class for event in core.emitted_events] == ['assisted'] + ['independent'] * len(later)
     assert core.emitted_events[0].hints_used == len(guided.hints)
-    assert (projection.assisted_count, projection.independent_count) == (1, 1)
+    assert all(event.hints_used == 0 for event in core.emitted_events[1:])
+    assert (projection.assisted_count, projection.independent_count) == (1, len(later))
+
+
+@pytest.mark.parametrize('answer, outcome', [('choice.b', 'correct'), ('choice.a', 'incorrect'),
+                                             ('choice.c', 'incorrect')])
+def test_melting_reason_item_grades_each_option(answer, outcome):
+    reason = LESSONS[MELTING].items[2]
+    assert grade_submission(reason.item, reason.rubric, answer).outcome == outcome
 
 
 # --- Numeric grading (read from the grader; never changed here) -----------------------------------------------

@@ -14,13 +14,15 @@ from modules.curriculum.contracts import key as record_key, validate_bundle
 
 from . import fractions, melting
 from .types import (
-    ANSWER_KINDS, CHOICE_IDS, MAX_GUIDED_HINTS, NUMERIC_FEEDBACK_KEYS, PHASES, Lesson, LessonItem, Review, Reviewer,
+    ANSWER_KINDS, CHOICE_IDS, MAX_GUIDED_HINTS, NUMERIC_FEEDBACK_KEYS, Lesson, LessonItem, Review, Reviewer,
     learner_visible_digest,
 )
 
 
 
 REVIEW_STATUS = 'demonstration-reviewed'
+# AUTH-057: a lesson is (guided, practice) or (guided, practice, reason). A reason item is a choice with no hints.
+PHASE_SHAPES = (('guided', 'practice'), ('guided', 'practice', 'reason'))
 REVIEWER_KINDS = ('ai', 'educator', 'native_speaker')
 GRADER_FOR_KIND = {'choice': 'choice.v1', 'numeric': 'numeric.v1'}
 _LESSON_ID = re.compile(r'[a-z0-9-]{1,48}')
@@ -101,8 +103,10 @@ def _check_item(entry, phase, rows, lesson):
         _fail('hint_count')
     if phase == 'guided' and not 1 <= len(entry.hints) <= MAX_GUIDED_HINTS:
         _fail('hint_count')
-    if phase == 'practice' and entry.hints:
+    if phase in ('practice', 'reason') and entry.hints:
         _fail('hint_count')
+    if phase == 'reason' and entry.answer_kind != 'choice':
+        _fail('invalid_items')
     if entry.answer_kind not in ANSWER_KINDS or rubric['grader_id'] != GRADER_FOR_KIND[entry.answer_kind]:
         _fail('kind_grader_mismatch')
     feedback = entry.feedback
@@ -139,9 +143,10 @@ def _check_lesson(lesson_id, lesson):
         _fail('invalid_lesson')
     _check_review(lesson)
     rows = _check_records(lesson)
-    if type(lesson.items) is not tuple or len(lesson.items) != len(PHASES):
+    if type(lesson.items) is not tuple or len(lesson.items) not in {len(shape) for shape in PHASE_SHAPES}:
         _fail('invalid_items')
-    for entry, phase in zip(lesson.items, PHASES):
+    phases = next(shape for shape in PHASE_SHAPES if len(shape) == len(lesson.items))
+    for entry, phase in zip(lesson.items, phases):
         _check_item(entry, phase, rows, lesson)
     if lesson.review.content_sha256 != learner_visible_digest(lesson):
         _fail('content_changed_after_review')

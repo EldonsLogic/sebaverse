@@ -12,7 +12,7 @@ from typing import Mapping
 
 
 ANSWER_KINDS = ('choice', 'numeric')
-PHASES = ('guided', 'practice')
+PHASES = ('guided', 'practice', 'reason')
 CHOICE_IDS = ('a', 'b', 'c')
 NUMERIC_FEEDBACK_KEYS = ('correct', 'incorrect', 'unparseable')
 MAX_GUIDED_HINTS = 2
@@ -48,7 +48,7 @@ class LessonItem:
     item: Mapping                     # curriculum-v1 item record
     rubric: Mapping                   # curriculum-v1 rubric record (never sent to the client)
     answer_kind: str                  # 'choice' (choice.v1) or 'numeric' (numeric.v1)
-    hints: tuple[str, ...]            # guided: 1..MAX_GUIDED_HINTS; practice: ()
+    hints: tuple[str, ...]            # guided: 1..MAX_GUIDED_HINTS; practice and reason: ()
     feedback: Mapping[str, str]       # choice: keys CHOICE_IDS used by options; numeric: NUMERIC_FEEDBACK_KEYS
     input_label: str | None = None    # numeric only: visible label of the number field
 
@@ -70,7 +70,7 @@ class Lesson:
     query: str                        # retrieval query that grounds the explanation in the source
     source_title: str
     explanation_title: str
-    items: tuple[LessonItem, LessonItem]   # exactly (guided, practice)
+    items: tuple[LessonItem, ...]     # (guided, practice) or (guided, practice, reason) (AUTH-057)
     summary_note: str                 # honest note: no mastery claim, not saved
     bundle: Mapping                   # curriculum-v1 bundle containing every record above
 

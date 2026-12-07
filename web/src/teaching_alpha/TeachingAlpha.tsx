@@ -15,7 +15,7 @@ type Intent =
   | { action: 'answer'; choice: string }
   | { action: 'answer'; value: string };
 type Failure = { message: string; retry?: Operation };
-type Phase = 'guided' | 'practice';
+type Phase = 'guided' | 'practice' | 'reason';
 
 const digits = new Intl.NumberFormat('ar-EG', { useGrouping: false });
 const notation = /([0-9٠-٩]+(?:\s*[+−=÷×/٫]\s*[0-9٠-٩]+)+)/g;
@@ -88,7 +88,10 @@ function Outcome({ correct, id }: { correct: boolean; id?: string }) {
 function stageLabel(view: View | null, chosen: LessonSummary | null) {
   if (!view) return chosen ? copy.introStage : copy.pickerStage;
   if (view.stage === 'explanation') return copy.explanationStage;
-  if (view.stage === 'question') return view.question.phase === 'guided' ? copy.guidedStage : copy.practiceStage;
+  if (view.stage === 'question') {
+    const { phase } = view.question;
+    return phase === 'guided' ? copy.guidedStage : phase === 'reason' ? copy.reasonStage : copy.practiceStage;
+  }
   if (view.stage === 'feedback') return copy.feedbackStage;
   return copy.summaryStage;
 }
@@ -269,7 +272,7 @@ export function TeachingAlpha() {
   const primaryLabel = !view ? copy.start
     : view.stage === 'explanation' ? copy.startPractice
     : view.stage === 'question' ? copy.answer
-    : view.stage === 'feedback' ? phase === 'guided' ? copy.nextQuestion : copy.viewSummary
+    : view.stage === 'feedback' ? view.feedback.has_next ? copy.nextQuestion : copy.viewSummary
     : copy.reset;
   const controlsLocked = pending !== null || !!failure?.retry;
   const primaryDisabled = controlsLocked || (question !== null
@@ -388,6 +391,12 @@ export function TeachingAlpha() {
                         <dt>{copy.practiceAttempt}</dt>
                         <dd><Outcome correct={summary.practice.correct} /><span>{summary.practice.assisted ? copy.assisted : copy.independent}</span></dd>
                       </div>
+                      {summary.reason && (
+                        <div data-alpha-reason data-assisted={summary.reason.assisted} data-correct={summary.reason.correct}>
+                          <dt>{copy.reasonAttempt}</dt>
+                          <dd><Outcome correct={summary.reason.correct} /><span>{summary.reason.assisted ? copy.assisted : copy.independent}</span></dd>
+                        </div>
+                      )}
                     </dl>
                     <p className="alpha-note">{summary.note}</p>
                   </>

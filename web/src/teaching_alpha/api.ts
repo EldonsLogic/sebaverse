@@ -1,7 +1,7 @@
 type Choice = { id: string; label: string };
 type NumericInput = { label: string; max_length: number };
 type QuestionBase = {
-  phase: 'guided' | 'practice';
+  phase: 'guided' | 'practice' | 'reason';
   prompt: string;
   hint_allowed: boolean;
   hint_limit: number;
@@ -30,8 +30,10 @@ export type LessonSummary = {
   review: Review;
 };
 type Attempt = { correct: boolean; assisted: boolean };
-type Feedback = { correct: boolean; text: string; chosen_label: string; answer_kind: 'choice' | 'numeric' };
-type Summary = { first: Attempt; practice: Attempt; note: string };
+type Feedback = {
+  correct: boolean; text: string; chosen_label: string; answer_kind: 'choice' | 'numeric'; has_next: boolean;
+};
+type Summary = { first: Attempt; practice: Attempt; reason?: Attempt; note: string };
 type CommonView = {
   revision: number;
   lesson: LessonRef;
@@ -135,7 +137,8 @@ function isQuestion(value: unknown): value is Question {
     ? Array.isArray(choices) && choices.length >= 2 && choices.length <= 3 && choices.every(isChoice)
       && new Set(choices.map(({ id }) => id)).size === choices.length && input === null
     : answer_kind === 'numeric' && choices === null && isNumericInput(input);
-  return (phase === 'guided' || phase === 'practice') && text(prompt) && answerShape
+  return (phase === 'guided' || phase === 'practice' || (phase === 'reason' && answer_kind === 'choice' && hint_limit === 0))
+    && text(prompt) && answerShape
     && typeof hint_allowed === 'boolean' && typeof hint_used === 'boolean'
     && integer(hint_limit, 0, 8)
     && Array.isArray(hints) && hints.length <= 8 && hints.every((hint) => text(hint))
@@ -148,13 +151,14 @@ function isAttempt(value: unknown): value is Attempt {
 }
 
 function isFeedback(value: unknown): value is Feedback {
-  return hasFields(value, ['correct', 'text', 'chosen_label', 'answer_kind'])
-    && typeof value.correct === 'boolean' && text(value.text) && text(value.chosen_label, 120)
+  return hasFields(value, ['correct', 'text', 'chosen_label', 'answer_kind', 'has_next'])
+    && typeof value.correct === 'boolean' && typeof value.has_next === 'boolean' && text(value.text) && text(value.chosen_label, 120)
     && (value.answer_kind === 'choice' || value.answer_kind === 'numeric');
 }
 
 function isSummary(value: unknown): value is Summary {
-  return hasFields(value, ['first', 'practice', 'note'])
+  return (hasFields(value, ['first', 'practice', 'note'])
+    || (hasFields(value, ['first', 'practice', 'reason', 'note']) && isAttempt(value.reason)))
     && isAttempt(value.first) && isAttempt(value.practice) && text(value.note);
 }
 

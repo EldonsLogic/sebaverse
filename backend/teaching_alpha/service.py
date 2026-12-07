@@ -1,4 +1,4 @@
-"""Compose the existing tutoring core for one allowlisted, synthetic lesson per browser session (AUTH-056)."""
+"""Compose the existing tutoring core for one allowlisted, synthetic lesson per browser session (AUTH-056, AUTH-057)."""
 
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timezone
@@ -141,9 +141,12 @@ def _source_allowed(core):
     )
 
 
-def _phase(core):
-    """Index of the current item: 0 (guided) until the first graded event exists, then 1 (practice)."""
-    return 1 if core.emitted_events else 0
+def _current_item(lesson, core):
+    """The item being answered: its index is the number of graded events so far (AUTH-057)."""
+    index = len(core.emitted_events)
+    if index >= len(lesson.items):
+        raise AlphaError('service_unavailable', 503)
+    return lesson.items[index]
 
 
 def _choices(entry):
@@ -164,17 +167,21 @@ def _summary(session, scope):
         )
     except LedgerError:
         raise AlphaError('service_unavailable', 503) from None
+    total = len(session.lesson.items)
     if (
-        len(events) != 2 or projection.applied_event_count != 2
-        or projection.independent_count + projection.assisted_count != 2
+        total not in (2, 3) or len(events) != total or projection.applied_event_count != total
+        or projection.independent_count + projection.assisted_count != total
     ):
         raise AlphaError('service_unavailable', 503)
-    first, practice = events
-    return {
-        'first': {'correct': first.outcome == 'correct', 'assisted': first.evidence_class == 'assisted'},
-        'practice': {'correct': practice.outcome == 'correct', 'assisted': practice.evidence_class == 'assisted'},
-        'note': session.lesson.summary_note,
-    }
+
+    def attempt(event):
+        return {'correct': event.outcome == 'correct', 'assisted': event.evidence_class == 'assisted'}
+
+    summary = {'first': attempt(events[0]), 'practice': attempt(events[1])}
+    if total == 3:
+        summary['reason'] = attempt(events[2])
+    summary['note'] = session.lesson.summary_note
+    return summary
 
 
 def _question(core, entry):
@@ -201,15 +208,17 @@ def _view(session, scope, now):
     if core.state == 'explain':
         view.update(stage='explanation', title=lesson.explanation_title, body=source['text'])
     elif core.state in ('practice', 'guided'):
-        entry = lesson.items[_phase(core)]
+        entry = _current_item(lesson, core)
         view.update(stage='question', title=entry.title, question=_question(core, entry))
-    elif core.state == 'reflect' and session.last_answer is not None and len(core.emitted_events) in (1, 2):
+    elif (core.state == 'reflect' and session.last_answer is not None
+          and 0 < len(core.emitted_events) <= len(lesson.items)):
         entry = lesson.items[len(core.emitted_events) - 1]
         event = core.emitted_events[-1]
         key, chosen = session.last_answer
         view.update(stage='feedback', title='نراجع اختيارك' if entry.answer_kind == 'choice' else 'نراجع إجابتك',
                     feedback={'correct': event.outcome == 'correct', 'text': entry.feedback[key],
-                              'chosen_label': chosen, 'answer_kind': entry.answer_kind})
+                              'chosen_label': chosen, 'answer_kind': entry.answer_kind,
+                              'has_next': len(core.emitted_events) < len(lesson.items)})
     elif core.state == 'done':
         view.update(stage='summary', title='خلصت التجربة', summary=_summary(session, scope))
     else:
@@ -326,16 +335,16 @@ def _advance(session, scope, now, action, choice, value):
     if action == 'continue' and core.state == 'explain':
         apply('start_practice', item=lesson.items[0].item)
     elif action == 'continue' and core.state == 'reflect':
-        if len(core.emitted_events) == 1:
+        if len(core.emitted_events) < len(lesson.items):
             apply('reflect_next', target_state='select')
-            apply('start_practice', item=lesson.items[1].item)
+            apply('start_practice', item=lesson.items[len(core.emitted_events)].item)
         else:
             apply('reflect_next', target_state='schedule')
             apply('finish_session')
     elif action == 'hint' and _hint_allowed(core, lesson.items[0]):
         apply('request_hint')
     elif action == 'answer' and core.state in ('practice', 'guided'):
-        entry = lesson.items[_phase(core)]
+        entry = _current_item(lesson, core)
         submission = _graded_submission(entry, choice, value)
         result = apply('submit_answer', item=entry.item, rubric=entry.rubric, submission=submission)
         decision = result.grade_decision
