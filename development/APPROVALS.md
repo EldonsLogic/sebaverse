@@ -331,3 +331,25 @@ Founder authorized (chat, 7 December 2026) a bounded proposal, documentation and
   - any change to execution or qualification holds.
 
   PR 40 stays unmerged.
+
+## AUTH-048 — Implement S1 (result-key custody, software only), 7 December 2026
+Founder authorized S1, as scoped in section 9 of `development/evidence/scan-result-key-custody-proposal-2026-12-07.md`:
+- keyring and fail-closed loader;
+- signed key and environment identifiers, with the algorithm chosen by the server;
+- controller, broker and authority-bridge integration;
+- durable replay protection through one reversible migration;
+- test keys generated only inside tests.
+
+Conditions:
+- **Before replay persistence:** review the transaction and crash behaviour. Define what happens after consumption succeeds but acceptance fails, including concurrent submissions and legitimate retries. A retry must neither bypass replay protection nor leave undocumented unrecoverable state. Verify the reasoning against actual database behaviour.
+- **Tests must cover:**
+  - malformed or insecure key files;
+  - unknown, expired and revoked keys;
+  - environment mismatch and tampering;
+  - rotation boundaries;
+  - restart persistence, concurrency and failure recovery.
+- **Never log secret material.**
+- **Working method:** independent concurrent agents with disjoint ownership; small reviewed units; applicable checks before advancing. Record migration rollback limits honestly.
+- **Records:** maintain the handover throughout, commit and push checkpoints, verify remote SHAs. Finish with the review results, actual test evidence and the next bounded step.
+
+**Not authorized:** real keys, crypto dependency adoption, scanner execution, registry admission, real uploads, a KEV refresh or qualification. PR 40 stays unmerged. Security thresholds are unchanged.

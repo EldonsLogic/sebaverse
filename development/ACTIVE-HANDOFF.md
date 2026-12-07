@@ -80,6 +80,14 @@ Restart snapshot. Historical checkpoints are in Git history and `development/evi
   - **Retention:** U25/AUTH-015 are preserved and the code matches them. The remaining founder/G3 gap is the fields, access and lifetime of post-purge records, plus backup expiry and replay after restore (D015). Two imprecise records were corrected (CURRENT-STATE line; appended note in `consent-cleanup-acceptance.md`).
   - **Review:** AI (Claude Opus 5.5) ACCEPT WITH CORRECTIONS, 1 blocking finding (spend-before-gate ordering). All 12 findings applied; verification is in WORK-LOG.
   - Nothing executed; no key, dependency, registry or KEV action. PR 40 unmerged.
+- **AUTH-048 S1 in progress (7 Dec):** result-key keyring, envelope v3, integration and durable replay.
+  - Planned unit ownership:
+    - root: `backend/modules/ingestion/keyring.py` contract section;
+    - worker A: keyring loader and `test_keyring.py`;
+    - worker B: envelope v3, controller, `scan_result_fixture.py` and their tests, plus `service.verified_scan_result`;
+    - reviewer R: read-only replay transaction design;
+    - worker C (after R and B): durable spend model, migration, bridge, startup wiring, PostgreSQL probe cases.
+  - Uncommitted worker edits are unreviewed. If this session ends, re-run tests and review before committing.
 - **Do not** reuse a consumed ref, activate E1b or native probes, merge held PRs, change pins/thresholds/bindings/approved-assets.json, install or run anything native, or claim a scanner or parser is qualified, without a new authorization.
 - **Next action (7 Dec, after AUTH-047):** founder decisions on (1) S1 in section 9 of the key-custody proposal, and (2) a KEV refresh before 2026-12-14T11:21Z (proof consumers refuse from 2026-12-11T18:49Z). The parser E1a Options A/B/C question remains open. Read `development/NEXT-AGENT-PROMPT.md`.
 
