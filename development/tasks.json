@@ -690,7 +690,8 @@
         "development/evidence/parser-e1a-alpine-closure-2026-12-06/README.md",
         "development/evidence/scan-result-key-custody-proposal-2026-12-07.md",
         "development/evidence/s1-result-key-custody-2026-12-07/README.md",
-        "development/evidence/kev-pin-refresh-2026-12-07/README.md"
+        "development/evidence/kev-pin-refresh-2026-12-07/README.md",
+        "development/evidence/s2-bound-launcher-preparation-2026-12-07/README.md"
       ],
       "files": [
         "backend/modules/ingestion/",

@@ -413,3 +413,7 @@ Do not push to that trigger branch or execute the diagnostic yet.
 - Return one activation question.
 
 **Unchanged:** PR 40 stays unmerged and every qualification hold is unchanged.
+
+**Use (7 December 2026):** preparation done within this scope on `codex/s2-bound-launcher-prep-2026-12-07`; reviewed commit
+`823d0dba18b49843621fa88710856d903d456d43`. Reserved ref `refs/heads/codex/scanner-s2-authorized-20261207` never pushed; nothing executed. Evidence:
+`development/evidence/s2-bound-launcher-preparation-2026-12-07/README.md`. Activation question returned to the founder.

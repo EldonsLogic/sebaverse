@@ -114,4 +114,14 @@ verification and one receipt per launch), the A2 build/inspection/scan receipts 
 the PostgreSQL teardown report. The SBOM is not uploaded.
 
 ## 8. Ordinary preparation CI and review
-See the WORK-LOG and handover entries for this preparation (CI run IDs and the reviewed SHA).
+- **Reviewed commit:** `823d0dba18b49843621fa88710856d903d456d43` on `codex/s2-bound-launcher-prep-2026-12-07`.
+- **CI:** first push `2d69a7d5` failed skeleton because it edited the review-bound `tools/run_postgres_smoke.py`
+  (`changed since inventory`); reverted in `5e6ed589` (CI 3/3: 47845586762, 47845586696, 47845586664). `1f1f7a83`: foundation
+  and dependency success, skeleton cancelled by the next push. CI on `823d0dba`: Foundation 47848349987 success, Dependency readiness 47848349976 success, Local skeleton 47848350066 success (its real-PostgreSQL smoke runs the simulated S2 probe).
+- **Local at `823d0dba`:** tools 711 OK; backend 2027 passed / 57 skipped (before the last fix; the last fix touched only
+  `scanner_s2.py`, its tests and this README); `test_scanner_s2.py` 34 OK; S2 probe and launcher-binding pytest 58 passed;
+  `validate_project`, `check_foundation` and `model_economics` pass. The old `path` check was mutation-tested: it fails 16 tests.
+- **Review:** Independent AI review (Claude, fresh read-only agent; AI, not human), three rounds: `5e6ed589` CHANGES REQUIRED (1 blocking: one attempt was per run, not per ref; 6 should-fix; 4 nits); `1f1f7a83` CHANGES REQUIRED (new blocking N1: preflight read an SBOM `path` that real Syft image SBOMs lack, so every real run would have been refused); `823d0dba` **APPROVE WITH NITS**, 0 blocking.
+- Open nits: the 180 s step headroom is not a hard bound (PostgreSQL readiness worst case); preflight depends on the live Grype database, so a newly published High/Unknown would spend the single attempt on a correct refusal; `run-probe` does not compare the identity's `archive_sha256` with `preflight.json`; ref deletion-and-recreation is prevented by procedure only.
+- **Not proven before activation:** real `docker load` output and image ID under containerd, real clamscan output parsing,
+  GitHub's `created`/`forced` push fields, whether today's Grype database still clears the rebuilt image, and real timings.

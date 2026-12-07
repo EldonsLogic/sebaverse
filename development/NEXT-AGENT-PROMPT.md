@@ -68,7 +68,10 @@ Software-only work:
 10. AUTH-050 (7 Dec): PR 43 merged into the PR 40 branch as `22e44efa`. KEV acceptance: proof consumers 2026-12-11T18:49:17.5459Z, skeleton/F2 2026-12-14T13:56:00Z. No further refresh is authorized.
    - Recommended next step: S2 bound-launcher diagnostic (see "Upload-pipeline blockers, reconciled" in `CURRENT-STATE.md`). Software prep with fake runners needs no new authorization; the workflow file and the single run do.
    - Do not start S2's workflow, push a ref or run a container without that authorization.
-11. Keep handover records current and read CI.
+11. AUTH-051 (7 Dec): S2 preparation done on `codex/s2-bound-launcher-prep-2026-12-07`, reviewed code `823d0dba18b49843621fa88710856d903d456d43` (AI review APPROVE WITH NITS). Evidence: `evidence/s2-bound-launcher-preparation-2026-12-07/README.md`.
+   - Pending founder decision: activation. If yes, push exactly `823d0dba18b49843621fa88710856d903d456d43` once to `refs/heads/codex/scanner-s2-authorized-20261207` (verify it is still absent first), read the single run, record it; no retry, no re-run, no second push. It must finish before 2026-12-11T18:49:17.5459Z.
+   - Do not push that ref, run containers or change the workflow without that answer. If the code changes, the review must be repeated and the activation SHA changes.
+12. Keep handover records current and read CI.
 
 ## Never without a new authorization
 Reuse a consumed ref, retry AUTH-039, activate E1b or native probes, download new packages/images/wheels, install or run any candidate, download official definitions, use real uploads, edit `approved-assets.json`/pins/gates/thresholds, or make qualification claims.
