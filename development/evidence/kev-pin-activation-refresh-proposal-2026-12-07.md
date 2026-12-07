@@ -19,8 +19,9 @@ Thresholds (critical/high/unknown/kev/ignored = 0) and all holds stay unchanged 
 | F1 | The proof tools' `summarize-scan` CLI takes only `--kev-pin`. With no KEV bytes supplied, it **downloads the catalog at run time** from the GitHub URL, then checks the download against the pin. | `tools/proofs/postgres_option_c.py:886-904` (`resolve_kev`); `scanner_alpine.py:926`; `parser_debian.py:1789,1797` |
 | F2 | Consequence of F1: adding `--kev-pin` to a workflow unchanged would (a) add one CI download per run, which is a download this pin authorization does not cover, and (b) fail with `kev_digest_mismatch` as soon as CISA publishes a catalog newer than the pinned one. CISA often publishes more than once a week. | as above |
 | F3 | The gates apply three limits. Effective acceptance ends at the earliest of: `pin_expires_at`; `dateReleased` + 7 days (`KEV_MAX_AGE_DAYS = 7`); and record `fetched_at` + 7 days. **For this pin the gates refuse from 2026-12-11T18:49:17Z** (dateReleased + 7 days), although the pin itself expires 2026-12-14T11:21:00Z. | `kev_provenance.py:318-322`; `postgres_option_c.py:878` |
-| F4 | F2's `check_reports.py` checks a supplied pin with `verify_against_pin`, so expiry applies, but it has no `dateReleased` age check. A supplied pin that is expired or fails verification is **rejected**; it never falls back to "unpinned". The only unpinned path is the existing synthetic-ci exception on GitHub Actions. | `tools/security/check_reports.py:405-427` |
-| F5 | The four proof workflows that would consume a pin (`scanner-a2-scan`, `scanner-a3-run`, `postgres-option-c-scan`, `parser-p2-2-run`) run only on pushes to reserved refs. Those refs are consumed and are never reused, so editing a workflow runs nothing until a new reserved ref is separately authorized. | `.github/workflows/*.yml` lines 3-5 |
+| F4 | F2's `check_reports.py` checks a supplied pin with `verify_against_pin`, so expiry applies. It has no 7-day `dateReleased` check; a separate 30-day KEV release freshness check applies (`check_reports.py:507`). A supplied pin that is expired or fails verification is **rejected**; it never falls back to "unpinned". The only unpinned path is the existing synthetic-ci exception on GitHub Actions. | `tools/security/check_reports.py:405-427` |
+| F5 | Proof workflows that use KEV (`scanner-a2-scan`, `postgres-option-c-scan`, `parser-p2-2-run`) run only on pushes to reserved refs. Those refs are consumed and never reused, so editing one of them runs nothing until a new reserved ref is separately authorized. `scanner-a3-run` has no KEV step. | `.github/workflows/*.yml` lines 3-5 |
+| F6 | **Existing per-push KEV download.** `skeleton.yml` runs on every push and pull request. It downloads the KEV catalog live from the GitHub URL (no pin) and then runs `check_reports.py --scope synthetic-ci` on the unpinned path. This predates AUTH-043 and is not a new permission, but it is an existing CI fetch, and it ran for the pushes of PR 41. If `SEBAVERSE_KEV_PIN` were set there, every push would fail `kev_digest_mismatch` once CISA publishes a newer catalog. | `.github/workflows/skeleton.yml:2-4,83-91` |
 
 ## 2. Activation proposal (A)
 
@@ -32,8 +33,10 @@ Thresholds (critical/high/unknown/kev/ignored = 0) and all holds stay unchanged 
 
 **A2 — workflow edit (separate approval, edit only):**
 - Pass `--kev-pin infra/security/kev-pin.json --kev-json development/evidence/<pin evidence>/raw/source-1.bytes --kev-fetched-at <that source's fetched_at>`.
-- Set `SEBAVERSE_KEV_PIN` for `check_reports.py` in standard scope.
-- No run follows from this; any run needs its own reserved-ref authorization (F5).
+- Do **not** set `SEBAVERSE_KEV_PIN` in `skeleton.yml` while it fetches live (F6). No workflow runs `check_reports.py` in standard scope today.
+- Optional A2b, recommended with A2: change `skeleton.yml` to copy the committed pinned bytes into `work/f2-security/kev.json` instead of downloading, and set `SEBAVERSE_KEV_PIN`. This removes the existing per-push download.
+  - Trade-off: skeleton CI fails closed whenever the pin expires (every 7 days at most) or its `dateReleased` passes 30 days. This ties ordinary CI to the refresh cadence. Founder choice.
+- No run follows from edits to reserved-ref workflows (F5). Edits to `skeleton.yml` run on the next push.
 
 **A3 — age limits:** keep both limits, and record the effective window (F3) on each pin's evidence page.
 - Recommended: keep `KEV_MAX_AGE_DAYS = 7` on `dateReleased` as an extra guard.
@@ -45,12 +48,12 @@ Thresholds (critical/high/unknown/kev/ignored = 0) and all holds stay unchanged 
 - **Per-refresh authorization (recommended):**
   - Each refresh is one founder-approved unit recorded in `APPROVALS.md`.
   - It allows exactly one GET per URL in `DEFAULT_ALLOWED_URLS`. Those URLs are a code constant, and changing them is a reviewed code change.
-- **No cron or scheduled job, and no CI fetch.** The fetch script has no retry and follows no redirects. The pin loader never fetches. After A1, the proof tools never fetch when a pin is in use.
+- **No cron or scheduled job, and no new CI fetch.** The existing skeleton per-push download (F6) stays as it is unless A2b replaces it. The fetch script has no retry and follows no redirects. The pin loader never fetches. After A1, the proof tools never fetch when a pin is in use.
 - **Alternative (not recommended yet):** a standing authorization naming a maximum number of refreshes and an end date, with each use still recorded. Revisit after two or three clean manual refreshes.
 
 **Procedure for one authorized refresh:**
 1. Fetch into a new empty directory with the reviewed fetch script. Amend the script, in a reviewed change before the refresh, so it **never writes** `x-github-edge-region`, `X-Served-By`, `X-GitHub-Request-Id` or `X-Fastly-Request-ID`. Then no location data reaches Git, and no post-hoc redaction is needed.
-2. Inspect with `python3 -I`, then build the new pin with `previous_pin_sha256` = the current pin's `pin_sha256`, and `pin_expires_at` ≤ earliest retrieval + 7 days.
+2. Inspect with `python3 -I`, then build the new pin with `previous_pin_sha256` = the current pin's `pin_sha256` (proposed: a test that requires it on every pin after the first, so the chain is enforced, not only procedural), and `pin_expires_at` ≤ earliest retrieval + 7 days.
 3. Run `review_pin_change(old_pin, new_pin, old_bytes, new_bytes)`. It works even when the old pin has expired, and:
    - refuses version or `dateReleased` regressions and a chain mismatch;
    - lists added and removed CVEs.
@@ -75,7 +78,7 @@ Thresholds (critical/high/unknown/kev/ignored = 0) and all holds stay unchanged 
 ## 4. Decisions requested
 
 1. Approve **A1** (software only, reviewed, no fetch or run)?
-2. After A1, approve the **A2** workflow edits (edit only, no run)?
+2. After A1, approve the **A2** workflow edits (edit only, no run)? Also decide **A2b**: replace skeleton's per-push live KEV download with the pinned bytes (F6), which ties CI to the refresh cadence.
 3. Refresh authorization model: **per-refresh** (recommended) or a bounded standing authorization?
 4. Approve the fetch-script change that drops the location headers at source, before any refresh?
 5. Should the first refresh happen before 2026-12-11T18:49Z (the gate staleness date for this pin)? It is only needed if a KEV-dependent proof run is planned.

@@ -60,14 +60,16 @@ content at retrieval time. It is **corroboration, not authentication**: it would
 the origin, or a compromise of CISA's publishing process that feeds both.
 
 Actual trust anchors: WebPKI/TLS to `www.cisa.gov` (DigiCert) and to `raw.githubusercontent.com` (Let's Encrypt);
-GitHub's hosting and the `cisagov` organization's control of `kev-data`; the named reviewer below; and Git review of
-this PR. CISA publishes no detached signature for the feed that this pin could verify.
+GitHub's hosting and the `cisagov` organization's control of `kev-data`. The named reviewer (section 7) and Git review of
+this PR are integrity checks on the recorded evidence, not trust anchors for the catalog's authenticity. CISA publishes no detached signature for the feed that this pin could verify.
 
 ## 5. Validity
 
 `pin_expires_at` 2026-12-14T11:21:00Z: earliest retrieval (11:21:45.675942Z) + 7 days, rounded down to the minute,
 inside the AUTH-043 maximum (`MAX_PIN_AGE_DAYS = 7`, enforced by `load_kev_pin`). After expiry,
-`verify_against_pin`, the KEV gates and the F2 checker refuse with `kev_pin_expired`; `load_kev_pin` and
+`verify_against_pin`, the KEV gates and the F2 checker refuse with `kev_pin_expired`. The proof gates refuse earlier,
+just after 2026-12-11T18:49:17.5459Z, because they also require `dateReleased` to be at most 7 days old
+(`KEV_MAX_AGE_DAYS`). `load_kev_pin` and
 `review_pin_change` keep working so a separately authorized refresh can still compare against this pin.
 
 ## 6. Historical comparison
@@ -80,8 +82,8 @@ was possible. The first refresh will be the first comparison.
 
 - **Reviewer (recorded in the pin):** Claude Opus 5.5 (`claude-opus-5-5`), independent security reviewer — an AI
   review agent, not a human. It worked read-only from the files, with no network access. **No human or founder review
-  of the catalog is recorded.** Whether an AI review satisfies AUTH-043's reviewer requirement is a founder decision;
-  Git/PR review by a human can add that anchor.
+  of the catalog is recorded.** The founder later accepted this AI review as sufficient for this
+  checkpoint (see below).
 - **`reviewed_at`:** 2026-12-07T11:25:53Z, the time the review finished. The draft pin had a placeholder reviewer
   (`PENDING`) and a placeholder time; both were replaced, and the pin was rebuilt and re-validated with `build_pin.py`.
 - **Verdict:** ACCEPT WITH CORRECTIONS. The single blocking finding was the reviewer placeholder (fixed). It verified:
@@ -129,7 +131,7 @@ was possible. The first refresh will be the first comparison.
   these four values different. The cisa.gov headers carry no location data and are unchanged.
 - **Unchanged:** `raw/source-0.bytes`, `raw/source-1.bytes`, their sha256 `ae395f25…d7e6`, the catalog metadata,
   all timestamps, and `infra/security/kev-pin.json`. The pin does not reference the fetch record. `build_pin.py`
-  reads only `saved_as` and `finished_at` from it, so the pin is unaffected.
+  reads only `saved_as`, `finished_at`, `final_url` and `http_status` from it (none redacted), so the pin is unaffected.
 - **Record hash:** sha256 of the record before redaction was `a8b8eefe6403b532ee0c85595eab023a40ecea0f7652cd475d786b0518f5e178`; after
   redaction it is `540177ba78f7166a4b790ca223ffb3c349f20b5c76bd0020231ccb221dbb5882`.
 - **Limitation:** the unredacted record remains in this public branch's Git history, in commits `738c401a` and

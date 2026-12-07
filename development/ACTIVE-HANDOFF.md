@@ -25,6 +25,8 @@ Restart snapshot. Historical checkpoints are in Git history and `development/evi
   - Proposal for activation and refresh: `development/evidence/kev-pin-activation-refresh-proposal-2026-12-07.md`.
     - With the pin, the gates refuse from 2026-12-11T18:49Z (dateReleased + 7 days).
     - The `summarize-scan` CLI would fetch live unless A1 lands.
+    - `skeleton.yml` already downloads the KEV catalog unpinned on every push and PR. This predates AUTH-043, and it ran for PR 41's pushes.
+  - Second AI review (Claude Opus 5.5) of PR 41 at `7bcaeea6`: READY WITH NOTES, nothing blocking; all 7 notes were applied as record/proposal wording only.
   - Not merged, not activated; workflows unchanged; no fetch or schedule. Next: founder decisions in section 4 of the proposal, and merge of PR 41.
 - **Do not** reuse a consumed ref, activate E1b or native probes, merge held PRs, change pins/thresholds/bindings/approved-assets.json, install or run anything native, or claim a scanner or parser is qualified, without a new authorization.
 - **Next action:** founder decision on E1a recommendation (Option A recommended: hold E1b on musllinux wheel, do zero-auth software work — KEV-provenance control + scan-verdict controller — and evaluate Wolfi/manylinux or wait for rebuilt wheel; Option B: diagnostic E1b scan-only after KEV-control/builder prep; Option C: stop parser image work). Read `development/NEXT-AGENT-PROMPT.md`.
