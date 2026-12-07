@@ -528,3 +528,5 @@ educator and native-speaker review remain outstanding and AI review does not sub
 no-new-dependency and local-only limits apply; no uploads, accounts, saved progress, AI calls, deployment or PR 40 merge.
 Complete, follow final CI, update the handover, verify the pushed SHA, return the link and results.
 Branch: `codex/alpha-refinements-2026-12-07` from `15c93391`.
+
+Use note (7 December 2026): both refinements built within limits; the founder chose a three-step prediction and reason (asked in chat). Reviews were AI only (content R1 ACCEPT WITH CORRECTIONS, then R2 VERIFIED WITH NOTES; code ACCEPT WITH CORRECTIONS, applied). No dependency, account, persistence, AI call, upload, deployment or spend. PR 40 unmerged; AUTH-056 checkpoint `15c93391` preserved.

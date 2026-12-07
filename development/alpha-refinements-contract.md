@@ -106,3 +106,10 @@ writes and start no servers.
   - at 768 and 1440 px, choices stay multi-column;
   - fresh phone screenshots of both lessons, inspected.
 - **Correction cycles:** at most 2, counted in `ACTIVE-HANDOFF.md`.
+
+## Code review notes recorded (AUTH-057 code review, AI)
+- **N3:** the browser smoke compares numeric feedback text with the API state, so it no longer distinguishes unparseable
+  from incorrect feedback text; the backend tests do.
+- **N4:** the shared picker body copy changed to describe questions in the plural; it is outside the lesson digest and was
+  reviewed only in code review.
+- **N5:** the thicker checked border, start-aligned text and non-shrinking radio also apply to fractions on desktop.
