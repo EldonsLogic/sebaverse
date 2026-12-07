@@ -194,3 +194,31 @@ def test_launcher_refuses_an_unknown_receipt_authority(env):
             definitions_pin=env.pin, canary_bytes=probe.CANARY, canary_signature=probe.CANARY_SIGNATURE,
             runner=env.docker, popen=env.docker.popen, receipts_dir=env.dir / 'r2', receipt_authority='AUTH-999')
     assert caught.value.code == 'invalid_config'
+
+
+def test_write_summary_checks_every_receipt_and_drops_leaky_ones(tmp_path, capsys):
+    material = secrets.token_bytes(32)
+    receipts = tmp_path / 'receipts'
+    receipts.mkdir()
+    (receipts / 'bound-launch-1.json').write_text('{"ok": true}')
+    (receipts / 'other-receipt.json').write_text(json.dumps({'x': base64.b64encode(material).decode()}))
+    code = probe.write_summary(tmp_path, receipts, {'mode': 'real', 'problems': []}, [material])
+    written = json.loads((tmp_path / 's2-summary.json').read_text())
+    assert code == 1 and written['problems'] == ['secret_leak'] and written['leaked_in'] == ['other-receipt.json']
+    assert sorted(p.name for p in receipts.iterdir()) == ['bound-launch-1.json']
+    assert material.hex() not in capsys.readouterr().out
+
+
+def test_write_summary_reports_problems_with_a_nonzero_exit(tmp_path):
+    summary = {'mode': 'real', 'problems': ['exception:RuntimeError', 'launch_receipts:0']}
+    assert probe.write_summary(tmp_path, tmp_path / 'receipts', summary, [secrets.token_bytes(32)]) == 1
+    assert json.loads((tmp_path / 's2-summary.json').read_text())['problems'] == summary['problems']
+    assert probe.write_summary(tmp_path, tmp_path / 'receipts', {'mode': 'real', 'problems': []}, []) == 0
+
+
+def test_probe_never_reraises_past_the_summary_and_counts_launches():
+    text = Path(probe.__file__).read_text()
+    run_body = text[text.index('def run('):text.index('def write_summary(')]
+    assert 'except Exception as error' in run_body and 'problems.append(failure)' in run_body
+    assert "len(launch_receipts) != EXPECTED_LAUNCHES" in run_body and probe.EXPECTED_LAUNCHES == 6
+    assert "launch.get('launcher_errors') == []" in run_body

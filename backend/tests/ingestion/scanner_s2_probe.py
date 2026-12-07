@@ -80,6 +80,7 @@ EXPECTED_OUTCOMES = {
     'malformed-wrong-schema': 'invalid_argument',
     'malformed-not-a-dict': 'invalid_argument',
 }
+EXPECTED_LAUNCHES = 6  # clean, fresh-invocation replay, tamper, wrong key, wrong environment, non-clean
 
 
 def _load_a3():
@@ -267,6 +268,8 @@ def run(mode, out_dir, image_id=None):
     other_environment_key = key_entry(environment='s2-other-environment')
     cases = []
     patches = []
+    pin = None
+    failure = None
     try:
         call_command('migrate', '--noinput', verbosity=0)
         source = work / 'definitions'
@@ -500,6 +503,10 @@ def run(mode, out_dir, image_id=None):
                                                       'signature': original['signature']}),
                           ('malformed-not-a-dict', ['payload'])):
             record(name, present(authority_n, job_n, bad, soon), spends=spends(job_n))
+    except Exception as error:  # noqa: BLE001 - recorded as a fixed class name; the leak check and summary still run
+        failure = 'exception:' + (type(error).__name__ if re.fullmatch(r'\w{1,60}', type(error).__name__) else 'other')
+        if isinstance(error, ScannerControllerError):
+            failure += ':' + str(error.code)[:40]
     finally:
         for p in reversed(patches):
             p.stop()
@@ -523,32 +530,47 @@ def run(mode, out_dir, image_id=None):
             problems.append(c['case'] + ':spends')
         if c['case'] in gate_rules and c.get('gate_clean') != gate_rules[c['case']]:
             problems.append(c['case'] + ':gate')
+    if failure is not None:
+        problems.append(failure)
     launch_receipts = sorted(receipts.glob('bound-launch-*.json')) if receipts.exists() else []
+    if len(launch_receipts) != EXPECTED_LAUNCHES:
+        problems.append(f'launch_receipts:{len(launch_receipts)}')
+    for path in launch_receipts:
+        try:
+            launch = json.loads(path.read_text(encoding='utf-8'))
+        except ValueError:
+            launch = {}
+        if not (type(launch) is dict and launch.get('authority') == AUTHORITY and launch.get('launcher_errors') == []):
+            problems.append('launch_receipt_not_clean:' + path.name[:80])
     summary = {
-        'schema_version': 1, 'authority': AUTHORITY, 'mode': mode,
+        'schema_version': 1, 'authority': AUTHORITY, 'mode': mode, 'github_sha': os.environ.get('GITHUB_SHA'),
         'scanner_qualified': False,
         'note': ('S2 diagnostic. Simulated mode starts no container and is not scanner evidence. Real mode is one '
                  'diagnostic run on authored signatures and synthetic fixtures; it qualifies nothing.'),
-        'image_id': image_id, 'scanner_id': SCANNER_ID, 'definitions_files': pin['files'],
-        'definitions_created_at': pin['created_at'], 'canary_sha256': hashlib.sha256(CANARY).hexdigest(),
+        'image_id': image_id, 'scanner_id': SCANNER_ID, 'definitions_files': pin['files'] if pin else None,
+        'definitions_created_at': pin['created_at'] if pin else None, 'canary_sha256': hashlib.sha256(CANARY).hexdigest(),
         'fixtures_sha256': {'clean': hashlib.sha256(CLEAN_PDF).hexdigest(), 'hit': hashlib.sha256(HIT_PDF).hexdigest()},
         'cases': cases, 'launch_receipts': [p.name for p in launch_receipts], 'problems': problems,
         'parser_executed': False, 'keys': 'generated in process memory; never written; checked absent from output',
     }
+    return write_summary(out_dir, receipts, summary, materials)
+
+
+def write_summary(out_dir, receipts, summary, materials):
+    """Leak-check every receipt the workflow uploads and the summary, then write s2-summary.json (the workflow keeps
+    receipts only when this file exists). Returns the exit code."""
     text = json.dumps(summary, indent=2, sort_keys=True)
-    leaks = find_secret_leaks(launch_receipts + ([receipts / 'binary-verification.json']
-                                                 if (receipts / 'binary-verification.json').exists() else []),
-                              {'summary': text}, materials)
+    every_receipt = sorted(Path(receipts).glob('*.json')) if Path(receipts).exists() else []
+    leaks = find_secret_leaks(every_receipt, {'summary': text}, materials)
     if leaks:
         for name in leaks:  # never keep a file that might hold key material
-            (receipts / name).unlink(missing_ok=True)
-        summary = {'schema_version': 1, 'authority': AUTHORITY, 'mode': mode, 'problems': ['secret_leak'],
-                   'leaked_in': leaks}
+            (Path(receipts) / name).unlink(missing_ok=True)
+        summary = {'schema_version': 1, 'authority': AUTHORITY, 'mode': summary.get('mode'),
+                   'problems': ['secret_leak'], 'leaked_in': leaks}
         text = json.dumps(summary, indent=2, sort_keys=True)
-    (out_dir / 's2-summary.json').write_text(text + '\n', encoding='utf-8')
+    (Path(out_dir) / 's2-summary.json').write_text(text + '\n', encoding='utf-8')
     print(text)
     return 0 if not summary['problems'] else 1
-
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description='AUTH-051 S2 bound-launcher diagnostic probe.')

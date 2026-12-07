@@ -21,6 +21,7 @@ is: recipe digests + archive digest + the binary digests verified by the launche
 import argparse
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -116,11 +117,28 @@ def preflight(a2_dir, *, pin_path, now=None):
             and summary.get("kev_matches") == 0 and summary.get("ignored_matches") == 0
             and summary.get("scanner_qualified") is False):
         raise PreflightRefused("security_gate_not_cleared")
-    sbom = _json(a2_dir / "image-sbom.json")
+    sbom_path, cves_path = a2_dir / "image-sbom.json", a2_dir / "image-cves.json"
+    for key, path in (("sbom_path", sbom_path), ("cves_path", cves_path)):
+        if type(summary.get(key)) is not str or Path(summary[key]).resolve() != path.resolve():
+            raise PreflightRefused("summary_inputs_not_in_a2_dir")
+    sbom = _json(sbom_path)
     source = sbom.get("source") if type(sbom.get("source")) is dict else {}
     metadata = source.get("metadata") if type(source.get("metadata")) is dict else {}
-    if not str(metadata.get("path", "")).endswith(ARCHIVE_NAME):
+    if not (str(metadata.get("path", "")).endswith(ARCHIVE_NAME)
+            and metadata.get("imageID") == digests["config_digest"]
+            and metadata.get("manifestDigest") == digests["platform_manifest_digest"]):
         raise PreflightRefused("sbom_not_of_archive")
+    cves = _json(cves_path)
+    target = cves.get("source", {}).get("target") if type(cves.get("source")) is dict else None
+    if not (type(target) is dict and target.get("imageID") == digests["config_digest"]
+            and target.get("manifestDigest") == digests["platform_manifest_digest"]):
+        raise PreflightRefused("cves_not_of_archive")
+    artifacts, matches = sbom.get("artifacts"), cves.get("matches")
+    if not (type(artifacts) is list and type(matches) is list and summary.get("sbom_artifact_count") == len(artifacts)
+            and summary.get("total_matches") == len(matches)):
+        raise PreflightRefused("summary_not_of_sbom_and_cves")
+    if type(summary.get("embedded_inventory_inconclusive")) is not bool:
+        raise PreflightRefused("embedded_inventory_flag_missing")
     try:
         pin = kp.load_kev_pin(pin_path)
         if summary.get("kev_pin_sha256") != pin.pin_sha256:
@@ -137,7 +155,11 @@ def preflight(a2_dir, *, pin_path, now=None):
         "scan_summary_created_at_utc": summary["created_at_utc"], "kev_pin_sha256": pin.pin_sha256,
         "kev_catalog_version": summary["kev_provenance"].get("catalogVersion"),
         "kev_date_released": summary["kev_provenance"].get("dateReleased"),
-        "note": "Pre-execution check only. Medium matches are recorded in scan-summary.json; nothing is qualified.",
+        "embedded_inventory_inconclusive": summary["embedded_inventory_inconclusive"],
+        "github_sha": os.environ.get("GITHUB_SHA"),
+        "note": ("Pre-execution check only. Medium matches are recorded in scan-summary.json; nothing is qualified. "
+                 "embedded_inventory_inconclusive=true means components statically embedded in binaries were not "
+                 "fully inventoried, so the zero-severity result does not cover them."),
     }
 
 
@@ -153,10 +175,10 @@ def load_image(a2_dir, preflight_record, *, runner=None):
     loaded = runner(["docker", "load", "--input", str(archive)], capture_output=True, text=True, timeout=300)
     if loaded.returncode != 0:
         raise PreflightRefused("docker_load_failed")
-    match = re.search(r"Loaded image(?: ID)?: (\S+)", loaded.stdout or "")
-    if not match:
+    found = re.findall(r"Loaded image(?: ID)?: (\S+)", loaded.stdout or "")
+    if len(found) != 1:
         raise PreflightRefused("docker_load_output_not_understood")
-    inspected = runner(["docker", "image", "inspect", "--format", "{{.Id}}", match.group(1)],
+    inspected = runner(["docker", "image", "inspect", "--format", "{{.Id}}", found[0]],
                        capture_output=True, text=True, timeout=60)
     image_id = (inspected.stdout or "").strip()
     if inspected.returncode != 0 or DIGEST_RE.fullmatch(image_id) is None:
@@ -169,6 +191,7 @@ def load_image(a2_dir, preflight_record, *, runner=None):
 
 
 PROBE = "backend/tests/ingestion/scanner_s2_probe.py"
+PROBE_TIMEOUT_SECONDS = 600  # per command; well inside the 15-minute workflow step so teardown can run
 GITHUB_NAMES = ("GITHUB_ACTIONS", "GITHUB_REF", "GITHUB_RUN_ATTEMPT")
 
 
@@ -245,7 +268,7 @@ def run_probe(image_id, out_dir, *, smoke=None, environ=None):
         environment = smoke.client_environment(ROOT, suffix, password, str(relay.port))
         environment.update({key: environ.get(key, "") for key in GITHUB_NAMES})
         for command in commands:
-            smoke.run(command, env=environment, timeout=900)
+            smoke.run(command, env=environment, timeout=PROBE_TIMEOUT_SECONDS)
     except BaseException as error:  # noqa: BLE001 - teardown below always runs; re-raised after
         failure = error
     errors = smoke.cleanup_owned_resources(relay, container, network, envfile, envdir / (suffix + "-home"))
@@ -277,8 +300,11 @@ def main(argv=None):
     p_run.add_argument("--out-dir", type=Path, required=True)
     args = parser.parse_args(argv)
     if args.command == "run-probe":
-        identity = _json(args.identity)
         try:
+            identity = _json(args.identity)
+            if not (identity.get("authority") == AUTHORITY and type(identity.get("matches")) is list
+                    and identity["matches"] and type(identity.get("archive_sha256")) is str):
+                raise PreflightRefused("identity_not_from_load_image")
             print(json.dumps(run_probe(identity.get("image_id"), args.out_dir)))
         except PreflightRefused as refused:
             print(json.dumps({"authority": AUTHORITY, "status": "refused", "refused": refused.code}))

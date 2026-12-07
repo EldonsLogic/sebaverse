@@ -1,6 +1,7 @@
 name: Reserved-ref AUTH-051 S2 bound-launcher diagnostic (one attempt, no retry)
-# Prepared under AUTH-051; activation needs a separate founder decision. Runs only on a push of the reviewed commit to
-# the reserved ref below, first attempt only. A GitHub "Re-run" is a second attempt and is refused by the guard step.
+# Prepared under AUTH-051; activation needs a separate founder decision. Runs only on the push that creates the reserved
+# ref below, first attempt only. A GitHub "Re-run" is a second attempt, and any later push to the existing ref is not a
+# branch creation; the guard step refuses both. The ref is consumed by its first push and must never be recreated.
 # Synthetic fixtures and authored test signatures only; no official definitions, real uploads, secrets or registry.
 on:
   push:
@@ -27,7 +28,13 @@ jobs:
           test "$GITHUB_REF" = "refs/heads/codex/scanner-s2-authorized-20261207"
           test "$GITHUB_RUN_ATTEMPT" = "1"
           test "$GITHUB_EVENT_NAME" = "push"
+          test "$REF_CREATED" = "true"
+          test "$REF_FORCED" = "false"
           test -z "$(docker ps -aq)"
+          echo "reviewed commit under test: ${GITHUB_SHA}" | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          REF_CREATED: ${{ github.event.created }}
+          REF_FORCED: ${{ github.event.forced }}
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
@@ -125,10 +132,16 @@ jobs:
         timeout-minutes: 2
         run: |
           remaining="$(docker ps -aq)"
-          echo "remaining containers: [${remaining}]" | tee -a "$GITHUB_STEP_SUMMARY"
+          networks="$(docker network ls -q --filter label=dev.sebaverse.task)"
+          echo "remaining containers: [${remaining}] task networks: [${networks}]" | tee -a "$GITHUB_STEP_SUMMARY"
           mkdir -p work/scanner-s2
-          printf '{"remaining_containers": "%s"}\n' "${remaining}" > work/scanner-s2/final-teardown.json
+          REMAINING="${remaining}" NETWORKS="${networks}" python3 -I -c 'import json, os; print(json.dumps({"remaining_containers": os.environ["REMAINING"].split(), "remaining_task_networks": os.environ["NETWORKS"].split()}))' > work/scanner-s2/final-teardown.json
           test -z "${remaining}"
+          test -z "${networks}"
+      - name: Discard probe receipts that the probe did not leak-check
+        if: always()
+        timeout-minutes: 1
+        run: test -f work/scanner-s2/probe/s2-summary.json || rm -rf work/scanner-s2/probe/receipts
       - name: Preserve bounded S2 diagnostic receipts (no key material; checked by the probe)
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

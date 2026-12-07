@@ -54,8 +54,13 @@ class Fixture:
                         "security_clearance_verdict": s2.CLEARED,
                         "by_severity": {"critical": 0, "high": 0, "unknown": 0, "medium": 3},
                         "kev_matches": 0, "ignored_matches": 0, "scanner_qualified": False,
-                        "kev_pin_sha256": pin.pin_sha256, "kev_provenance": prov.to_record()}
-        self.sbom = {"source": {"metadata": {"path": "work/scanner-a2/" + s2.ARCHIVE_NAME}}}
+                        "kev_pin_sha256": pin.pin_sha256, "kev_provenance": prov.to_record(),
+                        "sbom_path": str(self.dir / "image-sbom.json"), "cves_path": str(self.dir / "image-cves.json"),
+                        "sbom_artifact_count": 2, "total_matches": 3, "embedded_inventory_inconclusive": True}
+        image = {"imageID": DIGESTS["config_digest"], "manifestDigest": DIGESTS["platform_manifest_digest"]}
+        self.sbom = {"source": {"metadata": {"path": "work/scanner-a2/" + s2.ARCHIVE_NAME, **image}},
+                     "artifacts": [{}, {}]}
+        self.cves = {"source": {"type": "image", "target": dict(image)}, "matches": [{}, {}, {}]}
         self.save()
 
     def save(self):
@@ -63,6 +68,7 @@ class Fixture:
         _write(self.dir / "inspection.json", self.inspection)
         _write(self.dir / "scan-summary.json", self.summary)
         _write(self.dir / "image-sbom.json", self.sbom)
+        _write(self.dir / "image-cves.json", self.cves)
 
     def cleanup(self):
         shutil.rmtree(self.dir, ignore_errors=True)
@@ -133,6 +139,47 @@ class PreflightTests(unittest.TestCase):
         self.fx.save()
         self.refused("sbom_not_of_archive")
 
+    def test_sbom_must_name_the_archive_image_digests(self):
+        for key in ("imageID", "manifestDigest"):
+            with self.subTest(key=key):
+                fx = Fixture()
+                self.addCleanup(fx.cleanup)
+                fx.sbom["source"]["metadata"][key] = "sha256:" + "8" * 64
+                fx.save()
+                with self.assertRaises(s2.PreflightRefused) as caught:
+                    s2.preflight(fx.dir, pin_path=PIN, now=NOW)
+                self.assertEqual(caught.exception.code, "sbom_not_of_archive")
+
+    def test_cve_report_must_target_the_archive_image(self):
+        for key in ("imageID", "manifestDigest"):
+            with self.subTest(key=key):
+                fx = Fixture()
+                self.addCleanup(fx.cleanup)
+                fx.cves["source"]["target"][key] = "sha256:" + "8" * 64
+                fx.save()
+                with self.assertRaises(s2.PreflightRefused) as caught:
+                    s2.preflight(fx.dir, pin_path=PIN, now=NOW)
+                self.assertEqual(caught.exception.code, "cves_not_of_archive")
+
+    def test_summary_must_be_computed_from_these_sbom_and_cve_files(self):
+        for mutate, code in ((lambda f: f.summary.update(sbom_path="/elsewhere/image-sbom.json"), "summary_inputs_not_in_a2_dir"),
+                             (lambda f: f.summary.update(cves_path=None), "summary_inputs_not_in_a2_dir"),
+                             (lambda f: f.summary.update(sbom_artifact_count=3), "summary_not_of_sbom_and_cves"),
+                             (lambda f: f.summary.update(total_matches=0), "summary_not_of_sbom_and_cves"),
+                             (lambda f: f.summary.pop("embedded_inventory_inconclusive"), "embedded_inventory_flag_missing")):
+            with self.subTest(code=code):
+                fx = Fixture()
+                self.addCleanup(fx.cleanup)
+                mutate(fx)
+                fx.save()
+                with self.assertRaises(s2.PreflightRefused) as caught:
+                    s2.preflight(fx.dir, pin_path=PIN, now=NOW)
+                self.assertEqual(caught.exception.code, code)
+
+    def test_preflight_records_the_embedded_inventory_limit(self):
+        record = s2.preflight(self.fx.dir, pin_path=PIN, now=NOW)
+        self.assertIs(record["embedded_inventory_inconclusive"], True)
+
     def test_stale_kev_refuses_with_no_override(self):
         # One microsecond after the proof-consumer end (dateReleased + 7 days); summary age itself is fine.
         late = datetime(2026, 12, 11, 18, 49, 17, 545901, tzinfo=timezone.utc)
@@ -190,6 +237,19 @@ class LoadImageTests(unittest.TestCase):
         with self.assertRaises(s2.PreflightRefused) as caught:
             s2.load_image(self.fx.dir, self.record, runner=docker)
         self.assertEqual((caught.exception.code, docker.calls), ("archive_changed", []))
+
+    def test_more_than_one_loaded_image_refuses(self):
+        docker = FakeDocker(DIGESTS["index_digest"])
+        original = docker.__call__
+
+        def twice(cmd, **kw):
+            result = original(cmd, **kw)
+            if cmd[:2] == ["docker", "load"]:
+                result.stdout += "Loaded image ID: " + DIGESTS["config_digest"] + "\n"
+            return result
+        with self.assertRaises(s2.PreflightRefused) as caught:
+            s2.load_image(self.fx.dir, self.record, runner=twice)
+        self.assertEqual(caught.exception.code, "docker_load_output_not_understood")
 
     def test_failed_preflight_or_load_refuses(self):
         with self.assertRaises(s2.PreflightRefused):
@@ -304,8 +364,27 @@ class WorkflowGuards(unittest.TestCase):
         first = re.search(r"steps:\n\s+- name: (.*)\n\s+run: \|\n((?:\s{10}.*\n)+)", self.text)
         self.assertEqual(first.group(1), "One attempt on the reserved ref only")
         for line in (f'test "$GITHUB_REF" = "refs/heads/{REF}"', 'test "$GITHUB_RUN_ATTEMPT" = "1"',
-                     'test "$GITHUB_EVENT_NAME" = "push"', 'test -z "$(docker ps -aq)"'):
+                     'test "$GITHUB_EVENT_NAME" = "push"', 'test "$REF_CREATED" = "true"',
+                     'test "$REF_FORCED" = "false"', 'test -z "$(docker ps -aq)"'):
             self.assertIn(line, first.group(2))
+        guard = self.text[first.start():self.text.index("- uses: actions/checkout")]
+        self.assertIn("REF_CREATED: ${{ github.event.created }}", guard)  # later pushes to the ref are refused
+        self.assertIn("REF_FORCED: ${{ github.event.forced }}", guard)
+        expressions = [line.strip() for line in self.text.splitlines() if "${{" in line]
+        self.assertTrue(all(re.fullmatch(r"[A-Z_]+: \$\{\{ [\w.]+ \}\}(/[\w/-]+)?", e) for e in expressions),
+                        expressions)  # expressions only as env values, never inside a shell line
+
+    def test_probe_timeout_leaves_room_inside_the_step(self):
+        step = re.search(r"timeout-minutes: (\d+)\n(?:.*\n){0,3}.*scanner_s2.py run-probe", self.text)
+        self.assertEqual(step.group(1), "15")
+        self.assertLessEqual(s2.PROBE_TIMEOUT_SECONDS, 600)
+
+    def test_unchecked_receipts_are_discarded_before_upload_and_teardown_is_valid_json(self):
+        discard = self.text.index("test -f work/scanner-s2/probe/s2-summary.json || rm -rf work/scanner-s2/probe/receipts")
+        self.assertLess(self.text.index("Assert no containers remain"), discard)
+        self.assertLess(discard, self.text.index("actions/upload-artifact"))
+        self.assertIn("json.dumps({\"remaining_containers\"", self.text)
+        self.assertNotIn("printf '{\"remaining_containers\"", self.text)
 
     def test_limits_permissions_and_no_secrets(self):
         self.assertIn("permissions:\n  contents: read\n", self.text)
