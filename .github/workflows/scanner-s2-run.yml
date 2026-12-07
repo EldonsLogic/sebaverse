@@ -119,9 +119,7 @@ jobs:
         timeout-minutes: 15
         env:
           SEBAVERSE_KEV_PIN: infra/security/kev-pin.json
-        run: |
-          image_id="$(python3 -c 'import json; print(json.load(open("work/scanner-s2/image-identity.json"))["image_id"])')"
-          env -u LD_LIBRARY_PATH -u LD_PRELOAD -u LD_AUDIT SEBAVERSE_SECURITY_SCOPE=synthetic-ci python3 tools/run_postgres_smoke.py --s2-real-image-id "$image_id" --s2-out-dir work/scanner-s2/probe
+        run: env -u LD_LIBRARY_PATH -u LD_PRELOAD -u LD_AUDIT SEBAVERSE_SECURITY_SCOPE=synthetic-ci python3 -B tools/proofs/scanner_s2.py run-probe --identity work/scanner-s2/image-identity.json --out-dir work/scanner-s2/probe
       - name: Assert no containers remain and record it
         if: always()
         timeout-minutes: 2
@@ -149,6 +147,6 @@ jobs:
             work/scanner-a2/scan-summary.json
             work/scanner-a2/image-cves.json
             work/scanner-a2/kev.provenance.json
-            work/f2-security/postgres-teardown.json
+            work/scanner-s2/probe/postgres-teardown.json
           retention-days: 14
           if-no-files-found: warn

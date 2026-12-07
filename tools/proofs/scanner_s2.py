@@ -11,6 +11,9 @@ in the same job (`scanner_alpine.py fetch-verify`, `build-inspect`) and scanned 
 - `load-image`: re-checks the preflight result and archive hash, `docker load`s exactly that archive, and accepts the
   loaded image ID only if it equals the archive's own index, platform-manifest or config digest. That ID is the only
   image reference the probe may use.
+- `run-probe`: starts the skeleton's ephemeral PostgreSQL with the reviewed helpers of `tools/run_postgres_smoke.py`
+  (imported, never modified: its digest is bound by infra/security-reviewed-findings.json), runs migrations and the
+  probe in its real mode against it, and always attempts the reviewed task-owned teardown.
 
 The A2 recipe is rebuilt per run and is not byte-reproducible (scanner-a3-run-47572788335.md), so the image identity
 is: recipe digests + archive digest + the binary digests verified by the launcher + the image ID pinned in-run.
@@ -165,6 +168,99 @@ def load_image(a2_dir, preflight_record, *, runner=None):
             "archive_sha256": preflight_record["archive_sha256"]}
 
 
+PROBE = "backend/tests/ingestion/scanner_s2_probe.py"
+GITHUB_NAMES = ("GITHUB_ACTIONS", "GITHUB_REF", "GITHUB_RUN_ATTEMPT")
+
+
+def probe_commands(python, image_id, out_dir):
+    """Migrate, then the probe in its real mode (the probe re-checks ref, attempt and image ID itself)."""
+    if DIGEST_RE.fullmatch(image_id or "") is None:
+        raise PreflightRefused("image_id_invalid")
+    return [[python, "backend/manage.py", "migrate", "--noinput"],
+            [python, PROBE, "--mode", "real", "--image-id", image_id, "--out-dir", str(out_dir)]]
+
+
+def run_probe(image_id, out_dir, *, smoke=None, environ=None):
+    """Ephemeral PostgreSQL via the reviewed smoke-runner helpers, then the real-mode probe; teardown always attempted.
+
+    Mirrors the container sequence of `run_postgres_smoke.main` (pre-use replay first; internal network; read-only,
+    capability-dropped, 512 MiB PostgreSQL; loopback relay; explicit client environment) with only the workload
+    commands changed. Returns the teardown report; raises on any failure after attempting teardown."""
+    import os
+    import secrets
+    import shutil
+    import time
+    import uuid
+    if smoke is None:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("reviewed_run_postgres_smoke", ROOT / "tools/run_postgres_smoke.py")
+        smoke = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(smoke)
+    environ = os.environ if environ is None else environ
+    if environ.get("GITHUB_ACTIONS") != "true" or not sys.platform.startswith("linux"):
+        raise PreflightRefused("not_disposable_ci_runner")
+    commands = probe_commands(str(ROOT / "backend/.venv/bin/python"), image_id, out_dir)
+    report, pin = smoke.verify_preuse()
+    runtime = report.get("image_runtime")
+    suffix = uuid.uuid4().hex[:10]
+    name = "sebaverse-s2db-" + suffix
+    password = secrets.token_urlsafe(24)
+    envdir = ROOT / ".local/f2"
+    envdir.mkdir(parents=True, exist_ok=True)
+    envfile = envdir / (suffix + ".env")
+    fd = os.open(envfile, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w") as output:
+        output.write("POSTGRES_DB=sebaverse_f2\nPOSTGRES_USER=postgres\nPOSTGRES_PASSWORD=" + password
+                     + "\nPGDATA=/tmp/pgdata\nPOSTGRES_HOST_AUTH_METHOD=scram-sha-256\n")
+    container = network = relay = None
+    failure = None
+    try:
+        image = smoke.load_derived_image(runtime) if runtime else pin["reference"]
+        network = "sebaverse-s2db-net-" + suffix
+        smoke.run(["docker", "network", "create", "--internal", "--driver", "bridge", "--label",
+                   "dev.sebaverse.task=DEV-006", network], capture_output=True)
+        net = json.loads(smoke.run(["docker", "network", "inspect", network, "--format", "{{json .}}"],
+                                   capture_output=True).stdout)
+        if net.get("Internal") is not True or net.get("Labels", {}).get("dev.sebaverse.task") != "DEV-006":
+            raise RuntimeError("Synthetic PostgreSQL network is not task-owned/internal")
+        container = smoke.run(["docker", "run", "-d", "--name", name, "--pull=never", "--network", network, "--label",
+                               "dev.sebaverse.task=DEV-006", "--user", "postgres", "--read-only", "--memory", "512m",
+                               "--pids-limit", "128", "--cpus", "1", "--tmpfs", "/tmp:rw,mode=1777",
+                               "--tmpfs", "/var/run/postgresql:rw,mode=3777", "--cap-drop", "ALL",
+                               "--security-opt", "no-new-privileges", "--env-file", str(envfile),
+                               "--platform", "linux/amd64", image, "postgres"], capture_output=True).stdout.strip()
+        if not container:
+            raise RuntimeError("Task-owned PostgreSQL container ID missing")
+        for _ in range(60):
+            probe = subprocess.run(["docker", "exec", container, "pg_isready", "-h", "127.0.0.1", "-U", "postgres",
+                                    "-d", "sebaverse_f2"], capture_output=True, timeout=5)
+            if probe.returncode == 0:
+                break
+            time.sleep(1)
+        else:
+            raise RuntimeError("Ephemeral PostgreSQL did not become ready")
+        endpoints = json.loads(smoke.run(["docker", "inspect", container, "--format", "{{json .NetworkSettings.Networks}}"],
+                                         capture_output=True).stdout)
+        relay = smoke.LoopbackRelay(smoke.internal_database_address(endpoints, network, net), 5432)
+        environment = smoke.client_environment(ROOT, suffix, password, str(relay.port))
+        environment.update({key: environ.get(key, "") for key in GITHUB_NAMES})
+        for command in commands:
+            smoke.run(command, env=environment, timeout=900)
+    except BaseException as error:  # noqa: BLE001 - teardown below always runs; re-raised after
+        failure = error
+    errors = smoke.cleanup_owned_resources(relay, container, network, envfile, envdir / (suffix + "-home"))
+    teardown = {"schema_version": 1, "authority": AUTHORITY, "status": "fail" if errors else "pass",
+                "errors": errors, "scope": "task-owned relay/container/network/credential/home only"}
+    Path(out_dir).mkdir(parents=True, exist_ok=True)
+    (Path(out_dir) / "postgres-teardown.json").write_text(json.dumps(teardown, indent=2) + "\n", encoding="utf-8")
+    if failure is not None:
+        raise failure
+    if errors:
+        raise RuntimeError("Task-owned PostgreSQL teardown failed")
+    shutil.rmtree(envdir / (suffix + "-home"), ignore_errors=True)
+    return teardown
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="AUTH-051 S2 pre-execution checks (no container is started).")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -176,7 +272,18 @@ def main(argv=None):
     p_load.add_argument("--a2-dir", type=Path, required=True)
     p_load.add_argument("--preflight", type=Path, required=True)
     p_load.add_argument("--out", type=Path, required=True)
+    p_run = sub.add_parser("run-probe")
+    p_run.add_argument("--identity", type=Path, required=True)
+    p_run.add_argument("--out-dir", type=Path, required=True)
     args = parser.parse_args(argv)
+    if args.command == "run-probe":
+        identity = _json(args.identity)
+        try:
+            print(json.dumps(run_probe(identity.get("image_id"), args.out_dir)))
+        except PreflightRefused as refused:
+            print(json.dumps({"authority": AUTHORITY, "status": "refused", "refused": refused.code}))
+            return 1
+        return 0
     try:
         if args.command == "preflight":
             record = preflight(args.a2_dir, pin_path=args.kev_pin)

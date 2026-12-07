@@ -199,6 +199,97 @@ class LoadImageTests(unittest.TestCase):
         self.assertEqual(caught.exception.code, "docker_load_failed")
 
 
+class FakeSmoke:
+    """Stands in for the reviewed tools/run_postgres_smoke.py helpers; records calls, starts nothing."""
+
+    def __init__(self, fail_on=None):
+        self.fail_on, self.commands, self.cleaned = fail_on, [], []
+
+    def verify_preuse(self):
+        return {"image_runtime": None}, {"reference": "postgres@sha256:" + "4" * 64}
+
+    def run(self, command, **kw):
+        self.commands.append(list(command))
+        if self.fail_on and self.fail_on in command:
+            raise subprocess.CalledProcessError(1, command[:2])
+        if command[:3] == ["docker", "network", "inspect"]:
+            return subprocess.CompletedProcess(command, 0, json.dumps({"Internal": True, "Labels": {"dev.sebaverse.task": "DEV-006"}}), "")
+        if command[:2] == ["docker", "run"]:
+            return subprocess.CompletedProcess(command, 0, "cid\n", "")
+        if command[:2] == ["docker", "inspect"]:
+            return subprocess.CompletedProcess(command, 0, "{}", "")
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    def internal_database_address(self, *_a):
+        return "10.0.0.2"
+
+    class LoopbackRelay:
+        port = 55432
+
+        def __init__(self, *_a):
+            pass
+
+    def client_environment(self, root, suffix, password, port):
+        return {"POSTGRES_PASSWORD": password, "POSTGRES_PORT": port}
+
+    def cleanup_owned_resources(self, relay, container, network, envfile, home):
+        self.cleaned.append((container, network))
+        envfile.unlink(missing_ok=True)
+        return []
+
+
+class RunProbeTests(unittest.TestCase):
+    GH = {"GITHUB_ACTIONS": "true", "GITHUB_REF": "refs/heads/" + REF, "GITHUB_RUN_ATTEMPT": "1"}
+    IMAGE = "sha256:" + "6" * 64
+
+    def setUp(self):
+        self.out = Path(tempfile.mkdtemp(prefix="s2-run-"))
+        self.addCleanup(shutil.rmtree, self.out, True)
+        ready = mock.patch.object(s2.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, b"", b""))
+        ready.start()
+        self.addCleanup(ready.stop)
+        plat = mock.patch.object(s2.sys, "platform", "linux")
+        plat.start()
+        self.addCleanup(plat.stop)
+
+    def test_refuses_off_the_ci_runner_or_with_a_bad_image_id(self):
+        smoke = FakeSmoke()
+        for environ, image in (({}, self.IMAGE), (self.GH, "sebaverse:candidate"), (self.GH, None)):
+            with self.assertRaises(s2.PreflightRefused):
+                s2.run_probe(image, self.out, smoke=smoke, environ=environ)
+        self.assertEqual(smoke.commands, [])
+
+    def test_migrate_then_real_probe_with_the_pinned_id_and_teardown(self):
+        smoke = FakeSmoke()
+        report = s2.run_probe(self.IMAGE, self.out, smoke=smoke, environ=self.GH)
+        workload = [c for c in smoke.commands if c[0].endswith("python")]
+        self.assertEqual([c[1:] for c in workload], [
+            ["backend/manage.py", "migrate", "--noinput"],
+            [s2.PROBE, "--mode", "real", "--image-id", self.IMAGE, "--out-dir", str(self.out)]])
+        pg = next(c for c in smoke.commands if c[:2] == ["docker", "run"])
+        for flag in ("--read-only", "--cap-drop", "ALL", "--memory", "512m", "--pull=never", "no-new-privileges"):
+            self.assertIn(flag, pg)
+        self.assertEqual((report["status"], smoke.cleaned), ("pass", [("cid", pg[pg.index("--network") + 1])]))
+        saved = (self.out / "postgres-teardown.json").read_text()
+        self.assertNotIn("POSTGRES_PASSWORD", saved)
+
+    def test_probe_failure_still_tears_down_and_reraises(self):
+        smoke = FakeSmoke(fail_on=s2.PROBE)
+        with self.assertRaises(subprocess.CalledProcessError):
+            s2.run_probe(self.IMAGE, self.out, smoke=smoke, environ=self.GH)
+        self.assertEqual(len(smoke.cleaned), 1)
+        self.assertEqual(json.loads((self.out / "postgres-teardown.json").read_text())["status"], "pass")
+
+    def test_reviewed_smoke_runner_is_unchanged(self):
+        bound = json.loads((ROOT / "infra/security-reviewed-findings.json").read_text())
+        digests = {d for entry in bound.get("findings", bound if isinstance(bound, list) else [])
+                   if isinstance(entry, dict) for k, d in entry.get("workload_files", {}).items()
+                   if k == "tools/run_postgres_smoke.py"}
+        actual = hashlib.sha256((ROOT / "tools/run_postgres_smoke.py").read_bytes()).hexdigest()
+        self.assertIn(actual, (ROOT / "infra/security-reviewed-findings.json").read_text())
+        self.assertTrue(digests <= {actual})
+
+
 class WorkflowGuards(unittest.TestCase):
     def setUp(self):
         self.text = WORKFLOW.read_text(encoding="utf-8")
@@ -230,7 +321,7 @@ class WorkflowGuards(unittest.TestCase):
     def test_order_gate_before_load_before_any_container(self):
         idx = {name: self.text.index(name) for name in (
             "summarize-scan", "scanner_s2.py preflight", "check_reports.py --scope synthetic-ci",
-            "scanner_s2.py load-image", "--s2-real-image-id", "Assert no containers remain")}
+            "scanner_s2.py load-image", "scanner_s2.py run-probe", "Assert no containers remain")}
         self.assertEqual(sorted(idx, key=idx.get), list(idx))
         self.assertNotIn("docker run", self.text)
         self.assertNotIn("buildx build", self.text)  # the executed image is the scanned archive, not a second build
