@@ -491,3 +491,23 @@ Founder instructed (chat, 7 December 2026):
   recoverable checkpoints with verified remote SHAs. PR 40 stays unmerged unless separately authorized.
 
 This entry grants no new implementation scope by itself: work proceeds under AUTH-017/AUTH-020/AUTH-023 as recorded.
+
+## AUTH-056 — Content-driven local teaching alpha with a science demonstration lesson, 7 December 2026
+Founder approved (chat, 7 December 2026) the content-driven alpha scoped in §3 of
+`evidence/tutoring-journey-next-step-2026-12-07.md`: lesson picker, content-driven lesson loading, the Arabic science
+lesson, typed-number answers accepting 50 and ٥٠, and up to two hints, preserving the existing fractions experience.
+Conditions stated by the founder:
+- Limits: two engineering days, at most two correction cycles; no new dependencies, accounts, saved progress, AI calls,
+  uploads, real learners or spending. A local demonstration, not authorization to pass F3/F4 gates.
+- Reviewed, versioned lesson content with explicit demonstration-review status; name the actual reviewer and distinguish AI
+  review from educator or native-speaker review; never label content educator-approved without that evidence.
+- Grading, valid lesson transitions and answer keys stay on the server. Test numeric normalization, malformed answers,
+  hint limits, lesson switching and separation of session state. Honest summaries distinguishing assisted from
+  independent answers, no mastery claim.
+- Verify the proposal branch's pending CI first (done: all three green on `9dda5d4b`). Work from the appropriate reviewed
+  baseline, but do not choose `main` merely to evade a security gate or expiry; document which checks apply.
+- Concurrent agents with disjoint ownership and independent review; backend and browser checks including Arabic layout and
+  accessibility. PR 40 separate and unmerged. Handover and verified pushed checkpoints. Finish with a working local link,
+  a walkthrough of both lessons, actual test results and limitations; follow final CI to completion.
+
+Implementation contract: `development/content-driven-alpha-contract.md` (baseline deviation from §3 item 9 recorded there).
