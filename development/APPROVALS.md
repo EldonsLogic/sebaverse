@@ -474,3 +474,20 @@ qualification holds and the complete scanner checklist unchanged; the enquiry ad
 and the list info page: `clamav-users@lists.clamav.net` (public, archived, subscription plus moderator approval; no private
 licensing contact is published). Nothing sent, no subscription, no download. Sending needs the founder's explicit approval
 of recipient and text.
+
+## AUTH-055 — Hold the ClamAV enquiry; refocus on the tutoring journey, 7 December 2026
+Founder instructed (chat, 7 December 2026):
+- **Hold** the AUTH-054 enquiry. Do not subscribe, send messages, purchase anything or use paid services. Open-source
+  components with reviewed commercial-use rights only; no paid licences or services (U39 unchanged).
+- Keep the official definitions-rights question visible and the scanner unqualified. Do not weaken upload-security checks.
+  Upload qualification is a separate workstream; no further scanner-alternative investigation without a bounded proposal.
+- Refocus on visible product progress: reconcile the handover with the actual state; identify the smallest useful tutoring
+  journey completable under existing approvals (authored lesson, learner answers, guided hints, checked feedback, honest
+  session summary); reuse approved work; keep the architecture subject-independent (an example lesson is demonstration
+  content, not a platform restriction).
+- Continue authorized implementation and testing. If the next useful step exceeds existing approvals, prepare its exact scope
+  and acceptance criteria and ask only for that decision; do not reopen settled decisions.
+- Concurrent agents on independent tasks with clear ownership; handover maintained; applicable checks before advancing;
+  recoverable checkpoints with verified remote SHAs. PR 40 stays unmerged unless separately authorized.
+
+This entry grants no new implementation scope by itself: work proceeds under AUTH-017/AUTH-020/AUTH-023 as recorded.

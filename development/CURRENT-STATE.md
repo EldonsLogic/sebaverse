@@ -2,6 +2,12 @@
 
 Snapshot only. History lives in `development/evidence/`, `WORK-LOG.md`, `APPROVALS.md` and Git. Last refreshed after S1 (AUTH-048).
 
+## Product focus (AUTH-055, 7 December 2026)
+- **Try it:** the connected local teaching alpha (AUTH-023, on `main`) completes an authored lesson → learner answers → hint → server-checked feedback → honest session summary. Re-verified 7 Dec: `make test-alpha` 15 passed, `make alpha-build` same reviewed hashes, `make alpha-serve` on `127.0.0.1:5175`, browser smoke 34/34, manual walk-through. Run steps: `development/CONNECTED-ALPHA.md`.
+- **Limits:** one fixed fractions lesson, choice answers only, one hint, in-memory sessions (30 min), no accounts, persistence, models or uploads; loopback only.
+- **Next (needs decision):** AUTH-056 proposal, content-driven lesson registry plus a second-subject (science) demonstration lesson and typed answers: `development/evidence/tutoring-journey-next-step-2026-12-07.md` §3. AUTH-023 source is frozen (both correction cycles used).
+- ClamAV enquiry **held** (AUTH-055); scanner unqualified; definitions rights open; upload qualification is a separate workstream.
+
 ## Where ingestion stands
 - **Built and CI-tested (synthetic):** broker, fences, authority bridge, release gate, typed `ScanVerdict` with registry-pinned digests, server-owned `RUNTIME_ASSETS` (empty), no public ungated `process()`; `process_upload` is the only entry. The PostgreSQL ingestion probe (90 cases) runs in the skeleton workflow (`skeleton.yml` → `tools/run_postgres_smoke.py` → `test_postgres_integration.py` → `ingestion/postgres_probe.py`) and passed on the tested source `6f60359` (run 47628794254, 1 passed in 34.69 s); earlier "not executed" records carry dated corrections.
 - **Scanner:** Alpine v3.24 ClamAV 1.4.7 candidate image: zero High/Critical/Unknown/KEV match build (A2, run 47560170696); executed on authored signatures only, fail-closed mapper proved 10/10 (A3 re-run 47572788335; first run 47562863991 failed one classification assertion). **NOT qualified.** Official signature database rights unclear and never downloaded.

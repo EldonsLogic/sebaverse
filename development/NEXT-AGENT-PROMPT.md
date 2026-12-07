@@ -75,7 +75,8 @@ Software-only work:
    - AUTH-054: enquiry drafted, **not sent**: `development/evidence/clamav-definitions-rights-assessment-2026-12-07/enquiry-draft.md` (recipient `clamav-users@lists.clamav.net`, public archive). Awaiting founder approval; the founder sends it.
    - Recommended next decision (was): a founder-approved written enquiry to the ClamAV/Cisco Talos team on database licensing for internal commercial SaaS scanning (an external send; needs explicit approval of recipient and text). Alternatives: an authorized one-time FreshClam download to read only the `COPYING` member (no redistribution, no commit or artifact), or a software-only follow-up (internal reason codes, `--pull=never`, tmpfs `nodev`, `--memory-swap`).
    - Do not download definitions, contact Cisco/ClamAV, run a scanner or claim qualification without that authorization.
-13. Keep handover records current and read CI.
+13. AUTH-055 (7 Dec): ClamAV enquiry **held**; focus is the tutoring journey. The connected alpha (`development/CONNECTED-ALPHA.md`) is the working journey (re-verified). Pending founder decision: AUTH-056 in `development/evidence/tutoring-journey-next-step-2026-12-07.md` §3. Do not change `backend/teaching_alpha/` or `web/src/teaching_alpha/` source without it.
+14. Keep handover records current and read CI.
 
 ## Never without a new authorization
 Reuse a consumed ref, retry AUTH-039, activate E1b or native probes, download new packages/images/wheels, install or run any candidate, download official definitions, use real uploads, edit `approved-assets.json`/pins/gates/thresholds, or make qualification claims.
