@@ -359,3 +359,20 @@ Use (AUTH-048):
 - **Tests:** the founder-required categories are covered by unit, mutation and PostgreSQL tests. Migration rollback limits are recorded.
 - **Not done:** no real key, crypto dependency, scanner execution, registry admission, real upload, KEV refresh or qualification. Thresholds are unchanged; PR 40 is unmerged.
 - **Raised for decision:** automatic re-dispatch after a gate refusal that follows a spend.
+
+## AUTH-049 — One KEV pin refresh, 7 December 2026
+Founder authorized (chat, 7 December 2026) one KEV refresh, before the current proof-consumer cutoff of 2026-12-11T18:49:17.5459Z.
+- **Fetch:** use the reviewed `tools/proofs/kev_fetch_once.py`. One request to each of the two allowlisted addresses, no retries.
+- **Preserve:** exact catalog bytes, hashes, retrieval metadata and the comparison against the previous pin. Never record location headers or unnecessary request IDs.
+- **Limits:** apply the existing seven-day limits without extending or weakening them. Record the effective acceptance deadline for each consumer.
+- **Review:** independent review of the catalog comparison and of the new pin.
+- **Checks and PR:** run relevant tests and documentation checks, then open a refresh PR targeting the PR 40 branch.
+- **CI allowed:** ordinary existing CI, within no-spend limits.
+- **Not authorized:**
+  - reserved proof runs, scanner execution or candidate experiments;
+  - real keys;
+  - qualification changes;
+  - merging the refresh PR;
+  - implementing automatic re-dispatch.
+- **Then:** follow CI to completion, verify the remote SHA, update the handover and report the exact merge decision needed.
+- **Unchanged:** manual withdraw-and-re-upload recovery stays documented for the synthetic milestone.
