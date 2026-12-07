@@ -124,3 +124,36 @@ Recommended order: P3 (closes the real bypass, no new authority beyond scope con
 4. **Definitions:** rights for any official database; until then only authored signatures, and the canary/known-count rule validated against real output for `.hdb`/`.ndb` only.
 5. **Execution:** any scanner run, image load or CI activation of the bound launcher, on a fresh authorization ref; first run should be diagnostic only (authored definitions and synthetic fixtures), recording real canary output and `Known viruses` before any qualification claim.
 6. Unchanged blockers: R040, R039, RISK-F3-004, RISK-F3-005; E1b, parser and scanner qualification held.
+
+## 8. Final handover record for AUTH-042 (code at `f6294aaa6ef96df334a61317d32008bf6c63a79e`)
+
+**Status: preparation complete within authorized scope.** This is not activation readiness, scanner qualification or pipeline qualification.
+
+**Tests run after the timeout-path and reader-exception fixes** (on the working tree committed as `f6294aaa`; `b54072b1` adds only a WORK-LOG line):
+- `make test-ingestion`: 1322 passed, 56 skipped, 68 subtests passed.
+- `SEBAVERSE_ENV=local DJANGO_DEBUG=1 backend/.venv/bin/python -m pytest -q backend/tests`: 1789 passed, 57 skipped, 68 subtests passed.
+- `python3 -m unittest discover -s tools/tests -p 'test_*.py'`: 645 tests, OK (py3.15.2).
+- `backend/.venv/bin/python -m unittest tools.tests.test_kev_provenance tools.tests.test_kev_pin`: OK (py3.12.13).
+- `tools/validate_project.py`, `tools/check_foundation.py`, `tools/model_economics.py`: exit 0.
+- Mutation check: removing the join-before-close fix makes `test_reader_blocked_in_read_cannot_hang_timeout_path` fail (it no longer hangs the suite). The `BaseException` widening and the controller docstring change have no dedicated test.
+- CI: runs on `f6294aaa` were cancelled by the workflow's concurrency group when `b54072b1` was pushed; all six runs on `b54072b1` (push and pull_request: Local skeleton phase checks 47802843931 / 47802851933, Foundation checks 47802842758 / 47802851802, Dependency readiness 47802842862 / 47802852610) succeeded. The skeleton workflow runs no scanner and no KEV-pinned gate (F2 records `unpinned` on GitHub Actions).
+- **Independent review:** the timeout-path fix, the reader `BaseException` catch and the image-field docstring correction were **not** independently reviewed. They respond to findings 1–3 of the P1 correction verification.
+
+**Binary-path labels cannot reach filesystem or execution operations from untrusted input** (established by code inspection at `f6294aaa`, not by a dedicated test):
+- `workers/parser/scan_result_envelope.py` `binaries_digest` only validates labels against `_BINARY_PATH` and hashes canonical JSON; `ScannerController` only compares the record's map with its pin (`!=`) and signs the digest; `service.verified_scan_result` and the bridge compare only the 64-hex `binaries_sha256` string with the registry row. None of these open, copy, join or execute a label.
+- The only place labels become paths is `tools/proofs/scanner_a3.py` `verify_binaries`: `docker cp {cid}:/{rel}` (argv list, no shell) and destination `tmp/{index}-{Path(rel).name}` inside a fresh `mkdtemp`. There, labels come solely from `load_expected_binaries()`, which refuses unless the A2 evidence file equals the hard-coded `EXPECTED_BINARY_SHA256` constants (five fixed relative paths, none containing `..`). The bound launcher derives its binary map from that receipt's keys, so record, pin and envelope labels never feed back into `verify_binaries`.
+- Residual: `_BINARY_PATH` would accept `..` segments; this is harmless under the above but could be tightened if labels are ever used as paths. Not changed (outside the authorized scope's need).
+
+**Current status of items outside AUTH-042:**
+| Item | Status |
+|------|--------|
+| Live KEV catalog fetch and real pin | **Not authorized.** No pin exists; no fetch made. Needs: validity window (7 days recommended), named reviewer(s), one authorized fetch of both allowlisted URLs, pin commit via reviewed PR. |
+| `--kev-pin` in `postgres-option-c-scan.yml`, `scanner-a2-scan.yml`, `parser-p2-2-run.yml` | **Not authorized.** Those workflows now fail closed with `kev_pin_missing`; not run. |
+| Scanner image pin / registry row / `approved-assets.json` | **Not authorized.** Registry empty; `image_pin` used only with synthetic values in tests. |
+| Key provisioning (scan, result, job keys) | **Open** (RISK-F3-004). Keys exist only in tests. |
+| Official definitions rights | **Unresolved.** Authored signatures only. |
+| Scanner execution (bound launcher, any docker run) | **Held.** Never executed. |
+| E1b (parser image on musllinux wheel) | **Held.** Founder decision on E1a options A/B/C still pending. |
+| Scanner, parser and pipeline qualification | **Held.** R040, R039, RISK-F3-004, RISK-F3-005 open. |
+
+**Exact next action:** none is authorized; the next step is a founder decision. Recommended first decision: approve the KEV pin policy (window W, named reviewer) and authorize one data-only acquisition of the two allowlisted KEV URLs plus a reviewed pin PR. That needs a new authorization record (AUTH-043) naming the window, reviewer, URLs and the no-execution constraint. Scanner image pin, key provisioning and any diagnostic scanner run each need their own separate authorization afterwards.
