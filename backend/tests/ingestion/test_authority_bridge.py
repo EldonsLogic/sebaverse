@@ -699,7 +699,7 @@ def scan_bridge(monkeypatch):
     monkeypatch.setattr(service, 'RUNTIME_ASSETS', service.RuntimeAssets(({
         'kind': 'scanner', 'id': _SCANNER, 'reviewed': True, 'scope': 'authored_fixture_only',
         'source_hashes': [expected['source_sha256']], 'definitions_sha256': scan_results.DEFINITIONS,
-        'scan_args_sha256': scan_results.SCAN_ARGS},)))
+        'scan_args_sha256': scan_results.SCAN_ARGS, **scan_results.image_row_fields()},)))
     scan_results.grant_result_key(monkeypatch, service, _SCANNER)
     recorded = []
     monkeypatch.setattr(ReleaseGate, 'record_clean_scan', lambda self, **kwargs: recorded.append(kwargs))
@@ -879,7 +879,7 @@ def test_record_clean_scan_end_to_end_from_controller(scan_bridge, monkeypatch):
     monkeypatch.setattr(service, 'RUNTIME_ASSETS', service.RuntimeAssets(({
         'kind': 'scanner', 'id': ctl.SCANNER_ID_A, 'reviewed': True, 'scope': 'authored_fixture_only',
         'source_hashes': [expected['source_sha256']], 'definitions_sha256': ctl.RULES_DIGEST_A,
-        'scan_args_sha256': clamscan_args_digest(ctl.ARGV)},)))
+        'scan_args_sha256': clamscan_args_digest(ctl.ARGV), **ctl.IMAGE_ROW_FIELDS},)))
     scan_results.grant_result_key(monkeypatch, service, ctl.SCANNER_ID_A, ctl.RESULT_KEY_A)
     issued = datetime.fromtimestamp(int(_time.time()), timezone.utc)
     issued_ns = _time.monotonic_ns()
@@ -890,7 +890,8 @@ def test_record_clean_scan_end_to_end_from_controller(scan_bridge, monkeypatch):
         deadline=ctl._make_deadline(issued_at=issued, issued_monotonic_ns=issued_ns),
         job_expires_at=issued + timedelta(seconds=50), scan_expires_at=issued + timedelta(seconds=45),
     )
-    signed = ScannerController(supervisor_epoch=ctl.EPOCH_1, definitions_expected=ctl.PIN).attest_scan_run(
+    signed = ScannerController(supervisor_epoch=ctl.EPOCH_1, definitions_expected=ctl.PIN,
+                               image_pin=ctl.IMAGE_PIN).attest_scan_run(
         supervisor_epoch=ctl.EPOCH_1, grant=grant, scan_key=ctl.SCAN_KEY_A, result_key=ctl.RESULT_KEY_A,
         source_reader=lambda: raw,
         scan_run_runner=lambda inv: ctl._record(raw, inv, definitions_before=snap, definitions_after=snap),

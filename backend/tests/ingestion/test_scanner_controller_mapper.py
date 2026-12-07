@@ -17,6 +17,7 @@ from workers.parser.scanner_controller import (
 from .test_scanner_controller import (
     ARGV,
     EPOCH_1,
+    IMAGE_PIN,
     ISSUED_AT,
     ISSUED_MONOTONIC_NS,
     PIN,
@@ -42,7 +43,7 @@ def _rules_digest():
 def _go(record_fn, *, pin=PIN, rules_digest=None, raw=None, controller=None):
     raw = raw or _clean_pdf_bytes()
     grant = _make_grant(raw, expected_rules_digest=rules_digest or _rules_digest())
-    ctrl = controller or ScannerController(supervisor_epoch=EPOCH_1, definitions_expected=pin)
+    ctrl = controller or ScannerController(supervisor_epoch=EPOCH_1, definitions_expected=pin, image_pin=IMAGE_PIN)
     calls = []
 
     def runner(invocation_id):

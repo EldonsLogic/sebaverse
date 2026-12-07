@@ -30,6 +30,7 @@ from workers.parser.keyless_transport import read_request
 from workers.parser.launcher_preflight import prepare_request
 from workers.parser import scanner_controller as scanner_controller_module
 from workers.parser.release_gate import ReleaseGate, ScanAttestation, SourceIdentity
+from workers.parser.scan_result_envelope import binaries_digest
 from workers.parser.scan_result_mapper import ScanRunResult, measure_definitions
 from workers.parser.scan_verdict import ScanVerdict
 from workers.parser.scanner_controller import (
@@ -92,7 +93,8 @@ def _record(raw, inv=None, **over):
     h = hashlib.sha256(raw).hexdigest()
     base = dict(invocation_id=inv, exit_code=0, stdout=_ok(), stderr="", timed_out=False, argv=list(ARGV),
                 expected_path="/in/clean.pdf", input_size=len(raw), sha256_before=h, sha256_after=h,
-                claimed_sha256=h, definitions_before=_snap(), definitions_after=_snap())
+                claimed_sha256=h, definitions_before=_snap(), definitions_after=_snap(), image_id=IMAGE_ID_A,
+                binary_sha256=dict(BINARIES_A))
     base.update(over)
     return ScanRunRecord(**base)
 
@@ -128,6 +130,12 @@ SCANNER_CRED = "3" * 64
 SCAN_KEY_A = b"S" * 32
 RESULT_KEY_A = b"R" * 32
 JOB_KEY_A = b"J" * 32
+
+# AUTH-042 P1: synthetic pinned scanner image; every signed run must report exactly this image and binary set.
+IMAGE_ID_A = "sha256:" + "7" * 64
+BINARIES_A = {"usr/bin/clamscan": "8" * 64, "usr/lib/libclamav.so.12.0.3": "9" * 64}
+IMAGE_PIN = {"image_id": IMAGE_ID_A, "binary_sha256": dict(BINARIES_A)}
+IMAGE_ROW_FIELDS = {"image_id": IMAGE_ID_A, "binaries_sha256": binaries_digest(BINARIES_A), "positive_control": False}
 
 EXPECTED_REASON_CODES = frozenset(
     {
@@ -275,7 +283,7 @@ def _make_grant(
 
 
 def _controller(supervisor_epoch: int = EPOCH_1) -> ScannerController:
-    return ScannerController(supervisor_epoch=supervisor_epoch, definitions_expected=PIN)
+    return ScannerController(supervisor_epoch=supervisor_epoch, definitions_expected=PIN, image_pin=IMAGE_PIN)
 
 
 def _clean_runner(raw: bytes):
@@ -1370,12 +1378,16 @@ def test_result_envelope_binds_controller_measured_facts_and_verifies() -> None:
         "scanner_id": SCANNER_ID_A,
         "definitions_sha256": RULES_DIGEST_A,
         "scan_args_sha256": clamscan_args_digest(ARGV),
+        "image_id": IMAGE_ID_A,
+        "binaries_sha256": binaries_digest(BINARIES_A),
+        "positive_control": False,
         "status": "clean",
         # Never later than the grant's scan expiry (45 s) nor the verifier window after now_after (5 s + 120 s).
         "expires_at": int((ISSUED_AT + timedelta(seconds=45)).timestamp()),
     }
     expected = {k: payload[k] for k in ("dispatch_id", "source_sha256", "byte_count", "scanner_id",
-                                        "definitions_sha256", "scan_args_sha256")}
+                                        "definitions_sha256", "scan_args_sha256", "image_id", "binaries_sha256",
+                                        "positive_control")}
     now = int((ISSUED_AT + timedelta(seconds=5)).timestamp())
     assert verify_scan_result(envelope, RESULT_KEY_A, expected=expected, now=now) == payload
     from workers.parser.scan_result_envelope import ScanResultEnvelopeError

@@ -30,7 +30,7 @@ from modules.operations.models import ConsentCleanupIntent
 from modules.ingestion import cleanup as cleanup_module, service as service_module
 from modules.ingestion.storage import PrivateObjects
 from types import MappingProxyType
-from tests.ingestion.scan_result_fixture import RESULT_KEY as FIXTURE_RESULT_KEY, signed_result
+from tests.ingestion.scan_result_fixture import RESULT_KEY as FIXTURE_RESULT_KEY, image_row_fields, signed_result
 from tests.ingestion.legacy_runner import legacy_process as _service_process
 from modules.ingestion.service import allocate,accept_bytes,approve,resolve,withdraw,RuntimeAssets,Denied,Conflict,review_manifest
 
@@ -267,7 +267,8 @@ def authority_bridge_checks():
 
     assets = RuntimeAssets(tuple({'kind': kind, 'id': asset, 'reviewed': True,
         'scope': 'authored_fixture_only', 'source_hashes': [digest],
-        'definitions_sha256': FIXTURE_DEFINITIONS_SHA256, 'scan_args_sha256': FIXTURE_SCAN_ARGS_SHA256}
+        'definitions_sha256': FIXTURE_DEFINITIONS_SHA256, 'scan_args_sha256': FIXTURE_SCAN_ARGS_SHA256,
+        **image_row_fields()}
         for kind, asset in [('scanner', FixtureScanner.asset_id), ('parser', FixtureParser.asset_id)]))
 
     with tempfile.TemporaryDirectory() as directory:
@@ -1499,7 +1500,8 @@ def main():
     def assets(payload):
         sha=hashlib.sha256(payload).hexdigest()
         return RuntimeAssets(tuple({'kind':kind,'id':id,'reviewed':True,'scope':'authored_fixture_only','source_hashes':[sha],
-            'definitions_sha256':FIXTURE_DEFINITIONS_SHA256,'scan_args_sha256':FIXTURE_SCAN_ARGS_SHA256}
+            'definitions_sha256':FIXTURE_DEFINITIONS_SHA256,'scan_args_sha256':FIXTURE_SCAN_ARGS_SHA256,
+            **image_row_fields()}
             for kind,id in [('scanner','fixture-scanner.v1'),('parser','fixture-parser.v1')]))
     trace_case('migration-roundtrip')
     # Actual additive migration roundtrip, using an old-schema authored row.

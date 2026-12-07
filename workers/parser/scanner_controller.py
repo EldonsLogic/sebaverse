@@ -61,9 +61,10 @@ from .scan_result_envelope import (
     MAX_TTL_SECONDS,
     SCHEMA as _RESULT_SCHEMA,
     ScanResultEnvelopeError,
+    binaries_digest,
     sign_scan_result,
 )
-from .scan_result_mapper import map_scan_run
+from .scan_result_mapper import DefinitionsSnapshot, map_scan_run
 from .scan_verdict import ScanVerdict
 
 __all__ = (
@@ -79,6 +80,16 @@ _EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 _ASCII_TOKEN_128 = re.compile(r"[\x21-\x7e]{1,128}")
 _MIN_KEY_BYTES = 32
 _MAX_KEY_BYTES = 4096
+_IMAGE_ID = re.compile(r"sha256:[0-9a-f]{64}")
+_LAUNCH_BINDING_KEYS = frozenset(
+    {
+        "expected_path",
+        "canary_path",
+        "canary_signature",
+        "expected_known_signatures",
+        "definitions_created_at",
+    }
+)
 
 REASON_CODES: frozenset[str] = frozenset(
     {
@@ -208,6 +219,12 @@ class ScanRunRecord:
     controller passed to the runner. Fields are deliberately unvalidated: `map_scan_run` fails closed on anything
     malformed. `definitions_before/after` must be `DefinitionsSnapshot`s minted by `measure_definitions`.
     `input_size` is not used: the controller passes its own measured source size to the mapper.
+
+    `image_id` and `binary_sha256` (AUTH-042 P1) must equal the controller's `image_pin` or the run is rejected with
+    `image_binding_mismatch`; they are reported by the bound launcher (`tools/proofs/scanner_a3.py`), which resolves
+    them with `docker image inspect` and `verify_binaries`. The controller checks only equality with its pin: a runner
+    can assert these fields, so the pin proves the run *claimed* the reviewed image, not which image actually ran. `docker_argv` is a receipt fact only and is not checked.
+    With a controller `launch_binding`, `expected_path` here is ignored in favour of the controller's own value.
     """
 
     invocation_id: object
@@ -223,6 +240,9 @@ class ScanRunRecord:
     claimed_sha256: object
     definitions_before: object
     definitions_after: object
+    image_id: object = None
+    binary_sha256: object = None
+    docker_argv: object = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -289,13 +309,33 @@ class ScannerController:
         "_last_wall",
         "_last_monotonic_ns",
         "_definitions_expected",
+        "_launch_binding",
+        "_image_pin",
     )
 
     def __init__(
-        self, *, supervisor_epoch: int, definitions_expected: Mapping[str, object] | None = None
+        self,
+        *,
+        supervisor_epoch: int,
+        definitions_expected: Mapping[str, object] | None = None,
+        launch_binding: Mapping[str, object] | None = None,
+        image_pin: Mapping[str, object] | None = None,
     ) -> None:
         """`definitions_expected` is the controller-owned pin ({"files": {name: sha256}}) used by
-        attest_scan_run; without it that path fails closed. It is never taken from a runner."""
+        attest_scan_run; without it that path fails closed. It is never taken from a runner.
+
+        `launch_binding` (AUTH-042 P1, optional) is controller-owned launcher configuration with exactly the keys
+        `expected_path`, `canary_path`, `canary_signature`, `expected_known_signatures` (exact int >= 1) and
+        `definitions_created_at` (the pinned definitions record's timestamp). When set, the mapper receives the
+        controller's `expected_path` (the record's is ignored) and the canary positive control, and both definitions
+        snapshots must carry exactly `definitions_created_at`. The canary and count are supporting evidence only,
+        not proof that every pinned definition loaded. Omitted means the earlier behaviour.
+
+        `image_pin` (AUTH-042 P1) is the reviewed scanner image: exactly `image_id` (`sha256:<64 hex>`) and
+        `binary_sha256` (non-empty dict {binary path: sha256}). Every signature requires the run record's
+        `image_id` and `binary_sha256` to equal it (else `verdict_rejected` with `image_binding_mismatch`); without
+        a pin nothing is signed. The result envelope carries `image_id`, `binaries_sha256` and `positive_control`
+        (True only with a `launch_binding`)."""
         self._supervisor_epoch = _check_epoch_arg(supervisor_epoch)
         pin: dict[str, object] | None = None
         if definitions_expected is not None:
@@ -308,6 +348,36 @@ class ScannerController:
                 raise ScannerControllerError("invalid_argument")
             pin = {"files": dict(files)}
         self._definitions_expected = pin
+        binding: MappingProxyType[str, object] | None = None
+        if launch_binding is not None:
+            if type(launch_binding) not in (dict, MappingProxyType) or set(launch_binding) != _LAUNCH_BINDING_KEYS:
+                raise ScannerControllerError("invalid_argument")
+            copied = dict(launch_binding)
+            if (
+                any(
+                    type(copied[k]) is not str or not copied[k]
+                    for k in ("expected_path", "canary_path", "canary_signature", "definitions_created_at")
+                )
+                or type(copied["expected_known_signatures"]) is not int
+                or copied["expected_known_signatures"] < 1
+            ):
+                raise ScannerControllerError("invalid_argument")
+            binding = MappingProxyType(copied)
+        self._launch_binding = binding
+        image: tuple[str, dict[str, str], str] | None = None
+        if image_pin is not None:
+            if type(image_pin) not in (dict, MappingProxyType) or set(image_pin) != {"image_id", "binary_sha256"}:
+                raise ScannerControllerError("invalid_argument")
+            image_id, binaries = image_pin["image_id"], image_pin["binary_sha256"]
+            digest: str | None = None
+            try:
+                digest = binaries_digest(binaries)
+            except ScanResultEnvelopeError:
+                digest = None
+            if not _matches(_IMAGE_ID, image_id) or digest is None:
+                raise ScannerControllerError("invalid_argument")
+            image = (image_id, dict(binaries), digest)
+        self._image_pin = image
         self._lock = threading.Lock()
         self._consumed_dispatches: set[str] = set()
         self._last_wall: datetime | None = None
@@ -382,6 +452,34 @@ class ScannerController:
                 raise ScannerControllerError(
                     "verdict_rejected", scan_status="error", scan_reasons=("invocation_mismatch",)
                 )
+            pin = self._image_pin
+            record_binaries = result.binary_sha256
+            if (
+                pin is None
+                or type(result.image_id) is not str
+                or not hmac.compare_digest(result.image_id.encode("utf-8", "surrogatepass"), pin[0].encode("ascii"))
+                or type(record_binaries) is not dict
+                or not all(type(k) is str and type(v) is str for k, v in record_binaries.items())
+                or record_binaries != pin[1]
+            ):
+                raise ScannerControllerError(
+                    "verdict_rejected", scan_status="error", scan_reasons=("image_binding_mismatch",)
+                )
+            binding = self._launch_binding
+            positive_control: dict[str, object] = {}
+            expected_path = result.expected_path
+            if binding is not None:
+                expected_path = binding["expected_path"]
+                positive_control = {
+                    "canary_path": binding["canary_path"],
+                    "canary_signature": binding["canary_signature"],
+                    "expected_known_signatures": binding["expected_known_signatures"],
+                }
+                for snap in (result.definitions_before, result.definitions_after):
+                    if type(snap) is DefinitionsSnapshot and snap.created_at != binding["definitions_created_at"]:
+                        raise ScannerControllerError(
+                            "verdict_rejected", scan_status="error", scan_reasons=("definitions_created_at_unbound",)
+                        )
             outcome = None
             try:
                 outcome = map_scan_run(
@@ -391,7 +489,7 @@ class ScannerController:
                     stderr=result.stderr,
                     timed_out=result.timed_out,
                     argv=result.argv,
-                    expected_path=result.expected_path,
+                    expected_path=expected_path,
                     input_size=measured_bytes,
                     claimed_sha256=result.claimed_sha256,
                     sha256_before=result.sha256_before,
@@ -400,6 +498,7 @@ class ScannerController:
                     definitions_after=result.definitions_after,
                     definitions_expected=self._definitions_expected,
                     clock=now_after.timestamp,
+                    **positive_control,
                 )
             except Exception:
                 outcome = None
@@ -600,6 +699,9 @@ class ScannerController:
                         "scanner_id": grant.registry.scanner_id,
                         "definitions_sha256": verdict.definitions_sha256,
                         "scan_args_sha256": verdict.scan_args_sha256,
+                        "image_id": self._image_pin[0],
+                        "binaries_sha256": self._image_pin[2],
+                        "positive_control": self._launch_binding is not None,
                         "status": "clean",
                         "expires_at": min(expires_at_ts, after_ts + MAX_TTL_SECONDS),
                     },

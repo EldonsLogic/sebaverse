@@ -8,16 +8,28 @@ import secrets
 import time
 from types import MappingProxyType
 
-from workers.parser.scan_result_envelope import SCHEMA, sign_scan_result
+from workers.parser.scan_result_envelope import SCHEMA, binaries_digest, sign_scan_result
 
 RESULT_KEY = b'synthetic-result-key-0123456789abcdef'
 OTHER_RESULT_KEY = b'synthetic-other-result-key-0123456789'
 DEFINITIONS = 'd' * 64
 SCAN_ARGS = 'e' * 64
+# AUTH-042 P1 (schema v2): synthetic pinned scanner image and binary digests.
+IMAGE_ID = 'sha256:' + '7' * 64
+BINARIES = {'usr/bin/clamscan': '8' * 64, 'usr/lib/libclamav.so.12.0.3': '9' * 64}
+BINARIES_SHA256 = binaries_digest(BINARIES)
+POSITIVE_CONTROL = True
+V1_SCHEMA = 'sebaverse.scan-result.v1'
+
+
+def image_row_fields(*, image_id=IMAGE_ID, binaries_sha256=BINARIES_SHA256, positive_control=POSITIVE_CONTROL):
+    """Registry row fields a v2 result envelope is verified against."""
+    return {'image_id': image_id, 'binaries_sha256': binaries_sha256, 'positive_control': positive_control}
 
 
 def payload_for(binding, scanner_id, *, definitions=DEFINITIONS, scan_args=SCAN_ARGS, invocation_id=None,
-                expires_in=60, now=None):
+                expires_in=60, now=None, image_id=IMAGE_ID, binaries_sha256=BINARIES_SHA256,
+                positive_control=POSITIVE_CONTROL):
     current = int(time.time() if now is None else now)
     return {
         'schema': SCHEMA,
@@ -28,6 +40,9 @@ def payload_for(binding, scanner_id, *, definitions=DEFINITIONS, scan_args=SCAN_
         'scanner_id': scanner_id,
         'definitions_sha256': definitions,
         'scan_args_sha256': scan_args,
+        'image_id': image_id,
+        'binaries_sha256': binaries_sha256,
+        'positive_control': positive_control,
         'status': 'clean',
         'expires_at': current + expires_in,
     }
@@ -110,19 +125,32 @@ def bad_results(binding, scanner_id):
         'wrong_scanner': signed_result(binding, 'other-scanner.v1'),
         'wrong_definitions': signed_result(binding, scanner_id, definitions='1' * 64),
         'wrong_scan_args': signed_result(binding, scanner_id, scan_args='2' * 64),
+        'wrong_image_id': signed_result(binding, scanner_id, image_id='sha256:' + '6' * 64),
+        'wrong_binaries': signed_result(binding, scanner_id, binaries_sha256='5' * 64),
+        'positive_control_false': signed_result(binding, scanner_id, positive_control=False),
+        'positive_control_int': resigned(positive_control=1),
+        'image_tag_not_id': resigned(image_id='sebaverse-scanner-a3:candidate'),
+        'missing_image_id': without('image_id'),
+        'missing_binaries': without('binaries_sha256'),
+        'missing_positive_control': without('positive_control'),
+        'v1_envelope': raw_signed({**{k: v for k, v in p.items()
+                                      if k not in ('image_id', 'binaries_sha256', 'positive_control')},
+                                   'schema': V1_SCHEMA}),
+        'v1_schema_with_v2_fields': resigned(schema=V1_SCHEMA),
         'expired': signed_result(binding, scanner_id, expires_in=-5),
         'expires_now': signed_result(binding, scanner_id, expires_in=0),
         'far_future': signed_result(binding, scanner_id, expires_in=121),
         'very_far_future': signed_result(binding, scanner_id, expires_in=10**8),
     }
     for field in ('dispatch_id', 'source_sha256', 'invocation_id', 'scanner_id', 'definitions_sha256',
-                  'scan_args_sha256'):
+                  'scan_args_sha256', 'image_id', 'binaries_sha256'):
         value = p[field]
         cases['tamper_' + field] = tampered(field, value[:-1] + ('0' if value[-1] != '0' else '1'))
     cases['tamper_byte_count'] = tampered('byte_count', p['byte_count'] + 1)
     cases['tamper_expires_at'] = tampered('expires_at', p['expires_at'] + 1)
     cases['tamper_status'] = tampered('status', 'infected')
-    cases['tamper_schema'] = tampered('schema', 'sebaverse.scan-result.v2')
+    cases['tamper_schema'] = tampered('schema', V1_SCHEMA)
+    cases['tamper_positive_control'] = tampered('positive_control', not p['positive_control'])
     return cases
 
 

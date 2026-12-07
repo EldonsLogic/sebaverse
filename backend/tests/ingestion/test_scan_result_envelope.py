@@ -20,7 +20,8 @@ SCANNER = 'fixture-scanner.v1'
 
 
 def _expected(**over):
-    base = {**BINDING, 'scanner_id': SCANNER, 'definitions_sha256': fx.DEFINITIONS, 'scan_args_sha256': fx.SCAN_ARGS}
+    base = {**BINDING, 'scanner_id': SCANNER, 'definitions_sha256': fx.DEFINITIONS, 'scan_args_sha256': fx.SCAN_ARGS,
+            **fx.image_row_fields()}
     base.update(over)
     return base
 
@@ -46,7 +47,8 @@ def _code(envelope, key=KEY, expected=_DEFAULT, now=NOW):
 
 
 def test_constants_and_round_trip():
-    assert SCHEMA == 'sebaverse.scan-result.v1'
+    assert SCHEMA == 'sebaverse.scan-result.v2'
+    assert EXPECTED_FIELDS >= {'image_id', 'binaries_sha256', 'positive_control'}
     assert FIELDS == EXPECTED_FIELDS | {'schema', 'invocation_id', 'status', 'expires_at'}
     assert REASON_CODES == {'invalid_key', 'malformed', 'signature_mismatch', 'binding_mismatch', 'expired'}
     assert MAX_TTL_SECONDS == 120
@@ -101,12 +103,14 @@ def test_launcher_scan_envelope_never_verifies_as_a_result():
 def test_tampering_any_field_breaks_the_signature_or_shape(field):
     good = sign_scan_result(_payload(), KEY)
     value = good['payload'][field]
-    if type(value) is int:
+    if type(value) is bool:
+        changed = not value
+    elif type(value) is int:
         changed = value + 1
     elif field == 'status':
         changed = 'infected'
     elif field == 'schema':
-        changed = 'sebaverse.scan-result.v2'
+        changed = 'sebaverse.scan-result.v1'
     else:
         changed = value[:-1] + ('0' if value[-1] != '0' else '1')
     tampered = {'payload': {**good['payload'], field: changed}, 'signature': good['signature']}
@@ -140,8 +144,14 @@ def test_envelope_shape(envelope):
 @pytest.mark.parametrize('field', sorted(EXPECTED_FIELDS))
 def test_binding_mismatch_for_each_expected_field(field):
     value = _expected()[field]
-    other = value + 1 if type(value) is int else value[:-1] + ('0' if value[-1] != '0' else '1')
+    if type(value) is bool:
+        other = not value
+    else:
+        other = value + 1 if type(value) is int else value[:-1] + ('0' if value[-1] != '0' else '1')
     assert _code(sign_scan_result(_payload(), KEY), expected=_expected(**{field: other})) == 'binding_mismatch'
+    if type(value) is bool:
+        # An int expected value (1/0) is not the same binding as the signed bool.
+        assert _code(sign_scan_result(_payload(), KEY), expected=_expected(**{field: int(value)})) == 'binding_mismatch'
     if type(value) is str:
         # A str-subclass expected value is not the same binding.
         assert _code(sign_scan_result(_payload(), KEY),
@@ -175,3 +185,32 @@ def test_module_is_standard_library_only():
     modules = {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
     modules |= {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
     assert modules <= {'__future__', 'hashlib', 'hmac', 'math', 're', 'modules.ingestion.contracts'}
+
+
+def test_v1_envelopes_are_refused():
+    """AUTH-042 P1: a v1 payload (no image binding) never verifies, even with a valid MAC."""
+    v1 = {k: v for k, v in _payload().items() if k not in ('image_id', 'binaries_sha256', 'positive_control')}
+    v1['schema'] = 'sebaverse.scan-result.v1'
+    assert _code(fx.raw_signed(v1)) == 'malformed'
+    assert _code(fx.raw_signed({**_payload(), 'schema': 'sebaverse.scan-result.v1'})) == 'malformed'
+    with pytest.raises(ScanResultEnvelopeError):
+        sign_scan_result(v1, KEY)
+
+
+@pytest.mark.parametrize('field,value', [
+    ('image_id', 'sebaverse-scanner-a3:candidate'), ('image_id', '7' * 64), ('image_id', 'SHA256:' + '7' * 64),
+    ('binaries_sha256', 'B' * 64), ('positive_control', 1), ('positive_control', 'true'), ('positive_control', None),
+])
+def test_image_fields_are_strictly_typed(field, value):
+    assert _code(fx.raw_signed(_payload(**{field: value}))) == 'malformed'
+
+
+def test_binaries_digest_is_canonical_and_strict():
+    from workers.parser.scan_result_envelope import binaries_digest
+    a = {'usr/bin/clamscan': '1' * 64, 'usr/lib/x.so': '2' * 64}
+    assert binaries_digest(a) == binaries_digest(dict(reversed(list(a.items()))))
+    assert binaries_digest(a) == hashlib.sha256(canonical(dict(sorted(a.items())))).hexdigest()
+    assert binaries_digest(a) != binaries_digest({**a, 'usr/lib/x.so': '3' * 64})
+    for bad in ({}, None, [('a', '1' * 64)], {'a': 'A' * 64}, {'/abs': '1' * 64}, {1: '1' * 64}, fx.DictSub(a)):
+        with pytest.raises(ScanResultEnvelopeError):
+            binaries_digest(bad)

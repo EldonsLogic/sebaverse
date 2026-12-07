@@ -12,7 +12,8 @@ import pytest
 from modules.ingestion import service
 from modules.ingestion.storage import PrivateObjects
 from tests.ingestion.legacy_runner import legacy_process
-from tests.ingestion.scan_result_fixture import DEFINITIONS, SCAN_ARGS, grant_result_key, signed_result
+from tests.ingestion.scan_result_fixture import (
+    DEFINITIONS, SCAN_ARGS, grant_result_key, image_row_fields, signed_result)
 
 
 @pytest.fixture
@@ -86,7 +87,7 @@ def broker(tmp_path, monkeypatch):
     assets = service.RuntimeAssets(tuple(
         {"kind": kind, "id": adapter.asset_id, "reviewed": True,
          "scope": "authored_fixture_only", "source_hashes": [row.source_sha256],
-         "definitions_sha256": DEFINITIONS, "scan_args_sha256": SCAN_ARGS}
+         "definitions_sha256": DEFINITIONS, "scan_args_sha256": SCAN_ARGS, **image_row_fields()}
         for kind, adapter in [("scanner", scanner), ("parser", parser)]
     ))
     monkeypatch.setattr(service, "RUNTIME_ASSETS", assets)
@@ -397,11 +398,13 @@ def test_controller_attestation_end_to_end_through_broker(broker, monkeypatch, t
     scanner_id = ctl.SCANNER_ID_A
     broker.scanner.asset_id = scanner_id
     rows = tuple({**row, "id": scanner_id, "definitions_sha256": ctl.RULES_DIGEST_A,
-                  "scan_args_sha256": clamscan_args_digest(ctl.ARGV)} if row["kind"] == "scanner" else row
+                  "scan_args_sha256": clamscan_args_digest(ctl.ARGV), **ctl.IMAGE_ROW_FIELDS}
+                 if row["kind"] == "scanner" else row
                  for row in service.RUNTIME_ASSETS.records)
     monkeypatch.setattr(service, "RUNTIME_ASSETS", service.RuntimeAssets(rows))
     scan_results.grant_result_key(monkeypatch, service, scanner_id, ctl.RESULT_KEY_A)
-    controller = ScannerController(supervisor_epoch=ctl.EPOCH_1, definitions_expected=ctl.PIN)
+    controller = ScannerController(supervisor_epoch=ctl.EPOCH_1, definitions_expected=ctl.PIN,
+                                   image_pin=ctl.IMAGE_PIN)
     issued = datetime.fromtimestamp(int(_time.time()), timezone.utc)
     issued_ns = _time.monotonic_ns()
     created = (issued - timedelta(seconds=5)).isoformat()

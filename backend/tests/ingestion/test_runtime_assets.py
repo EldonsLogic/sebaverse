@@ -32,26 +32,38 @@ def test_server_registry_is_empty_by_default_and_old_default_name_is_gone():
     assert not service.RUNTIME_ASSETS.permits('scanner', 'fixture-scanner.v1', 'a' * 64)
 
 
+from tests.ingestion import scan_result_fixture as _fx  # noqa: E402
+
+
 def _row(**over):
     row = {'kind': 'scanner', 'id': 's.v1', 'reviewed': True, 'scope': 'authored_fixture_only',
-           'source_hashes': ['a' * 64], 'definitions_sha256': 'd' * 64, 'scan_args_sha256': 'e' * 64}
+           'source_hashes': ['a' * 64], 'definitions_sha256': 'd' * 64, 'scan_args_sha256': 'e' * 64,
+           **_fx.image_row_fields()}
     row.update(over)
     return row
 
 
 def test_scanner_digests_require_one_reviewed_matching_row():
     ok = service.RuntimeAssets((_row(),))
-    assert ok.scanner_digests('s.v1', 'a' * 64) == ('d' * 64, 'e' * 64)
+    full = ('d' * 64, 'e' * 64, _fx.IMAGE_ID, _fx.BINARIES_SHA256, True)
+    assert ok.scanner_digests('s.v1', 'a' * 64) == full
     assert service.RuntimeAssets().scanner_digests('s.v1', 'a' * 64) is None
     assert ok.scanner_digests('x.v1', 'a' * 64) is None
     assert ok.scanner_digests('s.v1', 'b' * 64) is None
     for row in (_row(definitions_sha256=None), _row(scan_args_sha256='x'), _row(scan_args_sha256='E' * 64),
                 _row(reviewed=False), _row(scope='production'), _row(kind='parser'),
-                {k: v for k, v in _row().items() if k != 'definitions_sha256'}):
+                {k: v for k, v in _row().items() if k != 'definitions_sha256'},
+                # AUTH-042 P1: a row without the pinned image binding fails closed.
+                *({k: v for k, v in _row().items() if k != field}
+                  for field in ('image_id', 'binaries_sha256', 'positive_control')),
+                _row(image_id='sebaverse-scanner-a3:candidate'), _row(image_id='7' * 64),
+                _row(image_id=['sha256:' + '7' * 64]), _row(binaries_sha256='B' * 64), _row(positive_control=1),
+                _row(positive_control='true'), _row(positive_control=None)):
         assert service.RuntimeAssets((row,)).scanner_digests('s.v1', 'a' * 64) is None
     # Two reviewed rows that disagree on digests are ambiguous: neither is trusted.
     assert service.RuntimeAssets((_row(), _row(definitions_sha256='1' * 64))).scanner_digests('s.v1', 'a' * 64) is None
-    assert service.RuntimeAssets((_row(), _row())).scanner_digests('s.v1', 'a' * 64) == ('d' * 64, 'e' * 64)
+    assert service.RuntimeAssets((_row(), _row())).scanner_digests('s.v1', 'a' * 64) == full
+    assert service.RuntimeAssets((_row(), _row(positive_control=False))).scanner_digests('s.v1', 'a' * 64) is None
 
 
 def test_verdict_acceptance_is_gone_and_result_keys_are_empty_server_state():

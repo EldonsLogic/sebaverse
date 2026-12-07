@@ -8,6 +8,7 @@ import dataclasses
 from datetime import datetime
 import hashlib
 import importlib.util
+import json
 import os
 from pathlib import Path
 import pickle
@@ -428,6 +429,170 @@ class A3ParityTests(unittest.TestCase):
             self.assertEqual(ours.status, theirs["status"], c)
             self.assertEqual(ours.is_clean, theirs["clean"], c)
             self.assertEqual(list(ours.reasons), theirs["reasons"], c)
+
+
+CANARY_PATH = "/in/canary.bin"
+CANARY_SIG = "Sebaverse.Canary.P1"
+C_ARGV = ARGV + [CANARY_PATH]
+
+
+def c_out(target="OK", canary=f"{CANARY_SIG}.UNOFFICIAL FOUND", known=3, scanned=2, infected=1, canary_path=CANARY_PATH,
+          target_path="/in/clean.pdf", order=("t", "c")):
+    lines = {"t": f"{target_path}: {target}", "c": f"{canary_path}: {canary}"}
+    body = "\n".join(lines[k] for k in order)
+    return (f"{body}\n\n----------- SCAN SUMMARY -----------\nKnown viruses: {known}\nEngine version: 1.4.7\n"
+            f"Scanned directories: 0\nScanned files: {scanned}\nInfected files: {infected}\nData scanned: 0.00 MB\n"
+            "Time: 0.010 sec (0 m 0 s)\n")
+
+
+def ckw(**over):
+    base = kw(exit_code=1, stdout=c_out(), argv=list(C_ARGV), canary_path=CANARY_PATH, canary_signature=CANARY_SIG,
+              expected_known_signatures=3)
+    base.update(over)
+    return base
+
+
+class CanaryPositiveControlTests(unittest.TestCase):
+    """AUTH-042 P1: canary and Known-viruses count are supporting evidence; any failure is never clean."""
+
+    def assertCanaryFail(self, r, reason, status=None):
+        # Status is the highest-priority outcome; a stray FOUND line can make it 'infected', never 'clean'.
+        self.assertFalse(r.is_clean)
+        self.assertNotEqual(r.status, "clean")
+        if status:
+            self.assertEqual(r.status, status)
+        self.assertIn("definitions_identity_unknown", r.reasons)
+        self.assertIn(reason, r.reasons)
+
+    def test_clean_with_canary(self):
+        r = map_scan_run(**ckw())
+        self.assertTrue(r.is_clean, r.reasons)
+        self.assertEqual(r.reasons, ())
+        # The digest is over the single-target argv shape and equals the no-canary digest.
+        self.assertEqual(r.verdict.scan_args_sha256, run().verdict.scan_args_sha256)
+        self.assertTrue(map_scan_run(**ckw(stdout=c_out(order=("c", "t")))).is_clean)
+
+    def test_omitted_inputs_keep_old_behaviour(self):
+        self.assertTrue(run().is_clean)
+        # A two-target run without the positive-control config is still refused, as before.
+        self.assertEqual(run(argv=list(C_ARGV), stdout=c_out(), exit_code=1).reasons[0], "invalid_command")
+
+    def test_canary_missing(self):
+        out = c_out().replace(f"{CANARY_PATH}: {CANARY_SIG}.UNOFFICIAL FOUND\n", "").replace("Scanned files: 2", "Scanned files: 1")
+        self.assertCanaryFail(map_scan_run(**ckw(stdout=out.replace("Infected files: 1", "Infected files: 0"),
+                                                 exit_code=0)), "canary_not_reported")
+        self.assertCanaryFail(map_scan_run(**ckw(stdout=out)), "canary_not_reported")
+
+    def test_bare_and_unofficial_suffix_accepted(self):
+        for sig in (f"{CANARY_SIG} FOUND", f"{CANARY_SIG}.UNOFFICIAL FOUND"):
+            with self.subTest(sig=sig):
+                self.assertTrue(map_scan_run(**ckw(stdout=c_out(canary=sig))).is_clean)
+
+    def test_real_a3_recorded_output_format(self):
+        """Stdout assembled from clamscan 1.4.7 lines recorded in A3 run 47572788335 (authored .hdb signature)."""
+        cases = {c["case"]: c for c in json.loads(
+            (ROOT / "development/evidence/scanner-a3-run-47572788335/cases.json").read_text())["cases"]}
+        found = cases["hdb_runtime_eicar"]["stdout"]
+        clean = cases["clean_pdf"]["stdout"]
+        found_line = found.splitlines()[0]
+        self.assertTrue(found_line.endswith(".UNOFFICIAL FOUND"))
+        signature = found_line.split(": ", 1)[1][: -len(".UNOFFICIAL FOUND")]
+        canary_line = "/in/canary.bin: " + found_line.split(": ", 1)[1]
+        summary = clean[clean.index("\n\n"):].replace("Scanned files: 1", "Scanned files: 2").replace(
+            "Infected files: 0", "Infected files: 1")
+        stdout = clean.splitlines()[0] + "\n" + canary_line + summary
+        r = map_scan_run(**ckw(stdout=stdout, canary_signature=signature))
+        self.assertTrue(r.is_clean, r.reasons)
+        bad = map_scan_run(**ckw(stdout=stdout, canary_signature=signature + "X"))
+        self.assertIn("canary_signature_mismatch", bad.reasons)
+
+    def test_other_suffixes_refused(self):
+        for sig in (f"{CANARY_SIG}.UNOFFICIAL2 FOUND", f"{CANARY_SIG}.unofficial FOUND",
+                    f"{CANARY_SIG}.OFFICIAL FOUND", f"{CANARY_SIG}.UNOFFICIAL.UNOFFICIAL FOUND",
+                    f"{CANARY_SIG} .UNOFFICIAL FOUND", f"{CANARY_SIG}.UNOFFICIAL  FOUND", f"{CANARY_SIG}.X FOUND",
+                    f"{CANARY_SIG}UNOFFICIAL FOUND"):
+            with self.subTest(sig=sig):
+                self.assertCanaryFail(map_scan_run(**ckw(stdout=c_out(canary=sig))), "canary_signature_mismatch",
+                                      "error")
+
+    def test_canary_wrong_signature(self):
+        for sig in ("Sebaverse.Canary.P2 FOUND", "Sebaverse.Canary.P1X FOUND", "OK", "Eicar.Test FOUND",
+                    "sebaverse.canary.p1 FOUND", f"{CANARY_SIG}  FOUND", "Sebaverse.Canary.P2.UNOFFICIAL FOUND"):
+            with self.subTest(sig=sig):
+                self.assertCanaryFail(map_scan_run(**ckw(stdout=c_out(canary=sig))), "canary_signature_mismatch",
+                                      "error")
+
+    def test_canary_reported_twice(self):
+        line = f"{CANARY_PATH}: {CANARY_SIG}.UNOFFICIAL FOUND"
+        out = c_out().replace(line, f"{line}\n{line}")
+        self.assertCanaryFail(map_scan_run(**ckw(stdout=out)), "canary_not_reported")
+
+    def test_known_viruses_mismatch(self):
+        for known in ("4", "2", "0", "x", "03x", "3.0"):
+            with self.subTest(known=known):
+                out = c_out().replace("Known viruses: 3", f"Known viruses: {known}")
+                self.assertCanaryFail(map_scan_run(**ckw(stdout=out)), "known_signatures_mismatch", "error")
+        self.assertCanaryFail(map_scan_run(**ckw(stdout=c_out().replace("Known viruses: 3\n", ""))),
+                              "known_signatures_mismatch")
+        self.assertCanaryFail(map_scan_run(**ckw(expected_known_signatures=4)), "known_signatures_mismatch")
+
+    def test_canary_path_equal_to_target(self):
+        argv = ARGV + ["/in/clean.pdf"]
+        r = map_scan_run(**ckw(canary_path="/in/clean.pdf", argv=argv,
+                               stdout=c_out(canary_path="/in/clean.pdf")))
+        self.assertCanaryFail(r, "canary_path_conflict")
+
+    def test_canary_not_in_argv(self):
+        self.assertCanaryFail(map_scan_run(**ckw(argv=list(ARGV))), "canary_not_in_argv")
+        self.assertCanaryFail(map_scan_run(**ckw(argv=list(C_ARGV) + [CANARY_PATH])), "canary_not_in_argv")
+
+    def test_partial_or_invalid_config(self):
+        for over in ({"canary_signature": None}, {"expected_known_signatures": None}, {"canary_path": None},
+                     {"expected_known_signatures": 0}, {"expected_known_signatures": True},
+                     {"expected_known_signatures": 3.0}, {"canary_path": "in/canary.bin"},
+                     {"canary_signature": "Heuristics.Limits.Exceeded"}, {"canary_signature": "a b"},
+                     {"canary_signature": ""}):
+            with self.subTest(over=over):
+                self.assertCanaryFail(map_scan_run(**ckw(**over)), "canary_config_invalid")
+
+    def test_target_infected_stays_infected(self):
+        r = map_scan_run(**ckw(stdout=c_out(target="Eicar.Test FOUND", infected=2)))
+        self.assertFalse(r.is_clean)
+        self.assertEqual(r.status, "infected")
+
+    def test_target_limit_alert_is_incomplete(self):
+        r = map_scan_run(**ckw(stdout=c_out(target="Heuristics.Limits.Exceeded.MaxFileSize FOUND", infected=2)))
+        self.assertEqual(r.status, "incomplete")
+        self.assertIn("limit_exceeded_alert", r.reasons)
+
+    def test_summary_counts(self):
+        r = map_scan_run(**ckw(stdout=c_out(scanned=1)))
+        self.assertFalse(r.is_clean)
+        self.assertIn("scanned_files_mismatch", r.reasons)
+        self.assertIn("scanned_files_mismatch", map_scan_run(**ckw(stdout=c_out(scanned=3))).reasons)
+        self.assertCanaryFail(map_scan_run(**ckw(stdout=c_out(infected=0))), "infected_files_below_canary")
+        self.assertEqual(map_scan_run(**ckw(stdout=c_out(infected=2))).status, "infected")
+
+    def test_exit_code_must_be_one(self):
+        r = map_scan_run(**ckw(exit_code=0))
+        self.assertFalse(r.is_clean)
+        self.assertIn("found_line_with_exit_zero", r.reasons)
+        for code in (2, 125, None):
+            self.assertFalse(map_scan_run(**ckw(exit_code=code)).is_clean)
+
+    def test_wrong_target_path(self):
+        r = map_scan_run(**ckw(stdout=c_out(target_path="/in/other.pdf")))
+        self.assertFalse(r.is_clean)
+        self.assertIn("file_line_path_mismatch", r.reasons)
+
+    def test_summary_missing(self):
+        r = map_scan_run(**ckw(stdout=f"/in/clean.pdf: OK\n{CANARY_PATH}: {CANARY_SIG} FOUND\n"))
+        self.assertCanaryFail(r, "known_signatures_mismatch")
+        self.assertIn("summary_missing", r.reasons)
+
+    def test_reasons_are_not_duplicated(self):
+        r = map_scan_run(**ckw(stdout=c_out(canary="OK", known=9)))
+        self.assertEqual(len(r.reasons), len(set(r.reasons)))
 
 
 if __name__ == "__main__":

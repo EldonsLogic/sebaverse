@@ -164,13 +164,21 @@ class RuntimeAssets:
                    and row.get('scope')=='authored_fixture_only' and source_hash in row.get('source_hashes',[]) for row in self.records)
 
     def scanner_digests(self,scanner_id,source_hash):
-        """(definitions_sha256, scan_args_sha256) of the one reviewed scanner row for this source, else None."""
-        found={(row.get('definitions_sha256'),row.get('scan_args_sha256')) for row in self.records
-               if row.get('kind')=='scanner' and row.get('id')==scanner_id and row.get('reviewed') is True
-               and row.get('scope')=='authored_fixture_only' and source_hash in row.get('source_hashes',[])}
+        """(definitions_sha256, scan_args_sha256, image_id, binaries_sha256, positive_control) of the one reviewed
+        scanner row for this source, else None. A row missing the pinned image binding (AUTH-042 P1) fails closed."""
+        try:
+            found={(row.get('definitions_sha256'),row.get('scan_args_sha256'),row.get('image_id'),
+                    row.get('binaries_sha256'),row.get('positive_control')) for row in self.records
+                   if row.get('kind')=='scanner' and row.get('id')==scanner_id and row.get('reviewed') is True
+                   and row.get('scope')=='authored_fixture_only' and source_hash in row.get('source_hashes',[])}
+        except TypeError:  # unhashable (malformed) row values fail closed
+            return None
         if len(found)!=1:return None
         digests=found.pop()
-        return digests if all(type(d) is str and re.fullmatch('[0-9a-f]{64}',d) for d in digests) else None
+        ok=(all(type(d) is str and re.fullmatch('[0-9a-f]{64}',d) for d in (digests[0],digests[1],digests[3]))
+            and type(digests[2]) is str and re.fullmatch('sha256:[0-9a-f]{64}',digests[2]) is not None
+            and type(digests[4]) is bool)
+        return digests if ok else None
 
 
 # Server-owned registry (module state, not a same-process security boundary). No caller can pass a registry: process()/process_upload() read this module value, which is
@@ -199,7 +207,8 @@ def verified_scan_result(envelope,scanner_id,dispatch_id,source_sha256,byte_coun
     if type(key) is not bytes or not 32<=len(key)<=4096 or digests is None:
         return None
     expected={'dispatch_id':dispatch_id,'source_sha256':source_sha256,'byte_count':byte_count,'scanner_id':scanner_id,
-              'definitions_sha256':digests[0],'scan_args_sha256':digests[1]}
+              'definitions_sha256':digests[0],'scan_args_sha256':digests[1],'image_id':digests[2],
+              'binaries_sha256':digests[3],'positive_control':digests[4]}
     payload=None
     try:
         payload=verify_scan_result(envelope,key,expected=expected,now=time.time())

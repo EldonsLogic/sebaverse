@@ -9,6 +9,10 @@ The payload is exactly `FIELDS`; `schema` is a fixed domain separator, so the se
 (`contracts.verify_manifest` / `launcher_preflight.prepare_request`, which has a different field set and key) can
 never verify here. HMAC-SHA256 over `modules.ingestion.contracts.canonical`; constant-time comparison.
 
+Schema v2 (AUTH-042 P1) adds the controller-pinned scanner image: `image_id` (`sha256:<64 hex>`), `binaries_sha256`
+(`binaries_digest` of the pinned binary-digest map) and `positive_control` (exact bool: the canary positive control
+was applied). The verifier supplies all three from its registry row; v1 envelopes are refused (schema and field set).
+
 Non-claims: this proves the holder of the result key produced the payload. The key is in-process (not a security
 boundary against hostile code in the same process), key provisioning is out of scope, and the controller still
 trusts the runner for the raw run facts it maps. It is not a malware clearance.
@@ -29,18 +33,21 @@ __all__ = (
     "REASON_CODES",
     "SCHEMA",
     "ScanResultEnvelopeError",
+    "binaries_digest",
     "sign_scan_result",
     "verify_scan_result",
 )
 
-SCHEMA = "sebaverse.scan-result.v1"
+SCHEMA = "sebaverse.scan-result.v2"
 FIELDS = frozenset({
     "schema", "dispatch_id", "source_sha256", "byte_count", "invocation_id", "scanner_id",
-    "definitions_sha256", "scan_args_sha256", "status", "expires_at",
+    "definitions_sha256", "scan_args_sha256", "image_id", "binaries_sha256", "positive_control", "status",
+    "expires_at",
 })
 # Values the verifier must supply from its own state; invocation_id is returned for replay tracking.
 EXPECTED_FIELDS = frozenset({
     "dispatch_id", "source_sha256", "byte_count", "scanner_id", "definitions_sha256", "scan_args_sha256",
+    "image_id", "binaries_sha256", "positive_control",
 })
 # Same window contracts.verify_manifest applies: now + 1 <= expires_at <= now + 120.
 MAX_TTL_SECONDS = 120
@@ -53,6 +60,8 @@ _SHA256 = re.compile(r"[0-9a-f]{64}")
 _TOKEN = re.compile(r"[\x21-\x7e]{1,128}")
 _INVOCATION = re.compile(r"[0-9a-f]{32}")
 _SCANNER_ID = re.compile(r"[A-Za-z0-9._-]{1,96}")
+_IMAGE_ID = re.compile(r"sha256:[0-9a-f]{64}")
+_BINARY_PATH = re.compile(r"[A-Za-z0-9._+-][A-Za-z0-9._/+-]{0,255}")
 
 
 class ScanResultEnvelopeError(ValueError):
@@ -89,9 +98,20 @@ def _well_formed(payload) -> bool:
         and _str(payload["scanner_id"], _SCANNER_ID)
         and _str(payload["definitions_sha256"], _SHA256)
         and _str(payload["scan_args_sha256"], _SHA256)
+        and _str(payload["image_id"], _IMAGE_ID)
+        and _str(payload["binaries_sha256"], _SHA256)
+        and type(payload["positive_control"]) is bool
         and type(payload["status"]) is str and payload["status"] == "clean"
         and _int(payload["expires_at"], 1, 2**53)
     )
+
+
+def binaries_digest(binaries) -> str:
+    """sha256 of the canonical JSON of a non-empty exact dict {relative binary path: sha256}, keys sorted."""
+    if (type(binaries) is not dict or not binaries
+            or not all(_str(k, _BINARY_PATH) and _str(v, _SHA256) for k, v in binaries.items())):
+        raise ScanResultEnvelopeError("malformed")
+    return hashlib.sha256(canonical({k: binaries[k] for k in sorted(binaries)})).hexdigest()
 
 
 def _mac(payload: dict, key: bytes) -> str:
