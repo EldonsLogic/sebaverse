@@ -47,7 +47,11 @@ Restart snapshot. Historical checkpoints are in Git history and `development/evi
     - re-review: READY WITH NOTES, 0 blocking; both notes applied (CI-mode replay test, per-case refusal assertions).
   - Effective acceptance: proof consumers until 2026-12-11T18:49:17.5459Z; skeleton/F2 until 2026-12-14T11:21:00Z.
   - Local: tools 675 OK (also with `GITHUB_ACTIONS=true`), KEV tests on py3.12 OK, ingestion 1322, backend 1789, doc checks exit 0.
-  - CI results are recorded below once complete.
+  - **CI on `40db9c5e` (pushed, PR 42 https://github.com/EldonsLogic/sebaverse/pull/42, draft into the PR 40 branch): 6/6 success.** Runs: foundation 47818238503/47818280754, dependencies 47818238599/47818281025, skeleton 47818238381/47818280824.
+    - The skeleton log shows `cp …/source-1.bytes work/f2-security/kev.json`, the policy step reporting `kev_pin_status: "verified"`, and the PostgreSQL smoke step succeeding with the same pin.
+    - No KEV download step ran. The KEV URL appears only as a `source_url` label in offline test output.
+    - The rest of CI still uses the network (installs, the Grype DB, Playwright).
+  - Not merged; PR 40 not merged. Recommendation: merge PR 42 into the PR 40 branch on founder approval, and plan an authorized refresh before 2026-12-11T18:49Z (proof consumers) and 2026-12-14T11:21Z (when `skeleton` turns red).
 - **Do not** reuse a consumed ref, activate E1b or native probes, merge held PRs, change pins/thresholds/bindings/approved-assets.json, install or run anything native, or claim a scanner or parser is qualified, without a new authorization.
 - **Next action:** founder decision on E1a recommendation (Option A recommended: hold E1b on musllinux wheel, do zero-auth software work — KEV-provenance control + scan-verdict controller — and evaluate Wolfi/manylinux or wait for rebuilt wheel; Option B: diagnostic E1b scan-only after KEV-control/builder prep; Option C: stop parser image work). Read `development/NEXT-AGENT-PROMPT.md`.
 

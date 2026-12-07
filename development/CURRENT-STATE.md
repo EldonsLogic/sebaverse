@@ -21,6 +21,12 @@ Parser: P1, P2-1, P2-2 (AUTH-039, run 47640820899 stopped at scan gate: 3 Critic
 
 **AUTH-043 (7 Dec):** 7-day max KEV pin age enforced (`0c5197e5`). One data-only fetch per allowlisted URL gave a byte-identical catalog 2026.12.04 (1814 CVEs). First pin `infra/security/kev-pin.json` (expires 2026-12-14T11:21:00Z) with evidence `evidence/kev-pin-initial-2026-12-07/`. AI-reviewed (ACCEPT WITH CORRECTIONS, applied; the founder accepted the AI review as sufficient for this checkpoint, with no human review and no authentication of CISA's catalog); CDN location headers redacted from the public fetch record; activation and refresh proposal at `evidence/kev-pin-activation-refresh-proposal-2026-12-07.md`, on branch `codex/kev-pin-initial-2026-12-07` as draft PR 41 into PR 40. Not merged, not activated in workflows. Scanner pins, registry, keys, approved-assets, E1b and qualification remain held.
 
+**AUTH-045 (7 Dec):** A2 and A2b are applied with A1 on draft PR 42 (into the PR 40 branch, unmerged).
+- The proof workflows pass the committed pin and bytes; they run only on consumed refs.
+- `skeleton` no longer downloads KEV and verifies the pin on its policy and smoke steps.
+- CI 6/6 green on `40db9c5e`.
+- Effective acceptance: proof consumers until 2026-12-11T18:49Z; skeleton until 2026-12-14T11:21Z, after which `skeleton` fails until a refresh lands.
+
 **AUTH-044 (7 Dec):** PR 41 merged into the PR 40 branch (`5fbdb657`). A1 is on branch `codex/kev-pin-a1-no-fetch-2026-12-07`: the proof scan tools use only committed, pin-verified KEV bytes (no download path, no unpinned fallback), and a new allowlist-header fetch script exists for future authorized refreshes. AI-reviewed, corrections applied. A2/A2b workflow patches are presented for decision, not applied. `skeleton.yml` still downloads KEV live on every push (pre-existing).
 
 **AUTH-042 final (7 Dec):** preparation complete within authorized scope at `f6294aaa`. Held: live KEV fetch/pin, scanner image pin/registry, key provisioning, definitions rights, scanner execution, E1b, qualification. Next is a founder decision; see section 8 of `evidence/launcher-binding-proposal-2026-12-07/README.md`.

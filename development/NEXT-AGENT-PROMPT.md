@@ -42,7 +42,12 @@ Software-only work:
    - A1 and the fetch script are done on branch `codex/kev-pin-a1-no-fetch-2026-12-07` (not merged; no PR unless the founder asks).
    - Next decision: A2, then A2b, per `evidence/kev-pin-a2-workflow-proposal-2026-12-07/README.md`.
    - Do not apply either patch, fetch, schedule, or touch `.github/` without that decision.
-5. Keep handover records current and read CI.
+5. AUTH-045 (7 Dec): A1 + A2 + A2b are on draft PR 42 (CI 6/6 green on `40db9c5e`). Pending founder decisions:
+   - (a) merge PR 42 into the PR 40 branch;
+   - (b) authorize one KEV refresh (one GET per allowlisted URL with `tools/proofs/kev_fetch_once.py`, new pin chained to the current one, review, PR) before 2026-12-11T18:49Z if proof consumers are needed, and in any case before 2026-12-14T11:21Z, when `skeleton` turns red.
+
+   No reserved proof runs, candidate runs, schedules, threshold or trigger-ref changes.
+6. Keep handover records current and read CI.
 
 ## Never without a new authorization
 Reuse a consumed ref, retry AUTH-039, activate E1b or native probes, download new packages/images/wheels, install or run any candidate, download official definitions, use real uploads, edit `approved-assets.json`/pins/gates/thresholds, or make qualification claims.
