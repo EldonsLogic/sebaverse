@@ -82,7 +82,7 @@ print(json.dumps({"migrations": "applied", "postgres_family": 17, "psycopg_impl"
         capture_output=True, text=True, timeout=60,
     )
     if ingestion.returncode:
-        allowed_stages = {'migration-roundtrip', 'read-fences', 'write-recovery', 'partial-output',
+        allowed_stages = {'scan-invocation-spend-1-restart', 'scan-invocation-spend-5-unique-dispatch', 'scan-invocation-spend-2-race', 'scan-invocation-spend-2b-holding', 'scan-invocation-spend-3-gate-refusal', 'scan-invocation-spend-3b-redispatch', 'scan-invocation-spend-4-ambiguous-commit', 'scan-invocation-spend-6-reverse-guard', 'scan-invocation-spend-7-constraints', 'migration-roundtrip', 'read-fences', 'write-recovery', 'partial-output',
                           'final-sql-rollback', 'reservation-sql-rollback', 'withdraw-during-write',
                           'outer-atomic', 'reverse-guard', 'competing-reservations', 'legacy-canonical',
                           'injection', 'consent-cleanup', 'cleanup-interrupted', 'cleanup-takeover',

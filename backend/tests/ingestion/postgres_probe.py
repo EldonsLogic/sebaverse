@@ -1526,6 +1526,7 @@ def authority_bridge_checks():
         # The positive broker path spent exactly one row for its dispatch.
         assert spends(clean_scanner.claim.dispatch_id) == 1
 
+        print('ingestion_probe_case:scan-invocation-spend-1-restart', file=sys.stderr, flush=True)
         # 1. A spend survives a new bridge and gate: same claim re-registered and re-released, replay refused.
         gate_a, authority_a = bridge()
         case, claim, source = spend_ready(authority_a)
@@ -1540,6 +1541,7 @@ def authority_bridge_checks():
         assert calls_b == [] and gate_b._dispatches[str(claim.dispatch_id)].clean_scan is None
         checks.append('scan-invocation-spend-survives-new-bridge-and-gate')
 
+        print('ingestion_probe_case:scan-invocation-spend-5-unique-dispatch', file=sys.stderr, flush=True)
         # 5. Unique dispatch: a fresh invocation for an already spent dispatch is refused by the database.
         fresh = _claim_result(claim, digest)
         assert fresh['payload']['invocation_id'] != result['payload']['invocation_id']
@@ -1552,6 +1554,7 @@ def authority_bridge_checks():
         authority_b.withdraw_upload(case.actor, case.upload.pk, store)
         checks.append('scan-invocation-spend-unique-dispatch-refuses-fresh-invocation')
 
+        print('ingestion_probe_case:scan-invocation-spend-2-race', file=sys.stderr, flush=True)
         # 2. Race: two bridges on two connections present one envelope together; one spend, one gate call.
         gate, authority = bridge()
         case, claim, source = spend_ready(authority)
@@ -1571,6 +1574,7 @@ def authority_bridge_checks():
         authority.withdraw_upload(case.actor, case.upload.pk, store)
         checks.append('scan-invocation-spend-race-two-connections-single-gate-call')
 
+        print('ingestion_probe_case:scan-invocation-spend-2b-holding', file=sys.stderr, flush=True)
         # 2b. Holding: another transaction holds the unique entry; the spend waits, then follows its outcome.
         class _Rollback(Exception):
             pass
@@ -1621,6 +1625,7 @@ def authority_bridge_checks():
             authority.withdraw_upload(case.actor, case.upload.pk, store)
         checks.append('scan-invocation-spend-race-holding-commit-refuses-rollback-admits')
 
+        print('ingestion_probe_case:scan-invocation-spend-3-gate-refusal', file=sys.stderr, flush=True)
         # 3. Gate refusal after the spend: row persists, replay refused, upload stays processing, withdraw recovers.
         for refusal in ('dispatch_invalidated', 'scan_binding_mismatch'):
             gate, authority = bridge()
@@ -1646,6 +1651,7 @@ def authority_bridge_checks():
             case.upload.refresh_from_db()
             assert case.upload.status != 'processing'
             assert spends(claim.dispatch_id) == 1
+        print('ingestion_probe_case:scan-invocation-spend-3b-redispatch', file=sys.stderr, flush=True)
         # A non-gate scanner failure re-dispatches; only the new dispatch spends a (new) invocation.
         case = world(store)
         gate, authority = bridge()
@@ -1662,6 +1668,7 @@ def authority_bridge_checks():
         authority.withdraw_upload(case.actor, case.upload.pk, store)
         checks.append('scan-invocation-spend-then-gate-refusal-row-persists-withdraw-recovers')
 
+        print('ingestion_probe_case:scan-invocation-spend-4-ambiguous-commit', file=sys.stderr, flush=True)
         # 4. Ambiguous commit. Django 5.2 Atomic.__exit__ calls connection.commit() -> _commit(); a DatabaseError
         # there triggers connection.rollback() (which clears on_commit hooks) and re-raises. Patching the wrapper's
         # _commit reproduces a COMMIT whose outcome the client never learns: (a) committed, (b) not committed.
@@ -1687,6 +1694,7 @@ def authority_bridge_checks():
             authority.withdraw_upload(case.actor, case.upload.pk, store)
         checks.append('scan-invocation-spend-ambiguous-commit-refuses-before-gate')
 
+        print('ingestion_probe_case:scan-invocation-spend-6-reverse-guard', file=sys.stderr, flush=True)
         # 6. Migration reverse guard, called directly under rollback (the shared probe schema is never unapplied).
         # Each block first empties the table (rolled back with it), so only the row it inserts decides the guard.
         before = sorted(ScanResultInvocation.objects.values_list('invocation_id', flat=True))
@@ -1711,6 +1719,7 @@ def authority_bridge_checks():
         assert sorted(ScanResultInvocation.objects.values_list('invocation_id', flat=True)) == before
         checks.append('scan-invocation-spend-migration-reverse-guard')
 
+        print('ingestion_probe_case:scan-invocation-spend-7-constraints', file=sys.stderr, flush=True)
         # 7. Real CHECK constraints.
         valid = {'invocation_id': '0' * 32, 'scanner_id': FixtureScanner.asset_id, 'key_id': '0' * 32,
                  'expires_at': scan_expiry(), 'spent_at': timezone.now()}
