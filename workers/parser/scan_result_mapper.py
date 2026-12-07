@@ -29,6 +29,19 @@ derived from file mtimes), so freshness is only as honest as the launcher. `max_
 finite, positive and at most 30 days (else `malformed_input`). `argv` is copied once at entry. An invalid
 `scanner_id` yields verdict None; the status is kept if already non-clean (infected stays infected), else 'error'.
 
+Positive control (AUTH-042 P1, optional). When `canary_path`, `canary_signature` and `expected_known_signatures`
+are given (all three, from controller-owned config, never from a runner), argv must carry exactly two targets: the
+expected input and `canary_path` (once). A clean verdict then additionally requires: exactly one file line for the
+canary reading `<canary_signature> FOUND`, the target line `OK`, exit code 1 (the canary is a detection), summary
+`Scanned files: 2` and `Infected files: 1`, and `Known viruses` equal to `expected_known_signatures`. Any canary or
+count failure records `definitions_identity_unknown` (error) plus one specific reason: `canary_config_invalid`,
+`canary_not_in_argv`, `canary_path_conflict` (canary path equals the target), `canary_not_reported`,
+`canary_signature_mismatch`, `known_signatures_mismatch` or `infected_files_below_canary`; a scanned-file count
+other than 2 is `scanned_files_mismatch` (incomplete). The canary is stripped from argv before the shape check, so
+`scan_args_sha256` is the digest of the single-target argv (the digest excludes paths anyway). When the three inputs
+are omitted, behaviour is unchanged. The canary and count are SUPPORTING EVIDENCE ONLY: they show the loaded database
+contained that one signature and reported that total, NOT that every pinned definition loaded correctly.
+
 This is a pure function: it runs no scanner, touches no files or network, and is not wired into the broker. It is
 NOT a malware clearance or scanner qualification.
 """
@@ -65,6 +78,8 @@ KNOWN_SUMMARY_KEYS = {
 }
 INT_SUMMARY_KEYS = ("Scanned files", "Infected files", "Total errors", "Scanned directories")
 _SIZE_ARG = re.compile(r"([1-9][0-9]{0,9})([KkMm]?)")
+_CANARY_SIGNATURE = re.compile(r"[A-Za-z0-9._-]{1,128}")
+_CANARY_REASON = "definitions_identity_unknown"
 
 
 MAX_DEFINITIONS_FILE_BYTES = 1 << 30
@@ -307,11 +322,16 @@ def _argv_facts(argv):
 
 def _classify(*, exit_code, stdout, stderr, timed_out, expected_path, input_size, max_filesize, claimed_sha256,
               sha256_before, sha256_after, definitions_before, definitions_after,
-              definitions_expected, argv, max_definitions_age_seconds, clock) -> list:
+              definitions_expected, argv, max_definitions_age_seconds, clock, canary=None) -> list:
     reasons: list = []
 
     def bad(status, reason):
         reasons.append((status, reason))
+
+    def canary_bad(reason):
+        for item in (("error", _CANARY_REASON), ("error", reason)):
+            if item not in reasons:
+                reasons.append(item)
 
     if (
         type(stdout) is not str or type(stderr) is not str
@@ -338,6 +358,21 @@ def _classify(*, exit_code, stdout, stderr, timed_out, expected_path, input_size
 
     parsed = parse_clamscan_output(stdout)
     body, summary = parsed["body"], parsed["summary"]
+    canary_seen = False
+    if canary is not None:
+        # Positive control: exactly one canary file line naming the exact pinned signature; it is removed from the
+        # body so the single-target rules below apply unchanged to the controller's input.
+        canary_path, canary_signature, _known = canary
+        hits = [i for i, line in enumerate(body)
+                if (m := FILE_LINE.match(line)) is not None and m.group("path") == canary_path]
+        if len(hits) != 1:
+            canary_bad("canary_not_reported")
+        else:
+            if FILE_LINE.match(body[hits[0]]).group("result") != f"{canary_signature} FOUND":
+                canary_bad("canary_signature_mismatch")
+            else:
+                canary_seen = True
+            body = body[:hits[0]] + body[hits[0] + 1:]
     if stderr.strip():
         bad("incomplete", "stderr_not_empty")
     body_for_text = []
@@ -367,13 +402,16 @@ def _classify(*, exit_code, stdout, stderr, timed_out, expected_path, input_size
                 bad("incomplete", "limit_exceeded_alert")
             else:
                 bad("infected", "signature_found")
-    if exit_code == 1 and not found_line:
+    if exit_code == 1 and not found_line and not canary_seen:
         bad("error", "exit_one_without_found_line")
-    if exit_code == 0 and (limit_alert_only or any(s == "infected" for s, _ in reasons)):
+    if exit_code == 0 and (limit_alert_only or canary_seen or any(s == "infected" for s, _ in reasons)):
         bad("error", "found_line_with_exit_zero")
 
+    baseline_infected = 0 if canary is None else 1
     if not parsed["has_summary"]:
         bad("incomplete", "summary_missing")
+        if canary is not None:
+            canary_bad("known_signatures_mismatch")
     else:
         if parsed["duplicate_keys"]:
             bad("error", "summary_duplicate_field")
@@ -386,17 +424,25 @@ def _classify(*, exit_code, stdout, stderr, timed_out, expected_path, input_size
                     bad("error", f"summary_malformed_{key.lower().replace(' ', '_')}")
         if "Scanned files" not in summary:
             bad("incomplete", "summary_scanned_files_missing")
-        elif numbers.get("Scanned files") != 1:
+        elif canary is None and numbers.get("Scanned files") != 1:
             bad("incomplete", "scanned_files_not_one")
+        elif canary is not None and numbers.get("Scanned files") != 2:
+            bad("incomplete", "scanned_files_mismatch")
         if "Infected files" not in summary:
             bad("incomplete", "summary_infected_files_missing")
-        elif numbers.get("Infected files", 0) != 0:
-            if limit_alert_only and numbers.get("Infected files") == 1:
+        elif numbers.get("Infected files", 0) != baseline_infected:
+            if limit_alert_only and numbers.get("Infected files") == baseline_infected + 1:
                 bad("incomplete", "infected_files_counts_limit_alert")
+            elif numbers.get("Infected files", 0) < baseline_infected:
+                canary_bad("infected_files_below_canary")
             else:
                 bad("infected", "infected_files_nonzero")
         if numbers.get("Total errors", 0) != 0:
             bad("error", "total_errors_nonzero")
+        if canary is not None:
+            known = summary.get("Known viruses")
+            if known is None or re.fullmatch(r"[0-9]{1,12}", known) is None or int(known) != canary[2]:
+                canary_bad("known_signatures_mismatch")
 
     if max_filesize is not None and input_size > max_filesize:
         bad("incomplete", "input_over_max_filesize")
@@ -463,12 +509,46 @@ def map_scan_run(
     definitions_expected=None,
     max_definitions_age_seconds=MAX_DEFINITIONS_AGE_SECONDS,
     clock=time.time,
+    canary_path=None,
+    canary_signature=None,
+    expected_known_signatures=None,
 ) -> ScanRunResult:
-    """Fail-closed mapping of one clamscan run to a `ScanRunResult` (see module docstring)."""
+    """Fail-closed mapping of one clamscan run to a `ScanRunResult` (see module docstring).
+
+    `canary_path`, `canary_signature` and `expected_known_signatures` enable the optional positive control; they must
+    come from controller-owned configuration and are supporting evidence only (see module docstring).
+    """
     if type(argv) in (list, tuple):  # snapshot once: validation, digest and verdict must see the same args
         argv = list(argv)
-    facts = _argv_facts(argv)
     reasons: list = []
+
+    def canary_bad(reason):
+        for item in (("error", _CANARY_REASON), ("error", reason)):
+            if item not in reasons:
+                reasons.append(item)
+
+    canary = None
+    facts_argv = argv
+    canary_given = not (canary_path is None and canary_signature is None and expected_known_signatures is None)
+    if canary_given:
+        if (_scan_path_ok(canary_path) and type(canary_signature) is str
+                and _CANARY_SIGNATURE.fullmatch(canary_signature) is not None
+                and not canary_signature.startswith("Heuristics.")
+                and type(expected_known_signatures) is int and expected_known_signatures >= 1):
+            canary = (canary_path, canary_signature, expected_known_signatures)
+        else:
+            canary_bad("canary_config_invalid")
+        if type(canary_path) is str and type(argv) is list:
+            hits = [i for i, a in enumerate(argv) if type(a) is str and a == canary_path]
+            if len(hits) == 1:
+                facts_argv = argv[:hits[0]] + argv[hits[0] + 1:]
+            else:
+                canary_bad("canary_not_in_argv")
+        else:
+            canary_bad("canary_not_in_argv")
+        if type(canary_path) is str and canary_path == expected_path:
+            canary_bad("canary_path_conflict")
+    facts = _argv_facts(facts_argv)
     if facts is None:
         reasons.append(("error", "invalid_command"))
         target, max_filesize = None, None
@@ -482,7 +562,10 @@ def map_scan_run(
         sha256_before=sha256_before, sha256_after=sha256_after, definitions_before=definitions_before,
         definitions_after=definitions_after, definitions_expected=definitions_expected, argv=argv,
         max_definitions_age_seconds=max_definitions_age_seconds,
-        clock=clock)
+        clock=clock, canary=canary)
+    if canary_given:
+        seen: list = []
+        reasons[:] = [r for r in reasons if not (r in seen or seen.append(r))]
     if not reasons:
         status = "clean"
     else:
@@ -494,7 +577,7 @@ def map_scan_run(
     if facts is not None and _valid_sha(sha256_before) and defs_sha is not None:
         try:
             verdict = ScanVerdict.from_run(scanner_id=scanner_id, source_sha256=sha256_before, status=status,
-                                           definitions_sha256=defs_sha, argv=argv)
+                                           definitions_sha256=defs_sha, argv=facts_argv)
         except ScanVerdictError:
             # No typed verdict can be built (e.g. invalid scanner_id), but a non-clean status already earned is
             # kept (an infected run stays 'infected' with its signature reason, verdict None); only a would-be

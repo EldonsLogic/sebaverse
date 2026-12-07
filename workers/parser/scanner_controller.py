@@ -63,7 +63,7 @@ from .scan_result_envelope import (
     ScanResultEnvelopeError,
     sign_scan_result,
 )
-from .scan_result_mapper import map_scan_run
+from .scan_result_mapper import DefinitionsSnapshot, map_scan_run
 from .scan_verdict import ScanVerdict
 
 __all__ = (
@@ -79,6 +79,15 @@ _EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 _ASCII_TOKEN_128 = re.compile(r"[\x21-\x7e]{1,128}")
 _MIN_KEY_BYTES = 32
 _MAX_KEY_BYTES = 4096
+_LAUNCH_BINDING_KEYS = frozenset(
+    {
+        "expected_path",
+        "canary_path",
+        "canary_signature",
+        "expected_known_signatures",
+        "definitions_created_at",
+    }
+)
 
 REASON_CODES: frozenset[str] = frozenset(
     {
@@ -208,6 +217,10 @@ class ScanRunRecord:
     controller passed to the runner. Fields are deliberately unvalidated: `map_scan_run` fails closed on anything
     malformed. `definitions_before/after` must be `DefinitionsSnapshot`s minted by `measure_definitions`.
     `input_size` is not used: the controller passes its own measured source size to the mapper.
+
+    `image_id`, `binary_sha256` and `docker_argv` (AUTH-042 P1, optional) are receipt facts from the bound launcher
+    (`tools/proofs/scanner_a3.py`); the controller does not check them, and they are not part of `scan_args_sha256`.
+    With a controller `launch_binding`, `expected_path` here is ignored in favour of the controller's own value.
     """
 
     invocation_id: object
@@ -223,6 +236,9 @@ class ScanRunRecord:
     claimed_sha256: object
     definitions_before: object
     definitions_after: object
+    image_id: object = None
+    binary_sha256: object = None
+    docker_argv: object = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -289,13 +305,25 @@ class ScannerController:
         "_last_wall",
         "_last_monotonic_ns",
         "_definitions_expected",
+        "_launch_binding",
     )
 
     def __init__(
-        self, *, supervisor_epoch: int, definitions_expected: Mapping[str, object] | None = None
+        self,
+        *,
+        supervisor_epoch: int,
+        definitions_expected: Mapping[str, object] | None = None,
+        launch_binding: Mapping[str, object] | None = None,
     ) -> None:
         """`definitions_expected` is the controller-owned pin ({"files": {name: sha256}}) used by
-        attest_scan_run; without it that path fails closed. It is never taken from a runner."""
+        attest_scan_run; without it that path fails closed. It is never taken from a runner.
+
+        `launch_binding` (AUTH-042 P1, optional) is controller-owned launcher configuration with exactly the keys
+        `expected_path`, `canary_path`, `canary_signature`, `expected_known_signatures` (exact int >= 1) and
+        `definitions_created_at` (the pinned definitions record's timestamp). When set, the mapper receives the
+        controller's `expected_path` (the record's is ignored) and the canary positive control, and both definitions
+        snapshots must carry exactly `definitions_created_at`. The canary and count are supporting evidence only,
+        not proof that every pinned definition loaded. Omitted means the earlier behaviour."""
         self._supervisor_epoch = _check_epoch_arg(supervisor_epoch)
         pin: dict[str, object] | None = None
         if definitions_expected is not None:
@@ -308,6 +336,22 @@ class ScannerController:
                 raise ScannerControllerError("invalid_argument")
             pin = {"files": dict(files)}
         self._definitions_expected = pin
+        binding: MappingProxyType[str, object] | None = None
+        if launch_binding is not None:
+            if type(launch_binding) not in (dict, MappingProxyType) or set(launch_binding) != _LAUNCH_BINDING_KEYS:
+                raise ScannerControllerError("invalid_argument")
+            copied = dict(launch_binding)
+            if (
+                any(
+                    type(copied[k]) is not str or not copied[k]
+                    for k in ("expected_path", "canary_path", "canary_signature", "definitions_created_at")
+                )
+                or type(copied["expected_known_signatures"]) is not int
+                or copied["expected_known_signatures"] < 1
+            ):
+                raise ScannerControllerError("invalid_argument")
+            binding = MappingProxyType(copied)
+        self._launch_binding = binding
         self._lock = threading.Lock()
         self._consumed_dispatches: set[str] = set()
         self._last_wall: datetime | None = None
@@ -382,6 +426,21 @@ class ScannerController:
                 raise ScannerControllerError(
                     "verdict_rejected", scan_status="error", scan_reasons=("invocation_mismatch",)
                 )
+            binding = self._launch_binding
+            positive_control: dict[str, object] = {}
+            expected_path = result.expected_path
+            if binding is not None:
+                expected_path = binding["expected_path"]
+                positive_control = {
+                    "canary_path": binding["canary_path"],
+                    "canary_signature": binding["canary_signature"],
+                    "expected_known_signatures": binding["expected_known_signatures"],
+                }
+                for snap in (result.definitions_before, result.definitions_after):
+                    if type(snap) is DefinitionsSnapshot and snap.created_at != binding["definitions_created_at"]:
+                        raise ScannerControllerError(
+                            "verdict_rejected", scan_status="error", scan_reasons=("definitions_created_at_unbound",)
+                        )
             outcome = None
             try:
                 outcome = map_scan_run(
@@ -391,7 +450,7 @@ class ScannerController:
                     stderr=result.stderr,
                     timed_out=result.timed_out,
                     argv=result.argv,
-                    expected_path=result.expected_path,
+                    expected_path=expected_path,
                     input_size=measured_bytes,
                     claimed_sha256=result.claimed_sha256,
                     sha256_before=result.sha256_before,
@@ -400,6 +459,7 @@ class ScannerController:
                     definitions_after=result.definitions_after,
                     definitions_expected=self._definitions_expected,
                     clock=now_after.timestamp,
+                    **positive_control,
                 )
             except Exception:
                 outcome = None
