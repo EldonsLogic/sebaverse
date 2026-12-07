@@ -177,17 +177,21 @@ def load_image(a2_dir, preflight_record, *, runner=None):
     loaded = runner(["docker", "load", "--input", str(archive)], capture_output=True, text=True, timeout=300)
     if loaded.returncode != 0:
         raise PreflightRefused("docker_load_failed")
-    found = re.findall(r"Loaded image(?: ID)?: (\S+)", loaded.stdout or "")
-    if len(found) != 1:
-        raise PreflightRefused("docker_load_output_not_understood")
-    inspected = runner(["docker", "image", "inspect", "--format", "{{.Id}}", found[0]],
-                       capture_output=True, text=True, timeout=60)
-    image_id = (inspected.stdout or "").strip()
-    if inspected.returncode != 0 or DIGEST_RE.fullmatch(image_id) is None:
-        raise PreflightRefused("image_unresolved")
-    names = [name for name, value in preflight_record["image_digests"].items() if value == image_id]
+    # Like the reviewed F2 import (run_postgres_smoke.load_derived_image), never parse `docker load` output: look up each
+    # digest verified from this archive. The containerd store addresses the image by its platform-manifest (or index)
+    # digest; the classic store by its config digest. Real F2 CI imports matched on the platform-manifest digest.
+    names = []
+    for name in ("platform_manifest_digest", "index_digest", "config_digest"):
+        target = preflight_record["image_digests"][name]
+        inspected = runner(["docker", "image", "inspect", "--format", "{{.Id}} {{.Os}} {{.Architecture}}", target],
+                           capture_output=True, text=True, timeout=60)
+        if inspected.returncode == 0 and (inspected.stdout or "").split() == [target, "linux", "amd64"]:
+            names.append(name)
     if not names:
         raise PreflightRefused("image_id_not_from_archive")
+    image_id = preflight_record["image_digests"][names[0]]
+    if _sha256_file(archive) != preflight_record.get("archive_sha256"):
+        raise PreflightRefused("archive_changed")
     return {"schema_version": 1, "authority": AUTHORITY, "image_id": image_id, "matches": names,
             "archive_sha256": preflight_record["archive_sha256"]}
 
@@ -195,7 +199,7 @@ def load_image(a2_dir, preflight_record, *, runner=None):
 PROBE = "backend/tests/ingestion/scanner_s2_probe.py"
 MIGRATE_TIMEOUT_SECONDS = 120
 PROBE_TIMEOUT_SECONDS = 600  # 120 s + 600 s leaves 180 s of the 15-minute step for pre-use, readiness and teardown
-GITHUB_NAMES = ("GITHUB_ACTIONS", "GITHUB_REF", "GITHUB_RUN_ATTEMPT")
+GITHUB_NAMES = ("GITHUB_ACTIONS", "GITHUB_REF", "GITHUB_RUN_ATTEMPT", "GITHUB_SHA")  # SHA: recorded in s2-summary.json
 
 
 def probe_commands(python, image_id, out_dir):

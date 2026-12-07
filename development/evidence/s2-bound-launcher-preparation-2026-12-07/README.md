@@ -54,8 +54,11 @@ byte-reproducible (`scanner-a3-run-47572788335.md`). The run therefore uses:
    **Known limit:** A2 recorded `embedded_inventory_inconclusive: true` (components statically embedded in the binaries
    are not fully inventoried). Preflight copies this flag into `preflight.json`; it does not refuse on it. The zero-severity
    result therefore does not cover embedded components.
-3. **Exact archive:** `load-image` re-hashes the archive, `docker load`s exactly it, and accepts the image ID only if it
-   equals that archive's index, platform-manifest or config digest.
+3. **Exact archive:** `load-image` re-hashes the archive, `docker load`s exactly it, and never parses the load output.
+   Like the reviewed F2 import (`run_postgres_smoke.load_derived_image`), it looks up each digest verified from the archive
+   (platform manifest, then index, then config) and accepts one only if `docker image inspect` returns that same digest as
+   `.Id` with `linux`/`amd64`. Under the containerd store this is the platform-manifest digest, as in every real F2 import
+   in committed evidence (`docker-import.json`). It re-hashes the archive afterwards.
 4. **Binaries:** the launcher's `prepare` copies the five binaries out of a created (never started) container and
    requires the A2 digests (`EXPECTED_BINARY_SHA256`).
 5. **ID used:** every scan uses that `sha256:` ID (never a tag), re-resolved before each scan.
@@ -85,8 +88,8 @@ build-and-preserve authorization.
    scan refuses. There is no override; a new authorized KEV refresh is needed.**
 4. Preflight refuses: recipe, archive, inspection, summary, SBOM, Grype-target or KEV mismatch.
 5. The PostgreSQL pre-use policy refuses (skeleton/F2 KEV end 2026-12-14T13:56:00Z).
-6. `docker load` output naming other than exactly one image, or an image ID that does not belong to the preflighted
-   archive; or an identity file not written by `load-image`.
+6. `docker load` fails, no digest verified from the preflighted archive resolves to itself as a `linux/amd64` image, the
+   archive changes during the load, or the identity file was not written by `load-image`.
 7. Binary digests differ from A2, or the image ID changes between scans.
 8. Any case outcome, spend-row count or gate state differs from expectation; fewer or more than 6 launch receipts, or a
    receipt with launcher errors; or any exception in the probe (recorded as `exception:<class>`). In every case, including

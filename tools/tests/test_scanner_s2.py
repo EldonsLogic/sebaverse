@@ -227,15 +227,22 @@ class PreflightTests(unittest.TestCase):
 
 
 class FakeDocker:
-    def __init__(self, image_id, load_rc=0):
-        self.image_id, self.load_rc, self.calls = image_id, load_rc, []
+    """`docker load` prints nothing the code relies on; `image inspect` resolves only `resolvable` digests, each to itself
+    (containerd store: platform-manifest/index digest; classic store: config digest)."""
+
+    def __init__(self, resolvable, load_rc=0, platform="linux amd64", load_stdout="Loaded image: something:else\n"):
+        self.resolvable, self.load_rc, self.platform, self.load_stdout = set(resolvable), load_rc, platform, load_stdout
+        self.calls = []
 
     def __call__(self, cmd, **_kw):
         self.calls.append(list(cmd))
         if cmd[:2] == ["docker", "load"]:
-            return subprocess.CompletedProcess(cmd, self.load_rc, f"Loaded image ID: {self.image_id}\n", "")
+            return subprocess.CompletedProcess(cmd, self.load_rc, self.load_stdout, "")
         if cmd[:3] == ["docker", "image", "inspect"]:
-            return subprocess.CompletedProcess(cmd, 0, self.image_id + "\n", "")
+            target = cmd[-1]
+            if target in self.resolvable:
+                return subprocess.CompletedProcess(cmd, 0, f"{target} {self.platform}\n", "")
+            return subprocess.CompletedProcess(cmd, 1, "", "No such image")
         raise AssertionError(f"unexpected docker call {cmd[:2]}")
 
 
@@ -245,44 +252,47 @@ class LoadImageTests(unittest.TestCase):
         self.addCleanup(self.fx.cleanup)
         self.record = s2.preflight(self.fx.dir, pin_path=PIN, now=NOW)
 
-    def test_loaded_id_must_be_a_digest_of_the_preflighted_archive(self):
-        for name, value in DIGESTS.items():
-            docker = FakeDocker(value)
-            out = s2.load_image(self.fx.dir, self.record, runner=docker)
-            self.assertEqual((out["image_id"], out["matches"]), (value, [name]))
-            self.assertEqual([c[:2] for c in docker.calls], [["docker", "load"], ["docker", "image"]])
-            self.assertFalse(any(c[:2] in (["docker", "run"], ["docker", "create"]) for c in docker.calls))
+    def test_containerd_store_resolves_the_platform_manifest_digest(self):
+        docker = FakeDocker([DIGESTS["platform_manifest_digest"], DIGESTS["index_digest"]])
+        out = s2.load_image(self.fx.dir, self.record, runner=docker)
+        self.assertEqual(out["image_id"], DIGESTS["platform_manifest_digest"])
+        self.assertEqual(out["matches"], ["platform_manifest_digest", "index_digest"])
+        self.assertFalse(any(c[:2] in (["docker", "run"], ["docker", "create"]) for c in docker.calls))
 
-    def test_foreign_image_id_refuses(self):
+    def test_classic_store_resolves_the_config_digest(self):
+        out = s2.load_image(self.fx.dir, self.record, runner=FakeDocker([DIGESTS["config_digest"]]))
+        self.assertEqual((out["image_id"], out["matches"]), (DIGESTS["config_digest"], ["config_digest"]))
+
+    def test_load_output_is_never_trusted(self):
+        for stdout in ("", "Loaded image ID: sha256:" + "8" * 64 + "\n", "Loaded image: a\nLoaded image: b\n"):
+            with self.subTest(stdout=stdout):
+                out = s2.load_image(self.fx.dir, self.record,
+                                    runner=FakeDocker([DIGESTS["platform_manifest_digest"]], load_stdout=stdout))
+                self.assertEqual(out["image_id"], DIGESTS["platform_manifest_digest"])
+
+    def test_no_archive_digest_resolves_refuses(self):
         with self.assertRaises(s2.PreflightRefused) as caught:
-            s2.load_image(self.fx.dir, self.record, runner=FakeDocker("sha256:" + "8" * 64))
+            s2.load_image(self.fx.dir, self.record, runner=FakeDocker(["sha256:" + "8" * 64]))
+        self.assertEqual(caught.exception.code, "image_id_not_from_archive")
+
+    def test_wrong_platform_refuses(self):
+        with self.assertRaises(s2.PreflightRefused) as caught:
+            s2.load_image(self.fx.dir, self.record,
+                          runner=FakeDocker([DIGESTS["platform_manifest_digest"]], platform="linux arm64"))
         self.assertEqual(caught.exception.code, "image_id_not_from_archive")
 
     def test_archive_changed_after_preflight_refuses_before_docker(self):
         (self.fx.dir / s2.ARCHIVE_NAME).write_bytes(b"swapped")
-        docker = FakeDocker(DIGESTS["index_digest"])
+        docker = FakeDocker([DIGESTS["index_digest"]])
         with self.assertRaises(s2.PreflightRefused) as caught:
             s2.load_image(self.fx.dir, self.record, runner=docker)
         self.assertEqual((caught.exception.code, docker.calls), ("archive_changed", []))
 
-    def test_more_than_one_loaded_image_refuses(self):
-        docker = FakeDocker(DIGESTS["index_digest"])
-        original = docker.__call__
-
-        def twice(cmd, **kw):
-            result = original(cmd, **kw)
-            if cmd[:2] == ["docker", "load"]:
-                result.stdout += "Loaded image ID: " + DIGESTS["config_digest"] + "\n"
-            return result
-        with self.assertRaises(s2.PreflightRefused) as caught:
-            s2.load_image(self.fx.dir, self.record, runner=twice)
-        self.assertEqual(caught.exception.code, "docker_load_output_not_understood")
-
     def test_failed_preflight_or_load_refuses(self):
         with self.assertRaises(s2.PreflightRefused):
-            s2.load_image(self.fx.dir, {"status": "refused"}, runner=FakeDocker(DIGESTS["index_digest"]))
+            s2.load_image(self.fx.dir, {"status": "refused"}, runner=FakeDocker([DIGESTS["index_digest"]]))
         with self.assertRaises(s2.PreflightRefused) as caught:
-            s2.load_image(self.fx.dir, self.record, runner=FakeDocker(DIGESTS["index_digest"], load_rc=1))
+            s2.load_image(self.fx.dir, self.record, runner=FakeDocker([DIGESTS["index_digest"]], load_rc=1))
         self.assertEqual(caught.exception.code, "docker_load_failed")
 
 
@@ -290,13 +300,14 @@ class FakeSmoke:
     """Stands in for the reviewed tools/run_postgres_smoke.py helpers; records calls, starts nothing."""
 
     def __init__(self, fail_on=None):
-        self.fail_on, self.commands, self.cleaned = fail_on, [], []
+        self.fail_on, self.commands, self.cleaned, self.envs = fail_on, [], [], []
 
     def verify_preuse(self):
         return {"image_runtime": None}, {"reference": "postgres@sha256:" + "4" * 64}
 
     def run(self, command, **kw):
         self.commands.append(list(command))
+        self.envs.append(dict(kw.get("env") or {}))
         if self.fail_on and self.fail_on in command:
             raise subprocess.CalledProcessError(1, command[:2])
         if command[:3] == ["docker", "network", "inspect"]:
@@ -326,7 +337,7 @@ class FakeSmoke:
 
 
 class RunProbeTests(unittest.TestCase):
-    GH = {"GITHUB_ACTIONS": "true", "GITHUB_REF": "refs/heads/" + REF, "GITHUB_RUN_ATTEMPT": "1"}
+    GH = {"GITHUB_ACTIONS": "true", "GITHUB_REF": "refs/heads/" + REF, "GITHUB_RUN_ATTEMPT": "1", "GITHUB_SHA": "c" * 40}
     IMAGE = "sha256:" + "6" * 64
 
     def setUp(self):
@@ -357,6 +368,8 @@ class RunProbeTests(unittest.TestCase):
         for flag in ("--read-only", "--cap-drop", "ALL", "--memory", "512m", "--pull=never", "no-new-privileges"):
             self.assertIn(flag, pg)
         self.assertEqual((report["status"], smoke.cleaned), ("pass", [("cid", pg[pg.index("--network") + 1])]))
+        probe_env = smoke.envs[smoke.commands.index(workload[1])]
+        self.assertEqual(probe_env["GITHUB_SHA"], "c" * 40)  # the probe records the commit under test
         saved = (self.out / "postgres-teardown.json").read_text()
         self.assertNotIn("POSTGRES_PASSWORD", saved)
 
