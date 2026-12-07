@@ -68,6 +68,8 @@ native-speaker review.
 - **What actually checks conservation.** A learner can reach 50 on item 2 by subtracting the jar alone, without thinking
   about conservation, so the prediction step does not by itself show conservation. Only the reason step (item 3) checks
   it, and it tests recognising the explained reason, not producing it.
+- **Reason step answerable by elimination:** item 1 feedback rules out option c, and item 2 feedback (correct or
+  incorrect) contradicts option a. See [reason-exposure-check.md](reason-exposure-check.md).
 - No educator or native-speaker review; the content is not educator-approved.
 - Melting feedback a does not address option a's phrase "الفرق صغير مش باين" (a note left for the educator review).
 - The picker body copy is now plural ("أسئلة"), which is also shown for fractions, a lesson with one independent

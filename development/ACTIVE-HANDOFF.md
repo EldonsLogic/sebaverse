@@ -134,4 +134,40 @@ Restart snapshot. Historical checkpoints are in Git history and `development/evi
 - **AUTH-054 (7 Dec): enquiry drafted, not sent; HELD under AUTH-055.** `development/evidence/clamav-definitions-rights-assessment-2026-12-07/enquiry-draft.md`. Proposed recipient `clamav-users@lists.clamav.net` (official contact page's general-enquiry route; public archive; no private licensing contact published). Skeleton CI: run 47863319083 on `ded4a61a` was **cancelled** by the workflow's `cancel-in-progress` concurrency when `d2f105dc` was pushed to the same branch (cancelled during "Identify actual patched system libpq chain…"); it is not a pass. Run 47863822110 on `d2f105dc` (which contains `ded4a61a`): **success**; Foundation 47863821560 and Dependency readiness 47863821626 success. Holds and the full scanner checklist unchanged. Held by the founder under AUTH-055; no send or subscription.
 - **AUTH-055 (7 Dec): refocus on the tutoring journey.** ClamAV enquiry held (no subscribe/send/purchase/paid services). Branch `codex/tutoring-journey-2026-12-07` (from `094190a7`). Connected alpha re-verified (15 backend tests, reviewed bundle hashes reproduced, 34/34 browser smoke, manual walk-through); all five journey elements present. Read-only gap analysis (explorer agent): core state machine/grader/ledger subject-neutral, alpha wrapper hard-codes the lesson; AUTH-023 source frozen. Proposal for the next decision: `development/evidence/tutoring-journey-next-step-2026-12-07.md` §3 (AUTH-056, not authorized). No product source changed. Local helper `.claude/launch.json` (attach to 5175) is uncommitted. The alpha server was left running on `127.0.0.1:5175` from this session for the founder to try; a second `make alpha-serve` fails on the fixed port until that process is stopped. First records checkpoint `8e72b601` (remote verified).
 - **AUTH-056 (7 Dec): content-driven alpha BUILT.** Branch `codex/content-driven-alpha-2026-12-07`: code `b65bd597`, records `53983206` and a later records fix-up (see `git log`). Code review corrections re-checked VERIFIED WITH NOTES. Correction cycles: content 1/2, code 1/2. On the final build (`index-DKIOUPAN.js`): browser smoke 94/94, manual walk of both lessons, test-alpha 121, backend 2133/56, tools 713, doc checks 0. CI on `c7702c72` and `05727716`: 3/3 success; on later SHAs see WORK-LOG. No agents running. Ownership released. The alpha server was left running on 127.0.0.1:5175 (a session background task; restart with `make alpha-build && make alpha-serve`). `.claude/launch.json` is uncommitted. Next: founder decision (educator/native-speaker review, phone layout of text choices, item 2 design, merge path). Evidence `development/evidence/content-driven-alpha-2026-12-07/README.md`.
-- **AUTH-057 (7 Dec): refinements DONE** on `codex/alpha-refinements-2026-12-07` (from the preserved AUTH-056 checkpoint `15c93391`; final SHA and CI in WORK-LOG). Melting v2 is three steps (guided choice, numeric prediction with no give-away, reason choice); choices stack on phones, and reason choices stack at every width. Content review (AI) R1 ACCEPT WITH CORRECTIONS, then R2 VERIFIED WITH NOTES; code review (AI) ACCEPT WITH CORRECTIONS, 0 blocking, corrections applied and mutation-checked. Correction cycles: content 1/2, code 2/2 (stacking amendment, then review corrections). Results: test-alpha 155, backend 2167/56, browser smoke 134/134 on `index-P30VjR26.js`, tools 713, doc checks 0. No agents running. The server was left running on 127.0.0.1:5175 (session task; restart: `make alpha-build && make alpha-serve`). Evidence `development/evidence/alpha-refinements-2026-12-07/README.md`. Next: founder decision (educator and native-speaker review, merge path).
+- **AUTH-057 (7 Dec): refinements DONE; checkpoint `56e25c392a1b8184cdc737ba6ad6096be63eef9a` (keep intact). No further implementation is authorized; awaiting founder product feedback.**
+  - **Branch:** `codex/alpha-refinements-2026-12-07`, from the preserved AUTH-056 checkpoint `15c933916bb0bcdbc016c9a17a78e06886748b62`.
+    - Last code commit: `2b5cc54ddeb19e1d5a4a5901f5a6d98829e40951`.
+    - Later commits are records only.
+    - Unmerged; PR 40 is unmerged.
+  - **Final CI on `56e25c39`:** Foundation 47899504946, Dependency readiness 47899505994 and Local skeleton 47899505903, all success.
+  - **CI on code `2b5cc54d`:** Foundation 47897869437, Dependency readiness 47897869460 and Local skeleton 47897869663, all success.
+  - **Cancelled skeleton runs** (concurrency, not passes): 47896002965 (`cc81be28`) and 47896757799 (`4852fc39`).
+  - **Start the alpha** (repo root, Node 24.22.3 at `work/demo-toolchain/24.22.3/node`, `backend/.venv`):
+    - `make test-alpha`, then `make alpha-build`, then `make alpha-serve`.
+    - Open http://127.0.0.1:5175/. Only one server can use port 5175, so stop any earlier one first.
+    - Browser checks: `work/demo-toolchain/24.22.3/node tools/browser/alpha-smoke.mjs` against the running server.
+    - Details: `development/CONNECTED-ALPHA.md`.
+  - **Results:** test-alpha 155, backend 2167/56 skipped, browser smoke 134/134 on `index-P30VjR26.js` / `index-C5coblj_.css`, tools 713, doc checks exit 0.
+  - **Correction allowance:**
+    - code **2 of 2 used (exhausted)**: the reason-stacking amendment, then the code-review corrections;
+    - content 1 of 2 used.
+    - Any further change needs a new founder authorization.
+  - **Unapplied code-review notes** (re-check VERIFIED WITH NOTES; not applied because code cycles are exhausted):
+    1. The `len(events) != total` clause of the summary guard is untested; only the `applied_event_count` clause is mutation-covered. There is no learner impact. The clause can trip only if the ledger skips an event, which the covered clause also catches. The risk is that a future refactor deletes it unnoticed.
+    2. Smoke pass B hard-codes `'a'` as the wrong reason option, and a comment still says "reason b". There is no current impact. If content moved the correct reason to `a`, pass B would fail loudly (a false failure, never a false pass), and the comment misleads readers.
+  - **Limitations:**
+    - Reviews are AI only; there is no educator or native-speaker review, and the content is not educator-approved.
+    - Item 2 can be answered by subtraction alone.
+    - **Item 3 can be answered by elimination:**
+      - every item 1 feedback says no new substance forms, which rules out c;
+      - item 2's correct and incorrect feedback state "كتلة المية … بتساوي/زيها بالظبط", which contradicts a;
+      - no response states option b's reason;
+      - the explanation card is hidden during items 2 and 3.
+
+      So a correct reason answer means recognition and acceptance, not independent explanation. Analysis: `development/evidence/alpha-refinements-2026-12-07/reason-exposure-check.md`.
+    - Sessions live in memory only, for 30 minutes, with no accounts or AI calls.
+    - Not an F3 or F4 pass.
+    - The KEV pin expires 2026-12-14T13:56Z.
+    - The scanner is unqualified, and the ClamAV enquiry is held.
+  - **Evidence:** `development/evidence/alpha-refinements-2026-12-07/README.md`.
+  - **State at handover:** no agents running. The server was left running on 127.0.0.1:5175 as a session background task; restart with the steps above.
