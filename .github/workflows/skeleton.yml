@@ -80,14 +80,10 @@ jobs:
       - name: Record all advisory reports without starting database
         run: |
           python3 tools/security/check_reports.py --capture-scans
-          python3 - <<'PY'
-          from pathlib import Path
-          import urllib.request
-          url='https://raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json'
-          with urllib.request.urlopen(url,timeout=60) as response:
-              Path('work/f2-security/kev.json').write_bytes(response.read())
-          PY
+          cp development/evidence/kev-pin-initial-2026-12-07/raw/source-1.bytes work/f2-security/kev.json
       - name: Enforce native/image pre-use policy
+        env:
+          SEBAVERSE_KEV_PIN: infra/security/kev-pin.json
         run: python3 tools/security/check_reports.py --scope synthetic-ci
       - name: Real PostgreSQL migration, readiness and teardown smoke
         run: env -u LD_LIBRARY_PATH -u LD_PRELOAD -u LD_AUDIT SEBAVERSE_SECURITY_SCOPE=synthetic-ci python3 tools/run_postgres_smoke.py

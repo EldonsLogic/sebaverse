@@ -261,3 +261,17 @@ Founder authorized (chat, 7 December 2026):
   - A1 and the fetch script are on branch `codex/kev-pin-a1-no-fetch-2026-12-07` (AI-reviewed: ACCEPT WITH CORRECTIONS; corrections applied).
   - The A2/A2b patches are presented in `development/evidence/kev-pin-a2-workflow-proposal-2026-12-07/` and not applied.
   - Pushes ran only the standard CI, which includes `skeleton`'s pre-existing live KEV download.
+
+## AUTH-045 — Implement and push A2 and A2b together, 7 December 2026
+Founder authorized (chat, 7 December 2026):
+- **A2 and A2b together:** implement and push them, subject to review of the actual patches, with A1 as their prerequisite.
+  - The proof workflows supply the committed pin and catalog.
+  - `skeleton`'s live KEV download is replaced with the same hash-verified bytes.
+  - No network fallback.
+- **Before pushing:**
+  - verify the effective expiry in every affected consumer, and resolve the 11 versus 14 December discrepancy without weakening any age or expiry check;
+  - check the A1 branch CI and investigate any failures;
+  - get an independent review of the combined diff, and run the relevant local tests, including malformed catalog bytes that match a synthetic pin.
+- **CI allowed:** the ordinary `foundation`, `dependencies` and `skeleton` runs this push and its PR updates cause, within no-spend limits. Confirm the updated `skeleton` has no live KEV fetch; do not claim the whole CI run is network-free.
+- **Not authorized:** reserved proof runs, candidate experiments, scanner qualification, a fresh KEV download, a recurring schedule, registry admission or threshold changes. Do not touch consumed trigger refs.
+- **PR:** open or update a PR targeting the PR 40 branch. Do not merge it or PR 40. Follow CI to completion, record results, update the handover, verify the remote SHA and stop with a merge recommendation.

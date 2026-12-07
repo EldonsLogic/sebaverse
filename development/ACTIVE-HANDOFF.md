@@ -39,11 +39,12 @@ Restart snapshot. Historical checkpoints are in Git history and `development/evi
   - Review: AI (Claude Opus 5.5), ACCEPT WITH CORRECTIONS, 0 blocking. Corrections 1–5 applied and mutation-checked. Verification by a second AI agent is recorded in WORK-LOG.
   - Tests: tools 665 OK; KEV tests on py3.12 OK; ingestion 1322/56 skipped; backend 1789/57; doc checks exit 0.
   - Proof workflows still call `summarize-scan` without `--kev-pin`/`--kev-json`, so they would refuse (fail-closed). They run only on consumed reserved refs.
-- **A2/A2b pending decision:** `development/evidence/kev-pin-a2-workflow-proposal-2026-12-07/README.md` holds the exact patches and the trigger analysis.
-  - A2 is dormant: the edited proof workflows don't run, but the push runs the standard CI.
-  - A2b is an activation: the patched skeleton runs on that push and on every later push, and turns CI red at pin expiry.
-  - `skeleton` still downloads KEV live on every push (pre-existing).
-- **Next:** a founder decision on A2, then separately on A2b. No agents running.
+- **AUTH-045 in progress (7 Dec):** A2 and A2b are applied on the same branch: the `.github` diff equals the reviewed patches, and `on:` blocks are unchanged.
+  - The proof workflows pass `--kev-pin`/`--kev-json`, and `skeleton` copies the committed bytes and sets `SEBAVERSE_KEV_PIN` on the policy step. No live KEV download remains.
+  - New `tools/tests/test_kev_consumers.py` covers the workflow guards, effective expiry per consumer and malformed-but-pinned bytes.
+  - Effective acceptance: proof consumers until 2026-12-11T18:49:17.5459Z; skeleton/F2 until 2026-12-14T11:21:00Z (pin expiry). After that date `skeleton` fails on branches containing A2b until a refresh lands.
+  - Local: tools 672 OK, KEV tests on py3.12 OK, ingestion 1322, backend 1789, doc checks exit 0.
+  - Next: independent review, then push, PR into the PR 40 branch, and follow CI. Do not merge.
 - **Do not** reuse a consumed ref, activate E1b or native probes, merge held PRs, change pins/thresholds/bindings/approved-assets.json, install or run anything native, or claim a scanner or parser is qualified, without a new authorization.
 - **Next action:** founder decision on E1a recommendation (Option A recommended: hold E1b on musllinux wheel, do zero-auth software work — KEV-provenance control + scan-verdict controller — and evaluate Wolfi/manylinux or wait for rebuilt wheel; Option B: diagnostic E1b scan-only after KEV-control/builder prep; Option C: stop parser image work). Read `development/NEXT-AGENT-PROMPT.md`.
 

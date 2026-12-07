@@ -334,11 +334,7 @@ class InitialRealPinTests(unittest.TestCase):
         for name in ("PIN_TTL", "DEFAULT_PIN", "PIN_MAX_AGE", "REFRESH"):
             self.assertNotIn(name, src)
 
-    def test_no_workflow_activates_the_pin(self):
-        for wf in (ROOT / ".github" / "workflows").glob("*.y*ml"):
-            text = wf.read_text()
-            self.assertNotIn("kev-pin.json", text, wf.name)
-            self.assertNotIn("SEBAVERSE_KEV_PIN", text, wf.name)
+    # AUTH-045 activated the pin in workflows (A2/A2b); the workflow guards moved to test_kev_consumers.py.
 
 
 

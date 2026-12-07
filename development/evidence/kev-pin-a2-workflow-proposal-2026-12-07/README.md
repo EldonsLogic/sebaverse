@@ -1,6 +1,6 @@
 # A2 / A2b workflow patches and their execution consequences (for founder decision, 7 December 2026)
 
-Status: **proposal only.** The patches are stored as text (`*.patch.txt`) and have **not** been applied. No file under
+Status: **applied under AUTH-045 (section 5).** Originally a proposal only: The patches are stored as text (`*.patch.txt`) and have **not** been applied. No file under
 `.github/` was changed, no workflow was run on purpose, and nothing is scheduled.
 
 The patches assume A1 (branch `codex/kev-pin-a1-no-fetch-2026-12-07`), whose `summarize-scan` takes `--kev-json` and
@@ -78,3 +78,47 @@ arguments.
    ties all CI on affected branches to the 7-day refresh cadence.
 3. Whether to stop the existing `skeleton` live KEV download by a different route if A2b is declined. Options: drop
    the KEV download and the KEV check from synthetic-ci, or keep it as the documented status quo.
+
+## 5. Applied under AUTH-045 (7 December 2026) and effective expiry per consumer
+
+The founder authorized implementing A2 and A2b together, with A1 as their prerequisite, and authorized the ordinary
+`foundation`, `dependencies` and `skeleton` runs this push and its PR updates cause. Applied changes:
+- The working-tree `.github` diff equals the two patches above, exactly (sorted line comparison).
+- `on:` blocks are unchanged.
+- No consumed trigger ref was touched.
+
+Guard tests: `tools/tests/test_kev_consumers.py`.
+- They require that no workflow names a KEV URL and that `skeleton.yml` has no `urlopen`, cisagov, curl or wget KEV
+  download.
+- Every `summarize-scan` and the parser `scan-gate` must pass `--kev-pin infra/security/kev-pin.json`, and every
+  `--kev-json` or `cp` source must hash to the pin.
+- `SEBAVERSE_KEV_PIN` must be set once, on the policy step only.
+- The reserved triggers must be exactly as listed.
+- Mutation checks: reverting A2b, or dropping `--kev-json`, fails these tests.
+
+**Effective acceptance end (resolves the 11 versus 14 December records).** Both dates are correct; they belong to
+different consumers. No check was weakened.
+
+| Consumer | Checks applied | Accepts the committed pin until | Then refuses with |
+|---|---|---|---|
+| Proof `summarize-scan` (scanner_alpine, postgres_option_c, parser_debian) | pin digest; `fetched_at` ≤ 7 d; `dateReleased` ≤ 7 d; pin expiry | **2026-12-11T18:49:17.5459Z** (dateReleased + 7 d) | `dateReleased is stale` |
+| Parser `scan-gate` (re-verifies the saved record and bytes) | same as above | **2026-12-11T18:49:17.5459Z** | `dateReleased is stale` |
+| F2 `check_reports.py` in `skeleton` (A2b) | pin digest and parse; pin expiry; `dateReleased` ≤ 30 d | **2026-12-14T11:21:00Z** (`pin_expires_at`; the 30-day limit would be 2027-01-03) | `kev_pin_expired` |
+| Refresh review (`load_kev_pin`, `review_pin_change`) | no clock | not time-limited | — |
+
+Probed with the real pin and bytes at ±1 µs around each boundary, offline. This is locked in by
+`EffectiveExpiry` in `test_kev_consumers.py`, which derives the boundaries from the pin. **Consequence:** from
+2026-12-14T11:21:00Z, every `skeleton` run on any branch containing A2b fails until an authorized refresh lands. The
+proof consumers already refuse from 2026-12-11T18:49Z.
+
+**The CI is not network-free.** `skeleton` no longer downloads KEV, but it still uses the network for:
+- checkout and the setup actions (Python, Node, uv);
+- `npm install` and `uv sync` from their registries;
+- `apt-get update`;
+- `tools/security/download_ci_native.py`;
+- Grype's vulnerability database;
+- `playwright install` (Chromium);
+- the artifact upload.
+
+`foundation` and `dependencies` also install packages. Only the KEV download was removed.
+

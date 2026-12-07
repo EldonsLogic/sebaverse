@@ -79,9 +79,9 @@ jobs:
       - name: Grype scan and unchanged-threshold summary with CISA KEV
         run: |
           .local/security-tools/grype "sbom:$P22/evidence/image-sbom.json" -o json --file "$P22/evidence/image-cves.json"
-          python3 -B tools/proofs/parser_debian.py summarize-scan --sbom "$P22/evidence/image-sbom.json" --cves "$P22/evidence/image-cves.json" --archive "$P22/build-a/image.oci.tar" --inspection "$P22/evidence/inspection.json" --manifest workers/parser/image/manifest.json --out "$P22/evidence/scan-summary.json"
+          python3 -B tools/proofs/parser_debian.py summarize-scan --sbom "$P22/evidence/image-sbom.json" --cves "$P22/evidence/image-cves.json" --archive "$P22/build-a/image.oci.tar" --inspection "$P22/evidence/inspection.json" --manifest workers/parser/image/manifest.json --out "$P22/evidence/scan-summary.json" --kev-pin infra/security/kev-pin.json --kev-json development/evidence/kev-pin-initial-2026-12-07/raw/source-1.bytes
       - name: Scan gate (all inputs pass and bind the same image digest)
-        run: python3 -B tools/proofs/parser_debian.py scan-gate --archive "$P22/build-a/image.oci.tar" --inspection "$P22/evidence/inspection.json" --syft-check "$P22/evidence/syft-check.json" --components "$P22/evidence/components.json" --scan-summary "$P22/evidence/scan-summary.json" --out "$P22/evidence/gate.json"
+        run: python3 -B tools/proofs/parser_debian.py scan-gate --archive "$P22/build-a/image.oci.tar" --inspection "$P22/evidence/inspection.json" --syft-check "$P22/evidence/syft-check.json" --components "$P22/evidence/components.json" --scan-summary "$P22/evidence/scan-summary.json" --out "$P22/evidence/gate.json" --kev-pin infra/security/kev-pin.json
       - name: Load the exact scanned archive and verify docker identity (no container)
         run: python3 -B tools/proofs/parser_debian.py load-verify --archive "$P22/build-a/image.oci.tar" --gate "$P22/evidence/gate.json" --out "$P22/evidence/load-verify.json"
       - name: Gated bounded candidate run P1-P4 (restricted, network none, stop at first failure)
