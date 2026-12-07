@@ -491,6 +491,17 @@ class SecurityReportPolicyTests(unittest.TestCase):
         self.assertEqual(stored, approved)
         self.assertEqual(pin["reference"], approved["image_reference"])
 
+    def test_smoke_replay_needs_the_same_kev_pin_env_as_the_policy_step(self):
+        # AUTH-045 A2b: skeleton's policy step and smoke step must both carry SEBAVERSE_KEV_PIN; the pin file is
+        # bound into input_hashes, so a replay without it no longer matches the approved snapshot.
+        self.assert_pass()
+        pin_env = os.environ.pop("SEBAVERSE_KEV_PIN")
+        with self.assertRaisesRegex(ValueError, "no longer passes"):
+            self.runner().verify_preuse(self.root)
+        os.environ["SEBAVERSE_KEV_PIN"] = pin_env
+        stored, _pin = self.runner().verify_preuse(self.root)
+        self.assertIn(str(self.kev_pin_path), stored["input_hashes"])
+
     def test_runner_invalidates_each_changed_source_and_policy_input(self):
         self.assert_pass()
         runner = self.runner()

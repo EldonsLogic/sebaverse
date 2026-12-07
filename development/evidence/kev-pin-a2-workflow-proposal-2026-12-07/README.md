@@ -1,6 +1,7 @@
 # A2 / A2b workflow patches and their execution consequences (for founder decision, 7 December 2026)
 
-Status: **applied under AUTH-045 (section 5).** Originally a proposal only: The patches are stored as text (`*.patch.txt`) and have **not** been applied. No file under
+Status: **applied under AUTH-045 (section 5).** The next sentence is the original proposal-time wording, kept
+as written and now superseded: The patches are stored as text (`*.patch.txt`) and have **not** been applied. No file under
 `.github/` was changed, no workflow was run on purpose, and nothing is scheduled.
 
 The patches assume A1 (branch `codex/kev-pin-a1-no-fetch-2026-12-07`), whose `summarize-scan` takes `--kev-json` and
@@ -83,7 +84,16 @@ arguments.
 
 The founder authorized implementing A2 and A2b together, with A1 as their prerequisite, and authorized the ordinary
 `foundation`, `dependencies` and `skeleton` runs this push and its PR updates cause. Applied changes:
-- The working-tree `.github` diff equals the two patches above, exactly (sorted line comparison).
+- A2 is applied exactly as `a2-proof-workflows.patch.txt`.
+- A2b is applied as **`a2b-skeleton-v2.patch.txt`**, which differs from the first `a2b-skeleton.patch.txt` (kept as
+  reviewed). The independent pre-push review found a **blocking defect** in the first version.
+  - The policy step binds the pin file into `preuse-result.json` `input_hashes`.
+  - The PostgreSQL smoke step's `verify_preuse` re-runs `evaluate()` and requires identical `input_hashes`.
+  - With the pin only on the policy step, the smoke step would have failed on the first push.
+  - v2 sets the same step-level `SEBAVERSE_KEV_PIN` on the smoke step. This is guarded by `WorkflowGuards` (pin on
+    exactly those two steps, never job-wide) and by the replay regression test
+    `test_smoke_replay_needs_the_same_kev_pin_env_as_the_policy_step` in `test_security_reports.py`.
+  - Section 3's statement that the pin "does not reach the PostgreSQL smoke step" is superseded by v2.
 - `on:` blocks are unchanged.
 - No consumed trigger ref was touched.
 
@@ -92,7 +102,7 @@ Guard tests: `tools/tests/test_kev_consumers.py`.
   download.
 - Every `summarize-scan` and the parser `scan-gate` must pass `--kev-pin infra/security/kev-pin.json`, and every
   `--kev-json` or `cp` source must hash to the pin.
-- `SEBAVERSE_KEV_PIN` must be set once, on the policy step only.
+- `SEBAVERSE_KEV_PIN` must be set on exactly the policy and smoke steps (step-level, not job-wide).
 - The reserved triggers must be exactly as listed.
 - Mutation checks: reverting A2b, or dropping `--kev-json`, fails these tests.
 
@@ -103,7 +113,7 @@ different consumers. No check was weakened.
 |---|---|---|---|
 | Proof `summarize-scan` (scanner_alpine, postgres_option_c, parser_debian) | pin digest; `fetched_at` ≤ 7 d; `dateReleased` ≤ 7 d; pin expiry | **2026-12-11T18:49:17.5459Z** (dateReleased + 7 d) | `dateReleased is stale` |
 | Parser `scan-gate` (re-verifies the saved record and bytes) | same as above | **2026-12-11T18:49:17.5459Z** | `dateReleased is stale` |
-| F2 `check_reports.py` in `skeleton` (A2b) | pin digest and parse; pin expiry; `dateReleased` ≤ 30 d | **2026-12-14T11:21:00Z** (`pin_expires_at`; the 30-day limit would be 2027-01-03) | `kev_pin_expired` |
+| F2 `check_reports.py` in `skeleton` (A2b; policy step and the smoke step's replay) | pin digest and parse; pin expiry; `dateReleased` ≤ 30 d | **2026-12-14T11:21:00Z** (`pin_expires_at`; the 30-day limit would be 2027-01-03) | `kev_pin_expired` |
 | Refresh review (`load_kev_pin`, `review_pin_change`) | no clock | not time-limited | — |
 
 Probed with the real pin and bytes at ±1 µs around each boundary, offline. This is locked in by

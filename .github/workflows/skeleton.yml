@@ -86,6 +86,8 @@ jobs:
           SEBAVERSE_KEV_PIN: infra/security/kev-pin.json
         run: python3 tools/security/check_reports.py --scope synthetic-ci
       - name: Real PostgreSQL migration, readiness and teardown smoke
+        env:
+          SEBAVERSE_KEV_PIN: infra/security/kev-pin.json
         run: env -u LD_LIBRARY_PATH -u LD_PRELOAD -u LD_AUDIT SEBAVERSE_SECURITY_SCOPE=synthetic-ci python3 tools/run_postgres_smoke.py
       - name: Browser runtime for authored local UI checks
         run: node tools/browser/node_modules/playwright/cli.js install --with-deps chromium

@@ -38,6 +38,7 @@ def _load(name, path):
 kp = _load("kev_provenance", ROOT / "tools/proofs/kev_provenance.py")
 poc = _load("kev_consumers_poc", ROOT / "tools/proofs/postgres_option_c.py")
 cr = _load("kev_consumers_check_reports", ROOT / "tools/security/check_reports.py")
+sa = _load("kev_consumers_scanner_alpine", ROOT / "tools/proofs/scanner_alpine.py")
 fx = _load("kev_pin_fixture", ROOT / "tools/tests/kev_pin_fixture.py")
 
 F2_RELEASE_MAX = timedelta(days=30)  # check_reports.evaluate: fresh(kev dateReleased, ..., timedelta(days=30))
@@ -77,10 +78,16 @@ class WorkflowGuards(unittest.TestCase):
         m = re.search(r"^\s*cp (\S+) work/f2-security/kev\.json$", sk, re.M)
         self.assertIsNotNone(m)
         self.assertEqual(hashlib.sha256((ROOT / m.group(1)).read_bytes()).hexdigest(), self.pin.sha256)
-        # the pin is set on the policy step only, not job-wide (keeps the smoke step's evaluate() unchanged)
-        step = re.search(r"- name: Enforce native/image pre-use policy\n((?:\s{8,}.*\n)+)", sk)
-        self.assertIn(f"SEBAVERSE_KEV_PIN: {PIN_REL}", step.group(1))
-        self.assertEqual(sk.count("SEBAVERSE_KEV_PIN"), 1)
+        # The same pin must reach both evaluate() calls: the policy step writes preuse-result.json (binding the pin
+        # file into input_hashes) and the smoke step's verify_preuse re-runs evaluate() and requires identical
+        # input_hashes. Step-level env on exactly those two steps; never job-wide.
+        for name in ("Enforce native/image pre-use policy", "Real PostgreSQL migration, readiness and teardown smoke"):
+            step = re.search(re.escape(f"- name: {name}") + r"\n((?:\s{8,}.*\n)+)", sk)
+            self.assertIsNotNone(step, name)
+            self.assertIn(f"SEBAVERSE_KEV_PIN: {PIN_REL}", step.group(1), name)
+        self.assertEqual(sk.count("SEBAVERSE_KEV_PIN"), 2)
+        job_env = re.search(r"^    env:\n((?:\s{6}\S.*\n)+)", sk, re.M)
+        self.assertNotIn("SEBAVERSE_KEV_PIN", job_env.group(1) if job_env else "")
 
     def test_no_workflow_names_a_kev_url(self):
         for name, text in self.texts.items():
@@ -180,7 +187,9 @@ class MalformedPinnedBytes(unittest.TestCase):
                        "count": 600, "vulnerabilities": [{"cveID": "NOT-A-CVE"}] * 600}
         return {
             "not json": b"\x00not json",
-            "duplicate keys": b'{"catalogVersion": "1", "catalogVersion": "2"}',
+            # a complete, otherwise valid catalog whose only defect is a duplicated key
+            "duplicate keys": json.dumps({**valid_shape, "vulnerabilities": [{"cveID": "CVE-2025-1000"}] * 1}
+                                         ).encode().replace(b'"count": 600', b'"count": 1, "count": 1'),
             "bad cveID": json.dumps(valid_shape).encode(),
             "count mismatch": json.dumps({**valid_shape, "count": 5}).encode(),
         }
@@ -194,10 +203,17 @@ class MalformedPinnedBytes(unittest.TestCase):
                 sbom.write_text(json.dumps({"artifacts": [{"name": "x", "version": "1", "type": "apk"}]}))
                 cves.write_text(json.dumps({"matches": [], "descriptor": {"name": "grype"}}))
                 out.parent.mkdir()
-                with self.assertRaises(ValueError) as ctx:
-                    poc.summarize_scan(sbom, cves, out, kev_bytes=raw, kev_pin=pin)
-                self.assertNotIn("kev_digest_mismatch", str(ctx.exception))  # digest matched; content refused
-                self.assertEqual(list(out.parent.iterdir()), [])  # no summary, no kev.json
+                # postgres_option_c and scanner_alpine (parser_debian delegates to scanner_alpine.summarize_scan)
+                for summarize in (poc.summarize_scan, sa.summarize_scan):
+                    with self.assertRaises(ValueError) as ctx:
+                        summarize(sbom, cves, out, kev_bytes=raw, kev_pin=pin)
+                    self.assertNotIn("kev_digest_mismatch", str(ctx.exception))  # digest matched; content refused
+                    self.assertEqual(list(out.parent.iterdir()), [])  # no summary, no kev.json
+
+    def test_duplicate_key_case_fails_only_on_the_duplicate(self):
+        with self.assertRaisesRegex(ValueError, "(?i)duplicate"):
+            kp.parse_kev_bytes(self.cases()["duplicate keys"], source_url=poc.KEV_URL,
+                               fetched_at=fx.stamp(datetime.now(timezone.utc)), min_count=1)
 
     def test_f2_refuses(self):
         now = datetime.now(timezone.utc)
