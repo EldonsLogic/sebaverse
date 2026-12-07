@@ -1529,16 +1529,27 @@ def authority_bridge_checks():
         print('ingestion_probe_case:scan-invocation-spend-1-restart', file=sys.stderr, flush=True)
         # 1. A spend survives a new bridge and gate: same claim re-registered and re-released, replay refused.
         gate_a, authority_a = bridge()
+        print('ingestion_probe_case:scan-invocation-spend-1-step-1', file=sys.stderr, flush=True)
         case, claim, source = spend_ready(authority_a)
+        print('ingestion_probe_case:scan-invocation-spend-1-step-2', file=sys.stderr, flush=True)
         result = _claim_result(claim, digest)
+        print('ingestion_probe_case:scan-invocation-spend-1-step-3', file=sys.stderr, flush=True)
         assert present(authority_a, claim, result) == 'ok'
+        print('ingestion_probe_case:scan-invocation-spend-1-step-4', file=sys.stderr, flush=True)
         assert gate_a._dispatches[str(claim.dispatch_id)].clean_scan is not None and spends(claim.dispatch_id) == 1
+        print('ingestion_probe_case:scan-invocation-spend-1-step-5', file=sys.stderr, flush=True)
         gate_b, authority_b = bridge()
+        print('ingestion_probe_case:scan-invocation-spend-1-step-6', file=sys.stderr, flush=True)
         register(case, authority_b, claim)
+        print('ingestion_probe_case:scan-invocation-spend-1-step-7', file=sys.stderr, flush=True)
         release(authority_b, claim, source, [])
+        print('ingestion_probe_case:scan-invocation-spend-1-step-8', file=sys.stderr, flush=True)
         calls_b = counting(gate_b)
+        print('ingestion_probe_case:scan-invocation-spend-1-step-9', file=sys.stderr, flush=True)
         assert present(authority_b, claim, result) == 'invalid_argument'
+        print('ingestion_probe_case:scan-invocation-spend-1-step-10', file=sys.stderr, flush=True)
         assert calls_b == [] and gate_b._dispatches[str(claim.dispatch_id)].clean_scan is None
+        print('ingestion_probe_case:scan-invocation-spend-1-step-11', file=sys.stderr, flush=True)
         checks.append('scan-invocation-spend-survives-new-bridge-and-gate')
 
         print('ingestion_probe_case:scan-invocation-spend-5-unique-dispatch', file=sys.stderr, flush=True)
