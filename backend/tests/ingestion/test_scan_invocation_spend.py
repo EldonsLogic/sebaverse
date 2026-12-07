@@ -166,7 +166,10 @@ def test_unset_keyring_reads_nothing_and_is_empty(monkeypatch):
     assert state['SCAN_RESULT_KEY_ENVIRONMENT'] is None
 
 
-def test_refused_keyring_is_empty_and_logs_only_the_code(tmp_path, caplog):
+def test_refused_keyring_is_empty_and_logs_only_the_code(tmp_path, caplog, monkeypatch):
+    # Judge directories only up to tmp_path (private test seam): host temp ancestors such as a world-writable /tmp
+    # would otherwise refuse earlier with keyring_parent, which is correct but host-dependent.
+    monkeypatch.setattr(keyring_module, '_CONFIGURED_TRUST_ROOT', str(tmp_path))
     caplog.set_level(logging.DEBUG)
     state = _run_wiring({keyring_module.KEYRING_PATH_SETTING: str(tmp_path / 'missing.json'),
                          keyring_module.KEY_ENVIRONMENT_SETTING: 'synthetic', 'SEBAVERSE_ENV': 'local'})
@@ -182,7 +185,8 @@ def test_keyring_inside_repository_is_refused():
     assert dict(state['SCAN_RESULT_KEYS']) == {} and state['SCAN_RESULT_KEY_ENVIRONMENT'] is None
 
 
-def test_valid_keyring_installs_and_never_logs_material(tmp_path, caplog):
+def test_valid_keyring_installs_and_never_logs_material(tmp_path, caplog, monkeypatch):
+    monkeypatch.setattr(keyring_module, '_CONFIGURED_TRUST_ROOT', str(tmp_path))
     material = os.urandom(32)
     key_id = keyring_module.key_fingerprint(keyring_module.ALG_HMAC_SHA256, material)
     directory = tmp_path / 'keys'
@@ -196,8 +200,7 @@ def test_valid_keyring_installs_and_never_logs_material(tmp_path, caplog):
     caplog.set_level(logging.DEBUG)
     state = _run_wiring({keyring_module.KEYRING_PATH_SETTING: str(path),
                          keyring_module.KEY_ENVIRONMENT_SETTING: 'synthetic', 'SEBAVERSE_ENV': 'local'})
-    if not state['SCAN_RESULT_KEYS']:  # an ancestor of tmp_path failed the loader's parent-permission rules
-        pytest.skip('temporary directory ancestors are not accepted by the keyring parent check on this host')
+    assert state['SCAN_RESULT_KEYS'], 'valid keyring under a trusted tmp_path must load'
     assert set(state['SCAN_RESULT_KEYS']) == {('fixture-scanner.v1', key_id)}
     assert state['SCAN_RESULT_KEY_ENVIRONMENT'] == 'synthetic'
     for secret in (material.hex(), base64.b64encode(material).decode('ascii')):
