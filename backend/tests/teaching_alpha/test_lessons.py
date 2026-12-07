@@ -354,7 +354,7 @@ def test_melting_content_shape():
 # --- No give-away: the expected 50 never appears before item 2 is submitted -----------------------------------
 
 _DIGITS = str.maketrans('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹٫', '01234567890123456789.')
-_FIFTY = re.compile(r'(?<![0-9])\+?0*50(?:\.0*)?(?![0-9])|خمسين')
+_FIFTY = re.compile(r'(?<![0-9])\+?0*50(?:\.0*)?(?![0-9])|خمسين|خمسون|fifty', re.IGNORECASE)
 
 
 def mentions_fifty(text):
@@ -363,7 +363,7 @@ def mentions_fifty(text):
 
 @pytest.mark.parametrize('text, found', [
     ('50', True), ('٥٠', True), ('50.0', True), ('٥٠٫٠', True), ('كتلتها ٥٠ جرام', True), ('(50)', True),
-    ('+50', True), ('۵۰', True), ('خمسين جرام', True),
+    ('+50', True), ('۵۰', True), ('خمسين جرام', True), ('خمسون', True), ('Fifty grams', True),
     ('150', False), ('١٥٠', False), ('500', False), ('٥٠٠', False), ('١٨٠ و٢٣٠', False), ('5 0', False),
 ])
 def test_fifty_detector(text, found):

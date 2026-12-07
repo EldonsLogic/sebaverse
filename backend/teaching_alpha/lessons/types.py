@@ -12,7 +12,6 @@ from typing import Mapping
 
 
 ANSWER_KINDS = ('choice', 'numeric')
-PHASES = ('guided', 'practice', 'reason')
 CHOICE_IDS = ('a', 'b', 'c')
 NUMERIC_FEEDBACK_KEYS = ('correct', 'incorrect', 'unparseable')
 MAX_GUIDED_HINTS = 2

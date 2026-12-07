@@ -8,6 +8,9 @@ const output = path.resolve('work/alpha-browser');
 const apiPaths = new Set(['bootstrap', 'lessons', 'start', 'action', 'state', 'source', 'reset']);
 const FRACTIONS = 'fractions-same-denominator';
 const MELTING = 'melting-mass';
+// Correct option of melting item 3 (reason). The server never sends answer keys, so this mirrors lessons/melting.py;
+// a content change to that item must update this one constant.
+const MELTING_REASON_CORRECT = 'b';
 const results = [];
 fs.mkdirSync(output, { recursive: true });
 
@@ -744,11 +747,11 @@ async function meltingPass(page, width, { keyboard, hints, choice, value, reason
   await enter(page, 'feedback', 'reason', `${tag}-reason-feedback`);
   const reasonFeedback = (await state(page)).feedback;
   assert.equal(reasonFeedback.answer_kind, 'choice');
-  assert.equal(reasonFeedback.correct, reasonChoice === 'b');
+  assert.equal(reasonFeedback.correct, reasonChoice === MELTING_REASON_CORRECT);
   assert.equal(reasonFeedback.chosen_label, reasonLabel);
   assert.equal(reasonFeedback.has_next, false, 'Item 3 is the last item');
   assert.equal(squash(await page.locator('[data-alpha-feedback]').innerText()), squash(reasonFeedback.text), 'Reason feedback text matches state');
-  assert.equal((await page.locator('#alpha-outcome').innerText()).trim(), reasonChoice === 'b' ? AR.correct : AR.incorrect);
+  assert.equal((await page.locator('#alpha-outcome').innerText()).trim(), reasonChoice === MELTING_REASON_CORRECT ? AR.correct : AR.incorrect);
   assert.equal((await page.locator('[data-alpha-primary]').innerText()).trim(), AR.viewSummary, 'Item 3 feedback leads to the summary');
   await screenshot(page, width, `melting-reason-${reasonChoice}`);
 
@@ -758,7 +761,7 @@ async function meltingPass(page, width, { keyboard, hints, choice, value, reason
   assert.deepEqual(Object.keys(final.summary), ['first', 'practice', 'reason', 'note']);
   assert.deepEqual(final.summary.first, { correct: choice === 'a', assisted: hints });
   assert.deepEqual(final.summary.practice, { correct: kind === 'correct', assisted: false });
-  assert.deepEqual(final.summary.reason, { correct: reasonChoice === 'b', assisted: false });
+  assert.deepEqual(final.summary.reason, { correct: reasonChoice === MELTING_REASON_CORRECT, assisted: false });
   assert(final.summary.note.includes(AR.noMastery), 'Summary note makes no mastery claim');
   assert.equal((await page.locator('.alpha-note').innerText()).trim(), final.summary.note, 'No-mastery note shown');
   const first = page.locator('[data-alpha-first]');
@@ -770,7 +773,7 @@ async function meltingPass(page, width, { keyboard, hints, choice, value, reason
   assert.equal(await practice.getAttribute('data-correct'), String(kind === 'correct'));
   assert.equal(await reasonRow.count(), 1, 'Reason row shown');
   assert.equal(await reasonRow.getAttribute('data-assisted'), 'false');
-  assert.equal(await reasonRow.getAttribute('data-correct'), String(reasonChoice === 'b'));
+  assert.equal(await reasonRow.getAttribute('data-correct'), String(reasonChoice === MELTING_REASON_CORRECT));
   assert((await first.innerText()).includes(hints ? AR.assisted : AR.independent), 'Item 1 labelled assisted/independent');
   assert((await practice.innerText()).includes(AR.independent), 'Item 2 labelled independent');
   assert((await reasonRow.innerText()).includes(AR.reasonAttempt) && (await reasonRow.innerText()).includes(AR.independent), 'Item 3 labelled independent');
@@ -794,7 +797,7 @@ async function meltingJourney(width, height) {
 
   // Pass A: two hints, choice b at 360 (wrong) and a elsewhere, numeric ٥٠ (correct), reason b (correct).
   const choice = width === 360 ? 'b' : 'a';
-  await meltingPass(page, width, { keyboard, hints: true, choice, value: '٥٠', reasonChoice: 'b', shots: true });
+  await meltingPass(page, width, { keyboard, hints: true, choice, value: '٥٠', reasonChoice: MELTING_REASON_CORRECT, shots: true });
   await activate(page, '[data-alpha-primary]', keyboard); // ابدأ من جديد -> same lesson intro
   // Pass B: no hints, the other choice, numeric 49 (incorrect), reason a (wrong); item 1 is independent.
   await meltingPass(page, width, { keyboard, hints: false, choice: choice === 'a' ? 'b' : 'a', value: '49', reasonChoice: 'a', shots: false });
@@ -845,7 +848,7 @@ async function lessonSwitch() {
     await stage(page, 'feedback', 'practice');
     await page.locator('[data-alpha-primary]').click();
     await stage(page, 'question', 'reason');
-    await page.locator('input[value="b"]').check();
+    await page.locator(`input[value="${MELTING_REASON_CORRECT}"]`).check();
     await page.locator('[data-alpha-primary]').click();
     await stage(page, 'feedback', 'reason');
     await page.locator('[data-alpha-primary]').click();
@@ -998,7 +1001,7 @@ async function meltingLayout(page, width, shots) {
   await stage(page, 'feedback', 'practice');
   await next();
   await stage(page, 'question', 'reason');
-  await page.locator('input[value="b"]').check();
+  await page.locator(`input[value="${MELTING_REASON_CORRECT}"]`).check();
   await choiceLayout(page, width, 'melting-reason');
   await screenshot(page, width, 'melting-reason-checked');
 }

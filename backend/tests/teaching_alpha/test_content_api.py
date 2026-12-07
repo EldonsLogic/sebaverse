@@ -673,3 +673,33 @@ def test_feedback_has_next_marks_whether_another_item_follows(lesson_id, answers
         assert learner.state()['feedback']['has_next'] is seen[-1]
         learner.act('continue')
     assert seen == expected and learner.view['stage'] == 'summary'
+
+
+def test_summary_refuses_when_the_ledger_count_disagrees(monkeypatch):
+    """AUTH-057 review S1: the summary needs events == items in the projection; otherwise 503 with no change."""
+    learner = Learner()
+    learner.start(FRACTIONS)
+    learner.act('continue')
+    learner.act('answer', choice='b')
+    learner.act('continue')
+    learner.act('answer', choice='c')
+    before = learner.state()
+    original = service.project_objective_mastery
+    monkeypatch.setattr(service, 'project_objective_mastery', lambda *args, **kwargs: replace(
+        original(*args, **kwargs), applied_event_count=1))
+    error(learner.post('action', learner.command('continue')), 503, 'service_unavailable')
+    monkeypatch.setattr(service, 'project_objective_mastery', original)
+    assert learner.state() == before
+
+
+def test_item_cursor_past_the_lesson_is_refused():
+    """AUTH-057 review S1: a graded-event count at or past the item count never indexes past the lesson."""
+    learner = melting_reason(Learner())
+    cookie = learner.client.cookies['alpha_session'].value
+    session = service._sessions[cookie]
+    truncated = replace(session.lesson, items=session.lesson.items[:2])
+    with pytest.raises(service.AlphaError) as refused:
+        service._current_item(truncated, session.core)
+    assert (refused.value.code, refused.value.status) == ('service_unavailable', 503)
+    service._sessions[cookie] = replace(session, lesson=truncated)
+    error(learner.get('state'), 503, 'service_unavailable')
