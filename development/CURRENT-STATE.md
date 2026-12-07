@@ -1,6 +1,6 @@
 # Current state — 7 December 2026 (DEV-010, F3 held)
 
-Snapshot only. History lives in `development/evidence/`, `WORK-LOG.md`, `APPROVALS.md` and Git. Last refreshed after Alpine E1a (AUTH-041).
+Snapshot only. History lives in `development/evidence/`, `WORK-LOG.md`, `APPROVALS.md` and Git. Last refreshed after the PR 42 merge (AUTH-046).
 
 ## Where ingestion stands
 - **Built and CI-tested (synthetic):** broker, fences, authority bridge, release gate, typed `ScanVerdict` with registry-pinned digests, server-owned `RUNTIME_ASSETS` (empty), no public ungated `process()`; `process_upload` is the only entry. The PostgreSQL ingestion probe (90 cases) runs in the skeleton workflow (`skeleton.yml` → `tools/run_postgres_smoke.py` → `test_postgres_integration.py` → `ingestion/postgres_probe.py`) and passed on the tested source `6f60359` (run 47628794254, 1 passed in 34.69 s); earlier "not executed" records carry dated corrections.
@@ -21,7 +21,15 @@ Parser: P1, P2-1, P2-2 (AUTH-039, run 47640820899 stopped at scan gate: 3 Critic
 
 **AUTH-043 (7 Dec):** 7-day max KEV pin age enforced (`0c5197e5`). One data-only fetch per allowlisted URL gave a byte-identical catalog 2026.12.04 (1814 CVEs). First pin `infra/security/kev-pin.json` (expires 2026-12-14T11:21:00Z) with evidence `evidence/kev-pin-initial-2026-12-07/`. AI-reviewed (ACCEPT WITH CORRECTIONS, applied; the founder accepted the AI review as sufficient for this checkpoint, with no human review and no authentication of CISA's catalog); CDN location headers redacted from the public fetch record; activation and refresh proposal at `evidence/kev-pin-activation-refresh-proposal-2026-12-07.md`, on branch `codex/kev-pin-initial-2026-12-07` as draft PR 41 into PR 40. Not merged, not activated in workflows. Scanner pins, registry, keys, approved-assets, E1b and qualification remain held.
 
-**AUTH-045 (7 Dec):** A2 and A2b are applied with A1 on draft PR 42 (into the PR 40 branch, unmerged).
+**AUTH-046 (7 Dec):** PR 42 (A1 + A2 + A2b) is merged into the PR 40 branch as `55bda58bec1e3a97cefc7702b3913bb17f2fce44`, verified at head `480109bc`. Merge CI: 6/6 success (push and PR 40 pull_request). `skeleton` verified the pin with no KEV download. PR 40 is still draft and unmerged; `main` is `eaf7a880`.
+
+The committed pin is accepted:
+- by proof `summarize-scan` and the parser `scan-gate` until **2026-12-11T18:49:17.5459Z**;
+- by `skeleton`/F2 until **2026-12-14T11:21:00Z**.
+
+After the second date, `skeleton` is red on every branch containing A2b until an authorized refresh lands. No refresh is authorized.
+
+**AUTH-045 (7 Dec):** A2 and A2b were applied with A1 on PR 42 (merged under AUTH-046).
 - The proof workflows pass the committed pin and bytes; they run only on consumed refs.
 - `skeleton` no longer downloads KEV and verifies the pin on its policy and smoke steps.
 - CI 6/6 green on `40db9c5e`.
@@ -30,3 +38,40 @@ Parser: P1, P2-1, P2-2 (AUTH-039, run 47640820899 stopped at scan gate: 3 Critic
 **AUTH-044 (7 Dec):** PR 41 merged into the PR 40 branch (`5fbdb657`). A1 is on branch `codex/kev-pin-a1-no-fetch-2026-12-07`: the proof scan tools use only committed, pin-verified KEV bytes (no download path, no unpinned fallback), and a new allowlist-header fetch script exists for future authorized refreshes. AI-reviewed, corrections applied. A2/A2b workflow patches are presented for decision, not applied. `skeleton.yml` still downloads KEV live on every push (pre-existing).
 
 **AUTH-042 final (7 Dec):** preparation complete within authorized scope at `f6294aaa`. Held: live KEV fetch/pin, scanner image pin/registry, key provisioning, definitions rights, scanner execution, E1b, qualification. Next is a founder decision; see section 8 of `evidence/launcher-binding-proposal-2026-12-07/README.md`.
+
+## Next step toward the synthetic upload pipeline (assessment, 7 December 2026)
+F3 blockers (`tools/brief.py DEV-010`):
+- **R040:** scanner asset, definitions, rights and qualification.
+- **RISK-F3-004:** live release/revocation fence, one-use claims, **key provisioning**, worker isolation.
+- **R039:** Arabic/bilingual corpus fidelity.
+- **RISK-F3-005:** cleanup scheduling and retention policy.
+- Phase checks `test-authorization`, `test-consent`, `test-ingestion` and `test-content-isolation` are recorded `not_run` in the gate.
+
+The synthetic path is already proved in tests: controller `attest_scan_run` → bridge `record_clean_scan` → release gate (`test_authority_bridge.py::test_record_clean_scan_end_to_end_from_controller`). Production code still refuses every upload, because:
+- `RUNTIME_ASSETS` is empty, so every upload gets `scanner_unavailable`;
+- `SCAN_RESULT_KEYS` is an empty `MappingProxyType` (`backend/modules/ingestion/service.py:193`), and only tests populate it;
+- no loader, custody rule or rotation contract exists for that key.
+
+**Software preparation (no new authorization):**
+- result-key custody design, and a fail-closed loader tested with test keys only;
+- recorded runs of the four phase-check targets on the current tree;
+- extra synthetic composition and refusal tests.
+
+RISK-F3-005 cleanup code waits on the founder's retained-record policy.
+
+**Needs authorization:**
+- *Scanner:* image pin, `approved-assets.json`/registry admission, definitions rights, any execution on a fresh ref.
+- *Parser:* E1b or an alternate base (E1a Options A/B/C).
+- *Keys:* generating or provisioning real keys outside the process; adding a crypto dependency (rights review under U39).
+- *KEV:* a refresh fetch (deadlines above).
+- *Other:* real or representative corpus (R039); qualification.
+
+**Recommended bounded step (software only, records):** a RISK-F3-004 result-key custody proposal for `SCAN_RESULT_KEYS`.
+- The trust problem: HMAC means a verifier can also sign.
+- Options to compare:
+  - per-scanner HMAC held only by the controller and broker host;
+  - asymmetric signatures, where the broker holds a verify-only key. This needs a dependency rights check, with no install.
+- Also define: key source and file permissions, key IDs and rotation, the fail-closed loading contract, and falsifiable acceptance tests.
+- No key is generated, no dependency is installed and nothing is executed. It ends in a founder decision that turns "key provisioning" into a concrete authorization.
+
+The KEV refresh decision is separate and time-critical.

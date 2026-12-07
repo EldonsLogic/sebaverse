@@ -1,4 +1,4 @@
-# Active handoff — 6 December 2026
+# Active handoff — 7 December 2026
 
 Restart snapshot. Historical checkpoints are in Git history and `development/evidence/`.
 
@@ -52,8 +52,20 @@ Restart snapshot. Historical checkpoints are in Git history and `development/evi
     - No KEV download step ran. The KEV URL appears only as a `source_url` label in offline test output.
     - The rest of CI still uses the network (installs, the Grype DB, Playwright).
   - Not merged; PR 40 not merged. Recommendation: merge PR 42 into the PR 40 branch on founder approval, and plan an authorized refresh before 2026-12-11T18:49Z (proof consumers) and 2026-12-14T11:21Z (when `skeleton` turns red).
+- **AUTH-046 (7 Dec): PR 42 merged into the PR 40 branch.**
+  - Verified before the merge: head `480109bc1e1deb4bf13db5d520118400947c4c46`; 6/6 checks green on it (runs 47819084083/84259/84884 push, 47819088606/88339/88275 pull_request); no later commits; base `5fbdb657` unchanged.
+  - Merge commit **`55bda58bec1e3a97cefc7702b3913bb17f2fce44`** (parents `5fbdb657`, `480109bc`; tree equal to the PR head). No force-push. `main` is still `eaf7a880`; PR 40 is open, draft and unmerged.
+  - **Merge CI on `55bda58b`: 6/6 success.**
+    - push: foundation 47821234275, dependencies 47821234282, skeleton 47821234372;
+    - pull_request (PR 40): foundation 47821250498, dependencies 47821250327, skeleton 47821250305.
+    - The skeleton push log shows `cp …/source-1.bytes work/f2-security/kev.json`, `kev_pin_status: "verified"` and the smoke step succeeding. No KEV download step ran. The rest of CI still uses the network.
+  - **Effective KEV deadlines for the committed pin:**
+    - proof `summarize-scan` and parser `scan-gate`: accepted until **2026-12-11T18:49:17.5459Z**, then `dateReleased is stale`;
+    - `skeleton`/F2 `check_reports`: accepted until **2026-12-14T11:21:00Z**, then `kev_pin_expired`. From then, every `skeleton` run on the PR 40 branch and its descendants is red until an authorized refresh lands.
+  - Not authorized: refresh fetch, schedule, proof runs, candidate execution, registry admission, threshold change or qualification.
+  - Next-step assessment and recommendation: `CURRENT-STATE.md` "Next step toward the synthetic upload pipeline".
 - **Do not** reuse a consumed ref, activate E1b or native probes, merge held PRs, change pins/thresholds/bindings/approved-assets.json, install or run anything native, or claim a scanner or parser is qualified, without a new authorization.
-- **Next action:** founder decision on E1a recommendation (Option A recommended: hold E1b on musllinux wheel, do zero-auth software work — KEV-provenance control + scan-verdict controller — and evaluate Wolfi/manylinux or wait for rebuilt wheel; Option B: diagnostic E1b scan-only after KEV-control/builder prep; Option C: stop parser image work). Read `development/NEXT-AGENT-PROMPT.md`.
+- **Next action (7 Dec, after AUTH-046):** founder decisions. (1) The recommended bounded software step is the result-key custody proposal (`CURRENT-STATE.md`, "Next step toward the synthetic upload pipeline"). (2) Separately and time-critical: a KEV refresh authorization before 2026-12-14T11:21Z. Superseded wording kept in Git history: the E1a Options A/B/C question is still open for the parser route. Read `development/NEXT-AGENT-PROMPT.md`.
 
 > Older checkpoints below are history. Where they say 'not run' or 'activation question pending', the AUTH-039 and P2-3 entries above and below supersede them.
 

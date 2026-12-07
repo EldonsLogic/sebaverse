@@ -1,4 +1,4 @@
-# Continue Sebaverse (DEV-010 parser route) after Alpine E1a (AUTH-041)
+# Continue Sebaverse (DEV-010) after the PR 42 merge (AUTH-046)
 
 Self-contained prompt for Antigravity, Codex or Claude; no chat history needed.
 
@@ -47,7 +47,13 @@ Software-only work:
    - (b) authorize one KEV refresh (one GET per allowlisted URL with `tools/proofs/kev_fetch_once.py`, new pin chained to the current one, review, PR) before 2026-12-11T18:49Z if proof consumers are needed, and in any case before 2026-12-14T11:21Z, when `skeleton` turns red.
 
    No reserved proof runs, candidate runs, schedules, threshold or trigger-ref changes.
-6. Keep handover records current and read CI.
+6. AUTH-046 (7 Dec): PR 42 is merged into the PR 40 branch as `55bda58bec1e3a97cefc7702b3913bb17f2fce44`; merge CI 6/6 green.
+   - KEV pin accepted by proof consumers until 2026-12-11T18:49:17.5459Z, and by `skeleton`/F2 until 2026-12-14T11:21:00Z (then red until a refresh).
+   - PR 40 stays unmerged.
+   - Pending founder decisions:
+     - (a) the recommended software step: the result-key custody proposal for `SCAN_RESULT_KEYS` (RISK-F3-004), records only, no key, install or execution; see "Next step toward the synthetic upload pipeline" in `CURRENT-STATE.md`;
+     - (b) a KEV refresh authorization.
+7. Keep handover records current and read CI.
 
 ## Never without a new authorization
 Reuse a consumed ref, retry AUTH-039, activate E1b or native probes, download new packages/images/wheels, install or run any candidate, download official definitions, use real uploads, edit `approved-assets.json`/pins/gates/thresholds, or make qualification claims.

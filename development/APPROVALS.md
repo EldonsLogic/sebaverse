@@ -275,3 +275,31 @@ Founder authorized (chat, 7 December 2026):
 - **CI allowed:** the ordinary `foundation`, `dependencies` and `skeleton` runs this push and its PR updates cause, within no-spend limits. Confirm the updated `skeleton` has no live KEV fetch; do not claim the whole CI run is network-free.
 - **Not authorized:** reserved proof runs, candidate experiments, scanner qualification, a fresh KEV download, a recurring schedule, registry admission or threshold changes. Do not touch consumed trigger refs.
 - **PR:** open or update a PR targeting the PR 40 branch. Do not merge it or PR 40. Follow CI to completion, record results, update the handover, verify the remote SHA and stop with a merge recommendation.
+
+## AUTH-046 — Merge PR 42 into the PR 40 branch, 7 December 2026
+Founder authorized (chat, 7 December 2026):
+- **Merge:** merge PR 42 into the PR 40 branch after verifying:
+  - its head is exactly `480109bc1e1deb4bf13db5d520118400947c4c46`;
+  - the required checks are green;
+  - no further changes have appeared.
+
+  Move it out of draft and merge normally, without force-pushing.
+- **CI allowed:** the standard CI the merge triggers, within no-spend limits. Follow it to completion.
+- **Records:** update the handover with the merge SHA, the actual CI results and both effective KEV deadlines.
+- **Held:**
+  - keep PR 40 unmerged;
+  - reserved proof runs and candidate execution stay held;
+  - no fresh KEV fetch, recurring schedule, registry admission, threshold change or qualification.
+- **Then:** identify the next concrete step toward the synthetic upload pipeline, separating software preparation from work that needs scanner, parser or key-provisioning authorization. Recommend one bounded step and stop.
+
+Use:
+- **Verified before merge:**
+  - head `480109bc…`;
+  - base `5fbdb657` unchanged;
+  - 6/6 checks success on that head;
+  - no commits after it;
+  - the branch has no protection rule, so the six standard checks were treated as the required set.
+- **Merge:** with `gh pr merge 42 --merge --match-head-commit 480109bc…`. Result: merge commit `55bda58bec1e3a97cefc7702b3913bb17f2fce44` (parents `5fbdb657`, `480109bc`; tree equal to the PR head).
+- **Unchanged:** `main` stays at `eaf7a880`; PR 40 is open, draft and unmerged.
+- **Merge CI on `55bda58b`: 6/6 success.** push runs 47821234275, 47821234282 and 47821234372; PR 40 pull_request runs 47821250498, 47821250327 and 47821250305. `skeleton` used the pinned bytes (`kev_pin_status: "verified"`) with no KEV download step.
+- **KEV acceptance deadlines:** proof consumers until 2026-12-11T18:49:17.5459Z; skeleton/F2 until 2026-12-14T11:21:00Z.
