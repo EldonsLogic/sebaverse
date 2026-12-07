@@ -376,3 +376,4 @@ Founder authorized (chat, 7 December 2026) one KEV refresh, before the current p
   - implementing automatic re-dispatch.
 - **Then:** follow CI to completion, verify the remote SHA, update the handover and report the exact merge decision needed.
 - **Unchanged:** manual withdraw-and-re-upload recovery stays documented for the synthetic milestone.
+- **Use (7 Dec):** fetch run once (13:56 UTC); catalog unchanged; refresh commit `5d7160c0`, draft PR 43, not merged. Evidence: `development/evidence/kev-pin-refresh-2026-12-07/`. The authorization is spent; another fetch needs a new one.

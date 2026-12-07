@@ -89,9 +89,15 @@ Restart snapshot. Historical checkpoints are in Git history and `development/evi
   - **Unchanged:** no real keys, crypto dependency, scanner run, registry admission, real uploads, KEV refresh or qualification. PR 40 is draft and unmerged; thresholds are unchanged.
   - **Open founder decision:** should a gate refusal after a spend (including transient `epoch_mismatch`/`reconciliation_required`) become a scan failure that re-dispatches automatically? Today the upload stays `processing` until withdrawn and re-uploaded.
   - No agents are running.
+- **AUTH-049 KEV refresh (7 Dec), draft PR 43 (https://github.com/EldonsLogic/sebaverse/pull/43) into the PR 40 branch, unmerged.** Branch `codex/kev-pin-refresh-2026-12-07`, refresh commit `5d7160c05d54557d423d60dd11691de8c2b6fa66` (remote verified). Evidence: `development/evidence/kev-pin-refresh-2026-12-07/README.md`.
+  - **Result:** one GET per allowlisted address, no retries, both 200. CISA has published nothing newer: catalog 2026.12.04, bytes identical to the previous pin, 0 added / 0 removed. The new pin chains to the old one (`previous_pin_sha256` `60ddaf6a…`). Allowlisted headers only.
+  - **Effective deadlines:** proof consumers **2026-12-11T18:49:17.5459Z (unchanged; `dateReleased` did not move)**; skeleton/F2 **2026-12-14T13:56:00Z** (was 11:21:00Z) once PR 43 is merged; the F2 30-day limit is 2027-01-03. Until merge, the PR 40 branch keeps the old pin (skeleton end 2026-12-14T11:21:00Z).
+  - **Review (AI, Claude Opus 5.5):** ACCEPT WITH CHANGES, 0 blocking; 3 applied, 1 earlier finding recorded (`EffectiveExpiry` uses a cwd-relative pin path).
+  - **Local:** tools 677 OK; ingestion 1549/56 skipped; doc checks exit 0. **CI:** 6/6 success on `5d7160c0` (push and pull_request: foundation, dependency readiness, skeleton).
+  - **Unchanged:** manual withdraw-and-re-upload stays the recovery after a gate refusal that follows a spend; automatic re-dispatch was not implemented. No proof runs, scanner, candidates, real keys, registry or qualification changes. No agents running.
 - **Do not** reuse a consumed ref, activate E1b or native probes, merge held PRs, change pins/thresholds/bindings/approved-assets.json, install or run anything native, or claim a scanner or parser is qualified, without a new authorization.
-- **Next action (7 Dec, after AUTH-048):** founder decisions.
-  - (1) **KEV refresh:** time-critical. Proof consumers refuse from 2026-12-11T18:49Z, and skeleton fails from 2026-12-14T11:21Z.
+- **Next action (7 Dec, after AUTH-049):** founder decisions.
+  - (1) **Merge PR 43** (AUTH-049 refresh) into the PR 40 branch: moves the skeleton end to 2026-12-14T13:56Z. It cannot move the proof end (2026-12-11T18:49Z); only a refresh after CISA publishes a newer catalog can, under a new authorization.
   - (2) **Re-dispatch after a refusal:** whether a refusal after a spend should re-dispatch (S1 README).
   - (3) **R1 real-key custody:** later; needs the controller to have its own OS identity first.
   - The parser E1a Options A/B/C question remains open. Read `development/NEXT-AGENT-PROMPT.md`.

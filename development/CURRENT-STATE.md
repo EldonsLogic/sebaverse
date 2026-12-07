@@ -63,7 +63,7 @@ RISK-F3-005: cleanup code exists and passed synthetic PostgreSQL runs. What rema
 - *Scanner:* image pin, `approved-assets.json`/registry admission, definitions rights, any execution on a fresh ref.
 - *Parser:* E1b or an alternate base (E1a Options A/B/C).
 - *Keys:* generating or provisioning real keys outside the process; adding a crypto dependency (rights review under U39).
-- *KEV:* a refresh fetch (deadlines above).
+- *KEV:* merging the AUTH-049 refresh (PR 43); a further refresh once CISA publishes a newer catalog.
 - *Other:* real or representative corpus (R039); qualification.
 
 **Recommended bounded step (software only, records):** a RISK-F3-004 result-key custody proposal for `SCAN_RESULT_KEYS`.
@@ -88,3 +88,8 @@ The KEV refresh decision is separate and time-critical.
 - **CI on `8957d4a2`:** 6/6 green, including 98 real PostgreSQL probe cases (8 new replay cases). Evidence: `evidence/s1-result-key-custody-2026-12-07/README.md`.
 - **Unchanged:** `SCAN_RESULT_KEYS` and `RUNTIME_ASSETS` stay empty in every environment until R1 and scanner qualification, so all uploads stay quarantined.
 - **Open founder decision:** automatic re-dispatch after a gate refusal that follows a spend.
+
+**AUTH-049 (7 Dec), KEV refresh, draft PR 43 into the PR 40 branch, unmerged:** one GET per allowlisted address, no retries. CISA has published nothing newer: catalog 2026.12.04, byte-identical, 0 added / 0 removed. The new pin chains to the previous one and expires 2026-12-14T13:56:00Z.
+- **Effective ends:** proof consumers 2026-12-11T18:49:17.5459Z (unchanged); skeleton/F2 2026-12-14T13:56:00Z after merge (was 11:21:00Z).
+- **Review:** AI only (Claude Opus 5.5), ACCEPT WITH CHANGES, 0 blocking, applied. Evidence: `evidence/kev-pin-refresh-2026-12-07/README.md`. CI: 6/6 success on `5d7160c0` (push and pull_request: foundation, dependency readiness, skeleton).
+- **Unchanged:** manual withdraw-and-re-upload recovery; no automatic re-dispatch; thresholds, triggers and every hold.
