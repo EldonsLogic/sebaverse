@@ -55,6 +55,9 @@ three steps).
   next item starts while items remain; otherwise the session finishes.
 - `question.phase` is the item's phase (`guided`, `practice` or `reason`). Hints are allowed only on item 1, as today.
 - Feedback is shown for every item. The source-card availability rule is unchanged.
+- `feedback` gains `has_next: bool`, which is true when another item follows. The client uses it to choose between the
+  "next question" and "show summary" labels (raised by the frontend agent). Fractions feedback otherwise keeps every
+  existing key and value.
 - `summary` keeps `first`, `practice` and `note`. **Only 3-item lessons** add `reason: {correct, assisted}`. The fractions
   summary keys and values are unchanged.
 - The ledger check requires the number of events to equal the number of items.
