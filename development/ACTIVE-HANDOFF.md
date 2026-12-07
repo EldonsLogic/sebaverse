@@ -39,12 +39,15 @@ Restart snapshot. Historical checkpoints are in Git history and `development/evi
   - Review: AI (Claude Opus 5.5), ACCEPT WITH CORRECTIONS, 0 blocking. Corrections 1–5 applied and mutation-checked. Verification by a second AI agent is recorded in WORK-LOG.
   - Tests: tools 665 OK; KEV tests on py3.12 OK; ingestion 1322/56 skipped; backend 1789/57; doc checks exit 0.
   - Proof workflows still call `summarize-scan` without `--kev-pin`/`--kev-json`, so they would refuse (fail-closed). They run only on consumed reserved refs.
-- **AUTH-045 in progress (7 Dec):** A2 and A2b are applied on the same branch: the `.github` diff equals the reviewed patches, and `on:` blocks are unchanged.
-  - The proof workflows pass `--kev-pin`/`--kev-json`, and `skeleton` copies the committed bytes and sets `SEBAVERSE_KEV_PIN` on the policy step. No live KEV download remains.
-  - New `tools/tests/test_kev_consumers.py` covers the workflow guards, effective expiry per consumer and malformed-but-pinned bytes.
-  - Effective acceptance: proof consumers until 2026-12-11T18:49:17.5459Z; skeleton/F2 until 2026-12-14T11:21:00Z (pin expiry). After that date `skeleton` fails on branches containing A2b until a refresh lands.
-  - Local: tools 672 OK, KEV tests on py3.12 OK, ingestion 1322, backend 1789, doc checks exit 0.
-  - Next: independent review, then push, PR into the PR 40 branch, and follow CI. Do not merge.
+- **AUTH-045 (7 Dec), being pushed:** A1 + A2 + A2b on `codex/kev-pin-a1-no-fetch-2026-12-07`, with a PR into the PR 40 branch (not to be merged).
+  - `.github` diff = `a2-proof-workflows.patch.txt` + `a2b-skeleton-v2.patch.txt`. `on:` blocks are unchanged and no consumed ref was touched.
+  - `skeleton` has no live KEV download: it copies the committed `source-1.bytes`, and `SEBAVERSE_KEV_PIN` is set step-level on the policy and smoke steps.
+  - Reviews (AI, Claude Opus 5.5):
+    - combined diff: NOT READY, 1 blocker (the smoke-step replay would fail without the pin) — fixed;
+    - re-review: READY WITH NOTES, 0 blocking; both notes applied (CI-mode replay test, per-case refusal assertions).
+  - Effective acceptance: proof consumers until 2026-12-11T18:49:17.5459Z; skeleton/F2 until 2026-12-14T11:21:00Z.
+  - Local: tools 675 OK (also with `GITHUB_ACTIONS=true`), KEV tests on py3.12 OK, ingestion 1322, backend 1789, doc checks exit 0.
+  - CI results are recorded below once complete.
 - **Do not** reuse a consumed ref, activate E1b or native probes, merge held PRs, change pins/thresholds/bindings/approved-assets.json, install or run anything native, or claim a scanner or parser is qualified, without a new authorization.
 - **Next action:** founder decision on E1a recommendation (Option A recommended: hold E1b on musllinux wheel, do zero-auth software work — KEV-provenance control + scan-verdict controller — and evaluate Wolfi/manylinux or wait for rebuilt wheel; Option B: diagnostic E1b scan-only after KEV-control/builder prep; Option C: stop parser image work). Read `development/NEXT-AGENT-PROMPT.md`.
 

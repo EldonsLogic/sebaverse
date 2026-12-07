@@ -502,6 +502,22 @@ class SecurityReportPolicyTests(unittest.TestCase):
         stored, _pin = self.runner().verify_preuse(self.root)
         self.assertIn(str(self.kev_pin_path), stored["input_hashes"])
 
+    def test_ci_mode_smoke_replay_without_pin_fails_on_input_binding(self):
+        # The skeleton CI path: synthetic-ci on GitHub Actions, where an unpinned evaluate() is allowed. A replay
+        # without the pin then passes evaluate() but drops the pin from input_hashes, so verify_preuse refuses.
+        with patch.dict(os.environ, {"GITHUB_ACTIONS": "true", "SEBAVERSE_SECURITY_SCOPE": "synthetic-ci"}):
+            result, output = self.run_checker("--scope", "synthetic-ci")
+            self.assertEqual(output["status"], "pass", output["errors"])
+            self.assertEqual(output["kev_pin_status"], "verified")
+            pin_env = os.environ.pop("SEBAVERSE_KEV_PIN")
+            try:
+                with self.assertRaisesRegex(ValueError, "no longer passes"):
+                    self.runner().verify_preuse(self.root)
+            finally:
+                os.environ["SEBAVERSE_KEV_PIN"] = pin_env
+            stored, _pin = self.runner().verify_preuse(self.root)
+            self.assertEqual(stored["execution_scope"], "synthetic-ci")
+
     def test_runner_invalidates_each_changed_source_and_policy_input(self):
         self.assert_pass()
         runner = self.runner()

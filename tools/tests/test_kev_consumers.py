@@ -172,6 +172,9 @@ class EffectiveExpiry(unittest.TestCase):
 class MalformedPinnedBytes(unittest.TestCase):
     """Bytes that hash to the pin but are not a valid catalog are refused; nothing downloads, nothing is written."""
 
+    EXPECTED = {"not json": "not valid UTF-8 JSON", "duplicate keys": "(?i)duplicate",
+                "bad cveID": "invalid cveID", "count mismatch": "count missing or not equal"}
+
     def _pin_for(self, raw):
         good = fx.synthetic_pin(json.dumps({
             "catalogVersion": "2026.12.05", "dateReleased": fx.stamp(datetime.now(timezone.utc) - timedelta(hours=2)),
@@ -185,7 +188,7 @@ class MalformedPinnedBytes(unittest.TestCase):
     def cases(self):
         valid_shape = {"catalogVersion": "2026.12.05", "dateReleased": fx.stamp(datetime.now(timezone.utc)),
                        "count": 600, "vulnerabilities": [{"cveID": "NOT-A-CVE"}] * 600}
-        return {
+        return {  # label -> bytes; EXPECTED holds the refusal text each case must produce
             "not json": b"\x00not json",
             # a complete, otherwise valid catalog whose only defect is a duplicated key
             "duplicate keys": json.dumps({**valid_shape, "vulnerabilities": [{"cveID": "CVE-2025-1000"}] * 1}
@@ -208,6 +211,7 @@ class MalformedPinnedBytes(unittest.TestCase):
                     with self.assertRaises(ValueError) as ctx:
                         summarize(sbom, cves, out, kev_bytes=raw, kev_pin=pin)
                     self.assertNotIn("kev_digest_mismatch", str(ctx.exception))  # digest matched; content refused
+                    self.assertRegex(str(ctx.exception), self.EXPECTED[label])  # refused for the KEV defect itself
                     self.assertEqual(list(out.parent.iterdir()), [])  # no summary, no kev.json
 
     def test_duplicate_key_case_fails_only_on_the_duplicate(self):
