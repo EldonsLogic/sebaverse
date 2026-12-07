@@ -457,3 +457,5 @@ provenance.
   recommendation. PR 40 remains unmerged; no qualification is authorized.
 
 **AUTH-053 use note (7 December 2026):** used once for the records-only assessment `development/evidence/clamav-definitions-rights-assessment-2026-12-07/README.md`, S2 `CORRECTIONS.md` and `run-log-excerpt.txt`. Sources read: ClamAV 1.4.7 source and documentation on GitHub, cvdupdate, Alpine aports, and clamav.net pages in a browser. Nothing requested from the definitions hosts; no enquiry sent; no download, install, scanner run, key or registry change. AI review (not human) ACCEPT WITH CORRECTIONS, applied and re-checked. No qualification; PR 40 unmerged.
+
+**AUTH-053 review addendum:** the final two edits (§9 paragraph, C3 tree SHA) were re-checked by the same AI reviewer at `ded4a61a`: VERIFIED.

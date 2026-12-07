@@ -31,7 +31,7 @@ compared.
 | D6 | same, `src/manual/Installing/Packages.md` | RAR/UnRAR licence note l.56–58 | `72238696…26e9` |
 | D7 | whole documentation tree at that commit (codeload tarball), searched for licence/terms/copyright/redistribution/commercial | n/a | `5f9ad310…8742` |
 | U1 | `Cisco-Talos/cvdupdate` commit `f195a44d8298b19c6469ec10ed14e21ffbce1bba`, `LICENSE` and `README.md` | Apache-2.0; DNS check l.132 | `58d1e17f…d8bd` / `36df2871…0b52` |
-| C7 | same commit, `common/optparser.c`, `sigtool/sigtool.c`, `libclamav_rust/src/cdiff.rs`, `libfreshclam/libfreshclam_internal.c`, `NEWS.md` | cited lines in §3, §6 | fetched raw at the pinned commit; not hashed in this table |
+| C7 | same commit, `common/optparser.c`, `sigtool/sigtool.c`, `libclamav_rust/src/cdiff.rs`, `libfreshclam/libfreshclam_internal.c`, `NEWS.md` | cited lines in §3, §6 | `common/optparser.c` `92ea12cf…5708`; `sigtool/sigtool.c` `35327010…bd83`; `cdiff.rs` `1d4f8c3d…50b6`; `libfreshclam_internal.c` `97339474…22cb`; `NEWS.md` `6ac28483…7d48` |
 | D8 | docs commit as D1, `src/manual/Development/libclamav.md`, `src/manual/Signatures.md`, `src/faq/faq-scan-alerts.md` | l.5–7; l.384; l.64 | inside the D7 tarball |
 | W1 | `https://www.clamav.net/downloads` and `/about`, **browser-read only** (scripted fetch gets HTTP 403) | footer; "Virus Database" section | not hashed: unpinned page text, weaker than the other sources |
 | A1 | Alpine `aports` branch `3.24-stable` head at access time (not commit-pinned; the sha256 identifies the bytes read), `community/clamav/APKBUILD` (raw GitLab) | `pkgver=1.4.7`, `license=` l.14, subpackages l.42–46, cmake options l.178–187, `libunrar()` l.199–204 | `01aa36a3…0fb2` |

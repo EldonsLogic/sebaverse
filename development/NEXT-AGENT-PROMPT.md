@@ -1,4 +1,4 @@
-# Continue Sebaverse (DEV-010) after S1 (AUTH-048)
+# Continue Sebaverse (DEV-010) after AUTH-053
 
 Self-contained prompt for Antigravity, Codex or Claude; no chat history needed.
 
@@ -6,7 +6,7 @@ Self-contained prompt for Antigravity, Codex or Claude; no chat history needed.
 - Repo `/Users/eldon/Documents/Sebaverse`. Branches: PR 40 `codex/pdf-worker-glibc-base-proposal-2026-12-06` (stacked on PRs 32-39); S2 records `codex/s2-bound-launcher-prep-2026-12-07` (head `b52bbf4a`); AUTH-053 `codex/clamav-definitions-rights-2026-12-07` (latest; all unmerged). Never push to `main`, never force-push, feature branches only, no attribution lines in commits or PR text. Do not merge held PRs #20-23.
 - Read `AGENTS.md`, `development/CURRENT-STATE.md`, `development/QUALITY-BAR.md`, `development/ACTIVE-HANDOFF.md`; run `python3 tools/brief.py DEV-010`. Verify Git state and CI yourself; do not trust this file. Run Python on downloaded data with `-I`, in new empty directories.
 
-## State (6 December 2026)
+## State (6 December 2026; later items below run to 7 December, AUTH-053)
 - Ingestion broker and bridge: built, CI-tested (`6f60359`), typed registry-pinned scan verdicts. Scanner and parser images are NOT qualified. Official definitions, real uploads and F3 are held. `infra/scanner/approved-assets.json` is empty. Pins, thresholds (`critical=0, high=0, unknown=0, kev=0, ignored=0`) and review bindings are unchanged and must stay so.
 - Parser route history:
   - P1, P2-1, P2-2 (AUTH-039, run 47640820899, ref `codex/parser-p2-2-authorized-20261206` **consumed**, stopped at scan gate: 3 Critical, 28 High, 0 KEV; image never loaded/run), P2-3 (AUTH-040) done.
@@ -69,7 +69,7 @@ Software-only work:
    - Recommended next step: S2 bound-launcher diagnostic (see "Upload-pipeline blockers, reconciled" in `CURRENT-STATE.md`). Software prep with fake runners needs no new authorization; the workflow file and the single run do.
    - Do not start S2's workflow, push a ref or run a container without that authorization.
 11. AUTH-051/AUTH-052 (7 Dec): S2 prepared (reviewed `394e5e6a0af3c11af9546da395c6a92438d1c791`) and run once. Ref `refs/heads/codex/scanner-s2-authorized-20261207` is **consumed**. S2 run 47855400655 (attempt 1, only run): **success**, 17/17 cases as expected, 6 real clamscan launches on the gated image `sha256:1a81d949…` (platform manifest), security gate 0 critical/high/unknown/KEV/ignored, no containers or networks left, no key material. Independent AI review ACCEPT WITH NOTES (0 blocking); 7 refusal cases pass by outcome only (reason not isolated). Not qualified; embedded-component inventory unresolved. Evidence: `development/evidence/scanner-s2-run-47855400655/README.md`.
-   - Pending founder decision: the next step toward scanner qualification (R040), recommended: a records-only rights and provenance assessment of official ClamAV definitions; alternatives are a software-only follow-up (typed refusal reasons in the probe, the review nits) or R1 key custody.
+   - ~~Pending founder decision~~ (resolved: AUTH-053 did the assessment, item 12). Was: the next step toward scanner qualification (R040), recommended: a records-only rights and provenance assessment of official ClamAV definitions; alternatives are a software-only follow-up (typed refusal reasons in the probe, the review nits) or R1 key custody.
    - Do not re-run S2, push or recreate that ref, download official definitions, change the registry or approved-assets, or claim qualification without a new authorization.
 12. AUTH-053 (7 Dec): records-only definitions rights/provenance assessment done: `development/evidence/clamav-definitions-rights-assessment-2026-12-07/README.md`. Database licence and commercial-use terms are **unresolved** (no statement found; a `COPYING` member inside the containers is unread). Definitions rights are one blocker among several (§7).
    - Recommended next decision: a founder-approved written enquiry to the ClamAV/Cisco Talos team on database licensing for internal commercial SaaS scanning (an external send; needs explicit approval of recipient and text). Alternatives: an authorized one-time FreshClam download to read only the `COPYING` member (no redistribution, no commit or artifact), or a software-only follow-up (internal reason codes, `--pull=never`, tmpfs `nodev`, `--memory-swap`).

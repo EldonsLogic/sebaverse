@@ -44,6 +44,7 @@ After the second date, `skeleton` is red on every branch containing A2b until an
 **AUTH-053 (7 Dec): definitions rights/provenance assessment done (records only).** `development/evidence/clamav-definitions-rights-assessment-2026-12-07/README.md`. No database licence or commercial-use statement found (unresolved, not cleared); download only via FreshClam/cvdupdate; redistribution undocumented and excluded from commits, artifacts, caches and public images. Definitions rights are one of several open scanner rows (§7). Branch `codex/clamav-definitions-rights-2026-12-07`, unmerged. Next: founder decision on a written licensing enquiry (recommended).
 
 ## Next step toward the synthetic upload pipeline (assessment, 7 December 2026)
+*Superseded in part:* the key-custody step below was done (AUTH-047/048), S2 ran (AUTH-052) and the definitions assessment is done (AUTH-053). The current next decision is in the AUTH-053 paragraph above.
 F3 blockers (`tools/brief.py DEV-010`):
 - **R040:** scanner asset, definitions, rights and qualification.
 - **RISK-F3-004:** live release/revocation fence, one-use claims, **key provisioning**, worker isolation.
