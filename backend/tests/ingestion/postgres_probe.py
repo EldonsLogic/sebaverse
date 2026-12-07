@@ -1508,13 +1508,24 @@ def authority_bridge_checks():
             except ReleaseGateError as error:
                 return error.code
 
+        # ReleaseGate uses __slots__ and the bridge accepts only an exact ReleaseGate, so instance methods cannot be
+        # replaced. Wrap the class method for this section only and record calls per gate instance.
+        clean_calls, before_clean = {}, {}
+        original_record_clean = ReleaseGate.record_clean_scan
+
+        def recording_clean_scan(self, **kwargs):
+            if id(self) in clean_calls:
+                clean_calls[id(self)].append(kwargs['attestation'].dispatch_id)
+            hook = before_clean.get(id(self))
+            if hook is not None:
+                hook()
+            return original_record_clean(self, **kwargs)
+
+        record_patcher = patch.object(ReleaseGate, 'record_clean_scan', recording_clean_scan)
+        record_patcher.start()
+
         def counting(gate):
-            calls = []
-            original = gate.record_clean_scan
-            def record(**kwargs):
-                calls.append(kwargs['attestation'].dispatch_id)
-                return original(**kwargs)
-            gate.record_clean_scan = record
+            calls = clean_calls[id(gate)] = []
             return calls
 
         def twin(gate, authority):
@@ -1529,27 +1540,16 @@ def authority_bridge_checks():
         print('ingestion_probe_case:scan-invocation-spend-1-restart', file=sys.stderr, flush=True)
         # 1. A spend survives a new bridge and gate: same claim re-registered and re-released, replay refused.
         gate_a, authority_a = bridge()
-        print('ingestion_probe_case:scan-invocation-spend-1-step-1', file=sys.stderr, flush=True)
         case, claim, source = spend_ready(authority_a)
-        print('ingestion_probe_case:scan-invocation-spend-1-step-2', file=sys.stderr, flush=True)
         result = _claim_result(claim, digest)
-        print('ingestion_probe_case:scan-invocation-spend-1-step-3', file=sys.stderr, flush=True)
         assert present(authority_a, claim, result) == 'ok'
-        print('ingestion_probe_case:scan-invocation-spend-1-step-4', file=sys.stderr, flush=True)
         assert gate_a._dispatches[str(claim.dispatch_id)].clean_scan is not None and spends(claim.dispatch_id) == 1
-        print('ingestion_probe_case:scan-invocation-spend-1-step-5', file=sys.stderr, flush=True)
         gate_b, authority_b = bridge()
-        print('ingestion_probe_case:scan-invocation-spend-1-step-6', file=sys.stderr, flush=True)
         register(case, authority_b, claim)
-        print('ingestion_probe_case:scan-invocation-spend-1-step-7', file=sys.stderr, flush=True)
         release(authority_b, claim, source, [])
-        print('ingestion_probe_case:scan-invocation-spend-1-step-8', file=sys.stderr, flush=True)
         calls_b = counting(gate_b)
-        print('ingestion_probe_case:scan-invocation-spend-1-step-9', file=sys.stderr, flush=True)
         assert present(authority_b, claim, result) == 'invalid_argument'
-        print('ingestion_probe_case:scan-invocation-spend-1-step-10', file=sys.stderr, flush=True)
         assert calls_b == [] and gate_b._dispatches[str(claim.dispatch_id)].clean_scan is None
-        print('ingestion_probe_case:scan-invocation-spend-1-step-11', file=sys.stderr, flush=True)
         checks.append('scan-invocation-spend-survives-new-bridge-and-gate')
 
         print('ingestion_probe_case:scan-invocation-spend-5-unique-dispatch', file=sys.stderr, flush=True)
@@ -1645,11 +1645,8 @@ def authority_bridge_checks():
                 claim, source = manual(case, authority)  # scanner never released
             else:
                 case, claim, source = spend_ready(authority)
-                original = gate.record_clean_scan
-                def invalidate_then_record(**kwargs):
-                    gate.invalidate(supervisor_epoch=1, object_id=str(case.upload.pk))
-                    return original(**kwargs)
-                gate.record_clean_scan = invalidate_then_record
+                before_clean[id(gate)] = (lambda gate=gate, case=case:
+                                          gate.invalidate(supervisor_epoch=1, object_id=str(case.upload.pk)))
             result = _claim_result(claim, digest)
             assert present(authority, claim, result) == refusal
             assert spends(claim.dispatch_id) == 1
@@ -1741,6 +1738,7 @@ def authority_bridge_checks():
                     **{**valid, 'dispatch_id': uuid4(), **invalid}))
         assert not ScanResultInvocation.objects.filter(invocation_id='0' * 32).exists()
         checks.append('scan-invocation-spend-constraint-negatives')
+        record_patcher.stop()
     return checks
 
 
