@@ -1,7 +1,7 @@
 """SYNTHETIC KEV pin builder for tests only. Not a real pin, not a reviewed catalog, no network.
 
-The expiry used here is a test-fixture value, not a validity policy; real pins carry their own
-`pin_expires_at` chosen by whoever authorizes them.
+The expiry used here is a test-fixture value. The policy limit (AUTH-043) is MAX_PIN_AGE_DAYS = 7 from the
+earliest source retrieval, enforced by `kev_provenance.load_kev_pin`.
 """
 import hashlib
 import json

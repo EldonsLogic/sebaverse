@@ -37,7 +37,7 @@ def enc(d):
     return json.dumps(d).encode()
 
 
-PIN = fx.synthetic_pin(enc(doc()), now=NOW, expires_after=timedelta(days=30))
+PIN = fx.synthetic_pin(enc(doc()), now=NOW, expires_after=timedelta(days=6))  # within the AUTH-043 7-day maximum
 
 
 class KevProvenanceTests(unittest.TestCase):

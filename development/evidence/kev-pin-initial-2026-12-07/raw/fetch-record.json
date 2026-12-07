@@ -1,0 +1,313 @@
+{
+  "authority": "AUTH-043",
+  "script": "fetch_kev_once.py",
+  "python": "3.15.2",
+  "openssl": "OpenSSL 4.1.0 23 Oct 2026",
+  "records": [
+    {
+      "index": 0,
+      "requested_url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+      "method": "GET",
+      "user_agent": "sebaverse-kev-pin-fetch/1 (data-only, one request per URL)",
+      "redirects_followed": 0,
+      "tls_verification": "ssl.create_default_context() (system trust store)",
+      "started_at": "2026-12-07T11:21:43.451755Z",
+      "tls": {
+        "version": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "peer_subject": [
+          [
+            [
+              "countryName",
+              "US"
+            ]
+          ],
+          [
+            [
+              "stateOrProvinceName",
+              "District of Columbia"
+            ]
+          ],
+          [
+            [
+              "localityName",
+              "Washington"
+            ]
+          ],
+          [
+            [
+              "organizationName",
+              "United States Department of Homeland Security"
+            ]
+          ],
+          [
+            [
+              "commonName",
+              "www.homelandsecurity.gov"
+            ]
+          ]
+        ],
+        "peer_issuer": [
+          [
+            [
+              "countryName",
+              "US"
+            ]
+          ],
+          [
+            [
+              "organizationName",
+              "DigiCert Inc"
+            ]
+          ],
+          [
+            [
+              "commonName",
+              "DigiCert Global G3 TLS ECC SHA384 2020 CA1"
+            ]
+          ]
+        ],
+        "peer_not_before": "Aug 17 00:00:00 2026 GMT",
+        "peer_not_after": "Mar  3 23:59:59 2027 GMT",
+        "peer_san_dns": [
+          "www.homelandsecurity.gov",
+          "access.ice.gov",
+          "ace-accounts-d3.cbp.gov",
+          "ace-accounts-d6.cbp.gov",
+          "ace-accounts-sat.cbp.gov",
+          "ace-accounts-test.cbp.gov",
+          "ace-accounts.cbp.gov",
+          "aceaccountreview-d3.cbp.gov",
+          "aceaccountreview-d6.cbp.gov",
+          "aceaccountreview-sat.cbp.gov",
+          "aceaccountreview-test.cbp.gov",
+          "aceaccountreview.cbp.gov",
+          "askcompass.cbp.gov",
+          "awt.cbp.gov",
+          "bwt.cbp.gov",
+          "caadi-7001-uat.dhs.gov",
+          "caadi-7001.dhs.gov",
+          "careers.cbp.gov",
+          "cbplink-cert.cbp.dhs.gov",
+          "cbplink.cbp.dhs.gov"
+        ]
+      },
+      "http_status": 200,
+      "response_headers": [
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "X-Content-Type-Options",
+          "nosniff"
+        ],
+        [
+          "Last-Modified",
+          "Fri, 04 Dec 2026 18:49:17 GMT"
+        ],
+        [
+          "ETag",
+          "\"1d3986-661d3554f6fd8\""
+        ],
+        [
+          "Vary",
+          "Accept-Encoding"
+        ],
+        [
+          "Cache-Control",
+          "max-age=668"
+        ],
+        [
+          "Expires",
+          "Mon, 07 Dec 2026 11:32:52 GMT"
+        ],
+        [
+          "Date",
+          "Mon, 07 Dec 2026 11:21:44 GMT"
+        ],
+        [
+          "Transfer-Encoding",
+          "chunked"
+        ],
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Connection",
+          "Transfer-Encoding"
+        ],
+        [
+          "Strict-Transport-Security",
+          "max-age=31536000 ; includeSubDomains"
+        ]
+      ],
+      "finished_at": "2026-12-07T11:21:45.675942Z",
+      "final_url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+      "saved_as": "source-0.bytes",
+      "byte_length": 1915270,
+      "sha256": "ae395f250f83324e35fc64c4622d654a16646d6e0de9db652c7c74efc796d7e6"
+    },
+    {
+      "index": 1,
+      "requested_url": "https://raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json",
+      "method": "GET",
+      "user_agent": "sebaverse-kev-pin-fetch/1 (data-only, one request per URL)",
+      "redirects_followed": 0,
+      "tls_verification": "ssl.create_default_context() (system trust store)",
+      "started_at": "2026-12-07T11:21:45.713301Z",
+      "tls": {
+        "version": "TLSv1.3",
+        "cipher": "TLS_AES_128_GCM_SHA256",
+        "peer_subject": [
+          [
+            [
+              "commonName",
+              "*.github.io"
+            ]
+          ]
+        ],
+        "peer_issuer": [
+          [
+            [
+              "countryName",
+              "US"
+            ]
+          ],
+          [
+            [
+              "organizationName",
+              "Let's Encrypt"
+            ]
+          ],
+          [
+            [
+              "commonName",
+              "YR1"
+            ]
+          ]
+        ],
+        "peer_not_before": "Sep 30 23:44:46 2026 GMT",
+        "peer_not_after": "Dec 29 23:44:45 2026 GMT",
+        "peer_san_dns": [
+          "*.github.com",
+          "*.github.io",
+          "*.githubusercontent.com",
+          "github.com",
+          "github.io",
+          "githubusercontent.com"
+        ]
+      },
+      "http_status": 200,
+      "response_headers": [
+        [
+          "Connection",
+          "keep-alive"
+        ],
+        [
+          "Content-Length",
+          "1915270"
+        ],
+        [
+          "Cache-Control",
+          "max-age=300"
+        ],
+        [
+          "Content-Security-Policy",
+          "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+        ],
+        [
+          "Content-Type",
+          "text/plain; charset=utf-8"
+        ],
+        [
+          "ETag",
+          "\"d3a407077237374571b76156382ed43c887deb57f9751a2570b9f07f8dd5adb9\""
+        ],
+        [
+          "Strict-Transport-Security",
+          "max-age=31536000"
+        ],
+        [
+          "X-Content-Type-Options",
+          "nosniff"
+        ],
+        [
+          "X-Frame-Options",
+          "deny"
+        ],
+        [
+          "X-XSS-Protection",
+          "1; mode=block"
+        ],
+        [
+          "X-GitHub-Request-Id",
+          "[REDACTED 2026-12-07: CDN request lookup key]"
+        ],
+        [
+          "x-github-edge-region",
+          "[REDACTED 2026-12-07: CDN edge region (location)]"
+        ],
+        [
+          "Accept-Ranges",
+          "bytes"
+        ],
+        [
+          "Date",
+          "Mon, 07 Dec 2026 11:21:46 GMT"
+        ],
+        [
+          "Via",
+          "1.1 varnish"
+        ],
+        [
+          "X-Served-By",
+          "[REDACTED 2026-12-07: CDN cache node (location)]"
+        ],
+        [
+          "X-Cache",
+          "HIT"
+        ],
+        [
+          "X-Cache-Hits",
+          "1"
+        ],
+        [
+          "X-Timer",
+          "S1796642506.009775,VS0,VE3"
+        ],
+        [
+          "Vary",
+          "Authorization,Accept-Encoding"
+        ],
+        [
+          "Access-Control-Allow-Origin",
+          "*"
+        ],
+        [
+          "Cross-Origin-Resource-Policy",
+          "cross-origin"
+        ],
+        [
+          "X-Fastly-Request-ID",
+          "[REDACTED 2026-12-07: CDN request lookup key]"
+        ],
+        [
+          "Expires",
+          "Mon, 07 Dec 2026 11:26:46 GMT"
+        ],
+        [
+          "Source-Age",
+          "128"
+        ]
+      ],
+      "finished_at": "2026-12-07T11:21:46.964378Z",
+      "final_url": "https://raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json",
+      "saved_as": "source-1.bytes",
+      "byte_length": 1915270,
+      "sha256": "ae395f250f83324e35fc64c4622d654a16646d6e0de9db652c7c74efc796d7e6"
+    }
+  ],
+  "redaction_note": "Values of x-github-edge-region, X-Served-By, X-GitHub-Request-Id and X-Fastly-Request-ID redacted 2026-12-07 (founder instruction); header names kept; nothing else changed. See README section 8."
+}

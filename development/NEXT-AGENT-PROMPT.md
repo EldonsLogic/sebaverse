@@ -24,7 +24,20 @@ Self-contained prompt for Antigravity, Codex or Claude; no chat history needed.
 Software-only work:
 1. DONE (6 Dec, incl. integration into summaries/gate/controller; launcher change and KEV pin awaiting founder): KEV provenance control (`tools/proofs/kev_provenance.py`) and `workers/parser/scan_result_mapper.py`; both unwired. Remaining software: wire them in small reviewed changes (no CI run, no consumed ref) and get a second review of the post-review corrections.
 2. DONE (7 Dec): legacy `attest_scan` removed; advisory-id gate fix reviewed and corrected. Proposals P1 (launcher, held file), P2 (KEV pin; fetch needs authorization) and P3 (broker/bridge accept only controller-signed scan results) are in `development/evidence/launcher-binding-proposal-2026-12-07/README.md`; AUTH-042 (7 Dec) authorizes all three as software only, in order P3 → P2 → P1; P3, P2 and P1 are done (section 6 of that README); live-validation decisions are listed in its section 7 and the final status table and next action in section 8. Status: preparation complete within authorized scope; do not start any fetch, pin, workflow change, scanner run or E1b work without a new authorization. Still not authorized: KEV fetch/real pin, workflow `--kev-pin` wiring, scanner runs, builds, CI activation, registry/approved-assets changes.
-3. Keep handover records current and read CI.
+3. AUTH-043 (7 Dec) done:
+   - 7-day pin age enforced;
+   - first pin and evidence on branch `codex/kev-pin-initial-2026-12-07` (draft PR into PR 40);
+   - AI review only.
+
+   Pending founder decisions:
+   - (a) the AI review was accepted as sufficient (it is still an AI review);
+   - (b) merge PR 41;
+   - (c) activation and refresh choices A1, A2 and R, in section 4 of `evidence/kev-pin-activation-refresh-proposal-2026-12-07.md`;
+   - (d) the gates refuse this pin from 2026-12-11T18:49Z, and the pin expires 2026-12-14T11:21:00Z;
+   - (e) the CDN headers were redacted; the unredacted record remains in public history.
+
+   Do not refetch, merge or activate without that.
+4. Keep handover records current and read CI.
 
 ## Never without a new authorization
 Reuse a consumed ref, retry AUTH-039, activate E1b or native probes, download new packages/images/wheels, install or run any candidate, download official definitions, use real uploads, edit `approved-assets.json`/pins/gates/thresholds, or make qualification claims.

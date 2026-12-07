@@ -272,13 +272,73 @@ class ReviewPinChangeTests(PinTestCase):
         self.assertReason("kev_pin_missing", kp.review_pin_change, None, pin(new_raw), RAW, new_raw)
 
 
-class NoRealPinTests(unittest.TestCase):
-    def test_no_real_pin_file_or_default_validity_in_code(self):
-        self.assertFalse((ROOT / "infra" / "security" / "kev-pin.json").exists())
+class PinAgePolicyTests(PinTestCase):
+    """Founder AUTH-043: 7-day maximum pin age; expiry blocks acceptance, not refresh."""
+
+    def test_max_age_is_seven_days_from_earliest_retrieval(self):
+        self.assertEqual(kp.MAX_PIN_AGE_DAYS, 7)
+        fetched = NOW - timedelta(minutes=35)  # fixture: reviewed = NOW-30m, fetched = reviewed-5m
+        exact = fx.stamp(fetched + timedelta(days=7))
+        self.assertEqual(kp.load_kev_pin(pin(pin_expires_at=exact)).pin_expires_at, exact)
+        over = fx.stamp(fetched + timedelta(days=7, seconds=1))
+        self.assertReason("kev_pin_malformed", kp.load_kev_pin, pin(pin_expires_at=over))
+        long = pin(expires_after=timedelta(days=30))
+        self.assertReason("kev_pin_malformed", kp.load_kev_pin, long)
+
+    def test_age_measured_from_earliest_source(self):
+        p = pin(pin_expires_at=fx.stamp(NOW + timedelta(days=6)))
+        p["sources"][1]["fetched_at"] = fx.stamp(NOW - timedelta(days=1, minutes=1))
+        p["reviewed_at"] = fx.stamp(NOW - timedelta(minutes=1))
+        self.assertReason("kev_pin_malformed", kp.load_kev_pin, p)
+
+    def test_expired_pin_blocks_acceptance_but_not_refresh(self):
+        old = pin()
+        later = NOW + timedelta(days=3)
+        self.assertReason("kev_pin_expired", kp.verify_against_pin, RAW, old, now=later)
+        # Refresh: the expired old pin still loads and is compared with its replacement.
+        self.assertIsNotNone(kp.load_kev_pin(old))
+        new_ids = IDS + ("CVE-2026-9999",)
+        new_raw = catalog(new_ids, version="2026.12.09", released="2026-12-09T15:00:00Z")
+        new = fx.synthetic_pin(new_raw, now=later)
+        out = kp.review_pin_change(old, new, RAW, new_raw)
+        self.assertEqual(out["added"], ["CVE-2026-9999"])
+        self.assertFalse(out["accepted"])
+        self.assertEqual(len(kp.verify_against_pin(new_raw, new, now=later)), len(new_ids))
+
+
+class InitialRealPinTests(unittest.TestCase):
+    """AUTH-043: the committed first pin and its preserved evidence. Clock-free (fixed `now`), so it never time-bombs."""
+
+    PIN_PATH = ROOT / "infra" / "security" / "kev-pin.json"
+    EVIDENCE = ROOT / "development" / "evidence" / "kev-pin-initial-2026-12-07" / "raw"
+
+    def test_committed_pin_loads_and_matches_both_preserved_copies(self):
+        p = kp.load_kev_pin(self.PIN_PATH)
+        self.assertIsNone(p.previous_pin_sha256)  # first pin: no historical comparison available
+        self.assertEqual({s["final_url"] for s in p.sources}, set(kp.DEFAULT_ALLOWED_URLS))
+        reviewed = datetime.fromisoformat(p.reviewed_at.replace("Z", "+00:00"))
+        for name in ("source-0.bytes", "source-1.bytes"):
+            ids = kp.verify_against_pin(self.EVIDENCE / name, p, now=reviewed)
+            self.assertEqual(len(ids), p.count)
+        self.assertNotIn("PENDING", p.reviewer)
+
+    def test_committed_pin_is_within_seven_days(self):
+        p = kp.load_kev_pin(self.PIN_PATH)
+        ts = lambda v: datetime.fromisoformat(v.replace("Z", "+00:00"))
+        earliest = min(ts(s["fetched_at"]) for s in p.sources)
+        self.assertLessEqual(ts(p.pin_expires_at) - earliest, timedelta(days=7))
+
+    def test_code_has_no_default_pin_path_or_refresh_scheduler(self):
         src = (ROOT / "tools" / "proofs" / "kev_provenance.py").read_text()
         self.assertNotIn("kev-pin.json", src)
         for name in ("PIN_TTL", "DEFAULT_PIN", "PIN_MAX_AGE", "REFRESH"):
             self.assertNotIn(name, src)
+
+    def test_no_workflow_activates_the_pin(self):
+        for wf in (ROOT / ".github" / "workflows").glob("*.y*ml"):
+            text = wf.read_text()
+            self.assertNotIn("kev-pin.json", text, wf.name)
+            self.assertNotIn("SEBAVERSE_KEV_PIN", text, wf.name)
 
 
 

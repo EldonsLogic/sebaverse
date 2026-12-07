@@ -234,3 +234,15 @@ Founder authorized (chat, 7 December 2026) the bounded KEV-pin work proposed in 
 - Record the actual reviewer identity and review of the initial catalog; with no previous pin, record that a historical comparison is unavailable.
 - Prepare and push a reviewed PR with the first pin and its evidence. Do not merge it, activate it in the proof workflows or run a workflow under this authorization.
 - Scanner pins, registry admission, key provisioning, `approved-assets.json`, E1b and all qualification holds unchanged.
+- **Use recorded (7 Dec):**
+  - Precondition review: ACCEPT WITH CORRECTIONS (`ec37ac4c`).
+  - 7-day rule: `0c5197e5`.
+  - Fetch: one GET per URL at 2026-12-07T11:21Z, with no retries.
+  - Pin and evidence: branch `codex/kev-pin-initial-2026-12-07`, as a draft PR into PR 40.
+  - Reviewer: Claude Opus 5.5, an AI review agent; no human review is recorded.
+  - Not merged, not activated, no workflow run. The fetch allowance is used and must not be repeated.
+- **Founder follow-up (chat, 7 Dec):**
+  - The founder accepted the recorded AI review (Claude Opus 5.5) as sufficient for the initial KEV evidence checkpoint. Record it explicitly as an AI review, with no implied human review and no independent authentication of CISA's catalog.
+  - Redact location-revealing CDN headers in the public fetch record, keeping the catalog bytes and hashes; done in section 8 of the evidence README.
+  - Keep PR 41 unmerged and the proof workflows unchanged.
+  - Prepare an activation/refresh proposal without creating a schedule or fetching again.

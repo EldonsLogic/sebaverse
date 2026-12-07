@@ -22,8 +22,13 @@ raw.githubusercontent.com is served by GitHub from the `cisagov/kev-data` reposi
 derived from the same feed. No CISA signature is verified (none is known to be published). What
 actually anchors a pin is (1) TLS/WebPKI to those hosts at fetch time, plus GitHub's hosting and the
 `cisagov` account's control of that repository for the second source, (2) the named reviewer's review of the change, and (3) Git
-review of the committed pin file. This module never fetches, never creates a pin and sets no
-validity period: the pin carries its own `pin_expires_at`, chosen by whoever authorizes the pin.
+review of the committed pin file. This module never fetches and never creates a pin.
+
+Validity (founder AUTH-043, 7 December 2026): a pin's maximum age is MAX_PIN_AGE_DAYS = 7, measured
+from the earliest source retrieval (`fetched_at`) to `pin_expires_at`; a pin claiming a longer life is
+malformed. An expired pin blocks security acceptance (`verify_against_pin`, the gates and F2 refuse
+with kev_pin_expired) but does not block the refresh process: `load_kev_pin` and `review_pin_change`
+never check expiry, so an expired pin can still be loaded and compared with its replacement.
 """
 from __future__ import annotations
 
@@ -372,6 +377,7 @@ PIN_OPTIONAL_KEYS = frozenset({"previous_pin_sha256"})
 SOURCE_REQUIRED_KEYS = frozenset({"final_url", "http_status", "fetched_at", "sha256", "catalogVersion", "count"})
 SOURCE_OPTIONAL_KEYS = frozenset({"cve_set_sha256"})
 MAX_PIN_BYTES = 64 * 1024
+MAX_PIN_AGE_DAYS = 7  # founder AUTH-043: earliest source fetched_at -> pin_expires_at
 PIN_REASONS = frozenset({
     "kev_pin_missing", "kev_pin_malformed", "kev_pin_expired", "kev_bytes_missing",
     "kev_digest_mismatch", "kev_version_mismatch", "kev_sources_disagree",
@@ -557,6 +563,10 @@ def _load_kev_pin(path_or_mapping, allowed_urls) -> KevPin:
         _pin_fail("kev_pin_malformed", "sources must be a list of exactly 2 records")
     srcs = tuple(_validate_source(s, i, reviewed, allowed_urls) for i, s in enumerate(sources))
     a, b = srcs
+    earliest = min(_parse_ts(x["fetched_at"], "fetched_at") for x in srcs)
+    if expires - earliest > timedelta(days=MAX_PIN_AGE_DAYS):
+        _pin_fail("kev_pin_malformed",
+                  f"pin_expires_at is more than {MAX_PIN_AGE_DAYS} days after the earliest source retrieval")
     if a["final_url"] == b["final_url"]:
         _pin_fail("kev_pin_malformed", "the two sources must be distinct allowlisted URLs")
     if a["catalogVersion"] != b["catalogVersion"] or a["count"] != b["count"]:
