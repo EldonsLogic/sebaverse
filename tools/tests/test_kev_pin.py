@@ -306,13 +306,39 @@ class PinAgePolicyTests(PinTestCase):
         self.assertEqual(len(kp.verify_against_pin(new_raw, new, now=later)), len(new_ids))
 
 
-class NoRealPinTests(unittest.TestCase):
-    def test_no_real_pin_file_or_default_validity_in_code(self):
-        self.assertFalse((ROOT / "infra" / "security" / "kev-pin.json").exists())
+class InitialRealPinTests(unittest.TestCase):
+    """AUTH-043: the committed first pin and its preserved evidence. Clock-free (fixed `now`), so it never time-bombs."""
+
+    PIN_PATH = ROOT / "infra" / "security" / "kev-pin.json"
+    EVIDENCE = ROOT / "development" / "evidence" / "kev-pin-initial-2026-12-07" / "raw"
+
+    def test_committed_pin_loads_and_matches_both_preserved_copies(self):
+        p = kp.load_kev_pin(self.PIN_PATH)
+        self.assertIsNone(p.previous_pin_sha256)  # first pin: no historical comparison available
+        self.assertEqual({s["final_url"] for s in p.sources}, set(kp.DEFAULT_ALLOWED_URLS))
+        reviewed = datetime.fromisoformat(p.reviewed_at.replace("Z", "+00:00"))
+        for name in ("source-0.bytes", "source-1.bytes"):
+            ids = kp.verify_against_pin(self.EVIDENCE / name, p, now=reviewed)
+            self.assertEqual(len(ids), p.count)
+        self.assertNotIn("PENDING", p.reviewer)
+
+    def test_committed_pin_is_within_seven_days(self):
+        p = kp.load_kev_pin(self.PIN_PATH)
+        ts = lambda v: datetime.fromisoformat(v.replace("Z", "+00:00"))
+        earliest = min(ts(s["fetched_at"]) for s in p.sources)
+        self.assertLessEqual(ts(p.pin_expires_at) - earliest, timedelta(days=7))
+
+    def test_code_has_no_default_pin_path_or_refresh_scheduler(self):
         src = (ROOT / "tools" / "proofs" / "kev_provenance.py").read_text()
         self.assertNotIn("kev-pin.json", src)
         for name in ("PIN_TTL", "DEFAULT_PIN", "PIN_MAX_AGE", "REFRESH"):
             self.assertNotIn(name, src)
+
+    def test_no_workflow_activates_the_pin(self):
+        for wf in (ROOT / ".github" / "workflows").glob("*.y*ml"):
+            text = wf.read_text()
+            self.assertNotIn("kev-pin.json", text, wf.name)
+            self.assertNotIn("SEBAVERSE_KEV_PIN", text, wf.name)
 
 
 

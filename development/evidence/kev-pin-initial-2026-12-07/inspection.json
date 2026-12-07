@@ -1,0 +1,198 @@
+[
+ {
+  "source": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+  "sha256": "ae395f250f83324e35fc64c4622d654a16646d6e0de9db652c7c74efc796d7e6",
+  "bytes": 1915270,
+  "top_level_keys": [
+   "catalogVersion",
+   "count",
+   "dateReleased",
+   "title",
+   "vulnerabilities"
+  ],
+  "title": "CISA Catalog of Known Exploited Vulnerabilities",
+  "catalogVersion": "2026.12.04",
+  "dateReleased": "2026-12-04T18:49:17.5459Z",
+  "count": 1814,
+  "all_ids_match_cve_re": true,
+  "unique_cves": 1814,
+  "duplicate_cve_count": 0,
+  "cve_set_sha256": "71bca85a1fc03bdcedf039c81d6d7a17aec9ad48eecd4f2255ad2ade43c024a3",
+  "dateAdded_min": "2021-11-03",
+  "dateAdded_max": "2026-12-04",
+  "entry_key_shapes": [
+   [
+    [
+     "cveID",
+     "cwes",
+     "dateAdded",
+     "dueDate",
+     "forensicTriage",
+     "knownRansomwareCampaignUse",
+     "notes",
+     "product",
+     "requiredAction",
+     "shortDescription",
+     "vendorProject",
+     "vulnerabilityName"
+    ],
+    1814
+   ]
+  ],
+  "ransomware_use": {
+   "Unknown": 1452,
+   "Known": 362
+  },
+  "due_before_added": [],
+  "due_before_added_count": 0,
+  "non_ascii_bytes": 0,
+  "newest_entries": [
+   [
+    "CVE-2026-129243",
+    "2026-11-27",
+    "OSGeo",
+    "GeoServer"
+   ],
+   [
+    "CVE-2026-136716",
+    "2026-11-27",
+    "Drupal",
+    "Core"
+   ],
+   [
+    "CVE-2026-125160",
+    "2026-11-30",
+    "TYPO3",
+    "TYPO3 CMS"
+   ],
+   [
+    "CVE-2026-61500",
+    "2026-11-30",
+    "Rejetto",
+    "HTTP File Server (HFS)"
+   ],
+   [
+    "CVE-2026-87887",
+    "2026-12-03",
+    "Acronis",
+    "Acronis Backup"
+   ],
+   [
+    "CVE-2026-139934",
+    "2026-12-04",
+    "Microsoft",
+    "Azure API Management (APIM)"
+   ],
+   [
+    "CVE-2026-80325",
+    "2026-12-04",
+    "Ping Identity",
+    "PingIDM"
+   ],
+   [
+    "CVE-2026-80326",
+    "2026-12-04",
+    "Ping Identity",
+    "PingIDM"
+   ]
+  ]
+ },
+ {
+  "source": "https://raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json",
+  "sha256": "ae395f250f83324e35fc64c4622d654a16646d6e0de9db652c7c74efc796d7e6",
+  "bytes": 1915270,
+  "top_level_keys": [
+   "catalogVersion",
+   "count",
+   "dateReleased",
+   "title",
+   "vulnerabilities"
+  ],
+  "title": "CISA Catalog of Known Exploited Vulnerabilities",
+  "catalogVersion": "2026.12.04",
+  "dateReleased": "2026-12-04T18:49:17.5459Z",
+  "count": 1814,
+  "all_ids_match_cve_re": true,
+  "unique_cves": 1814,
+  "duplicate_cve_count": 0,
+  "cve_set_sha256": "71bca85a1fc03bdcedf039c81d6d7a17aec9ad48eecd4f2255ad2ade43c024a3",
+  "dateAdded_min": "2021-11-03",
+  "dateAdded_max": "2026-12-04",
+  "entry_key_shapes": [
+   [
+    [
+     "cveID",
+     "cwes",
+     "dateAdded",
+     "dueDate",
+     "forensicTriage",
+     "knownRansomwareCampaignUse",
+     "notes",
+     "product",
+     "requiredAction",
+     "shortDescription",
+     "vendorProject",
+     "vulnerabilityName"
+    ],
+    1814
+   ]
+  ],
+  "ransomware_use": {
+   "Unknown": 1452,
+   "Known": 362
+  },
+  "due_before_added": [],
+  "due_before_added_count": 0,
+  "non_ascii_bytes": 0,
+  "newest_entries": [
+   [
+    "CVE-2026-129243",
+    "2026-11-27",
+    "OSGeo",
+    "GeoServer"
+   ],
+   [
+    "CVE-2026-136716",
+    "2026-11-27",
+    "Drupal",
+    "Core"
+   ],
+   [
+    "CVE-2026-125160",
+    "2026-11-30",
+    "TYPO3",
+    "TYPO3 CMS"
+   ],
+   [
+    "CVE-2026-61500",
+    "2026-11-30",
+    "Rejetto",
+    "HTTP File Server (HFS)"
+   ],
+   [
+    "CVE-2026-87887",
+    "2026-12-03",
+    "Acronis",
+    "Acronis Backup"
+   ],
+   [
+    "CVE-2026-139934",
+    "2026-12-04",
+    "Microsoft",
+    "Azure API Management (APIM)"
+   ],
+   [
+    "CVE-2026-80325",
+    "2026-12-04",
+    "Ping Identity",
+    "PingIDM"
+   ],
+   [
+    "CVE-2026-80326",
+    "2026-12-04",
+    "Ping Identity",
+    "PingIDM"
+   ]
+  ]
+ }
+]
