@@ -220,3 +220,4 @@ Restart snapshot. Historical checkpoints are in Git history and `development/evi
     - optional: a stage label «سؤال التوقّع» for melting's prediction while it is answered.
   - **Limitations:** see the evidence README.
   - **State:** no agents running. The server was left running on 5175 as a session background task. The unreviewed checkpoint branch `ee007c4f` is superseded.
+  - **CI on `12ef1c61` (code `75894610` plus records):** Foundation 48044556234, Dependency readiness 48044556061 and Local skeleton 48044556563, all success. Later commits are records only.
