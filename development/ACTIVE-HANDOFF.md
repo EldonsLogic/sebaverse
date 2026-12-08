@@ -171,3 +171,16 @@ Restart snapshot. Historical checkpoints are in Git history and `development/evi
     - The scanner is unqualified, and the ClamAV enquiry is held.
   - **Evidence:** `development/evidence/alpha-refinements-2026-12-07/README.md`.
   - **State at handover:** no agents running. The server was left running on 127.0.0.1:5175 as a session background task; restart with the steps above.
+- **8 Dec: founder ruling, plus an AUTH-058 proposal (records only; nothing implemented).**
+  - **Ruling:** the AUTH-057 melting reason question is guided practice and must not be counted as independent learning evidence.
+  - **Checkpoint:** `56e25c392a1b8184cdc737ba6ad6096be63eef9a` stays unchanged.
+  - **Proposal:** `development/evidence/transfer-question-proposal-2026-12-08.md`.
+    - Melting v3 adds a fresh transfer question second, before any feedback that states conservation: a wet nail rusting in a sealed glass jar on a 350 g scale, answered more / less / exactly 350 g.
+    - A server-derived `support` label for every summary row: `hint`, `after_explanation` or `fresh_unassisted`.
+    - Additive HTTP shape; no core or engine change; no mastery scoring.
+    - Exact files, acceptance criteria and review/test scope are in the file.
+  - **Proposal review (AI, claude-opus-5-5):** ACCEPT WITH CORRECTIONS, 1 blocking and 5 should-fix, all applied.
+  - **Correction allowance:** the AUTH-057 allowance stays exhausted (code 2/2). AUTH-058 would need a separate authorization with its own allowance.
+  - **Decision needed:** authorize AUTH-058 as proposed, or name changes. Sub-choice: apply the support labels to fractions too (recommended) or to melting only.
+  - **KEV pin:** expires 2026-12-14T13:56Z; the skeleton CI check turns red after that until an authorized refresh.
+  - No agents running.

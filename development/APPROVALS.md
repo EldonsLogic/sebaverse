@@ -530,3 +530,5 @@ Complete, follow final CI, update the handover, verify the pushed SHA, return th
 Branch: `codex/alpha-refinements-2026-12-07` from `15c93391`.
 
 Use note (7 December 2026): both refinements built within limits; the founder chose a three-step prediction and reason (asked in chat). Reviews were AI only (content R1 ACCEPT WITH CORRECTIONS, then R2 VERIFIED WITH NOTES; code ACCEPT WITH CORRECTIONS, applied). No dependency, account, persistence, AI call, upload, deployment or spend. PR 40 unmerged; AUTH-056 checkpoint `15c93391` preserved.
+
+Founder ruling (chat, 8 December 2026): keep the AUTH-057 checkpoint unchanged; its reason question is guided practice and is not to be counted as independent learning evidence. Requested a bounded proposal (not implemented) for a fresh transfer question and summary support labels: `evidence/transfer-question-proposal-2026-12-08.md` (proposed AUTH-058, not authorized). The AUTH-057 correction allowance stays exhausted.
