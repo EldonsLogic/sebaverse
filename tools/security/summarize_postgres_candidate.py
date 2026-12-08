@@ -25,8 +25,8 @@ def main():
         'postgres-derived-build.json', 'postgres-derived.oci.tar',
         'postgres-derived-sbom.json', 'postgres-derived-cves.json']}
     build = json.loads(paths['postgres-derived-build.json'].read_text())
-    if build.get('status') != 'built_static_not_cleared':
-        raise ValueError('Static build receipt missing or invalid')
+    if build.get('status') not in {'built_static_not_cleared', 'built_option_c_not_cleared'}:
+        raise ValueError('Static/Option C build receipt missing or invalid')
     if digest(paths['postgres-derived.oci.tar']) != build['archive_sha256']:
         raise ValueError('Derived archive changed after static inspection')
     sbom = json.loads(paths['postgres-derived-sbom.json'].read_text())
