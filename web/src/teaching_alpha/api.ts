@@ -1,17 +1,48 @@
 type Choice = { id: string; label: string };
-type Question = {
-  phase: 'guided' | 'practice';
+type NumericInput = { label: string; max_length: number };
+type QuestionBase = {
+  phase: 'guided' | 'transfer' | 'practice' | 'reason';
   prompt: string;
-  choices: Choice[];
   hint_allowed: boolean;
+  hint_limit: number;
+  hints: string[];
   hint_used: boolean;
-  hint: string | null;
+};
+export type Question = QuestionBase & (
+  | { answer_kind: 'choice'; choices: Choice[]; input: null }
+  | { answer_kind: 'numeric'; choices: null; input: NumericInput }
+);
+export type LessonRef = { id: string; title: string; subject: string; art: string | null };
+export type Review = {
+  status: string;
+  ai_reviewed: boolean;
+  educator_reviewed: boolean;
+  native_speaker_reviewed: boolean;
+};
+export type LessonSummary = {
+  id: string;
+  title: string;
+  subject: string;
+  summary: string;
+  intro_title: string;
+  intro_body: string;
+  art: string | null;
+  review: Review;
 };
 type Attempt = { correct: boolean; assisted: boolean };
-type Feedback = { correct: boolean; text: string; chosen_label: string };
-type Summary = { first: Attempt; practice: Attempt; note: string };
+type Feedback = {
+  correct: boolean; text: string; chosen_label: string; answer_kind: 'choice' | 'numeric'; has_next: boolean;
+};
+export const supportKinds = ['hint', 'after_explanation', 'fresh_unassisted'] as const;
+export type SupportKind = typeof supportKinds[number];
+export type SummaryRow = 'first' | 'transfer' | 'practice' | 'reason';
+type Summary = {
+  first: Attempt; transfer?: Attempt; practice: Attempt; reason?: Attempt; note: string;
+  support: Partial<Record<SummaryRow, SupportKind>>;
+};
 type CommonView = {
   revision: number;
+  lesson: LessonRef;
   lesson_title: string;
   title: string;
   body: string | null;
@@ -23,10 +54,15 @@ export type View = CommonView & (
   | { stage: 'feedback'; question: null; feedback: Feedback; summary: null }
   | { stage: 'summary'; question: null; feedback: null; summary: Summary }
 );
+export type NavState =
+  | { stage: 'picker'; lesson: null }
+  | { stage: 'intro'; lesson: LessonRef };
+export type StateView = View | NavState;
 export type Source = { title: string; text: string; version: number; provenance: 'original-authored' };
 export type Command = { revision: number; command_id: string } & (
   | { action: 'continue' | 'hint' }
   | { action: 'answer'; choice: string }
+  | { action: 'answer'; value: string }
 );
 
 export const errorCodes = [
@@ -65,15 +101,59 @@ function isChoice(value: unknown): value is Choice {
     && typeof value.id === 'string' && /^[abc]$/.test(value.id) && text(value.label, 120);
 }
 
+const lessonId = /^[a-z0-9-]{1,48}$/;
+
+function isArt(value: unknown): value is string | null {
+  return value === null || text(value, 64);
+}
+
+function isLessonRef(value: unknown): value is LessonRef {
+  return hasFields(value, ['id', 'title', 'subject', 'art'])
+    && typeof value.id === 'string' && lessonId.test(value.id)
+    && text(value.title, 120) && text(value.subject, 120) && isArt(value.art);
+}
+
+function isReview(value: unknown): value is Review {
+  return hasFields(value, ['status', 'ai_reviewed', 'educator_reviewed', 'native_speaker_reviewed'])
+    && text(value.status, 120) && typeof value.ai_reviewed === 'boolean'
+    && typeof value.educator_reviewed === 'boolean' && typeof value.native_speaker_reviewed === 'boolean';
+}
+
+function isLessonSummary(value: unknown): value is LessonSummary {
+  return hasFields(value, ['id', 'title', 'subject', 'summary', 'intro_title', 'intro_body', 'art', 'review'])
+    && typeof value.id === 'string' && lessonId.test(value.id)
+    && text(value.title, 120) && text(value.subject, 120) && text(value.summary)
+    && text(value.intro_title, 120) && text(value.intro_body) && isArt(value.art) && isReview(value.review);
+}
+
+function isLessons(value: unknown): value is { lessons: LessonSummary[] } {
+  if (!hasFields(value, ['lessons']) || !Array.isArray(value.lessons)) return false;
+  const { lessons } = value;
+  return lessons.length > 0 && lessons.length <= 16 && lessons.every(isLessonSummary)
+    && new Set(lessons.map(({ id }) => id)).size === lessons.length;
+}
+
+function isNumericInput(value: unknown): value is NumericInput {
+  return hasFields(value, ['label', 'max_length'])
+    && text(value.label, 200) && integer(value.max_length, 1, 16);
+}
+
 function isQuestion(value: unknown): value is Question {
-  if (!hasFields(value, ['phase', 'prompt', 'choices', 'hint_allowed', 'hint_used', 'hint'])) return false;
-  const { phase, prompt, choices, hint_allowed, hint_used, hint } = value;
-  return (phase === 'guided' || phase === 'practice') && text(prompt)
-    && Array.isArray(choices) && choices.length === 3 && choices.every(isChoice)
-    && new Set(choices.map(({ id }) => id)).size === choices.length
+  if (!hasFields(value, [
+    'phase', 'prompt', 'answer_kind', 'choices', 'input', 'hint_allowed', 'hint_limit', 'hints', 'hint_used',
+  ])) return false;
+  const { phase, prompt, answer_kind, choices, input, hint_allowed, hint_limit, hints, hint_used } = value;
+  const answerShape = answer_kind === 'choice'
+    ? Array.isArray(choices) && choices.length >= 2 && choices.length <= 3 && choices.every(isChoice)
+      && new Set(choices.map(({ id }) => id)).size === choices.length && input === null
+    : answer_kind === 'numeric' && choices === null && isNumericInput(input);
+  return (phase === 'guided' || phase === 'practice'
+    || ((phase === 'reason' || phase === 'transfer') && answer_kind === 'choice' && hint_limit === 0))
+    && text(prompt) && answerShape
     && typeof hint_allowed === 'boolean' && typeof hint_used === 'boolean'
-    && (hint_used ? phase === 'guided' && text(hint) : hint === null)
-    && (phase === 'guided' || !hint_allowed);
+    && integer(hint_limit, 0, 8)
+    && Array.isArray(hints) && hints.length <= 8 && hints.every((hint) => text(hint))
+    && typeof hint_limit === 'number' && hints.length <= hint_limit && (!hint_allowed || phase === 'guided');
 }
 
 function isAttempt(value: unknown): value is Attempt {
@@ -82,21 +162,43 @@ function isAttempt(value: unknown): value is Attempt {
 }
 
 function isFeedback(value: unknown): value is Feedback {
-  return hasFields(value, ['correct', 'text', 'chosen_label'])
-    && typeof value.correct === 'boolean' && text(value.text) && text(value.chosen_label, 120);
+  return hasFields(value, ['correct', 'text', 'chosen_label', 'answer_kind', 'has_next'])
+    && typeof value.correct === 'boolean' && typeof value.has_next === 'boolean' && text(value.text) && text(value.chosen_label, 120)
+    && (value.answer_kind === 'choice' || value.answer_kind === 'numeric');
+}
+
+// AUTH-058: the only accepted row sets, in server key order. A transfer row exists only with a reason row.
+const summaryRows: readonly (readonly SummaryRow[])[] = [
+  ['first', 'practice'],
+  ['first', 'practice', 'reason'],
+  ['first', 'transfer', 'practice', 'reason'],
+];
+
+function sameOrder(value: Record<string, unknown>, fields: readonly string[]) {
+  const keys = Object.keys(value);
+  return keys.length === fields.length && fields.every((field, index) => keys[index] === field);
+}
+
+function isSupportKind(value: unknown): value is SupportKind {
+  return supportKinds.some((kind) => kind === value);
 }
 
 function isSummary(value: unknown): value is Summary {
-  return hasFields(value, ['first', 'practice', 'note'])
-    && isAttempt(value.first) && isAttempt(value.practice) && text(value.note);
+  const rows = summaryRows.find((candidate) => hasFields(value, [...candidate, 'note', 'support']));
+  if (!rows || !hasFields(value, [...rows, 'note', 'support'])) return false;
+  const { support } = value;
+  return sameOrder(value, [...rows, 'note', 'support']) && rows.every((row) => isAttempt(value[row]))
+    && text(value.note) && hasFields(support, rows) && sameOrder(support, rows)
+    && rows.every((row) => isSupportKind(support[row])
+      && (support[row] === 'hint') === (value[row] as Attempt).assisted);
 }
 
 function isView(value: unknown): value is View {
   if (!hasFields(value, [
-    'stage', 'revision', 'lesson_title', 'title', 'body', 'source_available', 'question', 'feedback', 'summary',
+    'stage', 'revision', 'lesson', 'lesson_title', 'title', 'body', 'source_available', 'question', 'feedback', 'summary',
   ])) return false;
-  const { stage, revision, lesson_title, title, body, source_available, question, feedback, summary } = value;
-  if (!integer(revision, 0, Number.MAX_SAFE_INTEGER) || !text(lesson_title, 120) || !text(title, 120)
+  const { stage, revision, lesson, lesson_title, title, body, source_available, question, feedback, summary } = value;
+  if (!integer(revision, 0, Number.MAX_SAFE_INTEGER) || !isLessonRef(lesson) || !text(lesson_title, 120) || !text(title, 120)
     || !(body === null || text(body)) || typeof source_available !== 'boolean') return false;
   switch (stage) {
     case 'explanation': return question === null && feedback === null && summary === null;
@@ -108,13 +210,24 @@ function isView(value: unknown): value is View {
   }
 }
 
+function isNavState(value: unknown): value is NavState {
+  if (!hasFields(value, ['stage', 'lesson'])) return false;
+  if (value.stage === 'picker') return value.lesson === null;
+  if (value.stage === 'intro') return isLessonRef(value.lesson);
+  return false;
+}
+
+function isStateView(value: unknown): value is StateView {
+  return isNavState(value) || isView(value);
+}
+
 const origin = 'http://127.0.0.1:5175';
 const maxReplyBytes = 16_384;
-type Endpoint = 'bootstrap' | 'state' | 'source' | 'start' | 'action' | 'reset';
+type Endpoint = 'bootstrap' | 'lessons' | 'state' | 'source' | 'start' | 'action' | 'navigate' | 'reset';
 
 async function request<T>(
   endpoint: Endpoint, validate: (value: unknown) => value is T,
-  options?: { csrf: string; body: Command | Record<string, never> },
+  options?: { csrf: string; body: Command | { lesson_id: string } | { screen: 'picker' } | { screen: 'intro'; lesson_id: string } | Record<string, never> },
 ): Promise<T> {
   try {
     if (window.location.origin !== origin) throw new AlphaError('invalid_origin');
@@ -166,13 +279,21 @@ async function request<T>(
 export const api = {
   bootstrap: () => request('bootstrap', (value): value is { csrf_token: string } =>
     hasFields(value, ['csrf_token']) && typeof value.csrf_token === 'string' && /^[A-Za-z0-9]{64}$/.test(value.csrf_token)),
-  state: () => request('state', isView),
+  lessons: () => request('lessons', isLessons).then(({ lessons }) => lessons),
+  state: () => request('state', isStateView),
   source: () => request('source', (value): value is Source =>
     hasFields(value, ['title', 'text', 'version', 'provenance'])
     && text(value.title, 120) && text(value.text)
     && integer(value.version, 1, 2 ** 31 - 1) && value.provenance === 'original-authored'),
-  start: (csrf: string) => request('start', isView, { csrf, body: {} }),
+  start: (csrf: string, lesson: string) => request('start', isView, { csrf, body: { lesson_id: lesson } }),
   action: (csrf: string, command: Command) => request('action', isView, { csrf, body: command }),
+  navigate: (csrf: string, screen: 'picker' | 'intro', lessonId?: string) => {
+    if (screen === 'intro' && !lessonId) return Promise.reject(new AlphaError('invalid_request'));
+    return request('navigate', isNavState, {
+      csrf,
+      body: screen === 'intro' ? { screen: 'intro', lesson_id: lessonId! } : { screen: 'picker' },
+    });
+  },
   reset: (csrf: string) => request('reset', (value): value is { reset: true } =>
     hasFields(value, ['reset']) && value.reset === true, { csrf, body: {} }),
 };
