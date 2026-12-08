@@ -184,3 +184,9 @@ Restart snapshot. Historical checkpoints are in Git history and `development/evi
   - **Decision needed:** authorize AUTH-058 as proposed, or name changes. Sub-choice: apply the support labels to fractions too (recommended) or to melting only.
   - **KEV pin:** expires 2026-12-14T13:56Z; the skeleton CI check turns red after that until an authorized refresh.
   - No agents running.
+- **AUTH-058 in progress (8 Dec): transfer question and support labels.** Founder authorized it with conditions (`APPROVALS.md` AUTH-058).
+  - **Branch:** `codex/transfer-question-2026-12-08` (from records head `bfe54df6`). The AUTH-057 checkpoint `56e25c39` stays unchanged.
+  - **Contract:** `development/transfer-question-contract.md`. Its §4 (explicit in-memory `AttemptEvidence` record; the summary never reads the core `evidence_class`) amends the reviewed proposal, so it is implemented only after its own AI review.
+  - **Limits:** 1 engineering day; correction cycles content 0 of 2 and code 0 of 2; the AUTH-057 allowance stays exhausted. No mastery scoring, dependencies, saved progress, AI calls, uploads or deployment. PR 40 unmerged; qualification holds unchanged.
+  - **Ownership while running:** root owns the records and `lessons/types.py`; content, backend, frontend and browser agents own the files in contract §5. Uncommitted agent edits are unreviewed; if this session ends, re-run the checks and review before committing.
+  - **Next:** the §4 amendment review, then implementation.

@@ -532,3 +532,26 @@ Branch: `codex/alpha-refinements-2026-12-07` from `15c93391`.
 Use note (7 December 2026): both refinements built within limits; the founder chose a three-step prediction and reason (asked in chat). Reviews were AI only (content R1 ACCEPT WITH CORRECTIONS, then R2 VERIFIED WITH NOTES; code ACCEPT WITH CORRECTIONS, applied). No dependency, account, persistence, AI call, upload, deployment or spend. PR 40 unmerged; AUTH-056 checkpoint `15c93391` preserved.
 
 Founder ruling (chat, 8 December 2026): keep the AUTH-057 checkpoint unchanged; its reason question is guided practice and is not to be counted as independent learning evidence. Requested a bounded proposal (not implemented) for a fresh transfer question and summary support labels: `evidence/transfer-question-proposal-2026-12-08.md` (proposed AUTH-058, not authorized). The AUTH-057 correction allowance stays exhausted.
+
+## AUTH-058 — Fresh transfer question and support labels in the local alpha, 8 December 2026
+Founder authorized (chat, 8 December 2026) the proposal `evidence/transfer-question-proposal-2026-12-08.md`, with
+support labels for both melting and fractions, subject to these conditions:
+- `fresh_unassisted` means a new application answered without hints or answer-revealing feedback for that item. Prior
+  teaching is allowed and stays acknowledged; never describe it as unexposed or as proof of independent understanding.
+- Replace the proposed learner wording with wording that conveys "new situation, without a hint" without implying that
+  there was no earlier explanation.
+- Resolve the mismatch between the summary labels and the internal "independent" classification with an explicit
+  alpha-level evidence record. It preserves hint use, relevant prior teaching and feedback exposure, and item novelty,
+  so no misleading core label becomes authoritative learning evidence. If this needs changes outside the reviewed
+  scope, amend the proposal and get review before implementing that part.
+- Review the rusting question's scientific assumptions: the sealed container and all its contents stay on the same
+  scale, nothing enters or leaves, and the intended model ignores measurement noise.
+- Test that earlier responses do not directly reveal or eliminate the transfer answer, by reviewing the complete
+  learner-visible sequence, not only matching words.
+- The fractions label and picker wording changes are explicitly authorized; update the affected tests transparently
+  rather than preserving inaccurate assertions.
+- One engineering day and two new correction cycles. The AUTH-057 allowance remains exhausted. No mastery scoring,
+  dependencies, saved progress, AI calls, uploads or deployment. Separate content and code reviewers; backend and browser
+  checks; follow final CI; maintain the handover and verify pushed SHAs. PR 40 stays unmerged; qualification holds are
+  unchanged.
+Branch: `codex/transfer-question-2026-12-08` from records head `bfe54df6` (code identical to checkpoint `56e25c39`).
