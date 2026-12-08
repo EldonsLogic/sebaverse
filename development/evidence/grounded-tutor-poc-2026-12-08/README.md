@@ -1,0 +1,34 @@
+# Grounded tutoring PoC (8 December 2026): evidence
+
+Branch: `codex/grounded-tutor-poc-2026-12-08` from `origin/main` (`c6ff0eb424bbbe8637ff2c7fe851cd0e879bb877`).
+Contract: [../../grounded-tutor-poc-contract-2026-12-08.md](../../grounded-tutor-poc-contract-2026-12-08.md).
+
+## What was built (no model ran)
+- **`OfflineGroundedResponder` (`backend/teaching_alpha/responder.py`):** default and only runtime responder (`responder_mode='scripted_offline'`), backed by `modules.retrieval.preflight` (`retrieve_scoped(..., top_k=3, max_context_chars=2000)`, `resolve_citation` re-verification on every returned citation). **No model ran;** no paid API calls, downloads, new dependencies, or local-model installation.
+- **`MockGroundedResponder` (test-only):** wraps `modules.providers.contracts.Request(task='synthetic', schema='mock.v1')`, `MockProvider`, and `validate_receipt`; never enabled in runtime `service.py` and never presented as real model activity.
+- **Stage, input, rate & privacy guards (`views.py`, `urls.py`, `service.py`):**
+  - `POST /api/alpha/ask` (`AlphaBoundary`, strict `{'revision', 'command_id', 'query'}`, `1 <= len(query.strip()) <= 300`, no `Cc`/`Cs` chars).
+  - Allowed only in `explain` or item-0 `guided`/`practice` (`not core.emitted_events`); `409 invalid_action` on `transfer`, `practice` (`position > 0`), `reason`, `reflect`, `done`.
+  - `MAX_ASKS = 6` within `MAX_ACTIONS = 32`; live `_checked_scope(session)` on every request; `TutorSession`, `core.last_citations`, `source()`, `pending_hints`, and grading are never mutated.
+- **Beyond keyword overlap & honest assistance:**
+  - Affix/punctuation-aware matching rejects off-lesson (e.g., *«التلج طعمه إيه؟»*, *«تلج طعمه إيه؟»*, *«مية لونها إيه؟»*, *«١/٢ + ١/٣»*, *«إزاي أطرح كسور ليها نفس المقام؟»*), cross-item (*«الكتلة 230؟»*, rusting/350 g, `3/8`/`1/8`), and prompt-injection queries with `unsupported_boundary` (`citations=()`).
+  - `AttemptEvidence` (`tutor_questions_used`) and `support()` (`tutor_question`, `hint_and_tutor`) record assistance **only** when item-0 support (`kind != 'unsupported_boundary'`) is delivered; `explain` questions and `unsupported_boundary` / `4xx` responses never mark item 0 assisted.
+- **UI (`api.ts`, `messages.ts`, `TeachingAlpha.tsx`, `alpha.css`):** sibling Q&A `<form>` outside question `<form>`, explicit pre-scripted/no-external-AI notice, `<bdi dir="ltr">` / `MathText`, `aria-live="polite"`, `44px`+ touch targets.
+
+## Concurrent implementation & independent reviews
+- **Backend & Responder Engineer** (`da13bae9-0af1-4235-9676-68ef7abdb293`) and **Frontend & Smoke Engineer** (`05445d64-d174-44a9-8b67-48ac507bbe9f`) implemented with disjoint file ownership.
+- **Independent Content & Anti-Leak Review** (`ac8be1c9-f4ad-4cae-b139-f884e9684cbb`): **APPROVE WITH NOTES** (0 blocking, 1 should-fix on affixed 3-letter blocklist terms + off-lesson overlap, 2 NITs).
+- **Independent Code & Security Review** (`4d2a2405-533b-4798-a5c5-6b2d78963d77`): **APPROVE WITH NOTES** (0 blocking, 1 should-fix on punctuation-attached short terms, 1 NIT on `isTutorReply` non-boundary citation count).
+- **Correction cycle 1 of 2:** Fixed both should-fix items in `responder.py`, tightened `isTutorReply` in `api.ts`, and fixed `test_mock_grounded_responder_receipt_and_zero_network` for full-suite `dummy` DB `connection` compatibility.
+
+## Checks run against final code
+- `make test-alpha`: **291 passed** in 4.91s (exit 0).
+- `SEBAVERSE_ENV=local DJANGO_DEBUG=1 backend/.venv/bin/python -m pytest backend/tests -q`: **1423 passed, 15 skipped** in 10.34s (exit 0).
+- `cd web && npx tsc --noEmit`: exit 0.
+- `make alpha-build`: exit 0 (`index-CwUdQxdJ.js` 245.50 kB / gzip 76.78 kB, `index-CXO28w6S.css` 12.95 kB / gzip 2.89 kB).
+- `work/demo-toolchain/24.22.3/node tools/browser/alpha-smoke.mjs` against `make alpha-serve` on `http://127.0.0.1:5175/`: **167/167 passed** (`work/alpha-browser/report.json`, exit 0).
+- `python3 tools/validate_project.py`, `python3 tools/model_economics.py`, `python3 tools/check_foundation.py`: all PASS (exit 0).
+
+## Limitations
+- **No model ran.** Responses are pre-scripted and source-card-grounded (`OfflineGroundedResponder`); `MockGroundedResponder` is test-only.
+- AI-only reviews; no educator or native-speaker review; in-memory loopback sessions only; not an F3/F4 pass, product deployment, or upload qualification.

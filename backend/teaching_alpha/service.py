@@ -18,10 +18,12 @@ from modules.tutoring.state_machine import TutorCommand, TutorError, TutorScope,
 
 from . import lessons
 from .lessons.types import CHOICE_IDS, NUMERIC_MAX_CHARS
+from .responder import OfflineGroundedResponder
 
 _SESSION_LIMIT = 20
 _SESSION_TTL = 30 * 60
 MAX_ACTIONS = 32
+MAX_ASKS = 6
 MAX_REVISION = 2**53 - 1
 _REVISION_STRIDE = 64
 _next_revision = randbits(46) * _REVISION_STRIDE
@@ -47,7 +49,7 @@ class _Receipt:
     commands: tuple[TutorCommand, ...]
 
 
-SUPPORT_CATEGORIES = ('hint', 'after_explanation', 'fresh_unassisted')
+SUPPORT_CATEGORIES = ('hint', 'tutor_question', 'hint_and_tutor', 'after_explanation', 'fresh_unassisted')
 # Summary row name for each item phase (AUTH-058 §4).
 ROW_FOR_PHASE = {'guided': 'first', 'transfer': 'transfer', 'practice': 'practice', 'reason': 'reason'}
 _ITEM_TOTALS = tuple(sorted({len(shape) for shape in lessons.PHASE_SHAPES}))   # (2, 3, 4)
@@ -71,12 +73,18 @@ class AttemptEvidence:
     source_available_at_submit: bool
     novelty: str                                  # 'new_situation' | 'taught_situation'
     support: str                                  # one of SUPPORT_CATEGORIES
+    tutor_questions_used: int = 0
 
 
-def support(novelty, hints_used, answer_revealed, prior_feedback_reveals_item_answer, answered_before):
-    """The founder's support rule (AUTH-058 §1, §4). The same whether the answer was right or wrong."""
+def support(novelty, hints_used, answer_revealed, prior_feedback_reveals_item_answer, answered_before,
+            tutor_questions_used=0):
+    """The founder's support rule (AUTH-058 §1, §4 + grounded tutor PoC §3). The same whether right or wrong."""
+    if hints_used > 0 and tutor_questions_used > 0:
+        return 'hint_and_tutor'
     if hints_used > 0:
         return 'hint'
+    if tutor_questions_used > 0:
+        return 'tutor_question'
     if (novelty == 'new_situation' and answer_revealed is False and prior_feedback_reveals_item_answer is False
             and answered_before is False):
         return 'fresh_unassisted'
@@ -95,6 +103,10 @@ class _Session:
     evidence: tuple[AttemptEvidence, ...] = ()
     pending_hints: int = 0                        # hints granted on the current item, counted by the service
     answered_before: frozenset[tuple[str, int]] = frozenset()   # (item_id, version) answered in this browser session
+    last_tutor_reply: dict | None = None
+    ask_count: int = 0
+    tutor_questions_in_explanation: int = 0
+    tutor_questions_during_item: int = 0
 
 
 _sessions: dict[str, _Session] = {}
@@ -220,10 +232,11 @@ def _record_matches(record, event, position, entry):
         record.position == position and record.phase == entry.phase
         and record.novelty == novelty and record.prior_feedback_reveals_item_answer is reveals
         and record.support == support(novelty, record.hints_used, False, reveals,
-                                      record.answered_before_in_this_browser_session)
+                                      record.answered_before_in_this_browser_session, record.tutor_questions_used)
         and (record.item_id, record.item_version) == (event.item_id, event.item_version)
         == (entry.item['id'], entry.item['version'])
-        and record.hints_used == event.hints_used and record.correct is (event.outcome == 'correct')
+        and record.hints_used == event.hints_used and record.tutor_questions_used >= 0
+        and record.correct is (event.outcome == 'correct')
         and record.answer_revealed is False and event.answer_revealed is False
         and event.evidence_class not in ('exposed', 'ambiguous')
         and record.support in SUPPORT_CATEGORIES
@@ -254,7 +267,8 @@ def _summary(session, scope):
     ):
         raise AlphaError('service_unavailable', 503)
     rows = [ROW_FOR_PHASE[record.phase] for record in evidence]
-    summary = {row: {'correct': record.correct, 'assisted': record.hints_used > 0}
+    summary = {row: {'correct': record.correct,
+                     'assisted': (record.hints_used > 0) or (record.tutor_questions_used > 0)}
                for row, record in zip(rows, evidence)}
     summary['note'] = session.lesson.summary_note
     summary['support'] = {row: record.support for row, record in zip(rows, evidence)}
@@ -289,7 +303,8 @@ def _view(session, scope, now):
     view = {'revision': session.revision,
             'lesson': _lesson_ref(lesson),
             'lesson_title': lesson.title, 'body': None, 'source_available': show_source,
-            'question': None, 'feedback': None, 'summary': None}
+            'question': None, 'feedback': None, 'summary': None,
+            'tutor_reply': session.last_tutor_reply}
     if core.state == 'explain':
         view.update(stage='explanation', title=lesson.explanation_title, body=source['text'])
     elif core.state in ('practice', 'guided'):
@@ -466,7 +481,8 @@ def _attempt_evidence(session, entry, position, source_available, result):
         raise AlphaError('service_unavailable', 503)
     novelty, reveals = _expected_context(entry, position)
     answered = (event.item_id, event.item_version) in session.answered_before
-    category = support(novelty, event.hints_used, event.answer_revealed, reveals, answered)
+    tutor_questions = session.tutor_questions_during_item
+    category = support(novelty, event.hints_used, event.answer_revealed, reveals, answered, tutor_questions)
     if category == 'fresh_unassisted' and source_available:
         raise AlphaError('service_unavailable', 503)
     return AttemptEvidence(
@@ -474,7 +490,7 @@ def _attempt_evidence(session, entry, position, source_available, result):
         correct=decision.outcome == 'correct', hints_used=event.hints_used, answer_revealed=event.answer_revealed,
         prior_teaching=True, prior_feedback_seen=position >= 1, prior_feedback_reveals_item_answer=reveals,
         answered_before_in_this_browser_session=answered, source_available_at_submit=source_available,
-        novelty=novelty, support=category,
+        novelty=novelty, support=category, tutor_questions_used=tutor_questions,
     )
 
 
@@ -521,7 +537,15 @@ def _advance(session, scope, now, action, choice, value):
         last_answer = _answer_label(entry, choice, value, decision)
     else:
         raise AlphaError('invalid_action', 409)
-    return {'core': core, 'last_answer': last_answer, 'evidence': evidence, 'pending_hints': pending_hints}, tuple(commands)
+    clear_tutor = action in ('continue', 'answer')
+    return {
+        'core': core,
+        'last_answer': last_answer,
+        'evidence': evidence,
+        'pending_hints': pending_hints,
+        'last_tutor_reply': None if clear_tutor else session.last_tutor_reply,
+        'tutor_questions_during_item': 0 if clear_tutor else session.tutor_questions_during_item,
+    }, tuple(commands)
 
 
 def act(cookie, revision, command_id, action, choice, value=None):
@@ -546,6 +570,53 @@ def act(cookie, revision, command_id, action, choice, value=None):
         fields, commands = _advance(session, scope, now, action, choice, value)
         receipt = _Receipt(revision, action, choice, value, commands)
         updated = replace(session, **fields, revision=revision + 1, receipts={**session.receipts, command_id: receipt})
+        view = _view(updated, scope, now)
+        _sessions[cookie] = updated
+        return view
+
+
+def ask(cookie, revision, command_id, query):
+    with _lock:
+        session = _require_session(cookie)
+        if session.core is None:
+            raise AlphaError('invalid_action', 409)
+        scope = _checked_scope(session)
+        now = _utc_now()
+        prior = session.receipts.get(command_id)
+        if prior is not None:
+            if (revision, 'ask', None, query) != (prior.revision, prior.action, prior.choice, prior.value):
+                raise AlphaError('conflicting_command', 409)
+            return _view(session, scope, now)
+        if revision != session.revision:
+            raise AlphaError('stale_revision', 409)
+        if len(session.receipts) >= MAX_ACTIONS or session.ask_count >= MAX_ASKS:
+            raise AlphaError('action_limit', 429)
+        core = session.core
+        if not (core.state == 'explain' or (core.state in ('practice', 'guided') and not core.emitted_events)):
+            raise AlphaError('invalid_action', 409)
+        try:
+            reply = OfflineGroundedResponder().respond(session.lesson, scope, core, query, now=now).to_dict()
+        except RetrievalError as exc:
+            if str(exc) in ('access_denied', 'citation_denied'):
+                raise AlphaError('scope_denied', 403) from None
+            raise AlphaError('source_unavailable', 503) from None
+        supported = reply['kind'] != 'unsupported_boundary'
+        in_explanation = session.tutor_questions_in_explanation + (
+            1 if supported and core.state == 'explain' else 0
+        )
+        during_item = session.tutor_questions_during_item + (
+            1 if supported and core.state != 'explain' else 0
+        )
+        receipt = _Receipt(revision, 'ask', None, query, ())
+        updated = replace(
+            session,
+            last_tutor_reply=reply,
+            ask_count=session.ask_count + 1,
+            tutor_questions_in_explanation=in_explanation,
+            tutor_questions_during_item=during_item,
+            revision=revision + 1,
+            receipts={**session.receipts, command_id: receipt},
+        )
         view = _view(updated, scope, now)
         _sessions[cookie] = updated
         return view

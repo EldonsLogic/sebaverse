@@ -3,7 +3,8 @@
 Open `/Users/eldon/Documents/Sebaverse`. Work in this existing repository, not a duplicate. Read `AGENTS.md`, `development/CURRENT-STATE.md`, `development/QUALITY-BAR.md`, and `development/ACTIVE-HANDOFF.md` first, then `development/START-HERE.md` and `development/HANDOVER.md` if unsure of any procedure. Reconcile actual Git status, branch, HEAD, remote, and PRs before edits; preserve others' work.
 
 Current handover state:
-- `origin/main` (`9557d3b1af12f28671c10894d21eaa99b0b96ea0`): PR #17, PR #46 (`593e3869`, Option C DB derivation + 600s native install timeout), and PR #45 (`9557d3b1`, local teaching alpha AUTH-056..058 + 8 Dec cleanup) merged.
+- `origin/main` (`c6ff0eb424bbbe8637ff2c7fe851cd0e879bb877`): PR #17, PR #46 (`593e3869`), PR #45 (`9557d3b1`), and PR #47 (`c6ff0eb4`) merged.
+- `codex/grounded-tutor-poc-2026-12-08` (branched from `c6ff0eb4`): grounded-tutoring PoC (`POST /api/alpha/ask`, `OfflineGroundedResponder`, **no model ran**), unmerged PR into `main`.
 - Local alpha startup: `make alpha-build && make alpha-serve` → `http://127.0.0.1:5175/` (`development/CONNECTED-ALPHA.md`). In-memory loopback demo only; does not pass F3/F4, deploy the product, or qualify uploads.
 - Held unmerged branches: PR #40 (`codex/pdf-worker-glibc-base-proposal-2026-12-06`), PR #44 (`codex/transfer-question-2026-12-08`), PRs #18–39, S2 (`codex/s2-bound-launcher-prep-2026-12-07`), ClamAV (`codex/clamav-definitions-rights-2026-12-07`).
 - Never push to `main`, never force-push, feature branches only, no attribution lines in commits or PR text. Do not merge PR #40, PR #44, or held PRs #18–39 without explicit founder authorization.

@@ -5,7 +5,7 @@ import { chromium } from 'playwright';
 
 const base = 'http://127.0.0.1:5175';
 const output = path.resolve('work/alpha-browser');
-const apiPaths = new Set(['bootstrap', 'lessons', 'start', 'action', 'state', 'source', 'navigate', 'reset']);
+const apiPaths = new Set(['bootstrap', 'lessons', 'start', 'action', 'ask', 'state', 'source', 'navigate', 'reset']);
 const FRACTIONS = 'fractions-same-denominator';
 const MELTING = 'melting-mass';
 // Correct options of the melting transfer (item 2) and reason (item 4) questions. The server never sends answer keys,
@@ -542,9 +542,18 @@ const AR = {
   // AUTH-058 support labels (messages.ts copy.support). Compared exactly: 'من غير تلميح' alone is a substring of two.
   support: {
     hint: 'بتلميح',
+    tutor_question: 'بسؤال للمساعد، بعد الشرح',
+    hint_and_tutor: 'بتلميح وسؤال للمساعد',
     after_explanation: 'من غير تلميح، بعد شرح أو تصحيح لنفس الفكرة',
     fresh_unassisted: 'موقف جديد بعد الشرح، من غير تلميح',
   },
+  askNotice: 'ردود معدّة مسبقًا ومرتبطة بمصدر الدرس من غير ذكاء اصطناعي خارجي.',
+  askKind: {
+    grounded_answer: 'من مصدر الدرس',
+    guided_step: 'توجيه للسؤال',
+    unsupported_boundary: 'برّه حدود الدرس',
+  },
+  askCitationLabel: 'المصدر المرجعي',
   rowTitles: { first: 'السؤال الأول', transfer: 'سؤال الموقف الجديد', practice: 'السؤال الجديد', reason: 'سؤال السبب' },
   // AUTH-058 correction cycle 1: the melting practice row is the prediction; fractions keeps 'السؤال الجديد'.
   predictionAttempt: 'سؤال التوقّع',
@@ -584,11 +593,12 @@ async function summaryChecks(page, final, expected, label) {
   for (const row of rows) {
     const { correct, support } = expected[row];
     assert(Object.hasOwn(AR.support, support), `${label} ${row} expected support is a known category`);
-    assert.deepEqual(final.summary[row], { correct, assisted: support === 'hint' }, `${label} ${row} state row`);
+    const assisted = support === 'hint' || support === 'tutor_question' || support === 'hint_and_tutor';
+    assert.deepEqual(final.summary[row], { correct, assisted }, `${label} ${row} state row`);
     assert.equal(final.summary.support[row], support, `${label} ${row} state support`);
     const element = page.locator(`[data-alpha-${row}]`);
     assert.equal(await element.count(), 1, `${label} ${row} row shown once`);
-    assert.equal(await element.getAttribute('data-assisted'), String(support === 'hint'), `${label} ${row} data-assisted`);
+    assert.equal(await element.getAttribute('data-assisted'), String(assisted), `${label} ${row} data-assisted`);
     assert.equal(await element.getAttribute('data-correct'), String(correct), `${label} ${row} data-correct`);
     assert.equal(await element.getAttribute('data-support'), support, `${label} ${row} data-support`);
     assert.equal(squash(await element.locator('dt').innerText()), titles[row], `${label} ${row} title`);
@@ -1318,6 +1328,128 @@ async function meltingLayout(page, width, shots) {
   await screenshot(page, width, 'melting-reason-checked');
 }
 
+async function askTutor(page, text) {
+  const responsePromise = page.waitForResponse(
+    response => response.url() === endpoint('ask') && response.request().method() === 'POST',
+  );
+  await page.locator('[data-alpha-ask-input]').fill(text);
+  await page.locator('[data-alpha-ask-submit]').click();
+  const view = await payload(await responsePromise);
+  assert(view.tutor_reply !== null, 'Ask response includes tutor_reply');
+  return view;
+}
+
+async function groundedTutorJourney() {
+  for (const [width, height] of [[360, 900], [390, 844], [768, 1024], [1440, 1080]]) {
+    const run = await openBrowser(width, height);
+    const { page } = run;
+    const next = () => page.locator('[data-alpha-primary]').click();
+
+    await stage(page, 'picker');
+    assert.equal(await page.locator('[data-alpha-ask]').count(), 0, 'No Q&A on picker');
+    await pickLesson(page, FRACTIONS, false);
+    assert.equal(await page.locator('[data-alpha-ask]').count(), 0, 'No Q&A on intro');
+    await next();
+    await stage(page, 'explanation');
+
+    await page.locator('[data-alpha-ask]').waitFor();
+    assert.equal(squash(await page.locator('[data-alpha-ask-notice]').innerText()), AR.askNotice);
+    const explainView = await askTutor(page, 'المقام معناه إيه؟');
+    assert.equal(explainView.tutor_reply.kind, 'grounded_answer');
+    assert.equal(explainView.tutor_reply.responder_mode, 'scripted_offline');
+    assert(explainView.tutor_reply.citations.length > 0, 'Grounded answer includes citation');
+    assert.equal(squash(await page.locator('[data-alpha-ask-kind="grounded_answer"]').innerText()), AR.askKind.grounded_answer);
+    assert(await page.locator('[data-alpha-ask-citations] li').count() > 0, 'Citation item rendered');
+    assert((await page.locator('[data-alpha-ask-citations]').innerText()).includes(AR.askCitationLabel));
+    await scan(page, `${width}-ask-explanation`);
+
+    await next();
+    await stage(page, 'question', 'guided');
+    await page.locator('[data-alpha-ask]').waitFor();
+    const offLesson = await askTutor(page, '١/٢ + ١/٣');
+    assert.equal(offLesson.tutor_reply.kind, 'unsupported_boundary');
+    assert.deepEqual(offLesson.tutor_reply.citations, []);
+    assert.equal(squash(await page.locator('[data-alpha-ask-kind="unsupported_boundary"]').innerText()), AR.askKind.unsupported_boundary);
+    assert.equal(await page.locator('[data-alpha-ask-citations]').count(), 0);
+
+    if (width === 360) {
+      // Off-lesson / unsupported_boundary query must NOT mark guided assisted.
+      await page.locator('input[value="b"]').check();
+      await next();
+      await stage(page, 'feedback', 'guided');
+      assert.equal(await page.locator('[data-alpha-ask]').count(), 0, 'No Q&A on feedback');
+      await next();
+      await stage(page, 'question', 'practice');
+      assert.equal(await page.locator('[data-alpha-ask]').count(), 0, 'No Q&A on practice');
+      await page.locator('input[value="c"]').check();
+      await next();
+      await stage(page, 'feedback', 'practice');
+      await next();
+      await stage(page, 'summary');
+      assert.equal(await page.locator('[data-alpha-ask]').count(), 0, 'No Q&A on summary');
+      await summaryChecks(page, await state(page), {
+        first: { correct: true, support: 'after_explanation' },
+        practice: { correct: true, support: 'after_explanation' },
+      }, `${width}-ask-unsupported-unassisted`);
+    } else {
+      const guidedView = await askTutor(page, 'ليه المقام ما بيتجمعش؟');
+      assert.equal(guidedView.tutor_reply.kind, 'guided_step');
+      assert.equal(guidedView.tutor_reply.responder_mode, 'scripted_offline');
+      assert(!guidedView.tutor_reply.text.includes('3/5') && !guidedView.tutor_reply.text.includes('٣/٥'), 'Guided step does not reveal answer');
+      assert.equal(squash(await page.locator('[data-alpha-ask-kind="guided_step"]').innerText()), AR.askKind.guided_step);
+      await scan(page, `${width}-ask-guided`);
+
+      await page.locator('input[value="b"]').check();
+      await next();
+      await stage(page, 'feedback', 'guided');
+      assert.equal(await page.locator('[data-alpha-ask]').count(), 0, 'No Q&A on feedback');
+      await next();
+      await stage(page, 'question', 'practice');
+      assert.equal(await page.locator('[data-alpha-ask]').count(), 0, 'No Q&A on practice');
+      await page.locator('input[value="c"]').check();
+      await next();
+      await stage(page, 'feedback', 'practice');
+      await next();
+      await stage(page, 'summary');
+      assert.equal(await page.locator('[data-alpha-ask]').count(), 0, 'No Q&A on summary');
+      await summaryChecks(page, await state(page), {
+        first: { correct: true, support: 'tutor_question' },
+        practice: { correct: true, support: 'after_explanation' },
+      }, `${width}-ask-guided-tutor-question`);
+    }
+    await finishBrowser(run);
+  }
+
+  // Verify Q&A is NOT rendered on melting transfer, practice, or reason stages.
+  const meltingRun = await openBrowser(390, 844);
+  const { page } = meltingRun;
+  const next = () => page.locator('[data-alpha-primary]').click();
+  await pickLesson(page, MELTING, false);
+  await next();
+  await stage(page, 'explanation');
+  await next();
+  await stage(page, 'question', 'guided');
+  await page.locator('input[value="a"]').check();
+  await next();
+  await stage(page, 'feedback', 'guided');
+  await next();
+  await stage(page, 'question', 'transfer');
+  assert.equal(await page.locator('[data-alpha-ask]').count(), 0, 'No Q&A on transfer');
+  await page.locator(`input[value="${MELTING_TRANSFER_CORRECT}"]`).check();
+  await next();
+  await stage(page, 'feedback', 'transfer');
+  await next();
+  await stage(page, 'question', 'practice');
+  assert.equal(await page.locator('[data-alpha-ask]').count(), 0, 'No Q&A on melting practice');
+  await page.locator('#alpha-answer-input').fill('50');
+  await next();
+  await stage(page, 'feedback', 'practice');
+  await next();
+  await stage(page, 'question', 'reason');
+  assert.equal(await page.locator('[data-alpha-ask]').count(), 0, 'No Q&A on reason');
+  await finishBrowser(meltingRun);
+}
+
 let problem;
 try {
   await apiBoundary();
@@ -1328,6 +1460,7 @@ try {
   await transferRestart();
   await tamperedSummaries();
   for (const [width, height] of [[360, 900], [390, 844], [768, 1024], [1440, 1080]]) await layoutJourney(width, height);
+  await groundedTutorJourney();
 } catch (error) {
   problem = error;
 } finally {

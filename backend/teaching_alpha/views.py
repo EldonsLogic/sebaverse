@@ -21,6 +21,7 @@ ORIGIN = f'http://{HOST}'
 _COOKIE = 'alpha_session'
 _COOKIE_PATH = '/api/alpha'
 _BODY_LIMIT = 4096
+_ASK_MAX_CHARS = 300
 _COMMAND_ID = re.compile(r'[A-Za-z0-9_-]{1,64}')
 _CONTENT_LENGTH = re.compile(r'[0-9]+')
 ALPHA_BUILD_DIR = Path(__file__).resolve().parents[2] / 'web' / 'alpha-dist'
@@ -202,6 +203,20 @@ def _action_body(request):
     return revision, command_id, action, choice, numeric
 
 
+def _ask_body(request):
+    value = _parse_body(request)
+    revision, command_id, query = value.get('revision'), value.get('command_id'), value.get('query')
+    if (
+        value.keys() != {'revision', 'command_id', 'query'}
+        or type(revision) is not int or not 0 <= revision <= service.MAX_REVISION
+        or type(command_id) is not str or not _COMMAND_ID.fullmatch(command_id)
+        or type(query) is not str or not query.strip() or len(query) > _ASK_MAX_CHARS
+        or any(unicodedata.category(char) in ('Cc', 'Cs') for char in query)
+    ):
+        raise service.AlphaError('invalid_request', 400)
+    return revision, command_id, query
+
+
 def _asset_bytes(name, *, in_assets=False):
     flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
     with ExitStack() as stack:
@@ -292,6 +307,12 @@ def action(request):
     if request.method != 'POST':
         return _method_error('POST')
     return JsonResponse(service.act(request.COOKIES.get(_COOKIE), *_action_body(request)))
+
+
+def ask(request):
+    if request.method != 'POST':
+        return _method_error('POST')
+    return JsonResponse(service.ask(request.COOKIES.get(_COOKIE), *_ask_body(request)))
 
 
 def reset(request):

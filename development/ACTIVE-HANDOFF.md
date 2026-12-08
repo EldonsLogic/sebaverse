@@ -1,8 +1,7 @@
-# Active handoff — 8 December 2026 (`main` `9557d3b1` merged)
+# Active handoff — 8 December 2026 (Grounded-tutor PoC on `codex/grounded-tutor-poc-2026-12-08`)
 
-- **Merged `main`:** `9557d3b1af12f28671c10894d21eaa99b0b96ea0` (PR #45 merged, guarded on `ba114942258c173516633b54c9a8f1e87ae97ceb`; PR #46 Option C DB merge SHA `593e3869189873f48460e19d723953c2f35de940`). `main` CI 3/3 **success** (`48121232411`, `48121232377`, `48121232514`).
-- **Verified on merged `main` (`9557d3b1`):** `make test-alpha` 266 passed; `cd web && npx tsc --noEmit` exit 0; `make alpha-build` (`index-CLSK1ccc.js` / `index-DNezNBmr.css`); `alpha-smoke.mjs` 160/160 passed against `make alpha-serve` on `http://127.0.0.1:5175/` (both lessons open locally).
-- **Startup & limits:** `make alpha-build && make alpha-serve` → `http://127.0.0.1:5175/` (`development/CONNECTED-ALPHA.md`). Loopback in-memory demo only (30 min TTL, no accounts/persistence/model calls/uploads, AI-only `demonstration-reviewed`); does not pass F3/F4, deploy the product, or qualify uploads.
-- **Unmerged held branches preserved untouched:** PR #40 (`codex/pdf-worker-glibc-base-proposal-2026-12-06`), PR #44 (`codex/transfer-question-2026-12-08`), PRs #18–39, S2 (`codex/s2-bound-launcher-prep-2026-12-07`), ClamAV (`codex/clamav-definitions-rights-2026-12-07`).
-- **Handover branch:** `codex/main-alpha-handover-2026-12-08` (documentation-only PR into `main`; no direct push to `main`).
+- **Branch:** `codex/grounded-tutor-poc-2026-12-08` from `origin/main` (`c6ff0eb424bbbe8637ff2c7fe851cd0e879bb877`), unmerged PR into `main`.
+- **What was built (no model ran):** `POST /api/alpha/ask` with `OfflineGroundedResponder` (`scripted_offline`, `retrieve_scoped` + `resolve_citation`, test-only `MockGroundedResponder`), stage-gated to `explain` and item-0 `guided`, honest `AttemptEvidence` (`tutor_question`, `hint_and_tutor`), and RTL Q&A UI with explicit scripted/no-external-AI notice.
+- **Checks & reviews:** `make test-alpha` 291 passed; backend 1423/15; `tsc` 0; `alpha-build` (`index-CwUdQxdJ.js` / `index-CXO28w6S.css`); `alpha-smoke.mjs` 167/167 passed on `http://127.0.0.1:5175/`; `validate_project.py`, `model_economics.py`, `check_foundation.py` PASS. Independent content (`ac8be1c9`) & code (`4d2a2405`) reviews: **APPROVE WITH NOTES** (cycle 1 applied). Evidence: `development/evidence/grounded-tutor-poc-2026-12-08/README.md`.
+- **Unmerged held branches preserved untouched:** PR #40 (`codex/pdf-worker-glibc-base-proposal-2026-12-06`), PR #44 (`codex/transfer-question-2026-12-08`), PRs #18–39, S2, ClamAV.
 - **Ownership:** no agent holds source ownership.

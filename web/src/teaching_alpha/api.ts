@@ -33,7 +33,20 @@ type Attempt = { correct: boolean; assisted: boolean };
 type Feedback = {
   correct: boolean; text: string; chosen_label: string; answer_kind: 'choice' | 'numeric'; has_next: boolean;
 };
-export const supportKinds = ['hint', 'after_explanation', 'fresh_unassisted'] as const;
+export type TutorCitation = {
+  material_id: string;
+  material_version: number;
+  anchor: string;
+  title: string;
+  excerpt: string;
+};
+export type TutorReply = {
+  kind: 'grounded_answer' | 'guided_step' | 'unsupported_boundary';
+  responder_mode: 'scripted_offline';
+  text: string;
+  citations: TutorCitation[];
+};
+export const supportKinds = ['hint', 'tutor_question', 'hint_and_tutor', 'after_explanation', 'fresh_unassisted'] as const;
 export type SupportKind = typeof supportKinds[number];
 export type SummaryRow = 'first' | 'transfer' | 'practice' | 'reason';
 type Summary = {
@@ -47,6 +60,7 @@ type CommonView = {
   title: string;
   body: string | null;
   source_available: boolean;
+  tutor_reply: TutorReply | null;
 };
 export type View = CommonView & (
   | { stage: 'explanation'; question: null; feedback: null; summary: null }
@@ -179,8 +193,30 @@ function sameOrder(value: Record<string, unknown>, fields: readonly string[]) {
   return keys.length === fields.length && fields.every((field, index) => keys[index] === field);
 }
 
+const assistedSupports = new Set<SupportKind>(['hint', 'tutor_question', 'hint_and_tutor']);
+
 function isSupportKind(value: unknown): value is SupportKind {
   return supportKinds.some((kind) => kind === value);
+}
+
+function isTutorCitation(value: unknown): value is TutorCitation {
+  return hasFields(value, ['material_id', 'material_version', 'anchor', 'title', 'excerpt'])
+    && text(value.material_id, 64)
+    && integer(value.material_version, 1, 2 ** 31 - 1)
+    && text(value.anchor, 120)
+    && text(value.title, 120)
+    && text(value.excerpt, 2000);
+}
+
+export function isTutorReply(value: unknown): value is TutorReply {
+  if (!hasFields(value, ['kind', 'responder_mode', 'text', 'citations'])) return false;
+  const { kind, responder_mode, text: replyText, citations } = value;
+  const validKind = kind === 'grounded_answer' || kind === 'guided_step' || kind === 'unsupported_boundary';
+  if (!validKind || responder_mode !== 'scripted_offline' || !text(replyText)) return false;
+  if (!Array.isArray(citations) || citations.length > 8 || !citations.every(isTutorCitation)) return false;
+  if (kind === 'unsupported_boundary' && citations.length !== 0) return false;
+  if (kind !== 'unsupported_boundary' && citations.length === 0) return false;
+  return true;
 }
 
 function isSummary(value: unknown): value is Summary {
@@ -190,16 +226,20 @@ function isSummary(value: unknown): value is Summary {
   return sameOrder(value, [...rows, 'note', 'support']) && rows.every((row) => isAttempt(value[row]))
     && text(value.note) && hasFields(support, rows) && sameOrder(support, rows)
     && rows.every((row) => isSupportKind(support[row])
-      && (support[row] === 'hint') === (value[row] as Attempt).assisted);
+      && assistedSupports.has(support[row]) === (value[row] as Attempt).assisted);
 }
 
 function isView(value: unknown): value is View {
   if (!hasFields(value, [
-    'stage', 'revision', 'lesson', 'lesson_title', 'title', 'body', 'source_available', 'question', 'feedback', 'summary',
+    'stage', 'revision', 'lesson', 'lesson_title', 'title', 'body', 'source_available', 'tutor_reply',
+    'question', 'feedback', 'summary',
   ])) return false;
-  const { stage, revision, lesson, lesson_title, title, body, source_available, question, feedback, summary } = value;
+  const {
+    stage, revision, lesson, lesson_title, title, body, source_available, tutor_reply, question, feedback, summary,
+  } = value;
   if (!integer(revision, 0, Number.MAX_SAFE_INTEGER) || !isLessonRef(lesson) || !text(lesson_title, 120) || !text(title, 120)
-    || !(body === null || text(body)) || typeof source_available !== 'boolean') return false;
+    || !(body === null || text(body)) || typeof source_available !== 'boolean'
+    || !(tutor_reply === null || isTutorReply(tutor_reply))) return false;
   switch (stage) {
     case 'explanation': return question === null && feedback === null && summary === null;
     case 'question': return isQuestion(question) && feedback === null && summary === null
@@ -223,11 +263,14 @@ function isStateView(value: unknown): value is StateView {
 
 const origin = 'http://127.0.0.1:5175';
 const maxReplyBytes = 16_384;
-type Endpoint = 'bootstrap' | 'lessons' | 'state' | 'source' | 'start' | 'action' | 'navigate' | 'reset';
+type Endpoint = 'bootstrap' | 'lessons' | 'state' | 'source' | 'start' | 'action' | 'ask' | 'navigate' | 'reset';
 
 async function request<T>(
   endpoint: Endpoint, validate: (value: unknown) => value is T,
-  options?: { csrf: string; body: Command | { lesson_id: string } | { screen: 'picker' } | { screen: 'intro'; lesson_id: string } | Record<string, never> },
+  options?: {
+    csrf: string;
+    body: Command | { revision: number; command_id: string; query: string } | { lesson_id: string } | { screen: 'picker' } | { screen: 'intro'; lesson_id: string } | Record<string, never>;
+  },
 ): Promise<T> {
   try {
     if (window.location.origin !== origin) throw new AlphaError('invalid_origin');
@@ -287,6 +330,8 @@ export const api = {
     && integer(value.version, 1, 2 ** 31 - 1) && value.provenance === 'original-authored'),
   start: (csrf: string, lesson: string) => request('start', isView, { csrf, body: { lesson_id: lesson } }),
   action: (csrf: string, command: Command) => request('action', isView, { csrf, body: command }),
+  ask: (csrf: string, revision: number, command_id: string, query: string) =>
+    request('ask', isView, { csrf, body: { revision, command_id, query } }),
   navigate: (csrf: string, screen: 'picker' | 'intro', lessonId?: string) => {
     if (screen === 'intro' && !lessonId) return Promise.reject(new AlphaError('invalid_request'));
     return request('navigate', isNavState, {

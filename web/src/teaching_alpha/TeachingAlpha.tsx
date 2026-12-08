@@ -9,6 +9,7 @@ type Operation =
   | { type: 'sync' | 'source' }
   | { type: 'start'; lesson: string }
   | { type: 'action'; command: Command }
+  | { type: 'ask'; revision: number; command_id: string; query: string }
   | { type: 'navigate'; screen: 'picker' }
   | { type: 'navigate'; screen: 'intro'; lesson: LessonSummary };
 type Intent =
@@ -161,6 +162,7 @@ export function TeachingAlpha() {
   const [pending, setPending] = useState<Operation['type'] | null>(null);
   const [selected, setSelected] = useState('');
   const [typed, setTyped] = useState('');
+  const [query, setQuery] = useState('');
   const [failure, setFailure] = useState<Failure | null>(null);
   const [sourceOpen, setSourceOpen] = useState(false);
   const [source, setSource] = useState<Source | null>(null);
@@ -199,6 +201,7 @@ export function TeachingAlpha() {
     setPhase(null);
     setSelected('');
     setTyped('');
+    setQuery('');
     clearSource();
   }
 
@@ -208,6 +211,7 @@ export function TeachingAlpha() {
     if (refreshed || next.stage !== view?.stage || nextPhase !== phase) {
       setSelected('');
       setTyped('');
+      setQuery('');
       clearSource();
     }
     setPhase(nextPhase);
@@ -265,6 +269,13 @@ export function TeachingAlpha() {
           commit(response);
           break;
         }
+        case 'ask': {
+          const response = await api.ask(csrf.current, operation.revision, operation.command_id, operation.query);
+          if (response.revision <= operation.revision) throw new AlphaError('transport_failed');
+          setQuery('');
+          commit(response);
+          break;
+        }
       }
     } catch (error) {
       if (operation.type === 'source') {
@@ -313,6 +324,18 @@ export function TeachingAlpha() {
     }
   }
 
+  function submitAsk(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const trimmed = query.trim();
+    if (!view || controlsLocked || !trimmed) return;
+    void run({
+      type: 'ask',
+      revision: view.revision,
+      command_id: crypto.randomUUID(),
+      query: trimmed,
+    });
+  }
+
   const question = view?.stage === 'question' ? view.question : null;
   const feedback = view?.stage === 'feedback' ? view.feedback : null;
   const summary = view?.stage === 'summary' ? view.summary : null;
@@ -338,6 +361,7 @@ export function TeachingAlpha() {
     </button>
   );
   const sourceAvailable = view?.source_available === true;
+  const showAsk = view !== null && (view.stage === 'explanation' || (view.stage === 'question' && view.question.phase === 'guided'));
 
   return (
     <>
@@ -439,6 +463,48 @@ export function TeachingAlpha() {
                   {(stage === 'intro' || stage === 'summary') && backButton}
                 </div>
               </div>
+            )}
+            {showAsk && (
+              <section className="alpha-ask" aria-labelledby="alpha-ask-heading" data-alpha-ask>
+                <h2 id="alpha-ask-heading" className="alpha-ask__heading">{copy.askTitle}</h2>
+                <p className="alpha-ask__notice" data-alpha-ask-notice>{copy.askNotice}</p>
+                <form className="alpha-ask__form" onSubmit={submitAsk}>
+                  <label className="alpha-ask__label" htmlFor="alpha-ask-input">{copy.askLabel}</label>
+                  <div className="alpha-ask__row">
+                    <input id="alpha-ask-input" className="alpha-ask__input" data-alpha-ask-input
+                      type="text" maxLength={300} autoComplete="off" disabled={controlsLocked}
+                      placeholder={copy.askPlaceholder} value={query} onChange={(event) => setQuery(event.target.value)} />
+                    <button type="submit" className="alpha-secondary alpha-ask__submit" data-alpha-ask-submit
+                      disabled={controlsLocked || !query.trim()}>
+                      {copy.askSubmit}
+                    </button>
+                  </div>
+                </form>
+                <div className="alpha-ask__reply-region" aria-live="polite" data-alpha-ask-reply-region>
+                  {view.tutor_reply && (
+                    <div className="alpha-ask__reply" data-alpha-ask-reply data-kind={view.tutor_reply.kind}>
+                      <span className="alpha-ask__badge" data-alpha-ask-kind={view.tutor_reply.kind}>
+                        {copy.askKind[view.tutor_reply.kind]}
+                      </span>
+                      <p className="alpha-ask__text" data-alpha-ask-text>
+                        <MathText value={view.tutor_reply.text} />
+                      </p>
+                      {view.tutor_reply.citations.length > 0 && (
+                        <ul className="alpha-ask__citations" data-alpha-ask-citations>
+                          {view.tutor_reply.citations.map((citation, index) => (
+                            <li key={`${citation.material_id}-${citation.anchor}-${index}`} className="alpha-ask__citation">
+                              <span className="alpha-ask__citation-meta">
+                                {copy.askCitationLabel}: {citation.title} (<bdi dir="ltr">{citation.anchor}</bdi>)
+                              </span>
+                              <p className="alpha-ask__citation-excerpt"><MathText value={citation.excerpt} /></p>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </section>
             )}
             {pending && pending !== 'source' && (
               <p className="alpha-status" role="status">{stage === 'picker' && !lessons ? copy.pickerLoading : copy.working}</p>
