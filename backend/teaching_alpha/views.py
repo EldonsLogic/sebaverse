@@ -156,6 +156,20 @@ def _start_body(request):
     return lesson_id
 
 
+def _navigate_body(request):
+    value = _parse_body(request)
+    screen = value.get('screen')
+    if screen == 'picker' and value.keys() == {'screen'}:
+        return 'picker', None
+    lesson_id = value.get('lesson_id')
+    if (
+        screen == 'intro' and value.keys() == {'screen', 'lesson_id'}
+        and type(lesson_id) is str and lessons.get(lesson_id) is not None
+    ):
+        return 'intro', lesson_id
+    raise service.AlphaError('invalid_request', 400)
+
+
 def _numeric_value(value):
     """1..16 characters and not whitespace-only (the grader would raise, a 503); a lone surrogate also breaks the
     core's UTF-8 command digest, so it is refused here. Every other string, control characters included, is graded."""
@@ -251,6 +265,15 @@ def start(request):
     lesson_id = _start_body(request)
     cookie, view = service.start(request.COOKIES.get(_COOKIE), lesson_id)
     return _set_cookie(JsonResponse(view), cookie)
+
+
+def navigate(request):
+    if request.method != 'POST':
+        return _method_error('POST')
+    screen, lesson_id = _navigate_body(request)
+    cookie, view = service.navigate(request.COOKIES.get(_COOKIE), screen, lesson_id)
+    response = JsonResponse(view)
+    return _set_cookie(response, cookie) if cookie is not None else response
 
 
 def state(request):

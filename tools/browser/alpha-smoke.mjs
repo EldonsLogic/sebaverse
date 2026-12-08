@@ -5,7 +5,7 @@ import { chromium } from 'playwright';
 
 const base = 'http://127.0.0.1:5175';
 const output = path.resolve('work/alpha-browser');
-const apiPaths = new Set(['bootstrap', 'lessons', 'start', 'action', 'state', 'source', 'reset']);
+const apiPaths = new Set(['bootstrap', 'lessons', 'start', 'action', 'state', 'source', 'navigate', 'reset']);
 const FRACTIONS = 'fractions-same-denominator';
 const MELTING = 'melting-mass';
 // Correct options of the melting transfer (item 2) and reason (item 4) questions. The server never sends answer keys,
@@ -17,9 +17,8 @@ const MELTING_TRANSFER_WRONG = CHOICE_IDS.filter(id => id !== MELTING_TRANSFER_C
 const MELTING_REASON_WRONG = CHOICE_IDS.filter(id => id !== MELTING_REASON_CORRECT);
 const MELTING_TRANSFER_OPTIONS = ['أكتر من ٣٥٠ جرام', 'أقل من ٣٥٠ جرام', '٣٥٠ جرام بالظبط'];
 // Expected transfer support when a melting run is restarted through the UI ("ابدأ من جديد" or "ارجع لقائمة الدروس" and
-// pick melting again) after an earlier melting run in the same browser context. Contract §4 "Interface rule": those
-// controls return locally and keep the cookie (no server reset), so the next start() replaces the live session and
-// carries the answered-items set forward. Only an explicit API reset loses it (the residual gap, see transferRestart).
+// pick melting again) after an earlier melting run in the same browser context. Those controls call POST /api/alpha/navigate
+// and keep the session's answered-items set forward. Only an explicit API reset or expiry clears it (see transferRestart).
 const TRANSFER_AFTER_UI_RESET = 'after_explanation';
 const results = [];
 fs.mkdirSync(output, { recursive: true });
@@ -314,6 +313,14 @@ async function journey(width, height) {
   }
   await pickLesson(page, FRACTIONS, keyboard);
   await expectStage('intro');
+  assert(!(await page.locator('main').innerText()).includes('لوحدك'), 'Fractions intro does not say لوحدك');
+  const introState = await state(page);
+  assert.equal(introState.stage, 'intro');
+  assert.equal(introState.lesson.id, FRACTIONS);
+  await page.reload();
+  await expectStage('intro');
+  assert.equal(await page.locator('main').getAttribute('data-alpha-lesson-id'), FRACTIONS);
+  assert.deepEqual(await state(page), introState, 'Reload after picking a lesson keeps intro and server state agrees');
   await screenshot(page, width, 'intro');
   await primary();
   await expectStage('explanation');
@@ -394,8 +401,13 @@ async function journey(width, height) {
   assert.deepEqual(await state(page), final, 'Reload preserves only the active ephemeral session');
   await primary();
   await expectStage('intro');
-  // AUTH-058 interface rule: "ابدأ من جديد" returns locally and keeps the session (no server reset).
-  assert.deepEqual(await state(page), final, 'Restart control keeps the server session until the next start');
+  const restartedState = await state(page);
+  assert.equal(restartedState.stage, 'intro');
+  assert.equal(restartedState.lesson.id, FRACTIONS);
+  await page.reload();
+  await expectStage('intro');
+  assert.equal(await page.locator('main').getAttribute('data-alpha-lesson-id'), FRACTIONS);
+  assert.deepEqual(await state(page), restartedState, 'Reload after ابدأ من جديد keeps intro and server state agrees');
   assert.equal(await page.locator('input:checked').count(), 0);
   results.push({ label: `${width}-journey`, practiceCorrect, keyboard });
   await finishBrowser(run);
@@ -632,6 +644,7 @@ async function pickerChecks(page, width) {
   assert.equal(await items.count(), 2, 'Both lessons listed');
   for (const [index, lesson] of lessons.entries()) {
     const item = items.nth(index);
+    assert(!lesson.summary.includes('لوحدك') && !lesson.intro_body.includes('لوحدك'), `${lesson.id} copy does not say لوحدك`);
     assert.equal((await item.locator('.alpha-subject').innerText()).trim(), lesson.subject, `${lesson.id} subject`);
     assert.equal((await item.locator('h2').innerText()).trim(), lesson.title, `${lesson.id} title`);
     assert((await item.innerText()).includes(lesson.summary), `${lesson.id} summary`);
@@ -900,6 +913,10 @@ async function meltingJourney(width, height) {
   await activate(page, '[data-alpha-picker]', true);
   await enter(page, 'picker', undefined, `${width}-back-to-picker`);
   assert.equal(await page.locator('main').getAttribute('data-alpha-lesson-id'), null);
+  assert.deepEqual(await state(page), { stage: 'picker', lesson: null }, 'Back to picker updates server state');
+  await page.reload();
+  await stage(page, 'picker');
+  assert.deepEqual(await state(page), { stage: 'picker', lesson: null }, 'Reload after back to picker keeps picker');
   await pickLesson(page, MELTING, true);
 
   // Pass A (first melting run in this new browser context, so the transfer is fresh): two hints, choice b at 360 (wrong)
@@ -911,14 +928,25 @@ async function meltingJourney(width, height) {
   await meltingPass(page, width, { keyboard, hints: true, choice, transferChoice: transferA, transferSupport: 'fresh_unassisted',
     value: '٥٠', reasonChoice: MELTING_REASON_CORRECT, shots: true });
   await activate(page, '[data-alpha-primary]', keyboard); // ابدأ من جديد -> same lesson intro, session kept
+  await stage(page, 'intro');
+  const afterRestart = await state(page);
+  assert.equal(afterRestart.stage, 'intro');
+  assert.equal(afterRestart.lesson.id, MELTING);
+  await page.reload();
+  await stage(page, 'intro');
+  assert.equal(await page.locator('main').getAttribute('data-alpha-lesson-id'), MELTING);
+  assert.deepEqual(await state(page), afterRestart, 'Reload after ابدأ من جديد keeps melting intro');
   // Pass B (same context, after pass A): no hints, the other choice, the other transfer outcome, numeric 49 (incorrect),
   // a wrong reason; item 1 and the transfer are after explanation.
-  const passB = await meltingPass(page, width, { keyboard, hints: false, choice: choice === 'a' ? 'b' : 'a', transferChoice: transferB,
+  await meltingPass(page, width, { keyboard, hints: false, choice: choice === 'a' ? 'b' : 'a', transferChoice: transferB,
     transferSupport: TRANSFER_AFTER_UI_RESET, value: '49', reasonChoice: MELTING_REASON_WRONG[0], shots: false });
-  // Back to the picker from the summary returns locally and keeps the session (AUTH-058 interface rule).
+  // Back to the picker from the summary navigates to picker on the server while keeping answered_before.
   await activate(page, '[data-alpha-picker]', keyboard);
   await enter(page, 'picker', undefined, `${width}-summary-to-picker`);
-  assert.deepEqual(await state(page), passB, 'Back to lessons keeps the server session until the next start');
+  assert.deepEqual(await state(page), { stage: 'picker', lesson: null }, 'Back to lessons sets server state to picker');
+  await page.reload();
+  await stage(page, 'picker');
+  assert.deepEqual(await state(page), { stage: 'picker', lesson: null }, 'Reload after back to lessons keeps picker');
   await pickLesson(page, MELTING, keyboard);
   // Pass C (same context, after passes A and B; back to lessons and pick melting again): transfer wrong (the other
   // wrong option) and after explanation, numeric "5 0" (unparseable), the other wrong reason.
@@ -926,6 +954,13 @@ async function meltingJourney(width, height) {
     transferSupport: TRANSFER_AFTER_UI_RESET, value: '5 0', reasonChoice: MELTING_REASON_WRONG[1], shots: false });
   await activate(page, '[data-alpha-primary]', keyboard);
   await enter(page, 'intro', undefined, `${width}-melting-restart`);
+  const endIntro = await state(page);
+  assert.equal(endIntro.stage, 'intro');
+  assert.equal(endIntro.lesson.id, MELTING);
+  await page.reload();
+  await stage(page, 'intro');
+  assert.equal(await page.locator('main').getAttribute('data-alpha-lesson-id'), MELTING);
+  assert.deepEqual(await state(page), endIntro, 'Reload after final ابدأ من جديد keeps melting intro');
   results.push({ label: `${width}-melting-journey`, keyboard, firstChoice: choice, transfer: [transferA, transferB, MELTING_TRANSFER_WRONG[1]],
     numeric: ['٥٠', '49', '5 0'], reason: [MELTING_REASON_CORRECT, ...MELTING_REASON_WRONG] });
   await finishBrowser(run);
@@ -1098,7 +1133,7 @@ async function transferRestart() {
   const resetToken = (await payload(await context.request.get(endpoint('bootstrap')))).csrf_token;
   const resetHeaders = { Origin: base, 'X-CSRFToken': resetToken };
   await payload(await context.request.post(endpoint('reset'), { headers: resetHeaders, data: {} }));
-  await denial(await context.request.get(endpoint('state')), [403, 410]);
+  await denial(await context.request.get(endpoint('state')), [410]);
   const afterReset = await payload(await context.request.post(endpoint('start'), { headers: resetHeaders, data: { lesson_id: MELTING } }));
   assert.equal(afterReset.stage, 'explanation');
   await page.reload();

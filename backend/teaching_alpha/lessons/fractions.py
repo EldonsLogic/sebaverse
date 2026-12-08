@@ -107,19 +107,26 @@ LESSON = Lesson(
     title=LESSON_TITLE,
     summary='نجمع كسرين ليهم نفس المقام، ونفهم ليه المقام بيفضل زي ما هو.',
     intro_title='جمع الكسور اللي ليها نفس المقام',
-    intro_body='شوف مثال، جرّب مع تلميح لو احتجته، وبعدين جاوب على سؤال جديد لوحدك.',
+    intro_body='شوف مثال، جرّب مع تلميح لو احتجته، وبعدين جاوب على سؤال جديد من غير تلميح.',
     art='fractions',
     review=Review(
         status='demonstration-reviewed',
-        reviewers=(Reviewer(
-            name='launcher_review (gpt-6.2-sol agent; AI)', kind='ai',
-            scope='Source, HTTP, security and browser review of the AUTH-023 alpha; '
-                  'arithmetic checked by the root agent, not this reviewer',
-            date='2026-11-30', receipt='development/evidence/connected-alpha-review-2026-11-29.md',
-        ),),
+        reviewers=(
+            Reviewer(
+                name='launcher_review (gpt-6.2-sol agent; AI)', kind='ai',
+                scope='Source, HTTP, security and browser review of the AUTH-023 alpha; '
+                      'arithmetic checked by the root agent, not this reviewer',
+                date='2026-11-30', receipt='development/evidence/connected-alpha-review-2026-11-29.md',
+            ),
+            Reviewer(
+                name='antigravity (independent AI review; follow-up)', kind='ai',
+                scope='Fractions intro_body wording cleanup (remove لوحدك)',
+                date='2026-12-08', receipt='development/evidence/alpha-cleanup-2026-12-08/README.md',
+            ),
+        ),
         educator_reviewed=False,
         native_speaker_reviewed=False,
-        content_sha256='110d1acda600480a9d8351e94a978691b69d4428db94f2e5e34c6f0058abe46d',
+        content_sha256='c4d704aa75501ae16e2d5b5adb6bfbb3ab75d8857d799745ab49d78c8222fa7d',
     ),
     edition_id=EDITION_ID,
     objective_id=OBJECTIVE_ID,

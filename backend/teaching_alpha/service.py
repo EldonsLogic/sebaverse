@@ -85,10 +85,11 @@ def support(novelty, hints_used, answer_revealed, prior_feedback_reveals_item_an
 
 @dataclass(frozen=True, slots=True)
 class _Session:
-    lesson: lessons.Lesson
-    core: TutorSession
+    lesson: lessons.Lesson | None
+    core: TutorSession | None
     expires_at: float
     revision: int
+    nav_screen: str | None = None
     last_answer: tuple[str, str] | None = None   # (feedback key, chosen label) of the last graded answer
     receipts: dict[str, _Receipt] = field(default_factory=dict)
     evidence: tuple[AttemptEvidence, ...] = ()
@@ -272,13 +273,21 @@ def _question(core, entry):
     }
 
 
+def _lesson_ref(lesson):
+    return {'id': lesson.lesson_id, 'title': lesson.title, 'subject': lesson.subject, 'art': lesson.art}
+
+
+def _nav_view(screen, lesson):
+    return {'stage': screen, 'lesson': _lesson_ref(lesson) if lesson is not None else None}
+
+
 def _view(session, scope, now):
     core, lesson = session.core, session.lesson
     show_source = _source_allowed(core)
     # Recheck the lesson's backing rights even when the current item hides the citation.
     source = _source(lesson, core, scope, now)
     view = {'revision': session.revision,
-            'lesson': {'id': lesson.lesson_id, 'title': lesson.title, 'subject': lesson.subject, 'art': lesson.art},
+            'lesson': _lesson_ref(lesson),
             'lesson_title': lesson.title, 'body': None, 'source_available': show_source,
             'question': None, 'feedback': None, 'summary': None}
     if core.state == 'explain':
@@ -329,7 +338,8 @@ def start(old_cookie, lesson_id):
             raise AlphaError('invalid_request', 400)
         answered_before = frozenset()
         if previous is not None:
-            _checked_scope(previous)
+            if previous.core is not None:
+                _checked_scope(previous)
             # In memory only, never persisted: a restart in this browser session is not a fresh attempt.
             answered_before = previous.answered_before | {
                 (record.item_id, record.item_version) for record in previous.evidence}
@@ -352,15 +362,59 @@ def start(old_cookie, lesson_id):
         return cookie, view
 
 
+def navigate(old_cookie, screen, lesson_id=None):
+    global _next_revision
+    with _lock:
+        started = monotonic()
+        _prune(started)
+        if screen not in ('picker', 'intro'):
+            raise AlphaError('invalid_request', 400)
+        lesson = lessons.get(lesson_id) if screen == 'intro' else None
+        if (screen == 'intro' and lesson is None) or (screen == 'picker' and lesson_id is not None):
+            raise AlphaError('invalid_request', 400)
+        previous = _find(old_cookie)
+        if previous is not None:
+            if _next_revision + MAX_ACTIONS > MAX_REVISION:
+                raise AlphaError('service_unavailable', 503)
+            if previous.core is not None:
+                _checked_scope(previous)
+            answered_before = previous.answered_before | {
+                (record.item_id, record.item_version) for record in previous.evidence}
+            updated = _Session(
+                lesson=lesson, core=None, expires_at=previous.expires_at, revision=_next_revision,
+                nav_screen=screen, answered_before=answered_before,
+            )
+            _sessions[old_cookie] = updated
+            _next_revision += _REVISION_STRIDE
+            return old_cookie, _nav_view(screen, lesson)
+        if screen == 'picker':
+            return None, _nav_view('picker', None)
+        if len(_sessions) >= _SESSION_LIMIT:
+            raise AlphaError('session_limit', 429)
+        if _next_revision + MAX_ACTIONS > MAX_REVISION:
+            raise AlphaError('service_unavailable', 503)
+        cookie = token_hex(32)
+        _sessions[cookie] = _Session(
+            lesson=lesson, core=None, expires_at=started + _SESSION_TTL, revision=_next_revision,
+            nav_screen='intro',
+        )
+        _next_revision += _REVISION_STRIDE
+        return cookie, _nav_view('intro', lesson)
+
+
 def state(cookie):
     with _lock:
         session = _require_session(cookie)
+        if session.core is None:
+            return _nav_view(session.nav_screen, session.lesson)
         return _view(session, _checked_scope(session), _utc_now())
 
 
 def source(cookie):
     with _lock:
         session = _require_session(cookie)
+        if session.core is None:
+            raise AlphaError('source_denied', 403)
         scope = _checked_scope(session)
         if not _source_allowed(session.core):
             raise AlphaError('source_denied', 403)
@@ -373,7 +427,8 @@ def reset(cookie):
         session = _find(cookie)
         if session is not None:
             del _sessions[cookie]
-            _checked_scope(session)
+            if session.core is not None:
+                _checked_scope(session)
 
 
 def _graded_submission(entry, choice, value):
@@ -472,6 +527,8 @@ def _advance(session, scope, now, action, choice, value):
 def act(cookie, revision, command_id, action, choice, value=None):
     with _lock:
         session = _require_session(cookie)
+        if session.core is None:
+            raise AlphaError('invalid_action', 409)
         scope = _checked_scope(session)
         now = _utc_now()
         prior = session.receipts.get(command_id)

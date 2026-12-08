@@ -61,7 +61,7 @@ OLD_FEEDBACK = (
     },
 )
 OLD_INTRO_TITLE = 'جمع الكسور اللي ليها نفس المقام'
-OLD_INTRO_BODY = 'شوف مثال، جرّب مع تلميح لو احتجته، وبعدين جاوب على سؤال جديد لوحدك.'
+CLEANED_INTRO_BODY = 'شوف مثال، جرّب مع تلميح لو احتجته، وبعدين جاوب على سؤال جديد من غير تلميح.'
 # sha256 of the canonical JSON of the AUTH-023 content.BUNDLE, taken before content.py was deleted.
 OLD_BUNDLE_SHA256 = 'f5bbf469f01d6db559916cd9cb49206955a6bef0e329c4444d885b7f9cbb781f'
 # sha256 of the canonical JSON of the original content.py literals (title, source, query, hint, note, feedback).
@@ -374,7 +374,7 @@ def test_fractions_strings_equal_auth023_content():
     assert (lesson.title, lesson.source_title, lesson.query, lesson.summary_note) == (
         OLD_LESSON_TITLE, OLD_SOURCE_TITLE, OLD_QUERY, OLD_SUMMARY_NOTE)
     assert record(lesson.bundle, 'material')['content'] == OLD_SOURCE_TEXT == module.SOURCE_TEXT
-    assert (lesson.intro_title, lesson.intro_body) == (OLD_INTRO_TITLE, OLD_INTRO_BODY)
+    assert (lesson.intro_title, lesson.intro_body) == (OLD_INTRO_TITLE, CLEANED_INTRO_BODY)
     assert (lesson.subject, lesson.art) == ('رياضيات', 'fractions')
     assert lesson.explanation_title == 'نعدّ القطع ونخلّي حجمها زي ما هو'
     assert [entry.title for entry in lesson.items] == ['نجمع خطوة خطوة', 'سؤال جديد من غير تلميح']
@@ -389,11 +389,17 @@ def test_fractions_strings_equal_auth023_content():
     review = lesson.review
     assert review.status == 'demonstration-reviewed'
     assert not review.educator_reviewed and not review.native_speaker_reviewed
-    assert review.reviewers == (Reviewer(
-        name='launcher_review (gpt-6.2-sol agent; AI)', kind='ai',
-        scope='Source, HTTP, security and browser review of the AUTH-023 alpha; arithmetic checked by the root agent, '
-              'not this reviewer',
-        date='2026-11-30', receipt='development/evidence/connected-alpha-review-2026-11-29.md'),)
+    assert review.reviewers == (
+        Reviewer(
+            name='launcher_review (gpt-6.2-sol agent; AI)', kind='ai',
+            scope='Source, HTTP, security and browser review of the AUTH-023 alpha; arithmetic checked by the root agent, '
+                  'not this reviewer',
+            date='2026-11-30', receipt='development/evidence/connected-alpha-review-2026-11-29.md'),
+        Reviewer(
+            name='antigravity (independent AI review; follow-up)', kind='ai',
+            scope='Fractions intro_body wording cleanup (remove لوحدك)',
+            date='2026-12-08', receipt='development/evidence/alpha-cleanup-2026-12-08/README.md'),
+    )
 
 
 def test_melting_content_shape():
@@ -434,7 +440,8 @@ def test_melting_content_shape():
     assert guided.answer_kind == 'choice' and len(guided.hints) == 2
     assert [o['id'] for o in guided.item['options']] == ['choice.a', 'choice.b', 'choice.c']
     assert guided.rubric['config'] == {'correct_option': 'choice.a'}
-    assert practice.phase == 'practice' and practice.answer_kind == 'numeric' and practice.hints == ()
+    assert practice.phase == 'practice' and practice.title == 'سؤال التوقّع'
+    assert practice.answer_kind == 'numeric' and practice.hints == ()
     assert practice.item['options'] == []
     assert practice.rubric['config'] == {'expected': '50', 'tolerance': '0', 'unit': None}
     assert practice.input_label == 'الكتلة بالجرام (رقم بس)'
@@ -709,3 +716,19 @@ def test_registry_rejects_shared_review_refs():
         validate_lessons({FRACTIONS: fractions, 'fractions-twin': twin})
     assert str(caught.value) == 'reviewer_ref_shared'
     validate_lessons(LESSONS)
+
+
+@pytest.mark.parametrize('lesson_id', [FRACTIONS, MELTING])
+def test_no_lowahdak_in_learner_visible_lesson_text(lesson_id):
+    lesson = LESSONS[lesson_id]
+    material_texts = [r.get('content', '') for r in lesson.bundle['records'] if r.get('kind') == 'material']
+    visible = [
+        lesson.title, lesson.summary, lesson.intro_title, lesson.intro_body,
+        lesson.source_title, lesson.explanation_title, lesson.summary_note,
+        *material_texts,
+        *(text for entry in lesson.items for text in (
+            entry.title, entry.item['prompt'], *(o['text'] for o in entry.item['options']),
+            *entry.hints, *entry.feedback.values(), entry.input_label or '',
+        )),
+    ]
+    assert [text for text in visible if 'لوحدك' in text] == []

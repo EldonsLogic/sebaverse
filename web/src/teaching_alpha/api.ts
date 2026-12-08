@@ -54,6 +54,10 @@ export type View = CommonView & (
   | { stage: 'feedback'; question: null; feedback: Feedback; summary: null }
   | { stage: 'summary'; question: null; feedback: null; summary: Summary }
 );
+export type NavState =
+  | { stage: 'picker'; lesson: null }
+  | { stage: 'intro'; lesson: LessonRef };
+export type StateView = View | NavState;
 export type Source = { title: string; text: string; version: number; provenance: 'original-authored' };
 export type Command = { revision: number; command_id: string } & (
   | { action: 'continue' | 'hint' }
@@ -206,13 +210,24 @@ function isView(value: unknown): value is View {
   }
 }
 
+function isNavState(value: unknown): value is NavState {
+  if (!hasFields(value, ['stage', 'lesson'])) return false;
+  if (value.stage === 'picker') return value.lesson === null;
+  if (value.stage === 'intro') return isLessonRef(value.lesson);
+  return false;
+}
+
+function isStateView(value: unknown): value is StateView {
+  return isNavState(value) || isView(value);
+}
+
 const origin = 'http://127.0.0.1:5175';
 const maxReplyBytes = 16_384;
-type Endpoint = 'bootstrap' | 'lessons' | 'state' | 'source' | 'start' | 'action' | 'reset';
+type Endpoint = 'bootstrap' | 'lessons' | 'state' | 'source' | 'start' | 'action' | 'navigate' | 'reset';
 
 async function request<T>(
   endpoint: Endpoint, validate: (value: unknown) => value is T,
-  options?: { csrf: string; body: Command | { lesson_id: string } | Record<string, never> },
+  options?: { csrf: string; body: Command | { lesson_id: string } | { screen: 'picker' } | { screen: 'intro'; lesson_id: string } | Record<string, never> },
 ): Promise<T> {
   try {
     if (window.location.origin !== origin) throw new AlphaError('invalid_origin');
@@ -265,13 +280,20 @@ export const api = {
   bootstrap: () => request('bootstrap', (value): value is { csrf_token: string } =>
     hasFields(value, ['csrf_token']) && typeof value.csrf_token === 'string' && /^[A-Za-z0-9]{64}$/.test(value.csrf_token)),
   lessons: () => request('lessons', isLessons).then(({ lessons }) => lessons),
-  state: () => request('state', isView),
+  state: () => request('state', isStateView),
   source: () => request('source', (value): value is Source =>
     hasFields(value, ['title', 'text', 'version', 'provenance'])
     && text(value.title, 120) && text(value.text)
     && integer(value.version, 1, 2 ** 31 - 1) && value.provenance === 'original-authored'),
   start: (csrf: string, lesson: string) => request('start', isView, { csrf, body: { lesson_id: lesson } }),
   action: (csrf: string, command: Command) => request('action', isView, { csrf, body: command }),
+  navigate: (csrf: string, screen: 'picker' | 'intro', lessonId?: string) => {
+    if (screen === 'intro' && !lessonId) return Promise.reject(new AlphaError('invalid_request'));
+    return request('navigate', isNavState, {
+      csrf,
+      body: screen === 'intro' ? { screen: 'intro', lesson_id: lessonId! } : { screen: 'picker' },
+    });
+  },
   reset: (csrf: string) => request('reset', (value): value is { reset: true } =>
     hasFields(value, ['reset']) && value.reset === true, { csrf, body: {} }),
 };

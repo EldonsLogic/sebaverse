@@ -1235,3 +1235,105 @@ def test_pending_review_outcome_alone_fails_closed_at_submit(monkeypatch):
     error(learner.post('action', learner.command('answer', choice=correct_choice(MELTING, M_TRANSFER))),
           503, 'service_unavailable')
     assert learner.state() == before and _stored(learner).evidence == stored.evidence
+
+
+# --- Alpha cleanup (2026-12-08): navigation vs. explicit reset and reload consistency ---
+
+@pytest.mark.parametrize('body', [
+    {}, {'screen': 'explanation'}, {'screen': 'summary'}, {'screen': 'picker', 'lesson_id': MELTING},
+    {'screen': 'picker', 'lesson_id': None}, {'screen': 'intro'}, {'screen': 'intro', 'lesson_id': 'unknown'},
+    {'screen': 'intro', 'lesson_id': 7}, {'screen': 'intro', 'lesson_id': MELTING, 'extra': 1},
+    {'screen': 123},
+])
+def test_navigate_rejects_invalid_payloads(body):
+    learner = Learner()
+    error(learner.post('navigate', body), 400, 'invalid_request')
+    assert not service._sessions
+
+
+def test_navigate_method_not_allowed():
+    learner = Learner()
+    error(learner.get('navigate'), 405, 'invalid_method')
+
+
+def test_navigate_picker_without_session_creates_no_session():
+    learner = Learner()
+    response = learner.post('navigate', {'screen': 'picker'})
+    assert response.status_code == 200
+    assert response.json() == {'stage': 'picker', 'lesson': None}
+    assert 'alpha_session' not in response.cookies
+    assert not service._sessions
+    error(learner.get('state'), 410, 'session_expired')
+
+
+def test_navigate_intro_without_session_creates_nav_session_and_enforces_limit():
+    learner = Learner()
+    lesson = lessons.get(MELTING)
+    response = learner.post('navigate', {'screen': 'intro', 'lesson_id': MELTING})
+    assert response.status_code == 200
+    expected = {'stage': 'intro', 'lesson': {'id': lesson.lesson_id, 'title': lesson.title,
+                                              'subject': lesson.subject, 'art': lesson.art}}
+    assert response.json() == expected
+    assert response.cookies['alpha_session']['httponly'] is True
+    assert learner.state() == expected
+    error(learner.get('source'), 403, 'source_denied')
+    error(learner.post('action', {'revision': 0, 'command_id': 'cmd-nav-1', 'action': 'continue'}),
+          409, 'invalid_action')
+
+    # Fill remaining session slots and verify session_limit on intro navigation without session.
+    for i in range(service._SESSION_LIMIT - 1):
+        other = Learner()
+        r = other.post('navigate', {'screen': 'intro', 'lesson_id': FRACTIONS})
+        assert r.status_code == 200, f'slot {i}: {r.content}'
+    error(Learner().post('navigate', {'screen': 'intro', 'lesson_id': MELTING}), 429, 'session_limit')
+
+
+def test_navigate_from_active_run_clears_run_and_preserves_answered_before():
+    learner = walk(Learner(), MELTING)
+    old_revision = learner.view['revision']
+
+    # Navigate to picker: state() agrees, action/source refused.
+    nav_picker = learner.post('navigate', {'screen': 'picker'})
+    assert nav_picker.status_code == 200 and nav_picker.json() == {'stage': 'picker', 'lesson': None}
+    assert learner.state() == {'stage': 'picker', 'lesson': None}
+    error(learner.get('source'), 403, 'source_denied')
+    error(learner.post('action', {'revision': old_revision, 'command_id': 'cmd-stale-nav', 'action': 'continue'}),
+          409, 'invalid_action')
+
+    # Navigate to intro: state() agrees.
+    lesson = lessons.get(MELTING)
+    nav_intro = learner.post('navigate', {'screen': 'intro', 'lesson_id': MELTING})
+    expected_intro = {'stage': 'intro', 'lesson': {'id': lesson.lesson_id, 'title': lesson.title,
+                                                    'subject': lesson.subject, 'art': lesson.art}}
+    assert nav_intro.status_code == 200 and nav_intro.json() == expected_intro
+    assert learner.state() == expected_intro
+
+    # Start again: stale revision from before navigate is refused, and transfer is labelled after_explanation.
+    learner.start(MELTING)
+    error(learner.post('action', {'revision': old_revision, 'command_id': 'cmd-stale-after-nav', 'action': 'continue'}),
+          409, 'stale_revision')
+    walk(learner, MELTING, start=False)
+    assert learner.view['summary']['support']['transfer'] == 'after_explanation'
+
+
+def test_reset_after_navigate_wipes_answered_before_and_state_expires():
+    learner = walk(Learner(), MELTING)
+    assert learner.post('navigate', {'screen': 'intro', 'lesson_id': MELTING}).status_code == 200
+    response = learner.post('reset', {})
+    assert response.status_code == 200 and response.json() == {'reset': True}
+    assert not service._sessions
+    error(learner.get('state'), 410, 'session_expired')
+    walk(learner, MELTING)
+    assert learner.view['summary']['support']['transfer'] == 'fresh_unassisted'
+
+
+def test_expiry_in_nav_state_wipes_answered_before_and_returns_410(monkeypatch):
+    clock = [1000.0]
+    monkeypatch.setattr(service, 'monotonic', lambda: clock[0])
+    learner = walk(Learner(), MELTING)
+    assert learner.post('navigate', {'screen': 'picker'}).status_code == 200
+    clock[0] += service._SESSION_TTL + 1.0
+    error(learner.get('state'), 410, 'session_expired')
+    assert not service._sessions
+    walk(learner, MELTING)
+    assert learner.view['summary']['support']['transfer'] == 'fresh_unassisted'

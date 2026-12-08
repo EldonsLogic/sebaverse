@@ -8,7 +8,9 @@ import { copy } from './messages';
 type Operation =
   | { type: 'sync' | 'source' }
   | { type: 'start'; lesson: string }
-  | { type: 'action'; command: Command };
+  | { type: 'action'; command: Command }
+  | { type: 'navigate'; screen: 'picker' }
+  | { type: 'navigate'; screen: 'intro'; lesson: LessonSummary };
 type Intent =
   | { action: 'continue' | 'hint' }
   | { action: 'answer'; choice: string }
@@ -191,8 +193,8 @@ export function TeachingAlpha() {
     return catalog.current?.find((lesson) => lesson.id === id) ?? null;
   }
 
-  function leave(to: 'intro' | 'picker') {
-    setChosen(to === 'intro' && view ? lessonFor(view.lesson.id) : to === 'intro' ? chosen : null);
+  function leave(to: 'intro' | 'picker', lesson?: LessonSummary | null) {
+    setChosen(to === 'picker' ? null : lesson !== undefined ? lesson : view ? lessonFor(view.lesson.id) : chosen);
     setView(null);
     setPhase(null);
     setSelected('');
@@ -232,12 +234,31 @@ export function TeachingAlpha() {
         csrf.current = (await api.bootstrap()).csrf_token;
       }
       switch (operation.type) {
-        case 'sync':
-          commit(await api.state(), true);
+        case 'sync': {
+          const stateView = await api.state();
+          if (stateView.stage === 'picker') leave('picker');
+          else if (stateView.stage === 'intro') leave('intro', lessonFor(stateView.lesson.id));
+          else commit(stateView, true);
           break;
+        }
         case 'start':
           commit(await api.start(csrf.current, operation.lesson));
           break;
+        case 'navigate': {
+          const nav = await api.navigate(
+            csrf.current,
+            operation.screen,
+            operation.screen === 'intro' ? operation.lesson.id : undefined,
+          );
+          if (operation.screen === 'picker') {
+            if (nav.stage !== 'picker') throw new AlphaError('transport_failed');
+            leave('picker');
+          } else {
+            if (nav.stage !== 'intro' || nav.lesson.id !== operation.lesson.id) throw new AlphaError('transport_failed');
+            leave('intro', operation.lesson);
+          }
+          break;
+        }
         case 'action': {
           const response = await api.action(csrf.current, operation.command);
           if (response.revision <= operation.command.revision) throw new AlphaError('transport_failed');
@@ -276,12 +297,12 @@ export function TeachingAlpha() {
       case undefined:
         if (chosen) void run({ type: 'start', lesson: chosen.id });
         break;
-      case 'summary':
-        // AUTH-058 interface rule: return locally and keep the session cookie, so the next start carries the
-        // answered-items set forward. The server reset would forget it and make a repeated transfer look fresh.
-        setFailure(null);
-        leave('intro');
+      case 'summary': {
+        // Navigate to intro via server so reload agrees while keeping the session's answered-items set.
+        const target = lessonFor(view.lesson.id) ?? chosen;
+        if (target) void run({ type: 'navigate', screen: 'intro', lesson: target });
         break;
+      }
       case 'question':
         if (view.question.answer_kind === 'numeric') {
           if (typed.trim()) action({ action: 'answer', value: typed });
@@ -311,8 +332,7 @@ export function TeachingAlpha() {
     <button type="button" className="alpha-secondary" data-alpha-picker disabled={controlsLocked}
       onClick={() => {
         if (controlsLocked) return;
-        setFailure(null);
-        leave('picker');
+        void run({ type: 'navigate', screen: 'picker' });
       }}>
       {copy.backToLessons}
     </button>
@@ -348,8 +368,7 @@ export function TeachingAlpha() {
               <div className="alpha-flow">
                 {lessons && <LessonPicker lessons={lessons} disabled={controlsLocked} onChoose={(lesson) => {
                   if (controlsLocked) return;
-                  setFailure(null);
-                  setChosen(lesson);
+                  void run({ type: 'navigate', screen: 'intro', lesson });
                 }} />}
               </div>
             ) : question ? (

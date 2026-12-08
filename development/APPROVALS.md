@@ -555,3 +555,11 @@ support labels for both melting and fractions, subject to these conditions:
   checks; follow final CI; maintain the handover and verify pushed SHAs. PR 40 stays unmerged; qualification holds are
   unchanged.
 Branch: `codex/transfer-question-2026-12-08` from records head `bfe54df6` (code identical to checkpoint `56e25c39`).
+
+## Bounded local-alpha cleanup (follow-up to AUTH-058), 8 December 2026
+Founder authorized (chat, 8 December 2026) a bounded local-alpha cleanup on `codex/transfer-question-2026-12-08` (preserving AUTH-058 checkpoint `75894610`/`ff752496`, recorded separately without reusing exhausted correction budgets):
+- Replace fractions intro's misleading «لوحدك» wording with wording consistent with prior teaching and hint use.
+- Give the melting prediction step an accurate title («سؤال التوقّع»).
+- Fix restart/back-to-lessons reload inconsistency so visible screen and server state agree while preserving answered-item exposure history until explicit reset or expiry; clearly distinguish navigation from reset.
+- Review evidence labels for consistency (session-scoped novelty, honest no-mastery claims).
+- Existing stack/dependencies only; no accounts, persistence, model calls, uploads, new lesson content or broader engine rewrite; PR 40 stays unmerged.

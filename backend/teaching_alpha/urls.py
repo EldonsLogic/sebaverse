@@ -11,6 +11,7 @@ urlpatterns = [
     path('api/alpha/bootstrap', views.bootstrap),
     path('api/alpha/lessons', views.lesson_list),
     path('api/alpha/start', views.start),
+    path('api/alpha/navigate', views.navigate),
     path('api/alpha/action', views.action),
     path('api/alpha/state', views.state),
     path('api/alpha/source', views.source),
