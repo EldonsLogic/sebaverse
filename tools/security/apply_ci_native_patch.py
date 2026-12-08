@@ -20,8 +20,8 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def run(args):
-    return subprocess.run(args, check=True, capture_output=True, text=True, timeout=300).stdout
+def run(args, timeout=300):
+    return subprocess.run(args, check=True, capture_output=True, text=True, timeout=timeout).stdout
 
 
 def require_platform(env, release, machine):
@@ -117,7 +117,7 @@ def main():
                'command': ['sudo'] + base + ['-y', 'install'] + archives, 'scope': 'CI package patch only; no native-use or DB approval'}
     output = folder / 'ubuntu-native-patch.json'
     try:
-        receipt['output'] = run(receipt['command'])
+        receipt['output'] = run(receipt['command'], timeout=600)
         versions = {}
         for name, version, _ in planned:
             actual = run(['dpkg-query', '-W', '-f=${Version}', name]).strip()

@@ -1,7 +1,7 @@
 """AUTH-007 exact exception boundaries; synthetic byte fixtures, no image/DB use."""
 import copy
 from datetime import datetime,timedelta,timezone
-import hashlib,importlib.util,json,os
+import hashlib,importlib.util,os
 from pathlib import Path
 import tempfile
 import unittest
@@ -17,8 +17,15 @@ class OpenSSLBoundary(unittest.TestCase):
         self.root=Path(self.temp.name)
         self.now=datetime.now(timezone.utc)
         self.runtime={'type':'derived-oci','parent_platform_manifest':m.OPENSSL_PARENT}
-        self.policy=json.loads((ROOT/'infra/synthetic-openssl-review.json').read_text())
-        self.policy.update(review_status='reviewed',reviewed_at_utc=(self.now-timedelta(minutes=1)).isoformat(),expires_at_utc=(self.now+timedelta(days=1)).isoformat())
+        self.policy={
+            'authority':'AUTH-007',
+            'review_status':'reviewed',
+            'reviewed_at_utc':(self.now-timedelta(minutes=1)).isoformat(),
+            'expires_at_utc':(self.now+timedelta(days=1)).isoformat(),
+            'source_inputs':{name:'' for name in sorted(m.openssl_exception_inputs(ROOT))},
+            'findings':[{'report':'image-cves.json','id':identifier,'package':package,'version':'3.5.9-r0','severity':'high'}
+                        for identifier in sorted(m.OPENSSL_IDS) for package in ('libcrypto3','libssl3')],
+        }
         for name in self.policy['source_inputs']:
             p=self.root/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b'synthetic reviewed bytes')
         self.refresh()
@@ -105,3 +112,6 @@ class OpenSSLBoundary(unittest.TestCase):
         for ids,kev_ids in [({item[1]},{item[1]}),({item[1],'CVE-RELATED'},{'CVE-RELATED'})]:
             block,kev,_=m.finding_flags(*item,ids,kev_ids,allowed)
             self.assertTrue(block or kev)
+
+    def test_active_auth_007_exception_file_is_retired(self):
+        self.assertFalse((ROOT/'infra/synthetic-openssl-review.json').exists())
