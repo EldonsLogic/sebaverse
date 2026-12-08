@@ -766,7 +766,14 @@
         "make test-tutor-state"
       ],
       "execution_condition": "All preceding mandatory phase exit tests passed with recorded evidence/review. Applicable G1–G3 execution decisions recorded; synthetic fixtures only; exact dependency/license/security closure reviewed. No paid calls or deployment implied.",
-      "evidence": [],
+      "evidence": [
+        "development/evidence/content-driven-alpha-2026-12-07/README.md",
+        "development/evidence/alpha-refinements-2026-12-07/README.md",
+        "development/transfer-question-contract.md",
+        "development/evidence/transfer-question-2026-12-08/README.md",
+        "development/alpha-cleanup-contract-2026-12-08.md",
+        "development/evidence/alpha-cleanup-2026-12-08/README.md"
+      ],
       "files": [
         "backend/modules/tutoring/",
         "web/src/features/tutor/",

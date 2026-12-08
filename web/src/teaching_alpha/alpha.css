@@ -58,10 +58,11 @@ p, h1, h2, legend, dd { overflow-wrap: anywhere; }
 body { min-inline-size: 0; font-size: var(--size-body); }
 h1, h2 { line-height: 1.4; }
 button, input { font: inherit; }
+ul { margin: 0; padding: 0; list-style: none; }
 button, label, a { touch-action: manipulation; }
 button { cursor: pointer; }
 button:disabled, [aria-disabled="true"] { cursor: default; }
-:where(button, a):focus-visible, .alpha-choice:has(input:focus-visible) {
+:where(button, a, .alpha-field input):focus-visible, .alpha-choice:has(input:focus-visible) {
   outline: var(--focus-width) solid var(--blue);
   outline-offset: var(--focus-width);
 }
@@ -189,33 +190,56 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
 }
 .alpha-options {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
 }
 .alpha-choice {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
   align-items: center;
   gap: var(--space-1) var(--space-2);
-  min-block-size: var(--space-16);
+  min-block-size: var(--target-min);
   min-inline-size: 0;
-  padding: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   border: var(--stroke) solid var(--line);
   border-radius: var(--radius-control);
   cursor: pointer;
 }
 .alpha-choice:hover, .alpha-choice:has(input:checked) { border-color: var(--blue); }
-.alpha-choice:has(input:checked) { color: var(--blue-hover); background: var(--blue-tint); }
+.alpha-choice:has(input:checked) {
+  color: var(--blue-hover);
+  background: var(--blue-tint);
+  border-width: calc(var(--stroke) * 2);
+  padding: calc(var(--space-2) - var(--stroke)) calc(var(--space-3) - var(--stroke));
+}
 .alpha-choice:has(input:disabled) { cursor: default; }
 .alpha-choice input {
   accent-color: var(--blue);
   inline-size: var(--space-4);
   block-size: var(--space-4);
   margin: 0;
+  flex: none;
 }
-.alpha-choice span { min-inline-size: 0; overflow-wrap: anywhere; font-weight: 700; }
+.alpha-choice span { min-inline-size: 0; overflow-wrap: anywhere; font-weight: 700; text-align: start; }
+.alpha-field { display: grid; gap: var(--space-2); justify-items: start; }
+.alpha-field label { font-weight: 650; }
+.alpha-field input {
+  inline-size: min(100%, calc(var(--space-16) * 3));
+  min-block-size: var(--control-height);
+  padding: var(--space-2) var(--space-4);
+  border: var(--stroke) solid var(--muted);
+  border-radius: var(--radius-control);
+  color: var(--ink);
+  background: var(--surface);
+  text-align: end;
+  font-size: var(--size-lede);
+  font-variant-numeric: tabular-nums;
+}
+.alpha-field input:disabled { background: var(--disabled); color: var(--muted); }
+.alpha-hint-progress { color: var(--muted); font-size: var(--size-label); }
 .alpha-hint { display: grid; gap: var(--space-2); }
+#alpha-hint-text { display: grid; gap: var(--space-2); }
 #alpha-hint-text p {
   border-inline-start: var(--space-1) solid var(--orange);
   border-radius: var(--radius-control);
@@ -234,6 +258,36 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
   font-weight: 700;
 }
 .alpha-outcome[data-correct="true"] { color: var(--success); background: var(--success-bg); }
+.alpha-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+.alpha-lessons { display: grid; gap: var(--space-4); }
+.alpha-lesson-option {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  padding: var(--space-4);
+  border: var(--stroke) solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--canvas);
+}
+.alpha-lesson-option > * { min-inline-size: 0; max-inline-size: 100%; }
+.alpha-lesson-option h2 { font-size: var(--size-h3); }
+.alpha-subject {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--orange-tint);
+  color: var(--ink);
+  font-size: var(--size-label);
+  font-weight: 650;
+}
+.alpha-review {
+  padding: var(--space-2) var(--space-3);
+  border-inline-start: var(--space-1) solid var(--warning);
+  border-radius: var(--radius-control);
+  color: var(--warning);
+  background: var(--warning-bg);
+  font-size: var(--size-label);
+}
+.alpha-lesson-option .alpha-secondary { margin-block-start: var(--space-2); }
 .alpha-chosen, .alpha-note, .alpha-status, .alpha-foot { color: var(--muted); }
 .alpha-feedback { padding: var(--space-4); border-radius: var(--radius-control); background: var(--blue-tint); }
 .alpha-recap { display: grid; gap: var(--space-3); }
@@ -296,8 +350,30 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
     padding-block-start: var(--space-12);
   }
   .alpha-lesson { grid-column: 1; }
+  .alpha-main[data-alpha-stage="picker"] .alpha-lesson { grid-column: 1 / -1; }
+  .alpha-lessons { grid-template-columns: repeat(auto-fit, minmax(calc(var(--space-16) * 5), 1fr)); }
   .alpha-aside { grid-column: 2; margin-block-start: var(--space-12); }
   .alpha-card { padding: var(--space-8); }
+  .alpha-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .alpha-options[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .alpha-choice {
+    flex-wrap: wrap;
+    justify-content: center;
+    min-block-size: var(--space-16);
+    padding: var(--space-2);
+  }
+  .alpha-choice:has(input:checked) { padding: calc(var(--space-2) - var(--stroke)); }
+  /* AUTH-057/058: sentence-length reason and transfer choices stay stacked at every width so they remain readable. */
+  .alpha-options:is([data-phase="reason"], [data-phase="transfer"]) { grid-template-columns: minmax(0, 1fr); }
+  .alpha-options:is([data-phase="reason"], [data-phase="transfer"]) .alpha-choice {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    min-block-size: var(--target-min);
+    padding: var(--space-2) var(--space-3);
+  }
+  .alpha-options:is([data-phase="reason"], [data-phase="transfer"]) .alpha-choice:has(input:checked) {
+    padding: calc(var(--space-2) - var(--stroke)) calc(var(--space-3) - var(--stroke));
+  }
   .alpha-foot { grid-column: 1 / -1; }
 }
 

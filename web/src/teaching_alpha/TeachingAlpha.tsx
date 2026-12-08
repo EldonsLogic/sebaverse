@@ -2,14 +2,22 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import logo from '../../public/brand/sebaverse-primary-color.svg';
 import { AlphaError, api } from './api';
-import type { Command, Source, View } from './api';
+import type { Command, LessonSummary, Review, Source, SummaryRow, View } from './api';
 import { copy } from './messages';
 
 type Operation =
-  | { type: 'sync' | 'start' | 'source' | 'reset' }
-  | { type: 'action'; command: Command };
+  | { type: 'sync' | 'source' }
+  | { type: 'start'; lesson: string }
+  | { type: 'action'; command: Command }
+  | { type: 'navigate'; screen: 'picker' }
+  | { type: 'navigate'; screen: 'intro'; lesson: LessonSummary };
+type Intent =
+  | { action: 'continue' | 'hint' }
+  | { action: 'answer'; choice: string }
+  | { action: 'answer'; value: string };
 type Failure = { message: string; retry?: Operation };
-type Phase = 'guided' | 'practice';
+type Phase = 'guided' | 'transfer' | 'practice' | 'reason';
+type Summary = Extract<View, { stage: 'summary' }>['summary'];
 
 const digits = new Intl.NumberFormat('ar-EG', { useGrouping: false });
 const notation = /([0-9٠-٩]+(?:\s*[+−=÷×/٫]\s*[0-9٠-٩]+)+)/g;
@@ -46,16 +54,77 @@ function FractionIllustration() {
   );
 }
 
+function reviewNote(review: Review) {
+  if (review.educator_reviewed && review.native_speaker_reviewed) return copy.reviewBoth;
+  if (review.educator_reviewed) return copy.reviewEducatorOnly;
+  if (review.native_speaker_reviewed) return copy.reviewNativeOnly;
+  return review.ai_reviewed ? copy.reviewAiOnly : copy.reviewNone;
+}
+
+function LessonPicker({ lessons, disabled, onChoose }: {
+  lessons: LessonSummary[]; disabled: boolean; onChoose: (lesson: LessonSummary) => void;
+}) {
+  return (
+    <ul className="alpha-lessons">
+      {lessons.map((lesson) => (
+        <li className="alpha-lesson-option" key={lesson.id}>
+          <span className="alpha-subject">{lesson.subject}</span>
+          <h2>{lesson.title}</h2>
+          <p>{lesson.summary}</p>
+          <p className="alpha-review" data-alpha-review>{reviewNote(lesson.review)}</p>
+          <button type="button" className="alpha-secondary" data-alpha-lesson={lesson.id}
+            aria-label={`${copy.chooseLesson}: ${lesson.title}`} disabled={disabled}
+            onClick={() => onChoose(lesson)}>
+            {copy.chooseLesson}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Outcome({ correct, id }: { correct: boolean; id?: string }) {
   return <span className="alpha-outcome" id={id} data-correct={correct}>{correct ? copy.correct : copy.incorrect}</span>;
 }
 
-function stageLabel(view: View | null) {
-  if (!view) return copy.introStage;
+function stageLabel(view: View | null, chosen: LessonSummary | null) {
+  if (!view) return chosen ? copy.introStage : copy.pickerStage;
   if (view.stage === 'explanation') return copy.explanationStage;
-  if (view.stage === 'question') return view.question.phase === 'guided' ? copy.guidedStage : copy.practiceStage;
+  if (view.stage === 'question') {
+    const { phase } = view.question;
+    return phase === 'guided' ? copy.guidedStage : phase === 'transfer' ? copy.transferStage
+      : phase === 'reason' ? copy.reasonStage : copy.practiceStage;
+  }
   if (view.stage === 'feedback') return copy.feedbackStage;
   return copy.summaryStage;
+}
+
+const rowTitles: Record<SummaryRow, string> = {
+  first: copy.firstAttempt,
+  transfer: copy.transferAttempt,
+  practice: copy.practiceAttempt,
+  reason: copy.reasonAttempt,
+};
+
+function Recap({ summary }: { summary: Summary }) {
+  // Rows follow the validated support map, which the client accepts only in server row order.
+  const rows = Object.keys(summary.support) as SummaryRow[];
+  return (
+    <dl className="alpha-recap">
+      {rows.map((row) => {
+        const attempt = summary[row];
+        const support = summary.support[row];
+        if (!attempt || !support) return null;
+        return (
+          <div key={row} {...{ [`data-alpha-${row}`]: '' }} data-assisted={attempt.assisted} data-correct={attempt.correct}
+            data-support={support}>
+            <dt>{row === 'practice' && summary.transfer ? copy.predictionAttempt : rowTitles[row]}</dt>
+            <dd><Outcome correct={attempt.correct} /><span data-alpha-support>{copy.support[support]}</span></dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
 }
 
 function failureFor(error: unknown, operation: Operation): Failure {
@@ -85,18 +154,22 @@ function failureFor(error: unknown, operation: Operation): Failure {
 }
 
 export function TeachingAlpha() {
+  const [lessons, setLessons] = useState<LessonSummary[] | null>(null);
+  const [chosen, setChosen] = useState<LessonSummary | null>(null);
   const [view, setView] = useState<View | null>(null);
   const [phase, setPhase] = useState<Phase | null>(null);
   const [pending, setPending] = useState<Operation['type'] | null>(null);
   const [selected, setSelected] = useState('');
+  const [typed, setTyped] = useState('');
   const [failure, setFailure] = useState<Failure | null>(null);
   const [sourceOpen, setSourceOpen] = useState(false);
   const [source, setSource] = useState<Source | null>(null);
   const [sourceFailed, setSourceFailed] = useState(false);
   const occupied = useRef(false);
   const csrf = useRef<string | null>(null);
+  const catalog = useRef<LessonSummary[] | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const stage = view?.stage ?? 'intro';
+  const stage = view?.stage ?? (chosen ? 'intro' : 'picker');
   const priorStage = useRef(stage);
 
   useEffect(() => {
@@ -116,11 +189,25 @@ export function TeachingAlpha() {
     setSourceFailed(false);
   }
 
+  function lessonFor(id: string) {
+    return catalog.current?.find((lesson) => lesson.id === id) ?? null;
+  }
+
+  function leave(to: 'intro' | 'picker', lesson?: LessonSummary | null) {
+    setChosen(to === 'picker' ? null : lesson !== undefined ? lesson : view ? lessonFor(view.lesson.id) : chosen);
+    setView(null);
+    setPhase(null);
+    setSelected('');
+    setTyped('');
+    clearSource();
+  }
+
   function commit(next: View, refreshed = false) {
     const nextPhase = next.stage === 'question' ? next.question.phase
       : next.stage === 'feedback' ? phase ?? (next.source_available ? 'guided' : null) : null;
     if (refreshed || next.stage !== view?.stage || nextPhase !== phase) {
       setSelected('');
+      setTyped('');
       clearSource();
     }
     setPhase(nextPhase);
@@ -139,39 +226,52 @@ export function TeachingAlpha() {
         setSource(await api.source());
         return;
       }
+      if (operation.type === 'sync' && !catalog.current) {
+        catalog.current = await api.lessons();
+        setLessons(catalog.current);
+      }
       if (!csrf.current || operation.type === 'sync') {
         csrf.current = (await api.bootstrap()).csrf_token;
       }
       switch (operation.type) {
-        case 'sync':
-          commit(await api.state(), true);
+        case 'sync': {
+          const stateView = await api.state();
+          if (stateView.stage === 'picker') leave('picker');
+          else if (stateView.stage === 'intro') leave('intro', lessonFor(stateView.lesson.id));
+          else commit(stateView, true);
           break;
+        }
         case 'start':
-          commit(await api.start(csrf.current));
+          commit(await api.start(csrf.current, operation.lesson));
           break;
+        case 'navigate': {
+          const nav = await api.navigate(
+            csrf.current,
+            operation.screen,
+            operation.screen === 'intro' ? operation.lesson.id : undefined,
+          );
+          if (operation.screen === 'picker') {
+            if (nav.stage !== 'picker') throw new AlphaError('transport_failed');
+            leave('picker');
+          } else {
+            if (nav.stage !== 'intro' || nav.lesson.id !== operation.lesson.id) throw new AlphaError('transport_failed');
+            leave('intro', operation.lesson);
+          }
+          break;
+        }
         case 'action': {
           const response = await api.action(csrf.current, operation.command);
           if (response.revision <= operation.command.revision) throw new AlphaError('transport_failed');
           commit(response);
           break;
         }
-        case 'reset':
-          await api.reset(csrf.current);
-          setView(null);
-          setPhase(null);
-          setSelected('');
-          clearSource();
-          break;
       }
     } catch (error) {
       if (operation.type === 'source') {
         setSource(null);
         setSourceFailed(true);
       } else if (error instanceof AlphaError && error.code === 'session_expired') {
-        setView(null);
-        setSelected('');
-        setPhase(null);
-        clearSource();
+        leave('intro');
         if (view || operation.type !== 'sync') setFailure(failureFor(error, operation));
       } else {
         if (error instanceof AlphaError && error.code === 'csrf_denied') csrf.current = null;
@@ -183,7 +283,7 @@ export function TeachingAlpha() {
     }
   }
 
-  function action(intent: { action: 'continue' | 'hint' } | { action: 'answer'; choice: string }) {
+  function action(intent: Intent) {
     if (!view || pending || failure?.retry) return;
     void run({
       type: 'action',
@@ -195,13 +295,18 @@ export function TeachingAlpha() {
     event?.preventDefault();
     switch (view?.stage) {
       case undefined:
-        void run({ type: 'start' });
+        if (chosen) void run({ type: 'start', lesson: chosen.id });
         break;
-      case 'summary':
-        void run({ type: 'reset' });
+      case 'summary': {
+        // Navigate to intro via server so reload agrees while keeping the session's answered-items set.
+        const target = lessonFor(view.lesson.id) ?? chosen;
+        if (target) void run({ type: 'navigate', screen: 'intro', lesson: target });
         break;
+      }
       case 'question':
-        if (selected) action({ action: 'answer', choice: selected });
+        if (view.question.answer_kind === 'numeric') {
+          if (typed.trim()) action({ action: 'answer', value: typed });
+        } else if (selected) action({ action: 'answer', choice: selected });
         break;
       default:
         action({ action: 'continue' });
@@ -211,14 +316,27 @@ export function TeachingAlpha() {
   const question = view?.stage === 'question' ? view.question : null;
   const feedback = view?.stage === 'feedback' ? view.feedback : null;
   const summary = view?.stage === 'summary' ? view.summary : null;
-  const showFigure = !view || view.stage === 'explanation';
+  const art = view ? view.lesson.art : chosen?.art ?? null;
+  const showFigure = (stage === 'intro' || stage === 'explanation') && art === 'fractions';
   const primaryLabel = !view ? copy.start
     : view.stage === 'explanation' ? copy.startPractice
     : view.stage === 'question' ? copy.answer
-    : view.stage === 'feedback' ? phase === 'guided' ? copy.nextQuestion : copy.viewSummary
+    : view.stage === 'feedback' ? view.feedback.has_next ? copy.nextQuestion : copy.viewSummary
     : copy.reset;
   const controlsLocked = pending !== null || !!failure?.retry;
-  const primaryDisabled = controlsLocked || (question !== null && !selected);
+  const primaryDisabled = controlsLocked || (question !== null
+    && (question.answer_kind === 'numeric' ? !typed.trim() : !selected));
+  const headingText = view?.title ?? chosen?.intro_title ?? copy.pickerTitle;
+  const lede = view ? view.body : chosen ? chosen.intro_body : copy.pickerBody;
+  const backButton = (
+    <button type="button" className="alpha-secondary" data-alpha-picker disabled={controlsLocked}
+      onClick={() => {
+        if (controlsLocked) return;
+        void run({ type: 'navigate', screen: 'picker' });
+      }}>
+      {copy.backToLessons}
+    </button>
+  );
   const sourceAvailable = view?.source_available === true;
 
   return (
@@ -232,26 +350,40 @@ export function TeachingAlpha() {
       </header>
 
       <main className="alpha-container alpha-main" id="alpha-main" tabIndex={-1}
-        data-alpha-stage={stage} data-alpha-phase={phase ?? undefined}>
+        data-alpha-stage={stage} data-alpha-phase={phase ?? undefined}
+        data-alpha-lesson-id={view?.lesson.id ?? chosen?.id}>
         <div className="alpha-lesson">
           <div className="alpha-context">
-            <span aria-label={copy.stageLabel + '، ' + stageLabel(view)}>{stageLabel(view)}</span>
-            {view && <span>{view.lesson_title}</span>}
+            <span aria-label={copy.stageLabel + '، ' + stageLabel(view, chosen)}>{stageLabel(view, chosen)}</span>
+            {view && <span>{view.lesson.title}</span>}
           </div>
 
           <article className="alpha-card" aria-labelledby="alpha-heading">
             {feedback && <Outcome id="alpha-outcome" correct={feedback.correct} />}
             <h1 id="alpha-heading" ref={heading} tabIndex={-1} aria-describedby={feedback ? 'alpha-outcome' : undefined}>
-              {view?.title ?? copy.introTitle}
+              {headingText}
             </h1>
-            {(view ? view.body : copy.introBody) && (
-              <p className="alpha-lede"><MathText value={view ? view.body ?? '' : copy.introBody} /></p>
-            )}
-            {question ? (
+            {lede && <p className="alpha-lede"><MathText value={lede} /></p>}
+            {stage === 'picker' ? (
+              <div className="alpha-flow">
+                {lessons && <LessonPicker lessons={lessons} disabled={controlsLocked} onChoose={(lesson) => {
+                  if (controlsLocked) return;
+                  void run({ type: 'navigate', screen: 'intro', lesson });
+                }} />}
+              </div>
+            ) : question ? (
               <form className="alpha-flow" onSubmit={primary}>
                 <fieldset className="alpha-choices" disabled={controlsLocked}>
                   <legend><MathText value={question.prompt} /></legend>
-                  <div className="alpha-options">
+                  {question.answer_kind === 'numeric' ? (
+                    <div className="alpha-field">
+                      <label htmlFor="alpha-answer-input">{question.input.label}</label>
+                      <input id="alpha-answer-input" data-alpha-answer-input type="text" inputMode="decimal" dir="ltr"
+                        maxLength={question.input.max_length} autoComplete="off" spellCheck={false}
+                        value={typed} onChange={(event) => setTyped(event.target.value)} />
+                    </div>
+                  ) : (
+                  <div className="alpha-options" data-count={question.choices.length} data-phase={question.phase}>
                     {question.choices.map(({ id, label }) => (
                       <label className="alpha-choice" key={id}>
                         <input type="radio" name="alpha-choice" value={id} aria-label={choiceName(label)} checked={selected === id}
@@ -260,17 +392,23 @@ export function TeachingAlpha() {
                       </label>
                     ))}
                   </div>
+                  )}
                 </fieldset>
                 {(question.hint_allowed || question.hint_used) && (
                   <div className="alpha-hint">
                     <button type="button" className="alpha-secondary" data-alpha-hint
                       aria-controls="alpha-hint-text" aria-expanded={question.hint_used}
-                      aria-disabled={question.hint_used || controlsLocked}
-                      onClick={() => { if (!controlsLocked && !question.hint_used) action({ action: 'hint' }); }}>
-                      {question.hint_used ? copy.hintShown : copy.hint}
+                      aria-disabled={!question.hint_allowed || controlsLocked}
+                      onClick={() => { if (!controlsLocked && question.hint_allowed) action({ action: 'hint' }); }}>
+                      {!question.hint_allowed ? (question.hint_limit > 1 ? copy.hintsAllShown : copy.hintShown) : question.hint_used ? copy.hintAnother : copy.hint}
                     </button>
+                    {question.hints.length > 0 && question.hint_limit > 1 && (
+                      <span className="alpha-hint-progress" data-alpha-hint-progress>
+                        {copy.hintProgress(digits.format(question.hints.length), digits.format(question.hint_limit))}
+                      </span>
+                    )}
                     <div id="alpha-hint-text" role="status">
-                      {question.hint && <p><MathText value={question.hint} /></p>}
+                      {question.hints.map((hint, index) => <p key={index}><MathText value={hint} /></p>)}
                     </div>
                   </div>
                 )}
@@ -282,30 +420,29 @@ export function TeachingAlpha() {
               <div className="alpha-flow">
                 {feedback && (
                   <>
-                    <p className="alpha-chosen">{copy.chosen} <MathText value={feedback.chosen_label} /></p>
+                    <p className="alpha-chosen">
+                      {feedback.answer_kind === 'choice' ? copy.chosen : copy.submitted}{' '}
+                      {feedback.answer_kind === 'numeric' ? <bdi dir="ltr">{feedback.chosen_label}</bdi> : <MathText value={feedback.chosen_label} />}
+                    </p>
                     <p className="alpha-feedback" data-alpha-feedback><MathText value={feedback.text} /></p>
                   </>
                 )}
                 {summary && (
                   <>
-                    <dl className="alpha-recap">
-                      <div data-alpha-first data-assisted={summary.first.assisted} data-correct={summary.first.correct}>
-                        <dt>{copy.firstAttempt}</dt>
-                        <dd><Outcome correct={summary.first.correct} /><span>{summary.first.assisted ? copy.assisted : copy.independent}</span></dd>
-                      </div>
-                      <div data-alpha-practice data-assisted={summary.practice.assisted} data-correct={summary.practice.correct}>
-                        <dt>{copy.practiceAttempt}</dt>
-                        <dd><Outcome correct={summary.practice.correct} /><span>{summary.practice.assisted ? copy.assisted : copy.independent}</span></dd>
-                      </div>
-                    </dl>
+                    <Recap summary={summary} />
                     <p className="alpha-note">{summary.note}</p>
                   </>
                 )}
-                <button type="button" className="alpha-primary" data-alpha-primary
-                  disabled={primaryDisabled} onClick={() => primary()}>{primaryLabel}</button>
+                <div className="alpha-actions">
+                  <button type="button" className="alpha-primary" data-alpha-primary
+                    disabled={primaryDisabled} onClick={() => primary()}>{primaryLabel}</button>
+                  {(stage === 'intro' || stage === 'summary') && backButton}
+                </div>
               </div>
             )}
-            {pending && pending !== 'source' && <p className="alpha-status" role="status">{copy.working}</p>}
+            {pending && pending !== 'source' && (
+              <p className="alpha-status" role="status">{stage === 'picker' && !lessons ? copy.pickerLoading : copy.working}</p>
+            )}
             {failure && (
               <div className="alpha-error">
                 <p role="alert" data-alpha-error>{failure.message}</p>

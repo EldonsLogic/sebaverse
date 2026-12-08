@@ -1,8 +1,11 @@
-"""Original lesson and assessment fixture for AUTH-023 only."""
+"""Fractions lesson for the local teaching alpha: the AUTH-023 fixture, moved unchanged under AUTH-056."""
 
 from hashlib import sha256
 
+from .types import Lesson, LessonItem, Review, Reviewer, frozen
 
+
+LESSON_ID = 'fractions-same-denominator'
 VERSION = 1
 EDITION_ID = 'edition.alpha-fractions'
 OBJECTIVE_ID = 'objective.alpha-fractions'
@@ -16,6 +19,7 @@ QUERY = 'المقام الأجزاء عدد القطع'
 HINT = 'عدّ القطع في المجموعتين. نفس الكل متقسم لنفس عدد الأجزاء، فحجم القطعة ما اتغيّرش.'
 SUMMARY_NOTE = 'ده ملخّص المحاولتين في التجربة. المحاولات دي ما تقيسش الإتقان ولا بتتحفظ بعد انتهاء الجلسة.'
 
+_REVIEW_REF = 'review.auth-023-local-fixture'
 _AUDIENCE = {'type': 'shared_fixture', 'tenant_id': None, 'learner_id': None}
 _MATERIAL_ID = 'material.alpha-fractions'
 _RIGHTS_ID = 'rights.alpha-fractions'
@@ -31,7 +35,7 @@ def _ref(record_id):
 def _record(kind, record_id, **fields):
     return {
         'kind': kind, **_ref(record_id), 'status': 'approved',
-        'reviewer_ref': 'review.auth-023-local-fixture', 'audience': _AUDIENCE, **fields,
+        'reviewer_ref': _REVIEW_REF, 'audience': _AUDIENCE, **fields,
     }
 
 
@@ -95,3 +99,47 @@ BUNDLE = {
         *ITEMS['guided'], *ITEMS['practice'],
     ],
 }
+
+LESSON = Lesson(
+    lesson_id=LESSON_ID,
+    version=VERSION,
+    subject='رياضيات',
+    title=LESSON_TITLE,
+    summary='نجمع كسرين ليهم نفس المقام، ونفهم ليه المقام بيفضل زي ما هو.',
+    intro_title='جمع الكسور اللي ليها نفس المقام',
+    intro_body='شوف مثال، جرّب مع تلميح لو احتجته، وبعدين جاوب على سؤال جديد من غير تلميح.',
+    art='fractions',
+    review=Review(
+        status='demonstration-reviewed',
+        reviewers=(
+            Reviewer(
+                name='launcher_review (gpt-6.2-sol agent; AI)', kind='ai',
+                scope='Source, HTTP, security and browser review of the AUTH-023 alpha; '
+                      'arithmetic checked by the root agent, not this reviewer',
+                date='2026-11-30', receipt='development/evidence/connected-alpha-review-2026-11-29.md',
+            ),
+            Reviewer(
+                name='antigravity (independent AI review; follow-up)', kind='ai',
+                scope='Fractions intro_body wording cleanup (remove لوحدك)',
+                date='2026-12-08', receipt='development/evidence/alpha-cleanup-2026-12-08/README.md',
+            ),
+        ),
+        educator_reviewed=False,
+        native_speaker_reviewed=False,
+        content_sha256='c4d704aa75501ae16e2d5b5adb6bfbb3ab75d8857d799745ab49d78c8222fa7d',
+    ),
+    edition_id=EDITION_ID,
+    objective_id=OBJECTIVE_ID,
+    objective_version=VERSION,
+    query=QUERY,
+    source_title=SOURCE_TITLE,
+    explanation_title='نعدّ القطع ونخلّي حجمها زي ما هو',
+    items=(
+        LessonItem(phase='guided', title='نجمع خطوة خطوة', item=ITEMS['guided'][0], rubric=ITEMS['guided'][1],
+                   answer_kind='choice', hints=(HINT,), feedback=frozen(FEEDBACK['guided'])),
+        LessonItem(phase='practice', title='سؤال جديد من غير تلميح', item=ITEMS['practice'][0],
+                   rubric=ITEMS['practice'][1], answer_kind='choice', hints=(), feedback=frozen(FEEDBACK['practice'])),
+    ),
+    summary_note=SUMMARY_NOTE,
+    bundle=BUNDLE,
+)

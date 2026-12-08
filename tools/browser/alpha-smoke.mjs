@@ -5,7 +5,21 @@ import { chromium } from 'playwright';
 
 const base = 'http://127.0.0.1:5175';
 const output = path.resolve('work/alpha-browser');
-const apiPaths = new Set(['bootstrap', 'start', 'action', 'state', 'source', 'reset']);
+const apiPaths = new Set(['bootstrap', 'lessons', 'start', 'action', 'state', 'source', 'navigate', 'reset']);
+const FRACTIONS = 'fractions-same-denominator';
+const MELTING = 'melting-mass';
+// Correct options of the melting transfer (item 2) and reason (item 4) questions. The server never sends answer keys,
+// so these mirror lessons/melting.py; a content change to either item must update its constant.
+const MELTING_TRANSFER_CORRECT = 'c';
+const MELTING_REASON_CORRECT = 'b';
+const CHOICE_IDS = ['a', 'b', 'c'];
+const MELTING_TRANSFER_WRONG = CHOICE_IDS.filter(id => id !== MELTING_TRANSFER_CORRECT);
+const MELTING_REASON_WRONG = CHOICE_IDS.filter(id => id !== MELTING_REASON_CORRECT);
+const MELTING_TRANSFER_OPTIONS = ['أكتر من ٣٥٠ جرام', 'أقل من ٣٥٠ جرام', '٣٥٠ جرام بالظبط'];
+// Expected transfer support when a melting run is restarted through the UI ("ابدأ من جديد" or "ارجع لقائمة الدروس" and
+// pick melting again) after an earlier melting run in the same browser context. Those controls call POST /api/alpha/navigate
+// and keep the session's answered-items set forward. Only an explicit API reset or expiry clears it (see transferRestart).
+const TRANSFER_AFTER_UI_RESET = 'after_explanation';
 const results = [];
 fs.mkdirSync(output, { recursive: true });
 
@@ -46,9 +60,20 @@ async function bootstrap(request) {
 async function openBrowser(width, height) {
   const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce', serviceWorkers: 'block' });
   const page = await context.newPage();
-  page.setDefaultTimeout(7_000);
   const unexpected = [];
   const pageErrors = [];
+  await instrument(page, unexpected, pageErrors);
+  const response = await page.goto(base);
+  assert.equal(response.status(), 200);
+  assert.match(response.headers()['cache-control'] ?? '', /\bno-store\b/);
+  assert.match(response.headers()['content-security-policy'] ?? '', /\bdefault-src\s+'none'/);
+  assert.equal(await page.locator('html').getAttribute('lang'), 'ar');
+  assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
+  return { context, page, unexpected, pageErrors };
+}
+
+async function instrument(page, unexpected, pageErrors) {
+  page.setDefaultTimeout(7_000);
   page.on('pageerror', error => pageErrors.push(error.name));
   await page.route('**/*', route => {
     const url = new URL(route.request().url());
@@ -74,13 +99,14 @@ async function openBrowser(width, height) {
       return Reflect.apply(open, this, args);
     };
   });
-  const response = await page.goto(base);
-  assert.equal(response.status(), 200);
-  assert.match(response.headers()['cache-control'] ?? '', /\bno-store\b/);
-  assert.match(response.headers()['content-security-policy'] ?? '', /\bdefault-src\s+'none'/);
-  assert.equal(await page.locator('html').getAttribute('lang'), 'ar');
-  assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
-  return { context, page, unexpected, pageErrors };
+}
+
+async function release(context) {
+  // Free the server-side session slot (max 20 concurrent, 30 min TTL); any status is acceptable here.
+  try {
+    const token = (await (await context.request.get(endpoint('bootstrap'))).json()).csrf_token;
+    await context.request.post(endpoint('reset'), { headers: { Origin: base, 'X-CSRFToken': token }, data: {} });
+  } catch { /* context already closed or no session */ }
 }
 
 async function finishBrowser({ context, page, unexpected, pageErrors }) {
@@ -95,6 +121,7 @@ async function finishBrowser({ context, page, unexpected, pageErrors }) {
   }
   assert.deepEqual(unexpected, [], 'No requests outside approved local routes');
   assert.deepEqual(pageErrors, [], 'No script exception');
+  await release(context);
   await context.close();
 }
 
@@ -214,7 +241,7 @@ function questionView(view, { phase, hinted }) {
   assert.deepEqual(view.question.choices.map(choice => choice.id), ['a', 'b', 'c']);
   assert.equal(view.feedback, null);
   assert.equal(view.summary, null);
-  if (!hinted) assert.equal(view.question.hint, null);
+  if (!hinted) assert.deepEqual(view.question.hints, []);
 }
 
 async function accessibleChoices(page, choices) {
@@ -251,6 +278,20 @@ async function answer(page, choice, keyboard) {
   assert(await page.locator(`input[value="${choice}"]`).isChecked(), 'Native keyboard radio selection');
 }
 
+async function pickLesson(page, lessonId, keyboard) {
+  // AUTH-056 picker shim: the first stage is now the lesson picker.
+  await stage(page, 'picker');
+  const button = `button[data-alpha-lesson="${lessonId}"]:not(:disabled)`;
+  await page.locator(button).waitFor();
+  if (keyboard) {
+    await tabTo(page, button);
+    await page.keyboard.press('Enter');
+  } else {
+    await page.locator(button).click();
+  }
+  await page.locator(`main[data-alpha-stage="intro"][data-alpha-lesson-id="${lessonId}"]`).waitFor();
+}
+
 async function journey(width, height) {
   const run = await openBrowser(width, height);
   const { page } = run;
@@ -262,14 +303,25 @@ async function journey(width, height) {
     if (keyboard && expected !== 'intro') await page.waitForFunction(() => document.activeElement?.id === 'alpha-heading');
   };
 
-  await expectStage('intro');
-  await screenshot(page, width, 'intro');
+  await stage(page, 'picker');
   if (keyboard) {
+    await page.locator(`button[data-alpha-lesson="${FRACTIONS}"]:not(:disabled)`).waitFor();
     await page.keyboard.press('Tab');
     assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('href')), '#alpha-main');
     await page.keyboard.press('Enter');
     assert.equal(await page.evaluate(() => document.activeElement?.id), 'alpha-main');
   }
+  await pickLesson(page, FRACTIONS, keyboard);
+  await expectStage('intro');
+  assert(!(await page.locator('main').innerText()).includes('لوحدك'), 'Fractions intro does not say لوحدك');
+  const introState = await state(page);
+  assert.equal(introState.stage, 'intro');
+  assert.equal(introState.lesson.id, FRACTIONS);
+  await page.reload();
+  await expectStage('intro');
+  assert.equal(await page.locator('main').getAttribute('data-alpha-lesson-id'), FRACTIONS);
+  assert.deepEqual(await state(page), introState, 'Reload after picking a lesson keeps intro and server state agrees');
+  await screenshot(page, width, 'intro');
   await primary();
   await expectStage('explanation');
   const initial = await state(page);
@@ -303,7 +355,10 @@ async function journey(width, height) {
   await answer(page, 'b', keyboard);
   await primary();
   await expectStage('feedback', 'guided');
-  assert.equal((await state(page)).feedback.correct, true);
+  const guidedFeedback = (await state(page)).feedback;
+  assert.equal(guidedFeedback.correct, true);
+  assert.equal(guidedFeedback.has_next, true);
+  assert.equal((await page.locator('[data-alpha-primary]').innerText()).trim(), AR.nextQuestion, 'Fractions item 1 feedback leads to the next question');
   await screenshot(page, width, 'guided-feedback');
 
   await primary();
@@ -319,7 +374,10 @@ async function journey(width, height) {
   await answer(page, practiceCorrect ? 'c' : 'a', keyboard);
   await primary();
   await expectStage('feedback', 'practice');
-  assert.equal((await state(page)).feedback.correct, practiceCorrect);
+  const practiceFeedback = (await state(page)).feedback;
+  assert.equal(practiceFeedback.correct, practiceCorrect);
+  assert.equal(practiceFeedback.has_next, false);
+  assert.equal((await page.locator('[data-alpha-primary]').innerText()).trim(), AR.viewSummary, 'Fractions item 2 feedback leads to the summary');
   await screenshot(page, width, 'practice-feedback');
 
   await primary();
@@ -327,9 +385,15 @@ async function journey(width, height) {
   const final = await state(page);
   assert.deepEqual(final.summary.first, { correct: true, assisted: true });
   assert.deepEqual(final.summary.practice, { correct: practiceCorrect, assisted: false });
+  assert.deepEqual(Object.keys(final.summary), ['first', 'practice', 'note', 'support'], 'Fractions summary has no reason row');
+  assert.equal(await page.locator('[data-alpha-reason]').count(), 0, 'Fractions summary shows no reason row');
   assert.equal(await page.locator('[data-alpha-first]').getAttribute('data-assisted'), 'true');
   assert.equal(await page.locator('[data-alpha-practice]').getAttribute('data-assisted'), 'false');
   assert.equal(await page.locator('[data-alpha-practice]').getAttribute('data-correct'), String(practiceCorrect));
+  await summaryChecks(page, final, {
+    first: { correct: true, support: 'hint' },
+    practice: { correct: practiceCorrect, support: 'after_explanation' },
+  }, `${width}-fractions-summary`);
   await screenshot(page, width, 'summary');
   await assertNoBrowserStorage(page);
   await page.reload();
@@ -337,7 +401,13 @@ async function journey(width, height) {
   assert.deepEqual(await state(page), final, 'Reload preserves only the active ephemeral session');
   await primary();
   await expectStage('intro');
-  await denial(await page.request.get(endpoint('state')), [403, 410]);
+  const restartedState = await state(page);
+  assert.equal(restartedState.stage, 'intro');
+  assert.equal(restartedState.lesson.id, FRACTIONS);
+  await page.reload();
+  await expectStage('intro');
+  assert.equal(await page.locator('main').getAttribute('data-alpha-lesson-id'), FRACTIONS);
+  assert.deepEqual(await state(page), restartedState, 'Reload after ابدأ من جديد keeps intro and server state agrees');
   assert.equal(await page.locator('input:checked').count(), 0);
   results.push({ label: `${width}-journey`, practiceCorrect, keyboard });
   await finishBrowser(run);
@@ -347,6 +417,7 @@ async function transportRecovery() {
   const run = await openBrowser(390, 844);
   const { page } = run;
   const primary = page.locator('[data-alpha-primary]');
+  await pickLesson(page, FRACTIONS, false);
   await stage(page, 'intro');
   await primary.click();
   await stage(page, 'explanation');
@@ -392,11 +463,11 @@ async function apiBoundary() {
   try {
     const headers = await bootstrap(owner.request);
     const others = await bootstrap(other.request);
-    const replaced = await payload(await owner.request.post(endpoint('start'), { headers, data: {} }));
+    const replaced = await payload(await owner.request.post(endpoint('start'), { headers, data: { lesson_id: FRACTIONS } }));
     const startCookies = await owner.cookies();
     assert(startCookies.some(cookie => cookie.name === 'alpha_session' && cookie.httpOnly && cookie.sameSite === 'Strict' && cookie.expires === -1));
     const oldAction = { revision: replaced.revision, command_id: 'review-replaced-1', action: 'continue' };
-    const initial = await payload(await owner.request.post(endpoint('start'), { headers, data: {} }));
+    const initial = await payload(await owner.request.post(endpoint('start'), { headers, data: { lesson_id: FRACTIONS } }));
     assert(Number.isSafeInteger(initial.revision) && initial.revision > replaced.revision + 32);
     await denial(await owner.request.post(endpoint('action'), { headers, data: oldAction }), [409]);
     assert.deepEqual(await payload(await owner.request.get(endpoint('state'))), initial, 'Old action did not mutate the replacement session in the same browser');
@@ -439,6 +510,9 @@ async function apiBoundary() {
     const summary = await apply(second, 5, 'continue');
     assert.deepEqual(summary.summary.first, { correct: true, assisted: false });
     assert.deepEqual(summary.summary.practice, { correct: true, assisted: false });
+    assert.deepEqual(Object.keys(summary.summary), ['first', 'practice', 'note', 'support']);
+    assert.deepEqual(summary.summary.support, { first: 'after_explanation', practice: 'after_explanation' });
+    assert.deepEqual(Object.keys(summary.summary.support), ['first', 'practice']);
 
     for (const isolated of ['/index.html', '/src/app/App.tsx', '/api/v1/health/', '/.env', '/admin/', '/assets/../package.json']) {
       assert.equal((await owner.request.get(base + isolated)).status(), 404, isolated);
@@ -455,11 +529,805 @@ async function apiBoundary() {
   }
 }
 
+// ---- AUTH-056: picker, melting lesson and lesson switching ----
+
+const AR = {
+  reviewAiOnly: 'محتوى تجريبي اتراجع مراجعة آلية بالذكاء الاصطناعي بس، ومحدّش راجعه من المدرّسين ولا من المتحدثين الأصليين للعربي.',
+  hint: 'عايز تلميح؟',
+  hintAnother: 'عايز تلميح كمان؟',
+  // Source after 19:49 (correction cycle): limit > 1 shows hintsAllShown; the 19:44 served build showed hintShown.
+  hintsAllShown: 'استخدمت كل التلميحات',
+  correct: 'إجابة صحيحة',
+  incorrect: 'إجابة محتاجة تعديل',
+  // AUTH-058 support labels (messages.ts copy.support). Compared exactly: 'من غير تلميح' alone is a substring of two.
+  support: {
+    hint: 'بتلميح',
+    after_explanation: 'من غير تلميح، بعد شرح أو تصحيح لنفس الفكرة',
+    fresh_unassisted: 'موقف جديد بعد الشرح، من غير تلميح',
+  },
+  rowTitles: { first: 'السؤال الأول', transfer: 'سؤال الموقف الجديد', practice: 'السؤال الجديد', reason: 'سؤال السبب' },
+  // AUTH-058 correction cycle 1: the melting practice row is the prediction; fractions keeps 'السؤال الجديد'.
+  predictionAttempt: 'سؤال التوقّع',
+  offline: 'الاتصال بالخادم المحلي انقطع. شغّله تاني وجرّب نفس الخطوة.',
+  pickerBody: 'كل درس فيه شرح، وبعده سؤال تقدر تاخد فيه تلميح، وبعده أسئلة تانية.',
+  transferStage: 'سؤال الموقف الجديد',
+  stale: 'الجلسة اتغيّرت. حدّثها عشان تكمّل من مكانك.',
+  meltingInputLabel: 'الكتلة بالجرام (رقم بس)',
+  // AUTH-057: the summary note wording is read from the API state; only the no-mastery phrase is fixed here.
+  noMastery: 'ما تقيسش الإتقان',
+  nextQuestion: 'جرّب السؤال الجديد',
+  viewSummary: 'شوف الملخّص',
+  reasonStage: 'سؤال السبب',
+  reasonAttempt: 'سؤال السبب',
+};
+// Positive review/approval claims that must never appear while content is AI-reviewed only.
+// (The AI-only note itself mentions teachers in a negation, so bare "مدرّس" is not forbidden.)
+const APPROVAL_CLAIMS = ['راجعه مدرّس', 'راجعه متحدث', 'معتمد', 'اعتمده', 'اعتماد', 'موافقة المدرّس', 'approved', 'teacher-approved', 'certified'];
+// Item 1 (guided) feedback openings only. Transfer, prediction and reason text may change after content review, so it is read from state.
+const MELTING_FEEDBACK = {
+  a: 'التلج والمية نفس المادة',
+  b: 'في التغيّر الكيميائي بتتكوّن مادة جديدة',
+};
+const squash = text => text.replace(/\s+/g, ' ').trim();
+const SUMMARY_ROWS = ['first', 'transfer', 'practice', 'reason'];
+
+// AUTH-058: every summary row, in state and DOM, against its expected correctness and support category.
+async function summaryChecks(page, final, expected, label) {
+  const rows = Object.keys(expected);
+  assert.deepEqual(Object.keys(final.summary), [...rows, 'note', 'support'], `${label} summary keys and order`);
+  assert.deepEqual(Object.keys(final.summary.support), rows, `${label} support keys in row order`);
+  const rendered = await page.locator('.alpha-recap > div').evaluateAll((elements, names) =>
+    elements.map(element => names.find(name => element.hasAttribute(`data-alpha-${name}`)) ?? null), SUMMARY_ROWS);
+  assert.deepEqual(rendered, rows, `${label} rows render in server order`);
+  // A summary with a transfer row (melting v3) titles its practice row as the prediction, as TeachingAlpha.tsx does.
+  const titles = rows.includes('transfer') ? { ...AR.rowTitles, practice: AR.predictionAttempt } : AR.rowTitles;
+  for (const row of rows) {
+    const { correct, support } = expected[row];
+    assert(Object.hasOwn(AR.support, support), `${label} ${row} expected support is a known category`);
+    assert.deepEqual(final.summary[row], { correct, assisted: support === 'hint' }, `${label} ${row} state row`);
+    assert.equal(final.summary.support[row], support, `${label} ${row} state support`);
+    const element = page.locator(`[data-alpha-${row}]`);
+    assert.equal(await element.count(), 1, `${label} ${row} row shown once`);
+    assert.equal(await element.getAttribute('data-assisted'), String(support === 'hint'), `${label} ${row} data-assisted`);
+    assert.equal(await element.getAttribute('data-correct'), String(correct), `${label} ${row} data-correct`);
+    assert.equal(await element.getAttribute('data-support'), support, `${label} ${row} data-support`);
+    assert.equal(squash(await element.locator('dt').innerText()), titles[row], `${label} ${row} title`);
+    assert.equal(squash(await element.locator('[data-alpha-support]').innerText()), AR.support[support], `${label} ${row} support label`);
+  }
+  for (const row of SUMMARY_ROWS.filter(name => !rows.includes(name))) {
+    assert.equal(await page.locator(`[data-alpha-${row}]`).count(), 0, `${label} shows no ${row} row`);
+  }
+}
+
+async function apiHintRefused(page, label) {
+  const before = await state(page);
+  const token = (await payload(await page.request.get(endpoint('bootstrap')))).csrf_token;
+  await denial(await page.request.post(endpoint('action'), {
+    headers: { Origin: base, 'X-CSRFToken': token },
+    data: { revision: before.revision, command_id: `hint-refused-${label}-${before.revision}`, action: 'hint' },
+  }), [409]);
+  assert.deepEqual(await state(page), before, `${label}: refused hint changed nothing`);
+}
+
+async function pageChecks(page, label) {
+  const facts = await page.evaluate(() => ({
+    lang: document.documentElement.getAttribute('lang'),
+    dir: document.documentElement.getAttribute('dir'),
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth,
+    text: document.body.innerText,
+  }));
+  assert.equal(facts.lang, 'ar', `${label} html lang`);
+  assert.equal(facts.dir, 'rtl', `${label} html dir`);
+  assert(facts.scrollWidth <= facts.innerWidth, `${label} horizontal overflow ${facts.scrollWidth} > ${facts.innerWidth}`);
+  for (const claim of APPROVAL_CLAIMS) assert(!facts.text.includes(claim), `${label} shows approval wording "${claim}"`);
+}
+
+async function headingFocused(page, label) {
+  await page.waitForFunction(() => document.activeElement?.id === 'alpha-heading', null, { timeout: 3_000 })
+    .catch(() => { throw new Error(`${label}: focus did not move to #alpha-heading`); });
+}
+
+async function enter(page, expected, phase, label) {
+  await stage(page, expected, phase);
+  await headingFocused(page, label);
+  await pageChecks(page, label);
+}
+
+async function pickerChecks(page, width) {
+  await stage(page, 'picker');
+  await page.locator('button[data-alpha-lesson]:not(:disabled)').first().waitFor();
+  const { lessons } = await payload(await page.request.get(endpoint('lessons')));
+  assert.deepEqual(lessons.map(lesson => lesson.id), [FRACTIONS, MELTING]);
+  assert(squash(await page.locator('main').innerText()).includes(AR.pickerBody), 'Picker copy: explanation, a question with hints, then questions');
+  const items = page.locator('li.alpha-lesson-option');
+  assert.equal(await items.count(), 2, 'Both lessons listed');
+  for (const [index, lesson] of lessons.entries()) {
+    const item = items.nth(index);
+    assert(!lesson.summary.includes('لوحدك') && !lesson.intro_body.includes('لوحدك'), `${lesson.id} copy does not say لوحدك`);
+    assert.equal((await item.locator('.alpha-subject').innerText()).trim(), lesson.subject, `${lesson.id} subject`);
+    assert.equal((await item.locator('h2').innerText()).trim(), lesson.title, `${lesson.id} title`);
+    assert((await item.innerText()).includes(lesson.summary), `${lesson.id} summary`);
+    assert.deepEqual(lesson.review, { status: lesson.review.status, ai_reviewed: true, educator_reviewed: false, native_speaker_reviewed: false });
+    const note = item.locator('[data-alpha-review]');
+    assert(await note.isVisible(), `${lesson.id} review note visible`);
+    assert.equal((await note.innerText()).trim(), AR.reviewAiOnly, `${lesson.id} review note says AI-reviewed only`);
+    assert.equal(await item.locator(`button[data-alpha-lesson="${lesson.id}"]`).count(), 1);
+  }
+  await pageChecks(page, `${width}-picker`);
+  await screenshot(page, width, 'picker');
+}
+
+async function radioFor(page, view, choice) {
+  const option = view.question.choices.find(entry => entry.id === choice);
+  const radio = page.getByRole('radio', { name: option.label, exact: true });
+  assert.equal(await radio.getAttribute('value'), choice, 'Melting radio has its label as accessible name');
+  return option.label;
+}
+
+async function meltingPass(page, width, { keyboard, hints, choice, transferChoice, transferSupport, value, reasonChoice, shots }) {
+  const primary = () => activate(page, '[data-alpha-primary]', keyboard);
+  const tag = `${width}-melting`;
+  await page.locator(`main[data-alpha-stage="intro"][data-alpha-lesson-id="${MELTING}"]`).waitFor();
+  await headingFocused(page, `${tag}-intro`);
+  await pageChecks(page, `${tag}-intro`);
+  assert.equal((await page.locator('#alpha-heading').innerText()).trim(), 'التلج لما يسيح');
+  assert.equal(await page.locator('.alpha-art').count(), 0, 'Melting has no fractions figure');
+  if (shots) await screenshot(page, width, 'melting-intro');
+
+  await primary();
+  await enter(page, 'explanation', undefined, `${tag}-explanation`);
+  const explanation = await state(page);
+  assert.equal(explanation.lesson.id, MELTING);
+  assert.equal(explanation.source_available, true);
+  assert(explanation.body.includes('انصهار'));
+  const sourceRead = page.waitForResponse(response => response.url() === endpoint('source') && response.request().method() === 'GET');
+  await activate(page, '[data-alpha-source]', keyboard);
+  const source = await payload(await sourceRead);
+  assert.equal(source.provenance, 'original-authored');
+  const panel = await page.locator('#alpha-source-panel').innerText();
+  assert(panel.includes(source.title) && panel.includes('وعاء مقفول'), 'Source card text present');
+  if (shots) await screenshot(page, width, 'melting-explanation');
+
+  await primary();
+  await enter(page, 'question', 'guided', `${tag}-guided`);
+  const guided = await state(page);
+  assert.equal(guided.question.answer_kind, 'choice');
+  assert.equal(guided.question.input, null);
+  assert.equal(guided.question.hint_limit, 2);
+  assert.deepEqual(guided.question.hints, []);
+  assert.deepEqual(guided.question.choices.map(entry => entry.id), ['a', 'b', 'c']);
+  assert.equal(await page.locator('#alpha-hint-text p').count(), 0);
+  assert.equal(await page.locator('[data-alpha-hint-progress]').count(), 0);
+  assert.equal((await page.locator('[data-alpha-hint]').innerText()).trim(), AR.hint);
+  let hinted = guided;
+  if (hints) {
+    await activate(page, '[data-alpha-hint]', keyboard);
+    await page.locator('#alpha-hint-text p').first().waitFor();
+    assert.equal(await page.locator('#alpha-hint-text p').count(), 1, 'Exactly one hint after first request');
+    assert.equal((await page.locator('[data-alpha-hint-progress]').innerText()).trim(), 'تلميح ١ من ٢');
+    assert.equal((await page.locator('[data-alpha-hint]').innerText()).trim(), AR.hintAnother);
+    assert.equal(await page.locator('[data-alpha-hint]').getAttribute('aria-disabled'), 'false');
+    const one = await state(page);
+    assert.equal(one.question.hints.length, 1);
+    assert.equal(one.question.hint_allowed, true);
+    const firstHint = (await page.locator('#alpha-hint-text p').first().innerText()).trim();
+    if (shots) await screenshot(page, width, 'melting-hint-1');
+
+    await activate(page, '[data-alpha-hint]', keyboard);
+    await page.locator('#alpha-hint-text p').nth(1).waitFor();
+    assert.equal(await page.locator('#alpha-hint-text p').count(), 2);
+    assert.equal((await page.locator('#alpha-hint-text p').first().innerText()).trim(), firstHint, 'First hint unchanged');
+    assert.equal((await page.locator('[data-alpha-hint-progress]').innerText()).trim(), 'تلميح ٢ من ٢');
+    assert.equal((await page.locator('[data-alpha-hint]').innerText()).trim(), AR.hintsAllShown, 'Hint button states all hints were used');
+    assert.equal(await page.locator('[data-alpha-hint]').getAttribute('aria-disabled'), 'true', 'Hint button disabled after second');
+    hinted = await state(page);
+    assert.equal(hinted.question.hints.length, 2);
+    assert.equal(hinted.question.hint_allowed, false);
+    assert.equal(hinted.question.hint_used, true);
+    await pageChecks(page, `${tag}-hint-2`);
+    if (shots) await screenshot(page, width, 'melting-hint-2');
+  }
+  const chosenLabel = await radioFor(page, hinted, choice);
+  await answer(page, choice, keyboard);
+  await primary();
+  await enter(page, 'feedback', 'guided', `${tag}-choice-feedback`);
+  const choiceFeedback = (await state(page)).feedback;
+  assert.equal(choiceFeedback.answer_kind, 'choice');
+  assert.equal(choiceFeedback.correct, choice === 'a');
+  assert.equal(choiceFeedback.chosen_label, chosenLabel);
+  assert((await page.locator('[data-alpha-feedback]').innerText()).startsWith(MELTING_FEEDBACK[choice]));
+  assert.equal((await page.locator('#alpha-outcome').innerText()).trim(), choice === 'a' ? AR.correct : AR.incorrect);
+  assert.equal(choiceFeedback.has_next, true, 'Item 1 is followed by the transfer item');
+  assert.equal((await page.locator('[data-alpha-primary]').innerText()).trim(), AR.nextQuestion, 'Item 1 feedback leads to the next question');
+  if (shots || choice === 'b') await screenshot(page, width, `melting-choice-${choice}`);
+
+  // AUTH-058 item 2: transfer question in a new situation; choice, no hints, no explanation card.
+  await primary();
+  await enter(page, 'question', 'transfer', `${tag}-transfer`);
+  const transfer = await state(page);
+  assert.equal(transfer.question.phase, 'transfer');
+  assert.equal(transfer.question.answer_kind, 'choice');
+  assert.equal(transfer.question.input, null);
+  assert.equal(transfer.question.hint_allowed, false);
+  assert.equal(transfer.question.hint_limit, 0);
+  assert.equal(transfer.question.hint_used, false);
+  assert.deepEqual(transfer.question.hints, []);
+  assert.equal(transfer.source_available, false, 'Explanation card unavailable on the transfer');
+  assert.deepEqual(transfer.question.choices.map(entry => entry.id), CHOICE_IDS);
+  assert.deepEqual(transfer.question.choices.map(entry => squash(entry.label)), MELTING_TRANSFER_OPTIONS, 'Transfer options in reviewed order');
+  assert.equal((await page.locator('.alpha-context span').first().innerText()).trim(), AR.transferStage, 'Transfer stage label');
+  assert.equal(squash(await page.locator('legend').innerText()), squash(transfer.question.prompt), 'Transfer prompt matches state');
+  assert.equal(await page.locator('[data-alpha-hint], [data-alpha-source], #alpha-source-panel, #alpha-answer-input').count(), 0,
+    'No hint, explanation card or text input on the transfer');
+  const transferTexts = await page.locator('.alpha-choice span').allInnerTexts();
+  assert.deepEqual(transferTexts.map(squash), MELTING_TRANSFER_OPTIONS, 'Transfer options shown in order');
+  await denial(await page.request.get(endpoint('source')), [403, 409]);
+  await apiHintRefused(page, `${tag}-transfer`);
+  if (shots) {
+    await page.mouse.move(0, 0); // no :hover border in the unanswered transfer screenshot
+    await screenshot(page, width, 'melting-transfer');
+  }
+  const transferLabel = await radioFor(page, transfer, transferChoice);
+  await answer(page, transferChoice, keyboard);
+  await primary();
+  await enter(page, 'feedback', 'transfer', `${tag}-transfer-feedback`);
+  const transferFeedback = (await state(page)).feedback;
+  assert.equal(transferFeedback.answer_kind, 'choice');
+  assert.equal(transferFeedback.correct, transferChoice === MELTING_TRANSFER_CORRECT);
+  assert.equal(transferFeedback.chosen_label, transferLabel);
+  assert.equal(transferFeedback.has_next, true, 'Transfer is followed by the prediction item');
+  assert.equal(squash(await page.locator('[data-alpha-feedback]').innerText()), squash(transferFeedback.text), 'Transfer feedback text matches state');
+  assert.equal((await page.locator('#alpha-outcome').innerText()).trim(), transferChoice === MELTING_TRANSFER_CORRECT ? AR.correct : AR.incorrect);
+  assert.equal((await page.locator('[data-alpha-primary]').innerText()).trim(), AR.nextQuestion, 'Transfer feedback leads to the next question');
+  if (shots) await screenshot(page, width, `melting-transfer-${transferChoice}`);
+
+  await primary();
+  await enter(page, 'question', 'practice', `${tag}-numeric`);
+  const numeric = await state(page);
+  assert.equal(numeric.question.answer_kind, 'numeric');
+  assert.equal(numeric.question.choices, null);
+  assert.deepEqual(numeric.question.input, { label: AR.meltingInputLabel, max_length: 16 });
+  assert.equal(numeric.question.hint_allowed, false);
+  assert.equal(numeric.source_available, false);
+  assert.equal(await page.locator('input[type=radio], [data-alpha-hint], [data-alpha-source]').count(), 0);
+  assert.equal(numeric.question.hint_limit, 0);
+  assert.equal(squash(await page.locator('legend').innerText()), squash(numeric.question.prompt), 'Prediction prompt matches state');
+  await apiHintRefused(page, `${tag}-numeric`);
+  const input = page.getByLabel(AR.meltingInputLabel, { exact: true });
+  assert.equal(await input.getAttribute('id'), 'alpha-answer-input', 'Numeric input has a label');
+  assert.notEqual(await input.getAttribute('data-alpha-answer-input'), null);
+  assert.equal(await input.getAttribute('inputmode'), 'decimal');
+  assert.equal(await input.getAttribute('dir'), 'ltr');
+  assert.equal(await input.getAttribute('maxlength'), '16');
+  assert(await page.locator('[data-alpha-primary]').isDisabled(), 'Submit disabled while empty');
+  await input.fill('   ');
+  assert(await page.locator('[data-alpha-primary]').isDisabled(), 'Submit disabled for whitespace only');
+  await input.fill('');
+  if (shots) await screenshot(page, width, 'melting-numeric');
+  if (keyboard) {
+    await tabTo(page, '#alpha-answer-input');
+    await page.keyboard.type(value);
+  } else {
+    await input.fill(value);
+  }
+  assert.equal(await input.inputValue(), value);
+  assert(await page.locator('[data-alpha-primary]').isEnabled(), 'Submit enabled after typing');
+  await primary();
+  await enter(page, 'feedback', 'practice', `${tag}-numeric-feedback`);
+  const numericFeedback = (await state(page)).feedback;
+  const kind = value === '٥٠' ? 'correct' : value === '49' ? 'incorrect' : 'unparseable';
+  assert.equal(numericFeedback.answer_kind, 'numeric');
+  assert.equal(numericFeedback.correct, kind === 'correct');
+  assert.equal(numericFeedback.chosen_label, value.trim());
+  const shown = page.locator('.alpha-chosen bdi[dir=ltr]');
+  assert.equal((await shown.innerText()).trim(), value.trim(), 'Feedback shows the submitted value');
+  assert.equal(typeof numericFeedback.text, 'string');
+  assert(numericFeedback.text.length > 0);
+  assert.equal(squash(await page.locator('[data-alpha-feedback]').innerText()), squash(numericFeedback.text), `${kind} feedback text matches state`);
+  assert.equal((await page.locator('#alpha-outcome').innerText()).trim(), kind === 'correct' ? AR.correct : AR.incorrect);
+  assert.equal(numericFeedback.has_next, true, 'Prediction is followed by the reason item');
+  assert.equal((await page.locator('[data-alpha-primary]').innerText()).trim(), AR.nextQuestion, 'Prediction feedback leads to the next question');
+  await screenshot(page, width, `melting-numeric-${kind}`);
+
+  // AUTH-057 reason item (item 4 since AUTH-058): reason choice, no hints, no source card.
+  await primary();
+  await enter(page, 'question', 'reason', `${tag}-reason`);
+  const reason = await state(page);
+  assert.equal(reason.question.phase, 'reason');
+  assert.equal(reason.question.answer_kind, 'choice');
+  assert.equal(reason.question.input, null);
+  assert.equal(reason.question.hint_allowed, false);
+  assert.equal(reason.question.hint_limit, 0);
+  assert.equal(reason.question.hint_used, false);
+  assert.deepEqual(reason.question.hints, []);
+  assert.equal(reason.source_available, false);
+  assert.deepEqual(reason.question.choices.map(entry => entry.id), ['a', 'b', 'c']);
+  assert.equal((await page.locator('.alpha-context span').first().innerText()).trim(), AR.reasonStage, 'Reason stage label');
+  assert.equal(squash(await page.locator('legend').innerText()), squash(reason.question.prompt), 'Reason prompt matches state');
+  assert.equal(await page.locator('[data-alpha-hint], [data-alpha-source], #alpha-answer-input').count(), 0, 'No hint, source or text input on the reason item');
+  const optionTexts = await page.locator('.alpha-choice span').allInnerTexts();
+  assert.deepEqual(optionTexts.map(squash), reason.question.choices.map(entry => squash(entry.label)), 'Reason options match state in order');
+  await apiHintRefused(page, `${tag}-reason`);
+  if (shots) {
+    await page.mouse.move(0, 0); // no :hover border in the unanswered reason screenshot
+    await screenshot(page, width, 'melting-reason');
+  }
+  const reasonLabel = await radioFor(page, reason, reasonChoice);
+  await answer(page, reasonChoice, keyboard);
+  await primary();
+  await enter(page, 'feedback', 'reason', `${tag}-reason-feedback`);
+  const reasonFeedback = (await state(page)).feedback;
+  assert.equal(reasonFeedback.answer_kind, 'choice');
+  assert.equal(reasonFeedback.correct, reasonChoice === MELTING_REASON_CORRECT);
+  assert.equal(reasonFeedback.chosen_label, reasonLabel);
+  assert.equal(reasonFeedback.has_next, false, 'The reason item is the last item');
+  assert.equal(squash(await page.locator('[data-alpha-feedback]').innerText()), squash(reasonFeedback.text), 'Reason feedback text matches state');
+  assert.equal((await page.locator('#alpha-outcome').innerText()).trim(), reasonChoice === MELTING_REASON_CORRECT ? AR.correct : AR.incorrect);
+  assert.equal((await page.locator('[data-alpha-primary]').innerText()).trim(), AR.viewSummary, 'Reason feedback leads to the summary');
+  await screenshot(page, width, `melting-reason-${reasonChoice}`);
+
+  await primary();
+  await enter(page, 'summary', undefined, `${tag}-summary`);
+  const final = await state(page);
+  assert.deepEqual(Object.keys(final.summary), ['first', 'transfer', 'practice', 'reason', 'note', 'support']);
+  assert.deepEqual(final.summary.first, { correct: choice === 'a', assisted: hints });
+  assert.deepEqual(final.summary.practice, { correct: kind === 'correct', assisted: false });
+  assert.deepEqual(final.summary.reason, { correct: reasonChoice === MELTING_REASON_CORRECT, assisted: false });
+  assert(final.summary.note.includes(AR.noMastery), 'Summary note makes no mastery claim');
+  assert.equal((await page.locator('.alpha-note').innerText()).trim(), final.summary.note, 'No-mastery note shown');
+  const first = page.locator('[data-alpha-first]');
+  const practice = page.locator('[data-alpha-practice]');
+  const reasonRow = page.locator('[data-alpha-reason]');
+  assert.equal(await first.getAttribute('data-assisted'), String(hints));
+  assert.equal(await first.getAttribute('data-correct'), String(choice === 'a'));
+  assert.equal(await practice.getAttribute('data-assisted'), 'false');
+  assert.equal(await practice.getAttribute('data-correct'), String(kind === 'correct'));
+  assert.equal(await reasonRow.count(), 1, 'Reason row shown');
+  assert.equal(await reasonRow.getAttribute('data-assisted'), 'false');
+  assert.equal(await reasonRow.getAttribute('data-correct'), String(reasonChoice === MELTING_REASON_CORRECT));
+  assert.equal(squash(await first.locator('[data-alpha-support]').innerText()), hints ? AR.support.hint : AR.support.after_explanation,
+    'Item 1 labelled hint/after explanation');
+  assert.equal(squash(await practice.locator('[data-alpha-support]').innerText()), AR.support.after_explanation, 'Prediction labelled after explanation');
+  assert((await reasonRow.innerText()).includes(AR.reasonAttempt), 'Reason row titled');
+  assert.equal(squash(await reasonRow.locator('[data-alpha-support]').innerText()), AR.support.after_explanation, 'Reason labelled after explanation');
+  await summaryChecks(page, final, {
+    first: { correct: choice === 'a', support: hints ? 'hint' : 'after_explanation' },
+    transfer: { correct: transferChoice === MELTING_TRANSFER_CORRECT, support: transferSupport },
+    practice: { correct: kind === 'correct', support: 'after_explanation' },
+    reason: { correct: reasonChoice === MELTING_REASON_CORRECT, support: 'after_explanation' },
+  }, `${tag}-summary`);
+  await screenshot(page, width, hints ? 'melting-summary-assisted' : `melting-summary-independent-${kind}`);
+  return final;
+}
+
+async function meltingJourney(width, height) {
+  const run = await openBrowser(width, height);
+  const { page } = run;
+  const keyboard = width === 390;
+  await pickerChecks(page, width);
+  // Keyboard selection of a lesson (Tab and Enter) at every width.
+  await pickLesson(page, MELTING, true);
+  await headingFocused(page, `${width}-picker-to-intro`);
+  // Back to the picker from the intro, by keyboard.
+  await activate(page, '[data-alpha-picker]', true);
+  await enter(page, 'picker', undefined, `${width}-back-to-picker`);
+  assert.equal(await page.locator('main').getAttribute('data-alpha-lesson-id'), null);
+  assert.deepEqual(await state(page), { stage: 'picker', lesson: null }, 'Back to picker updates server state');
+  await page.reload();
+  await stage(page, 'picker');
+  assert.deepEqual(await state(page), { stage: 'picker', lesson: null }, 'Reload after back to picker keeps picker');
+  await pickLesson(page, MELTING, true);
+
+  // Pass A (first melting run in this new browser context, so the transfer is fresh): two hints, choice b at 360 (wrong)
+  // and a elsewhere; transfer wrong at 360 (phone) and 1440 (wide), right at 390 (phone) and 768 (wide), so a fresh
+  // transfer row is asserted right and wrong at a phone and at a wide width; numeric ٥٠ (correct); reason correct.
+  const choice = width === 360 ? 'b' : 'a';
+  const transferA = width === 360 || width === 1440 ? MELTING_TRANSFER_WRONG[0] : MELTING_TRANSFER_CORRECT;
+  const transferB = transferA === MELTING_TRANSFER_CORRECT ? MELTING_TRANSFER_WRONG[0] : MELTING_TRANSFER_CORRECT;
+  await meltingPass(page, width, { keyboard, hints: true, choice, transferChoice: transferA, transferSupport: 'fresh_unassisted',
+    value: '٥٠', reasonChoice: MELTING_REASON_CORRECT, shots: true });
+  await activate(page, '[data-alpha-primary]', keyboard); // ابدأ من جديد -> same lesson intro, session kept
+  await stage(page, 'intro');
+  const afterRestart = await state(page);
+  assert.equal(afterRestart.stage, 'intro');
+  assert.equal(afterRestart.lesson.id, MELTING);
+  await page.reload();
+  await stage(page, 'intro');
+  assert.equal(await page.locator('main').getAttribute('data-alpha-lesson-id'), MELTING);
+  assert.deepEqual(await state(page), afterRestart, 'Reload after ابدأ من جديد keeps melting intro');
+  // Pass B (same context, after pass A): no hints, the other choice, the other transfer outcome, numeric 49 (incorrect),
+  // a wrong reason; item 1 and the transfer are after explanation.
+  await meltingPass(page, width, { keyboard, hints: false, choice: choice === 'a' ? 'b' : 'a', transferChoice: transferB,
+    transferSupport: TRANSFER_AFTER_UI_RESET, value: '49', reasonChoice: MELTING_REASON_WRONG[0], shots: false });
+  // Back to the picker from the summary navigates to picker on the server while keeping answered_before.
+  await activate(page, '[data-alpha-picker]', keyboard);
+  await enter(page, 'picker', undefined, `${width}-summary-to-picker`);
+  assert.deepEqual(await state(page), { stage: 'picker', lesson: null }, 'Back to lessons sets server state to picker');
+  await page.reload();
+  await stage(page, 'picker');
+  assert.deepEqual(await state(page), { stage: 'picker', lesson: null }, 'Reload after back to lessons keeps picker');
+  await pickLesson(page, MELTING, keyboard);
+  // Pass C (same context, after passes A and B; back to lessons and pick melting again): transfer wrong (the other
+  // wrong option) and after explanation, numeric "5 0" (unparseable), the other wrong reason.
+  await meltingPass(page, width, { keyboard, hints: false, choice: 'a', transferChoice: MELTING_TRANSFER_WRONG[1],
+    transferSupport: TRANSFER_AFTER_UI_RESET, value: '5 0', reasonChoice: MELTING_REASON_WRONG[1], shots: false });
+  await activate(page, '[data-alpha-primary]', keyboard);
+  await enter(page, 'intro', undefined, `${width}-melting-restart`);
+  const endIntro = await state(page);
+  assert.equal(endIntro.stage, 'intro');
+  assert.equal(endIntro.lesson.id, MELTING);
+  await page.reload();
+  await stage(page, 'intro');
+  assert.equal(await page.locator('main').getAttribute('data-alpha-lesson-id'), MELTING);
+  assert.deepEqual(await state(page), endIntro, 'Reload after final ابدأ من جديد keeps melting intro');
+  results.push({ label: `${width}-melting-journey`, keyboard, firstChoice: choice, transfer: [transferA, transferB, MELTING_TRANSFER_WRONG[1]],
+    numeric: ['٥٠', '49', '5 0'], reason: [MELTING_REASON_CORRECT, ...MELTING_REASON_WRONG] });
+  await finishBrowser(run);
+}
+
+async function lessonSwitch() {
+  const run = await openBrowser(390, 844);
+  const { context, page } = run;
+  const oldTab = await context.newPage();
+  const oldUnexpected = [];
+  const oldErrors = [];
+  await instrument(oldTab, oldUnexpected, oldErrors);
+  try {
+    // Start melting and answer item 1.
+    await pickLesson(page, MELTING, false);
+    await page.locator('[data-alpha-primary]').click();
+    await stage(page, 'explanation');
+    await page.locator('[data-alpha-primary]').click();
+    await stage(page, 'question', 'guided');
+    await page.locator('input[value="a"]').check();
+    await page.locator('[data-alpha-primary]').click();
+    await stage(page, 'feedback', 'guided');
+    const meltingFeedback = await state(page);
+    assert.equal(meltingFeedback.lesson.id, MELTING);
+    const midLessonPickerControls = await page.locator('[data-alpha-picker]').count();
+
+    // An old tab in the same browser resumes the melting session at item-1 feedback.
+    await oldTab.goto(base);
+    await stage(oldTab, 'feedback', 'guided');
+    assert.equal(await oldTab.locator('main').getAttribute('data-alpha-lesson-id'), MELTING);
+
+    // In the active tab: finish, go back to the picker, start fractions.
+    await page.locator('[data-alpha-primary]').click();
+    await stage(page, 'question', 'transfer');
+    await page.locator(`input[value="${MELTING_TRANSFER_CORRECT}"]`).check();
+    await page.locator('[data-alpha-primary]').click();
+    await stage(page, 'feedback', 'transfer');
+    await page.locator('[data-alpha-primary]').click();
+    await stage(page, 'question', 'practice');
+    await page.locator('#alpha-answer-input').fill('50');
+    await page.locator('[data-alpha-primary]').click();
+    await stage(page, 'feedback', 'practice');
+    await page.locator('[data-alpha-primary]').click();
+    await stage(page, 'question', 'reason');
+    await page.locator(`input[value="${MELTING_REASON_CORRECT}"]`).check();
+    await page.locator('[data-alpha-primary]').click();
+    await stage(page, 'feedback', 'reason');
+    await page.locator('[data-alpha-primary]').click();
+    await stage(page, 'summary');
+    await page.locator('[data-alpha-picker]').click();
+    await stage(page, 'picker');
+    await headingFocused(page, 'switch-picker');
+    await pickLesson(page, FRACTIONS, true);
+    assert.equal((await page.locator('#alpha-heading').innerText()).trim(), 'جمع الكسور اللي ليها نفس المقام');
+    assert.equal(await page.locator('.alpha-art').count(), 1, 'Fractions figure shown');
+    await page.locator('[data-alpha-primary]').click();
+    await stage(page, 'explanation');
+    const fresh = await state(page);
+    assert.equal(fresh.lesson.id, FRACTIONS, 'Fresh fractions session');
+    assert.equal(fresh.stage, 'explanation', 'Fractions at its first stage');
+    assert.equal(fresh.source_available, true);
+    assert(fresh.revision > meltingFeedback.revision, 'Replacement revision is newer');
+    assert.equal(await page.locator('main').getAttribute('data-alpha-lesson-id'), FRACTIONS);
+
+    // The old tab's stale continue is refused and does not touch the fractions session.
+    const refused = oldTab.waitForResponse(response => response.url() === endpoint('action'));
+    await oldTab.locator('[data-alpha-primary]').click();
+    const refusal = await refused;
+    await denial(refusal, [409]);
+    const alert = oldTab.locator('[data-alpha-error][role=alert]');
+    await alert.waitFor();
+    assert.equal((await alert.innerText()).trim(), AR.stale);
+    assert.deepEqual(await state(page), fresh, 'Stale old-tab action did not mutate the new session');
+    // Same pattern over HTTP: an exact old-session command is refused.
+    const token = (await payload(await context.request.get(endpoint('bootstrap')))).csrf_token;
+    const headers = { Origin: base, 'X-CSRFToken': token };
+    await denial(await context.request.post(endpoint('action'), {
+      headers, data: { revision: meltingFeedback.revision, command_id: 'switch-stale-1', action: 'continue' },
+    }), [409]);
+    assert.deepEqual(await state(page), fresh);
+    // Refreshing the old tab shows the fractions session.
+    await oldTab.locator('[data-alpha-retry]').click();
+    await oldTab.locator(`main[data-alpha-stage="explanation"][data-alpha-lesson-id="${FRACTIONS}"]`).waitFor();
+    assert.deepEqual(oldUnexpected, [], 'Old tab made no unapproved requests');
+    assert.deepEqual(oldErrors, [], 'Old tab had no script exception');
+
+    // Mid-lesson replacement over HTTP: a melting session at item-1 feedback replaced by a fractions start.
+    await page.locator('[data-alpha-primary]').click();
+    await stage(page, 'question', 'guided');
+    const midMelting = await payload(await context.request.post(endpoint('start'), { headers, data: { lesson_id: MELTING } }));
+    const meltingQuestion = await payload(await context.request.post(endpoint('action'), {
+      headers, data: { revision: midMelting.revision, command_id: 'switch-mid-1', action: 'continue' } }));
+    const meltingAnswered = await payload(await context.request.post(endpoint('action'), {
+      headers, data: { revision: meltingQuestion.revision, command_id: 'switch-mid-2', action: 'answer', choice: 'a' } }));
+    assert.equal(meltingAnswered.stage, 'feedback');
+    const replacement = await payload(await context.request.post(endpoint('start'), { headers, data: { lesson_id: FRACTIONS } }));
+    assert.equal(replacement.lesson.id, FRACTIONS);
+    assert.equal(replacement.stage, 'explanation');
+    await denial(await context.request.post(endpoint('action'), {
+      headers, data: { revision: meltingAnswered.revision, command_id: 'switch-mid-3', action: 'continue' } }), [409]);
+    assert.deepEqual(await state(page), replacement, 'Replaced mid-lesson session cannot act');
+    results.push({ label: 'lesson-switch-fresh-session-and-stale-tab', midLessonPickerControls });
+  } finally {
+    await oldTab.close().catch(() => {});
+  }
+  await finishBrowser(run);
+}
+
+// ---- AUTH-058: restarting the same lesson makes the transfer after_explanation (contract §4 and §6 "Restart") ----
+
+async function walkMeltingFromExplanation(page, transferChoice) {
+  const next = () => page.locator('[data-alpha-primary]').click();
+  await next();
+  await stage(page, 'question', 'guided');
+  await page.locator('input[value="a"]').check();
+  await next();
+  await stage(page, 'feedback', 'guided');
+  await next();
+  await stage(page, 'question', 'transfer');
+  await page.locator(`input[value="${transferChoice}"]`).check();
+  await next();
+  await stage(page, 'feedback', 'transfer');
+  await next();
+  await stage(page, 'question', 'practice');
+  await page.locator('#alpha-answer-input').fill('50');
+  await next();
+  await stage(page, 'feedback', 'practice');
+  await next();
+  await stage(page, 'question', 'reason');
+  await page.locator(`input[value="${MELTING_REASON_CORRECT}"]`).check();
+  await next();
+  await stage(page, 'feedback', 'reason');
+  await next();
+  await stage(page, 'summary');
+  return state(page);
+}
+
+async function transferRestart() {
+  const run = await openBrowser(390, 844);
+  const { context, page } = run;
+  const expected = transferSupport => ({
+    first: { correct: true, support: 'after_explanation' },
+    transfer: { correct: true, support: transferSupport },
+    practice: { correct: true, support: 'after_explanation' },
+    reason: { correct: true, support: 'after_explanation' },
+  });
+  // Run 1 in a new browser: the transfer is a fresh application.
+  await pickLesson(page, MELTING, false);
+  await page.locator('[data-alpha-primary]').click();
+  await stage(page, 'explanation');
+  const firstRun = await walkMeltingFromExplanation(page, MELTING_TRANSFER_CORRECT);
+  await summaryChecks(page, firstRun, expected('fresh_unassisted'), 'restart-run-1');
+  // Restart the same lesson over HTTP while the session is live: start() replaces it and carries the answered-items set.
+  const token = (await payload(await context.request.get(endpoint('bootstrap')))).csrf_token;
+  const restarted = await payload(await context.request.post(endpoint('start'), {
+    headers: { Origin: base, 'X-CSRFToken': token }, data: { lesson_id: MELTING } }));
+  assert.equal(restarted.lesson.id, MELTING);
+  assert.equal(restarted.stage, 'explanation');
+  assert(restarted.revision > firstRun.revision, 'Restarted revision is newer');
+  await page.reload();
+  await page.locator(`main[data-alpha-stage="explanation"][data-alpha-lesson-id="${MELTING}"]`).waitFor();
+  const secondRun = await walkMeltingFromExplanation(page, MELTING_TRANSFER_CORRECT);
+  await summaryChecks(page, secondRun, expected('after_explanation'), 'restart-run-2');
+  await screenshot(page, 390, 'melting-summary-restart');
+  results.push({ label: 'melting-restart-transfer-after-explanation', firstRun: 'fresh_unassisted', secondRun: 'after_explanation' });
+
+  // DOCUMENTED RESIDUAL GAP (contract §4): an explicit API reset deletes the session and its answered-items set, so the
+  // next start cannot know the transfer was answered before and it is fresh_unassisted again. This asserts the gap as
+  // it is; it is not a claim that the third run is a fresh application.
+  const resetToken = (await payload(await context.request.get(endpoint('bootstrap')))).csrf_token;
+  const resetHeaders = { Origin: base, 'X-CSRFToken': resetToken };
+  await payload(await context.request.post(endpoint('reset'), { headers: resetHeaders, data: {} }));
+  await denial(await context.request.get(endpoint('state')), [410]);
+  const afterReset = await payload(await context.request.post(endpoint('start'), { headers: resetHeaders, data: { lesson_id: MELTING } }));
+  assert.equal(afterReset.stage, 'explanation');
+  await page.reload();
+  await page.locator(`main[data-alpha-stage="explanation"][data-alpha-lesson-id="${MELTING}"]`).waitFor();
+  const thirdRun = await walkMeltingFromExplanation(page, MELTING_TRANSFER_CORRECT);
+  await summaryChecks(page, thirdRun, expected('fresh_unassisted'), 'residual-gap-api-reset-run-3');
+  results.push({ label: 'residual-gap-api-reset-transfer-fresh-again', thirdRun: 'fresh_unassisted' });
+  await finishBrowser(run);
+}
+
+// ---- AUTH-058 correction cycle 1: the client validator rejects tampered summaries (code review finding 2) ----
+
+async function tamperedSummaries() {
+  const run = await openBrowser(390, 844);
+  const { page } = run;
+  await pickLesson(page, MELTING, false);
+  await page.locator('[data-alpha-primary]').click();
+  await stage(page, 'explanation');
+  const real = await walkMeltingFromExplanation(page, MELTING_TRANSFER_CORRECT);
+  const { first, transfer, practice, reason, note, support } = real.summary;
+  assert.deepEqual(Object.keys(real.summary), ['first', 'transfer', 'practice', 'reason', 'note', 'support']);
+  assert.equal(support.first, 'after_explanation', 'Tamper base: item 1 answered without a hint');
+  assert.equal(first.assisted, false);
+  // Each case is built from the real server summary; object literals fix the key order that reaches the client.
+  const cases = {
+    'unknown-support-value': { first, transfer, practice, reason, note, support: { ...support, transfer: 'independent' } },
+    'misordered-top-level-keys': { transfer, first, practice, reason, note, support },
+    'misordered-support-keys': { first, transfer, practice, reason, note,
+      support: { transfer: support.transfer, first: support.first, practice: support.practice, reason: support.reason } },
+    'transfer-without-reason': { first, transfer, practice, note,
+      support: { first: support.first, transfer: support.transfer, practice: support.practice } },
+    'support-missing-a-row': { first, transfer, practice, reason, note,
+      support: { first: support.first, transfer: support.transfer, practice: support.practice } },
+    'unassisted-row-labelled-hint': { first: { ...first, assisted: false }, transfer, practice, reason, note,
+      support: { ...support, first: 'hint' } },
+  };
+  async function served(summary) {
+    await page.route(endpoint('state'), route => route.fulfill({
+      status: 200, contentType: 'application/json', headers: { 'Cache-Control': 'no-store' },
+      body: JSON.stringify({ ...real, summary }),
+    }), { times: 1 });
+    const read = page.waitForResponse(response => response.url() === endpoint('state'));
+    await page.reload();
+    await read;
+  }
+  // Control: the untampered summary served the same way renders, so a rejection below comes from the validator.
+  await served(real.summary);
+  await stage(page, 'summary');
+  await summaryChecks(page, real, {
+    first: { correct: true, support: 'after_explanation' },
+    transfer: { correct: true, support: 'fresh_unassisted' },
+    practice: { correct: true, support: 'after_explanation' },
+    reason: { correct: true, support: 'after_explanation' },
+  }, 'tamper-control');
+  results.push({ label: 'tamper-control-untampered-summary-renders' });
+  for (const [name, summary] of Object.entries(cases)) {
+    await served(summary);
+    const alert = page.locator('[data-alpha-error][role=alert]');
+    await alert.waitFor();
+    assert.equal(squash(await alert.innerText()), AR.offline, `${name}: rejected reply shows the error alert`);
+    assert.notEqual(await page.locator('main').getAttribute('data-alpha-stage'), 'summary', `${name}: no summary stage`);
+    assert.equal(await page.locator('.alpha-recap, .alpha-note').count(), 0, `${name}: no summary shown`);
+    assert.equal(await page.locator(SUMMARY_ROWS.map(row => `[data-alpha-${row}]`).join(', ')).count(), 0, `${name}: no summary rows`);
+    results.push({ label: `tamper-rejected-${name}` });
+  }
+  // The real server state is unchanged and renders again.
+  await page.reload();
+  await stage(page, 'summary');
+  assert.deepEqual(await state(page), real, 'Tampered replies changed no server state');
+  await finishBrowser(run);
+}
+
+// ---- AUTH-057: choice layout (stacked below 768 px, multi-column at 768 px and wider; reason choices stacked at every width) ----
+// AUTH-058: transfer choices are stacked at every width too.
+
+async function choiceLayout(page, width, label) {
+  await page.mouse.move(0, 0); // keep :hover off the options while styles are compared
+  const facts = await page.evaluate(() => {
+    const options = Array.from(document.querySelectorAll('.alpha-options .alpha-choice'));
+    const boxes = options.map(option => option.getBoundingClientRect());
+    const styles = options.map(option => {
+      const style = getComputedStyle(option);
+      return { checked: option.querySelector('input').checked, borderWidth: style.borderTopWidth, background: style.backgroundColor };
+    });
+    return {
+      scrollWidth: document.documentElement.scrollWidth, innerWidth,
+      boxes: boxes.map(box => ({ left: box.left, right: box.right, top: box.top, height: box.height })), styles,
+    };
+  });
+  assert.equal(facts.boxes.length, 3, `${label} has three options`);
+  assert(facts.scrollWidth <= facts.innerWidth, `${label} horizontal overflow ${facts.scrollWidth} > ${facts.innerWidth}`);
+  for (const [index, box] of facts.boxes.entries()) assert(box.height >= 43.99, `${label} option ${index} height ${box.height} < 44`);
+  const stacked = width < 768 || label.endsWith('-reason') || label.endsWith('-transfer');
+  if (stacked) {
+    for (const [index, box] of facts.boxes.entries()) {
+      assert(Math.abs(box.left - facts.boxes[0].left) <= 0.5 && Math.abs(box.right - facts.boxes[0].right) <= 0.5,
+        `${label} option ${index} shares the inline position`);
+      if (index > 0) assert(box.top > facts.boxes[index - 1].top + facts.boxes[index - 1].height - 0.5, `${label} option ${index} is below the previous one`);
+    }
+  } else {
+    for (const box of facts.boxes) assert(Math.abs(box.top - facts.boxes[0].top) <= 0.5, `${label} options share the first row`);
+    assert.equal(new Set(facts.boxes.map(box => Math.round(box.left))).size, 3, `${label} options are in three columns`);
+  }
+  const checked = facts.styles.filter(style => style.checked);
+  const unchecked = facts.styles.filter(style => !style.checked);
+  assert.equal(checked.length, 1, `${label} exactly one option checked`);
+  for (const other of unchecked) {
+    // Not colour alone: the checked border is thicker, and the fill differs as well.
+    assert.notEqual(checked[0].borderWidth, other.borderWidth, `${label} checked border width differs`);
+    assert.notEqual(checked[0].background, other.background, `${label} checked background differs`);
+  }
+  results.push({ label: `${width}-${label}-layout`, stacked, heights: facts.boxes.map(box => Math.round(box.height)),
+    checkedBorder: checked[0].borderWidth, uncheckedBorder: unchecked[0].borderWidth });
+}
+
+async function layoutJourney(width, height) {
+  const run = await openBrowser(width, height);
+  const { page } = run;
+  const shots = width < 768;
+  const next = () => page.locator('[data-alpha-primary]').click();
+
+  await pickLesson(page, FRACTIONS, false);
+  await next();
+  await stage(page, 'explanation');
+  await next();
+  await stage(page, 'question', 'guided');
+  await page.locator('input[value="b"]').check();
+  await choiceLayout(page, width, 'fractions-guided');
+  if (shots) await screenshot(page, width, 'fractions-choices-checked');
+  await next();
+  await stage(page, 'feedback', 'guided');
+  await next();
+  await stage(page, 'question', 'practice');
+  await page.locator('input[value="c"]').check();
+  await choiceLayout(page, width, 'fractions-practice');
+  // AUTH-058: fractions without a hint reaches the summary in the browser; both rows are after_explanation.
+  await next();
+  await stage(page, 'feedback', 'practice');
+  await next();
+  await stage(page, 'summary');
+  await summaryChecks(page, await state(page), {
+    first: { correct: true, support: 'after_explanation' },
+    practice: { correct: true, support: 'after_explanation' },
+  }, `${width}-fractions-summary-no-hint`);
+  if (shots) await screenshot(page, width, 'fractions-summary-no-hint');
+  await finishBrowser(run);
+
+  const meltingRun = await openBrowser(width, height);
+  const meltingPage = meltingRun.page;
+  await meltingLayout(meltingPage, width, shots);
+  await finishBrowser(meltingRun);
+}
+
+async function meltingLayout(page, width, shots) {
+  const next = () => page.locator('[data-alpha-primary]').click();
+  await pickLesson(page, MELTING, false);
+  await next();
+  await stage(page, 'explanation');
+  await next();
+  await stage(page, 'question', 'guided');
+  await page.locator('input[value="a"]').check();
+  await choiceLayout(page, width, 'melting-guided');
+  if (shots) await screenshot(page, width, 'melting-choices-checked');
+  await next();
+  await stage(page, 'feedback', 'guided');
+  await next();
+  await stage(page, 'question', 'transfer');
+  await page.locator(`input[value="${MELTING_TRANSFER_CORRECT}"]`).check();
+  await choiceLayout(page, width, 'melting-transfer');
+  if (shots) await screenshot(page, width, 'melting-transfer-checked');
+  await next();
+  await stage(page, 'feedback', 'transfer');
+  await next();
+  await stage(page, 'question', 'practice');
+  await page.locator('#alpha-answer-input').fill('50');
+  await next();
+  await stage(page, 'feedback', 'practice');
+  await next();
+  await stage(page, 'question', 'reason');
+  await page.locator(`input[value="${MELTING_REASON_CORRECT}"]`).check();
+  await choiceLayout(page, width, 'melting-reason');
+  await screenshot(page, width, 'melting-reason-checked');
+}
+
 let problem;
 try {
   await apiBoundary();
   for (const [width, height] of [[360, 900], [390, 844], [768, 1024], [1440, 1080]]) await journey(width, height);
   await transportRecovery();
+  for (const [width, height] of [[360, 900], [390, 844], [768, 1024], [1440, 1080]]) await meltingJourney(width, height);
+  await lessonSwitch();
+  await transferRestart();
+  await tamperedSummaries();
+  for (const [width, height] of [[360, 900], [390, 844], [768, 1024], [1440, 1080]]) await layoutJourney(width, height);
 } catch (error) {
   problem = error;
 } finally {
@@ -469,6 +1337,7 @@ try {
     failure: problem?.message,
     scope: 'Authored loopback HTTP and targeted browser accessibility checks.',
   }, null, 2)}\n`);
+  for (const context of browser.contexts()) await release(context);
   await browser.close();
 }
 if (problem) throw problem;
