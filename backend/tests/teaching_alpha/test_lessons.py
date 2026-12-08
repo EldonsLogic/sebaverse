@@ -1,4 +1,4 @@
-"""AUTH-056/057 lesson registry: fail-closed validation, unchanged fractions content, melting v2 and the core drive."""
+"""AUTH-056/057/058 lesson registry: fail-closed validation, unchanged fractions content, melting v3 and the core drive."""
 
 from copy import deepcopy
 from dataclasses import asdict, replace
@@ -22,6 +22,8 @@ from teaching_alpha.lessons.types import Reviewer, learner_visible_digest
 FRACTIONS = 'fractions-same-denominator'
 MELTING = 'melting-mass'
 NOW = datetime(2026, 12, 7, 12, 0, tzinfo=timezone.utc)
+# Melting v3 item positions (AUTH-058): guided, transfer, prediction (numeric), reason.
+TRANSFER, PREDICTION, REASON = 1, 2, 3
 
 # Literal values of the deleted AUTH-023 backend/teaching_alpha/content.py and web messages.ts intro strings.
 OLD_LESSON_TITLE = 'نجمع كسور ليها نفس المقام'
@@ -180,8 +182,8 @@ def test_registry_rejects_kind_grader_mismatch(lesson_id):
     lesson = LESSONS[lesson_id]
     for index, entry in enumerate(lesson.items):
         other = 'numeric' if entry.answer_kind == 'choice' else 'choice'
-        # A reason item must be a choice, so any other kind is a shape error before the grader check.
-        code = 'invalid_items' if entry.phase == 'reason' else 'kind_grader_mismatch'
+        # A reason or transfer item must be a choice, so any other kind is a shape error before the grader check.
+        code = 'invalid_items' if entry.phase in ('reason', 'transfer') else 'kind_grader_mismatch'
         assert_rejected(with_item(lesson, index, answer_kind=other), code)
         assert_rejected(with_item(lesson, index, answer_kind='essay'), code)
 
@@ -195,7 +197,7 @@ def test_registry_rejects_bad_options_feedback_and_label():
         r for r in b['records'] if r['kind'] == 'item')['options'].pop()), 'feedback_incomplete')
 
     def numeric_with_option(bundle):
-        item = [r for r in bundle['records'] if r['kind'] == 'item'][1]
+        item = next(r for r in bundle['records'] if r['id'] == 'item.alpha-melting-practice')
         item['options'] = [{'id': 'choice.a', 'text': '50'}]
     assert_rejected(with_bundle(melting, numeric_with_option), 'invalid_options')
 
@@ -207,12 +209,16 @@ def test_registry_rejects_bad_options_feedback_and_label():
     guided = dict(melting.items[0].feedback)
     del guided['c']
     assert_rejected(with_item(melting, 0, feedback=types.frozen(guided)), 'feedback_incomplete')
-    numeric = dict(melting.items[1].feedback)
+    numeric = dict(melting.items[PREDICTION].feedback)
     del numeric['unparseable']
-    assert_rejected(with_item(melting, 1, feedback=types.frozen(numeric)), 'feedback_incomplete')
-    assert_rejected(with_item(melting, 1, feedback=types.frozen({**melting.items[1].feedback, 'correct': ' '})),
-                    'feedback_incomplete')
-    assert_rejected(with_item(melting, 1, input_label=None), 'invalid_input_label')
+    assert_rejected(with_item(melting, PREDICTION, feedback=types.frozen(numeric)), 'feedback_incomplete')
+    assert_rejected(with_item(melting, PREDICTION, feedback=types.frozen(
+        {**melting.items[PREDICTION].feedback, 'correct': ' '})), 'feedback_incomplete')
+    assert_rejected(with_item(melting, PREDICTION, input_label=None), 'invalid_input_label')
+    transfer = dict(melting.items[TRANSFER].feedback)
+    del transfer['c']
+    assert_rejected(with_item(melting, TRANSFER, feedback=types.frozen(transfer)), 'feedback_incomplete')
+    assert_rejected(with_item(melting, TRANSFER, input_label='label'), 'invalid_input_label')
     assert_rejected(with_item(fractions, 0, input_label='label'), 'invalid_input_label')
 
 
@@ -238,25 +244,87 @@ def test_registry_rejects_edit_after_review(lesson_id):
     assert_rejected(replace(lesson, summary_note='بيقيس الإتقان.'), 'content_changed_after_review')
 
 
-def test_registry_accepts_two_or_three_items():
+def test_registry_accepts_all_three_shapes():
     melting = LESSONS[MELTING]
-    assert [entry.phase for entry in melting.items] == ['guided', 'practice', 'reason']
+    assert lessons.PHASE_SHAPES == (('guided', 'practice'), ('guided', 'practice', 'reason'),
+                                    ('guided', 'transfer', 'practice', 'reason'))
+    assert [entry.phase for entry in melting.items] == ['guided', 'transfer', 'practice', 'reason']
     assert [entry.phase for entry in LESSONS[FRACTIONS].items] == ['guided', 'practice']
+    guided, transfer, practice, reason = melting.items
     validate_lessons({MELTING: melting})
-    validate_lessons({MELTING: resign(replace(melting, items=melting.items[:2]))})
+    validate_lessons({MELTING: resign(replace(melting, items=(guided, practice, reason)))})
+    validate_lessons({MELTING: resign(replace(melting, items=(guided, practice)))})
 
 
 def test_registry_rejects_bad_reason_items():
     melting = LESSONS[MELTING]
-    guided, practice, reason = melting.items
-    assert_rejected(with_item(melting, 2, hints=('فكّر في الحجم.',)), 'hint_count')
+    guided, transfer, practice, reason = melting.items
+    v2_shape = resign(replace(melting, items=(guided, practice, reason)))
+    assert_rejected(with_item(melting, REASON, hints=('فكّر في الحجم.',)), 'hint_count')
     # A numeric item in the reason position, fully valid otherwise, is still refused.
     assert_rejected(resign(replace(melting, items=(guided, practice, replace(practice, phase='reason')))),
+                    'invalid_items')
+    assert_rejected(resign(replace(melting, items=(guided, transfer, practice, replace(practice, phase='reason')))),
                     'invalid_items')
     assert_rejected(resign(replace(melting, items=(guided, practice, reason, reason))), 'invalid_items')
     assert_rejected(resign(replace(melting, items=(guided, reason, practice))), 'invalid_items')
     assert_rejected(resign(replace(melting, items=(guided, practice, practice))), 'invalid_items')
     assert_rejected(resign(replace(melting, items=(reason,))), 'invalid_items')
+    assert_rejected(with_item(v2_shape, 2, hints=('فكّر في الحجم.',)), 'hint_count')
+
+
+def test_registry_rejects_bad_transfer_items():
+    melting = LESSONS[MELTING]
+    guided, transfer, practice, reason = melting.items
+    # Hints on the transfer item (one or two) are refused.
+    assert_rejected(with_item(melting, TRANSFER, hints=('فكّر في البرطمان.',)), 'hint_count')
+    assert_rejected(with_item(melting, TRANSFER, hints=('h1', 'h2')), 'hint_count')
+    # A numeric transfer (a valid numeric item relabelled as transfer, in the transfer position) is refused.
+    assert_rejected(resign(replace(melting, items=(guided, replace(practice, phase='transfer'), practice, reason))),
+                    'invalid_items')
+    assert_rejected(with_item(melting, TRANSFER, answer_kind='numeric'), 'invalid_items')
+    # A transfer anywhere but position 1 is refused.
+    for items in (
+        (transfer, guided, practice, reason), (guided, practice, transfer, reason), (guided, practice, reason, transfer),
+        (guided, transfer, practice), (guided, practice, transfer), (guided, transfer), (transfer, practice),
+        (guided, transfer, transfer, reason), (guided, transfer, practice, reason, reason),
+    ):
+        assert_rejected(resign(replace(melting, items=items)), 'invalid_items')
+    # A choice item relabelled with an unknown phase, or as transfer in a shape without one, is refused.
+    for phase in ('transfer2', 'Transfer', 'independent', ''):
+        assert_rejected(with_item(melting, TRANSFER, phase=phase), 'invalid_items')
+    assert_rejected(resign(replace(melting, items=(guided, replace(reason, phase='transfer')))), 'invalid_items')
+
+
+@pytest.mark.parametrize('lesson_id', [FRACTIONS, MELTING])
+def test_registry_rejects_duplicate_items(lesson_id):
+    lesson = LESSONS[lesson_id]
+    assert len({(e.item['id'], e.item['version']) for e in lesson.items}) == len(lesson.items)
+    if lesson_id == FRACTIONS:
+        guided, practice = lesson.items
+        # The same item record in both positions, otherwise valid for each phase.
+        assert_rejected(resign(replace(lesson, items=(guided, replace(guided, phase='practice', hints=())))),
+                        'duplicate_item')
+        return
+    guided, transfer, practice, reason = lesson.items
+    # The reason item reused as the transfer passes every per-item check, so only the duplicate check refuses it.
+    assert_rejected(resign(replace(lesson, items=(guided, replace(reason, phase='transfer'), practice, reason))),
+                    'duplicate_item')
+    assert_rejected(resign(replace(lesson, items=(guided, transfer, practice, replace(transfer, phase='reason')))),
+                    'duplicate_item')
+
+
+def test_registry_rejects_unknown_shapes(monkeypatch):
+    melting = LESSONS[MELTING]
+    guided, transfer, practice, reason = melting.items
+    # Five items, or a single item, match no allowed shape.
+    assert_rejected(resign(replace(melting, items=(guided, transfer, practice, reason, reason))), 'invalid_items')
+    assert_rejected(resign(replace(melting, items=(guided,))), 'invalid_items')
+    assert_rejected(resign(replace(melting, items=())), 'invalid_items')
+    # A registry shape that put the transfer anywhere but second would itself be refused.
+    monkeypatch.setattr(lessons, 'PHASE_SHAPES', (('guided', 'practice', 'transfer', 'reason'),))
+    assert_rejected(resign(replace(melting, items=(guided, practice, replace(transfer, phase='transfer'), reason))),
+                    'invalid_items')
 
 
 def test_registry_rejects_bad_ids_and_empty_registry():
@@ -309,8 +377,23 @@ def test_fractions_strings_equal_auth023_content():
 
 def test_melting_content_shape():
     lesson = LESSONS[MELTING]
-    assert (lesson.version, lesson.subject, lesson.art) == (2, 'علوم', None)
-    guided, practice, reason = lesson.items
+    assert (lesson.version, lesson.subject, lesson.art) == (3, 'علوم', None)
+    guided, transfer, practice, reason = lesson.items
+    assert transfer.phase == 'transfer' and transfer.answer_kind == 'choice' and transfer.hints == ()
+    assert transfer.input_label is None and transfer.rubric['grader_id'] == 'choice.v1'
+    assert [o['id'] for o in transfer.item['options']] == ['choice.a', 'choice.b', 'choice.c']
+    assert [o['text'] for o in transfer.item['options']] == ['أكتر من ٣٥٠ جرام', 'أقل من ٣٥٠ جرام', '٣٥٠ جرام بالظبط']
+    # The correct transfer option is not `a`, and not item 1's correct position.
+    assert transfer.rubric['config'] == {'correct_option': 'choice.c'}
+    assert transfer.rubric['config'] != guided.rubric['config']
+    assert set(transfer.feedback) == {'a', 'b', 'c'} and transfer.item['id'] == 'item.alpha-melting-transfer'
+    # The founder's assumptions are stated in the prompt: same scale throughout, sealed (oxygen already inside),
+    # accurate scale; and the card's phrase for "unchanged" is not used.
+    for phrase in ('نفس الميزان طول الوقت', 'تدخل البرطمان أو تطلع منه', 'من الهوا اللي كان جوّه البرطمان',
+                   'الميزان دقيق', '٣٥٠ جرام'):
+        assert phrase in transfer.item['prompt']
+    for text in (transfer.item['prompt'], *(o['text'] for o in transfer.item['options'])):
+        assert 'زي ما هي' not in text and 'زي ما هو' not in text
     assert guided.answer_kind == 'choice' and len(guided.hints) == 2
     assert [o['id'] for o in guided.item['options']] == ['choice.a', 'choice.b', 'choice.c']
     assert guided.rubric['config'] == {'correct_option': 'choice.a'}
@@ -327,16 +410,17 @@ def test_melting_content_shape():
     assert [o['id'] for o in reason.item['options']] == ['choice.a', 'choice.b', 'choice.c']
     assert reason.rubric['config'] == {'correct_option': 'choice.b'}
     assert reason.rubric['grader_id'] == 'choice.v1' and set(reason.feedback) == {'a', 'b', 'c'}
-    assert len({entry.item['id'] for entry in lesson.items}) == 3
+    assert len({entry.item['id'] for entry in lesson.items}) == 4
     assert reason.item['id'] == 'item.alpha-melting-reason' and practice.item['id'] == 'item.alpha-melting-practice'
-    assert {r['version'] for r in lesson.bundle['records']} == {2}
+    assert {r['version'] for r in lesson.bundle['records']} == {3}
     profile, edition = record(lesson.bundle, 'profile'), record(lesson.bundle, 'edition')
     assert profile['graders'] == ['choice.v1', 'numeric.v1'] and profile['subject_tags'] == ['science']
     assert edition['curriculum_key']['subject'] == 'science'
     rights = record(lesson.bundle, 'rights')
-    assert rights['source_ref'] == 'urn:sebaverse:authored-fixture:alpha-melting:2'
+    assert rights['source_ref'] == 'urn:sebaverse:authored-fixture:alpha-melting:3'
     assert rights['acquisition_date'] == '2026-12-07' and 'AUTH-057' in rights['restrictions']
-    assert {r['reviewer_ref'] for r in lesson.bundle['records']} == {'review.auth-057-melting-ai'}
+    assert 'AUTH-058' in rights['restrictions']
+    assert {r['reviewer_ref'] for r in lesson.bundle['records']} == {'review.auth-058-melting-ai'}
     assert {r['status'] for r in lesson.bundle['records']} == {'approved'}
     fractions_ids = {r['id'] for r in LESSONS[FRACTIONS].bundle['records']}
     assert not fractions_ids & {r['id'] for r in lesson.bundle['records']}
@@ -345,7 +429,16 @@ def test_melting_content_shape():
         assert 'فيزيائي' not in hint and 'كيميائي' not in hint
     # Feedback for a wrong number does not offer another number.
     assert not any(ch.isdigit() for ch in practice.feedback['incorrect'])
-    assert 'التلاتة' in lesson.summary_note and 'ما تقيسش الإتقان' in lesson.summary_note
+    assert 'الأربعة' in lesson.summary_note and 'ما تقيسش الإتقان' in lesson.summary_note
+    # The note says every question came after the explanation, names only the new-situation question, and says one
+    # answer is not a measure of learning. It never claims unexposed or independent understanding.
+    assert 'كل الأسئلة جت بعد الشرح' in lesson.summary_note and 'الموقف الجديد' in lesson.summary_note
+    assert 'إجابة واحدة مش مقياس للتعلّم' in lesson.summary_note and 'بتتحفظ' in lesson.summary_note
+    # The note is shown beside right and wrong answers alike, so it never implies an answer was correct.
+    for claim in ('لوحدك', 'مستقل', 'من غير شرح', 'ما اتشرحش', 'إثبات', 'بيثبت', 'فهمت', 'صح', 'مظبوط', 'نجحت',
+                  'طبّقت', 'عرفت'):
+        assert claim not in lesson.summary_note
+    assert 'أربع محاولات' in lesson.intro_body and 'موقف جديد' in lesson.intro_body
     review = lesson.review
     assert review.status == 'demonstration-reviewed'
     assert not review.educator_reviewed and not review.native_speaker_reviewed
@@ -372,15 +465,89 @@ def test_fifty_detector(text, found):
 
 def test_melting_prediction_is_not_given_away():
     lesson = LESSONS[MELTING]
-    guided, practice, _ = lesson.items
+    guided, transfer, practice, _ = lesson.items
+    # AUTH-058: the transfer item and all its feedback now come before the prediction, so they are checked too.
     before_submit = [
         lesson.subject, lesson.title, lesson.summary, lesson.intro_title, lesson.intro_body, lesson.source_title,
         lesson.explanation_title, *(r['content'] for r in lesson.bundle['records'] if r['kind'] == 'material'),
         guided.title, guided.item['prompt'], *(o['text'] for o in guided.item['options']), *guided.hints,
-        *guided.feedback.values(), practice.title, practice.item['prompt'], practice.input_label,
+        *guided.feedback.values(), transfer.title, transfer.item['prompt'],
+        *(o['text'] for o in transfer.item['options']), *transfer.feedback.values(),
+        practice.title, practice.item['prompt'], practice.input_label,
     ]
     assert all(type(text) is str and text for text in before_submit)
     assert [text for text in before_submit if mentions_fifty(text)] == []
+
+
+# --- Sequence test (AUTH-058 founder condition): nothing before the transfer reveals or eliminates its answer ------
+
+_MARKS = re.compile('[\u064b-\u0652\u0640]')  # Arabic short vowels, shadda, sukun and tatweel
+
+
+def norm(text):
+    """Drop Arabic marks and map Arabic-Indic digits to ASCII, so a cue cannot hide behind a shadda or digit form."""
+    return _MARKS.sub('', text).translate(_DIGITS)
+
+
+# Rusting cues: the transfer's own situation must not appear before its prompt (compared after norm()).
+TRANSFER_CUES = ('صدأ', 'صدى', 'صدا', 'مسمار', 'حديد', 'أكسجين', 'اكسجين', 'برطمان إزاز', 'ميزان')
+# The transfer's numbers and the correct option's key phrase.
+TRANSFER_NUMBERS = re.compile(r'(?<![0-9])350(?![0-9])|تلتمية وخمسين|ثلاثمائة وخمسين')
+CORRECT_KEY_PHRASES = ('بالظبط', 'بالضبط')
+# Reviewed list: phrases stating mass conservation for a change other than melting, or in general. The card states it
+# for melting ice only ("ولو التلج ساح في وعاء مقفول..."), which is the taught situation and is allowed.
+GENERAL_CONSERVATION = (
+    'حتى لو فيه تغير كيميائي', 'حتى في التغير الكيميائي', 'التغير الكيميائي كمان', 'في أي تغير', 'في كل تغير',
+    'في كل التغيرات', 'أي تغير كيميائي', 'مهما كان التغير', 'حفظ الكتلة', 'لا تفنى', 'لا تستحدث', 'ما بتتخلقش',
+    'ما بتختفيش', 'أي وعاء مقفول', 'أي حاجة في وعاء مقفول', 'الكتلة دايما', 'الكتلة دايمًا',
+)
+# Reviewed list: phrases stating or implying a mass ordering (more/less, heavier/lighter, gains/loses).
+MASS_ORDERING = (
+    'أتقل', 'اتقل', 'أخف', 'اخف', 'أكتر من', 'أقل من', 'بتزيد', 'هتزيد', 'زادت', 'بتقل ', 'هتقل', 'قلت الكتلة',
+    'بتخس', 'بتنقص', 'نقصت', 'بيكسب', 'بيخسر', 'وزنه زاد', 'وزنه قل',
+)
+
+
+def _transfer_sequence(lesson):
+    """Every learner-visible string before the transfer is submitted, in order, from the registry objects."""
+    guided, transfer = lesson.items[0], lesson.items[TRANSFER]
+    before = [
+        lesson.subject, lesson.title, lesson.summary, lesson.intro_title, lesson.intro_body, lesson.source_title,
+        lesson.explanation_title, *(r['content'] for r in lesson.bundle['records'] if r['kind'] == 'material'),
+        guided.title, guided.item['prompt'], *(o['text'] for o in guided.item['options']), *guided.hints,
+        *guided.feedback.values(), transfer.title,
+    ]
+    return before, transfer.item['prompt']
+
+
+def test_transfer_sequence_detectors():
+    assert norm('صدّى') == 'صدى' and norm('٣٥٠ جرام') == '350 جرام'
+    assert TRANSFER_NUMBERS.search('350') and not TRANSFER_NUMBERS.search('1350') and not TRANSFER_NUMBERS.search('3500')
+    assert any(norm(p) in norm('الكتلة بتفضل ثابتة حتى لو فيه تغيّر كيميائي') for p in GENERAL_CONSERVATION)
+    assert any(norm(p) in norm('الصدا أتقل من الحديد') for p in MASS_ORDERING)
+
+
+def test_transfer_is_not_given_away_by_earlier_strings():
+    lesson = LESSONS[MELTING]
+    transfer = lesson.items[TRANSFER]
+    before, prompt = _transfer_sequence(lesson)
+    assert all(type(text) is str and text for text in before)
+    correct = transfer.rubric['config']['correct_option'].removeprefix('choice.')
+    correct_text = next(o['text'] for o in transfer.item['options'] if o['id'] == f'choice.{correct}')
+    earlier = [norm(text) for text in before]
+    # No rusting cue, no 350 and no correct-option phrase before the transfer prompt.
+    assert [(t, c) for t in earlier for c in TRANSFER_CUES if norm(c) in t] == []
+    assert [t for t in earlier if TRANSFER_NUMBERS.search(t)] == []
+    assert [(t, c) for t in earlier for c in (correct_text, *CORRECT_KEY_PHRASES) if norm(c) in t] == []
+    # Neither the earlier strings nor the transfer prompt state conservation for a non-melting change, a mass ordering,
+    # the correct option, or its key phrase; the prompt states only the situation and the founder's assumptions.
+    everything = [*earlier, norm(prompt)]
+    assert [(t, p) for t in everything for p in GENERAL_CONSERVATION if norm(p) in t] == []
+    assert [(t, p) for t in everything for p in MASS_ORDERING if norm(p) in t] == []
+    assert [c for c in (correct_text, *CORRECT_KEY_PHRASES, 'زي ما هي', 'زي ما هو') if norm(c) in norm(prompt)] == []
+    # Item 1's feedback is about substance and state only: it never mentions mass, containers or scales.
+    for line in lesson.items[0].feedback.values():
+        assert not any(word in norm(line) for word in ('كتلة', 'كتلت', 'مقفول', 'ميزان', 'جرام'))
 
 
 # --- Content through the core ---------------------------------------------------------------------------------
@@ -405,7 +572,7 @@ def test_query_retrieves_lesson_material(lesson_id):
 
 
 @pytest.mark.parametrize('lesson_id, later_answers', [
-    (FRACTIONS, ('choice.c',)), (MELTING, ('٥٠', 'choice.b')),
+    (FRACTIONS, ('choice.c',)), (MELTING, ('choice.c', '٥٠', 'choice.b')),
 ])
 def test_lesson_runs_through_core(lesson_id, later_answers):
     lesson = LESSONS[lesson_id]
@@ -460,14 +627,14 @@ def test_lesson_runs_through_core(lesson_id, later_answers):
 @pytest.mark.parametrize('answer, outcome', [('choice.b', 'correct'), ('choice.a', 'incorrect'),
                                              ('choice.c', 'incorrect')])
 def test_melting_reason_item_grades_each_option(answer, outcome):
-    reason = LESSONS[MELTING].items[2]
+    reason = LESSONS[MELTING].items[REASON]
     assert grade_submission(reason.item, reason.rubric, answer).outcome == outcome
 
 
 # --- Numeric grading (read from the grader; never changed here) -----------------------------------------------
 
 def _melting_numeric():
-    practice = LESSONS[MELTING].items[1]
+    practice = LESSONS[MELTING].items[PREDICTION]
     return practice.item, practice.rubric
 
 
