@@ -1,7 +1,7 @@
 type Choice = { id: string; label: string };
 type NumericInput = { label: string; max_length: number };
 type QuestionBase = {
-  phase: 'guided' | 'practice' | 'reason';
+  phase: 'guided' | 'transfer' | 'practice' | 'reason';
   prompt: string;
   hint_allowed: boolean;
   hint_limit: number;
@@ -33,7 +33,13 @@ type Attempt = { correct: boolean; assisted: boolean };
 type Feedback = {
   correct: boolean; text: string; chosen_label: string; answer_kind: 'choice' | 'numeric'; has_next: boolean;
 };
-type Summary = { first: Attempt; practice: Attempt; reason?: Attempt; note: string };
+export const supportKinds = ['hint', 'after_explanation', 'fresh_unassisted'] as const;
+export type SupportKind = typeof supportKinds[number];
+export type SummaryRow = 'first' | 'transfer' | 'practice' | 'reason';
+type Summary = {
+  first: Attempt; transfer?: Attempt; practice: Attempt; reason?: Attempt; note: string;
+  support: Partial<Record<SummaryRow, SupportKind>>;
+};
 type CommonView = {
   revision: number;
   lesson: LessonRef;
@@ -137,7 +143,8 @@ function isQuestion(value: unknown): value is Question {
     ? Array.isArray(choices) && choices.length >= 2 && choices.length <= 3 && choices.every(isChoice)
       && new Set(choices.map(({ id }) => id)).size === choices.length && input === null
     : answer_kind === 'numeric' && choices === null && isNumericInput(input);
-  return (phase === 'guided' || phase === 'practice' || (phase === 'reason' && answer_kind === 'choice' && hint_limit === 0))
+  return (phase === 'guided' || phase === 'practice'
+    || ((phase === 'reason' || phase === 'transfer') && answer_kind === 'choice' && hint_limit === 0))
     && text(prompt) && answerShape
     && typeof hint_allowed === 'boolean' && typeof hint_used === 'boolean'
     && integer(hint_limit, 0, 8)
@@ -156,10 +163,30 @@ function isFeedback(value: unknown): value is Feedback {
     && (value.answer_kind === 'choice' || value.answer_kind === 'numeric');
 }
 
+// AUTH-058: the only accepted row sets, in server key order. A transfer row exists only with a reason row.
+const summaryRows: readonly (readonly SummaryRow[])[] = [
+  ['first', 'practice'],
+  ['first', 'practice', 'reason'],
+  ['first', 'transfer', 'practice', 'reason'],
+];
+
+function sameOrder(value: Record<string, unknown>, fields: readonly string[]) {
+  const keys = Object.keys(value);
+  return keys.length === fields.length && fields.every((field, index) => keys[index] === field);
+}
+
+function isSupportKind(value: unknown): value is SupportKind {
+  return supportKinds.some((kind) => kind === value);
+}
+
 function isSummary(value: unknown): value is Summary {
-  return (hasFields(value, ['first', 'practice', 'note'])
-    || (hasFields(value, ['first', 'practice', 'reason', 'note']) && isAttempt(value.reason)))
-    && isAttempt(value.first) && isAttempt(value.practice) && text(value.note);
+  const rows = summaryRows.find((candidate) => hasFields(value, [...candidate, 'note', 'support']));
+  if (!rows || !hasFields(value, [...rows, 'note', 'support'])) return false;
+  const { support } = value;
+  return sameOrder(value, [...rows, 'note', 'support']) && rows.every((row) => isAttempt(value[row]))
+    && text(value.note) && hasFields(support, rows) && sameOrder(support, rows)
+    && rows.every((row) => isSupportKind(support[row])
+      && (support[row] === 'hint') === (value[row] as Attempt).assisted);
 }
 
 function isView(value: unknown): value is View {

@@ -8,9 +8,19 @@ const output = path.resolve('work/alpha-browser');
 const apiPaths = new Set(['bootstrap', 'lessons', 'start', 'action', 'state', 'source', 'reset']);
 const FRACTIONS = 'fractions-same-denominator';
 const MELTING = 'melting-mass';
-// Correct option of melting item 3 (reason). The server never sends answer keys, so this mirrors lessons/melting.py;
-// a content change to that item must update this one constant.
+// Correct options of the melting transfer (item 2) and reason (item 4) questions. The server never sends answer keys,
+// so these mirror lessons/melting.py; a content change to either item must update its constant.
+const MELTING_TRANSFER_CORRECT = 'c';
 const MELTING_REASON_CORRECT = 'b';
+const CHOICE_IDS = ['a', 'b', 'c'];
+const MELTING_TRANSFER_WRONG = CHOICE_IDS.filter(id => id !== MELTING_TRANSFER_CORRECT);
+const MELTING_REASON_WRONG = CHOICE_IDS.filter(id => id !== MELTING_REASON_CORRECT);
+const MELTING_TRANSFER_OPTIONS = ['أكتر من ٣٥٠ جرام', 'أقل من ٣٥٠ جرام', '٣٥٠ جرام بالظبط'];
+// Expected transfer support when a melting run is restarted through the UI ("ابدأ من جديد" or "ارجع لقائمة الدروس" and
+// pick melting again) after an earlier melting run in the same browser context. Contract §4 "Interface rule": those
+// controls return locally and keep the cookie (no server reset), so the next start() replaces the live session and
+// carries the answered-items set forward. Only an explicit API reset loses it (the residual gap, see transferRestart).
+const TRANSFER_AFTER_UI_RESET = 'after_explanation';
 const results = [];
 fs.mkdirSync(output, { recursive: true });
 
@@ -368,11 +378,15 @@ async function journey(width, height) {
   const final = await state(page);
   assert.deepEqual(final.summary.first, { correct: true, assisted: true });
   assert.deepEqual(final.summary.practice, { correct: practiceCorrect, assisted: false });
-  assert.deepEqual(Object.keys(final.summary), ['first', 'practice', 'note'], 'Fractions summary has no reason row');
+  assert.deepEqual(Object.keys(final.summary), ['first', 'practice', 'note', 'support'], 'Fractions summary has no reason row');
   assert.equal(await page.locator('[data-alpha-reason]').count(), 0, 'Fractions summary shows no reason row');
   assert.equal(await page.locator('[data-alpha-first]').getAttribute('data-assisted'), 'true');
   assert.equal(await page.locator('[data-alpha-practice]').getAttribute('data-assisted'), 'false');
   assert.equal(await page.locator('[data-alpha-practice]').getAttribute('data-correct'), String(practiceCorrect));
+  await summaryChecks(page, final, {
+    first: { correct: true, support: 'hint' },
+    practice: { correct: practiceCorrect, support: 'after_explanation' },
+  }, `${width}-fractions-summary`);
   await screenshot(page, width, 'summary');
   await assertNoBrowserStorage(page);
   await page.reload();
@@ -380,7 +394,8 @@ async function journey(width, height) {
   assert.deepEqual(await state(page), final, 'Reload preserves only the active ephemeral session');
   await primary();
   await expectStage('intro');
-  await denial(await page.request.get(endpoint('state')), [403, 410]);
+  // AUTH-058 interface rule: "ابدأ من جديد" returns locally and keeps the session (no server reset).
+  assert.deepEqual(await state(page), final, 'Restart control keeps the server session until the next start');
   assert.equal(await page.locator('input:checked').count(), 0);
   results.push({ label: `${width}-journey`, practiceCorrect, keyboard });
   await finishBrowser(run);
@@ -483,7 +498,9 @@ async function apiBoundary() {
     const summary = await apply(second, 5, 'continue');
     assert.deepEqual(summary.summary.first, { correct: true, assisted: false });
     assert.deepEqual(summary.summary.practice, { correct: true, assisted: false });
-    assert.deepEqual(Object.keys(summary.summary), ['first', 'practice', 'note']);
+    assert.deepEqual(Object.keys(summary.summary), ['first', 'practice', 'note', 'support']);
+    assert.deepEqual(summary.summary.support, { first: 'after_explanation', practice: 'after_explanation' });
+    assert.deepEqual(Object.keys(summary.summary.support), ['first', 'practice']);
 
     for (const isolated of ['/index.html', '/src/app/App.tsx', '/api/v1/health/', '/.env', '/admin/', '/assets/../package.json']) {
       assert.equal((await owner.request.get(base + isolated)).status(), 404, isolated);
@@ -510,8 +527,18 @@ const AR = {
   hintsAllShown: 'استخدمت كل التلميحات',
   correct: 'إجابة صحيحة',
   incorrect: 'إجابة محتاجة تعديل',
-  assisted: 'بتلميح',
-  independent: 'من غير تلميح',
+  // AUTH-058 support labels (messages.ts copy.support). Compared exactly: 'من غير تلميح' alone is a substring of two.
+  support: {
+    hint: 'بتلميح',
+    after_explanation: 'من غير تلميح، بعد شرح أو تصحيح لنفس الفكرة',
+    fresh_unassisted: 'موقف جديد بعد الشرح، من غير تلميح',
+  },
+  rowTitles: { first: 'السؤال الأول', transfer: 'سؤال الموقف الجديد', practice: 'السؤال الجديد', reason: 'سؤال السبب' },
+  // AUTH-058 correction cycle 1: the melting practice row is the prediction; fractions keeps 'السؤال الجديد'.
+  predictionAttempt: 'سؤال التوقّع',
+  offline: 'الاتصال بالخادم المحلي انقطع. شغّله تاني وجرّب نفس الخطوة.',
+  pickerBody: 'كل درس فيه شرح، وبعده سؤال تقدر تاخد فيه تلميح، وبعده أسئلة تانية.',
+  transferStage: 'سؤال الموقف الجديد',
   stale: 'الجلسة اتغيّرت. حدّثها عشان تكمّل من مكانك.',
   meltingInputLabel: 'الكتلة بالجرام (رقم بس)',
   // AUTH-057: the summary note wording is read from the API state; only the no-mastery phrase is fixed here.
@@ -524,12 +551,41 @@ const AR = {
 // Positive review/approval claims that must never appear while content is AI-reviewed only.
 // (The AI-only note itself mentions teachers in a negation, so bare "مدرّس" is not forbidden.)
 const APPROVAL_CLAIMS = ['راجعه مدرّس', 'راجعه متحدث', 'معتمد', 'اعتمده', 'اعتماد', 'موافقة المدرّس', 'approved', 'teacher-approved', 'certified'];
-// Item 1 (guided) feedback openings only. Item 2/3 text may change after content review, so it is read from state.
+// Item 1 (guided) feedback openings only. Transfer, prediction and reason text may change after content review, so it is read from state.
 const MELTING_FEEDBACK = {
   a: 'التلج والمية نفس المادة',
   b: 'في التغيّر الكيميائي بتتكوّن مادة جديدة',
 };
 const squash = text => text.replace(/\s+/g, ' ').trim();
+const SUMMARY_ROWS = ['first', 'transfer', 'practice', 'reason'];
+
+// AUTH-058: every summary row, in state and DOM, against its expected correctness and support category.
+async function summaryChecks(page, final, expected, label) {
+  const rows = Object.keys(expected);
+  assert.deepEqual(Object.keys(final.summary), [...rows, 'note', 'support'], `${label} summary keys and order`);
+  assert.deepEqual(Object.keys(final.summary.support), rows, `${label} support keys in row order`);
+  const rendered = await page.locator('.alpha-recap > div').evaluateAll((elements, names) =>
+    elements.map(element => names.find(name => element.hasAttribute(`data-alpha-${name}`)) ?? null), SUMMARY_ROWS);
+  assert.deepEqual(rendered, rows, `${label} rows render in server order`);
+  // A summary with a transfer row (melting v3) titles its practice row as the prediction, as TeachingAlpha.tsx does.
+  const titles = rows.includes('transfer') ? { ...AR.rowTitles, practice: AR.predictionAttempt } : AR.rowTitles;
+  for (const row of rows) {
+    const { correct, support } = expected[row];
+    assert(Object.hasOwn(AR.support, support), `${label} ${row} expected support is a known category`);
+    assert.deepEqual(final.summary[row], { correct, assisted: support === 'hint' }, `${label} ${row} state row`);
+    assert.equal(final.summary.support[row], support, `${label} ${row} state support`);
+    const element = page.locator(`[data-alpha-${row}]`);
+    assert.equal(await element.count(), 1, `${label} ${row} row shown once`);
+    assert.equal(await element.getAttribute('data-assisted'), String(support === 'hint'), `${label} ${row} data-assisted`);
+    assert.equal(await element.getAttribute('data-correct'), String(correct), `${label} ${row} data-correct`);
+    assert.equal(await element.getAttribute('data-support'), support, `${label} ${row} data-support`);
+    assert.equal(squash(await element.locator('dt').innerText()), titles[row], `${label} ${row} title`);
+    assert.equal(squash(await element.locator('[data-alpha-support]').innerText()), AR.support[support], `${label} ${row} support label`);
+  }
+  for (const row of SUMMARY_ROWS.filter(name => !rows.includes(name))) {
+    assert.equal(await page.locator(`[data-alpha-${row}]`).count(), 0, `${label} shows no ${row} row`);
+  }
+}
 
 async function apiHintRefused(page, label) {
   const before = await state(page);
@@ -571,6 +627,7 @@ async function pickerChecks(page, width) {
   await page.locator('button[data-alpha-lesson]:not(:disabled)').first().waitFor();
   const { lessons } = await payload(await page.request.get(endpoint('lessons')));
   assert.deepEqual(lessons.map(lesson => lesson.id), [FRACTIONS, MELTING]);
+  assert(squash(await page.locator('main').innerText()).includes(AR.pickerBody), 'Picker copy: explanation, a question with hints, then questions');
   const items = page.locator('li.alpha-lesson-option');
   assert.equal(await items.count(), 2, 'Both lessons listed');
   for (const [index, lesson] of lessons.entries()) {
@@ -595,7 +652,7 @@ async function radioFor(page, view, choice) {
   return option.label;
 }
 
-async function meltingPass(page, width, { keyboard, hints, choice, value, reasonChoice, shots }) {
+async function meltingPass(page, width, { keyboard, hints, choice, transferChoice, transferSupport, value, reasonChoice, shots }) {
   const primary = () => activate(page, '[data-alpha-primary]', keyboard);
   const tag = `${width}-melting`;
   await page.locator(`main[data-alpha-stage="intro"][data-alpha-lesson-id="${MELTING}"]`).waitFor();
@@ -668,7 +725,49 @@ async function meltingPass(page, width, { keyboard, hints, choice, value, reason
   assert.equal(choiceFeedback.chosen_label, chosenLabel);
   assert((await page.locator('[data-alpha-feedback]').innerText()).startsWith(MELTING_FEEDBACK[choice]));
   assert.equal((await page.locator('#alpha-outcome').innerText()).trim(), choice === 'a' ? AR.correct : AR.incorrect);
+  assert.equal(choiceFeedback.has_next, true, 'Item 1 is followed by the transfer item');
+  assert.equal((await page.locator('[data-alpha-primary]').innerText()).trim(), AR.nextQuestion, 'Item 1 feedback leads to the next question');
   if (shots || choice === 'b') await screenshot(page, width, `melting-choice-${choice}`);
+
+  // AUTH-058 item 2: transfer question in a new situation; choice, no hints, no explanation card.
+  await primary();
+  await enter(page, 'question', 'transfer', `${tag}-transfer`);
+  const transfer = await state(page);
+  assert.equal(transfer.question.phase, 'transfer');
+  assert.equal(transfer.question.answer_kind, 'choice');
+  assert.equal(transfer.question.input, null);
+  assert.equal(transfer.question.hint_allowed, false);
+  assert.equal(transfer.question.hint_limit, 0);
+  assert.equal(transfer.question.hint_used, false);
+  assert.deepEqual(transfer.question.hints, []);
+  assert.equal(transfer.source_available, false, 'Explanation card unavailable on the transfer');
+  assert.deepEqual(transfer.question.choices.map(entry => entry.id), CHOICE_IDS);
+  assert.deepEqual(transfer.question.choices.map(entry => squash(entry.label)), MELTING_TRANSFER_OPTIONS, 'Transfer options in reviewed order');
+  assert.equal((await page.locator('.alpha-context span').first().innerText()).trim(), AR.transferStage, 'Transfer stage label');
+  assert.equal(squash(await page.locator('legend').innerText()), squash(transfer.question.prompt), 'Transfer prompt matches state');
+  assert.equal(await page.locator('[data-alpha-hint], [data-alpha-source], #alpha-source-panel, #alpha-answer-input').count(), 0,
+    'No hint, explanation card or text input on the transfer');
+  const transferTexts = await page.locator('.alpha-choice span').allInnerTexts();
+  assert.deepEqual(transferTexts.map(squash), MELTING_TRANSFER_OPTIONS, 'Transfer options shown in order');
+  await denial(await page.request.get(endpoint('source')), [403, 409]);
+  await apiHintRefused(page, `${tag}-transfer`);
+  if (shots) {
+    await page.mouse.move(0, 0); // no :hover border in the unanswered transfer screenshot
+    await screenshot(page, width, 'melting-transfer');
+  }
+  const transferLabel = await radioFor(page, transfer, transferChoice);
+  await answer(page, transferChoice, keyboard);
+  await primary();
+  await enter(page, 'feedback', 'transfer', `${tag}-transfer-feedback`);
+  const transferFeedback = (await state(page)).feedback;
+  assert.equal(transferFeedback.answer_kind, 'choice');
+  assert.equal(transferFeedback.correct, transferChoice === MELTING_TRANSFER_CORRECT);
+  assert.equal(transferFeedback.chosen_label, transferLabel);
+  assert.equal(transferFeedback.has_next, true, 'Transfer is followed by the prediction item');
+  assert.equal(squash(await page.locator('[data-alpha-feedback]').innerText()), squash(transferFeedback.text), 'Transfer feedback text matches state');
+  assert.equal((await page.locator('#alpha-outcome').innerText()).trim(), transferChoice === MELTING_TRANSFER_CORRECT ? AR.correct : AR.incorrect);
+  assert.equal((await page.locator('[data-alpha-primary]').innerText()).trim(), AR.nextQuestion, 'Transfer feedback leads to the next question');
+  if (shots) await screenshot(page, width, `melting-transfer-${transferChoice}`);
 
   await primary();
   await enter(page, 'question', 'practice', `${tag}-numeric`);
@@ -714,11 +813,11 @@ async function meltingPass(page, width, { keyboard, hints, choice, value, reason
   assert(numericFeedback.text.length > 0);
   assert.equal(squash(await page.locator('[data-alpha-feedback]').innerText()), squash(numericFeedback.text), `${kind} feedback text matches state`);
   assert.equal((await page.locator('#alpha-outcome').innerText()).trim(), kind === 'correct' ? AR.correct : AR.incorrect);
-  assert.equal(numericFeedback.has_next, true, 'Item 2 is followed by the reason item');
-  assert.equal((await page.locator('[data-alpha-primary]').innerText()).trim(), AR.nextQuestion, 'Item 2 feedback leads to the next question');
+  assert.equal(numericFeedback.has_next, true, 'Prediction is followed by the reason item');
+  assert.equal((await page.locator('[data-alpha-primary]').innerText()).trim(), AR.nextQuestion, 'Prediction feedback leads to the next question');
   await screenshot(page, width, `melting-numeric-${kind}`);
 
-  // AUTH-057 item 3: independent reason choice, no hints, no source card.
+  // AUTH-057 reason item (item 4 since AUTH-058): reason choice, no hints, no source card.
   await primary();
   await enter(page, 'question', 'reason', `${tag}-reason`);
   const reason = await state(page);
@@ -733,12 +832,12 @@ async function meltingPass(page, width, { keyboard, hints, choice, value, reason
   assert.deepEqual(reason.question.choices.map(entry => entry.id), ['a', 'b', 'c']);
   assert.equal((await page.locator('.alpha-context span').first().innerText()).trim(), AR.reasonStage, 'Reason stage label');
   assert.equal(squash(await page.locator('legend').innerText()), squash(reason.question.prompt), 'Reason prompt matches state');
-  assert.equal(await page.locator('[data-alpha-hint], [data-alpha-source], #alpha-answer-input').count(), 0, 'No hint, source or text input on item 3');
+  assert.equal(await page.locator('[data-alpha-hint], [data-alpha-source], #alpha-answer-input').count(), 0, 'No hint, source or text input on the reason item');
   const optionTexts = await page.locator('.alpha-choice span').allInnerTexts();
   assert.deepEqual(optionTexts.map(squash), reason.question.choices.map(entry => squash(entry.label)), 'Reason options match state in order');
   await apiHintRefused(page, `${tag}-reason`);
   if (shots) {
-    await page.mouse.move(0, 0); // no :hover border in the unanswered item 3 screenshot
+    await page.mouse.move(0, 0); // no :hover border in the unanswered reason screenshot
     await screenshot(page, width, 'melting-reason');
   }
   const reasonLabel = await radioFor(page, reason, reasonChoice);
@@ -749,16 +848,16 @@ async function meltingPass(page, width, { keyboard, hints, choice, value, reason
   assert.equal(reasonFeedback.answer_kind, 'choice');
   assert.equal(reasonFeedback.correct, reasonChoice === MELTING_REASON_CORRECT);
   assert.equal(reasonFeedback.chosen_label, reasonLabel);
-  assert.equal(reasonFeedback.has_next, false, 'Item 3 is the last item');
+  assert.equal(reasonFeedback.has_next, false, 'The reason item is the last item');
   assert.equal(squash(await page.locator('[data-alpha-feedback]').innerText()), squash(reasonFeedback.text), 'Reason feedback text matches state');
   assert.equal((await page.locator('#alpha-outcome').innerText()).trim(), reasonChoice === MELTING_REASON_CORRECT ? AR.correct : AR.incorrect);
-  assert.equal((await page.locator('[data-alpha-primary]').innerText()).trim(), AR.viewSummary, 'Item 3 feedback leads to the summary');
+  assert.equal((await page.locator('[data-alpha-primary]').innerText()).trim(), AR.viewSummary, 'Reason feedback leads to the summary');
   await screenshot(page, width, `melting-reason-${reasonChoice}`);
 
   await primary();
   await enter(page, 'summary', undefined, `${tag}-summary`);
   const final = await state(page);
-  assert.deepEqual(Object.keys(final.summary), ['first', 'practice', 'reason', 'note']);
+  assert.deepEqual(Object.keys(final.summary), ['first', 'transfer', 'practice', 'reason', 'note', 'support']);
   assert.deepEqual(final.summary.first, { correct: choice === 'a', assisted: hints });
   assert.deepEqual(final.summary.practice, { correct: kind === 'correct', assisted: false });
   assert.deepEqual(final.summary.reason, { correct: reasonChoice === MELTING_REASON_CORRECT, assisted: false });
@@ -774,9 +873,17 @@ async function meltingPass(page, width, { keyboard, hints, choice, value, reason
   assert.equal(await reasonRow.count(), 1, 'Reason row shown');
   assert.equal(await reasonRow.getAttribute('data-assisted'), 'false');
   assert.equal(await reasonRow.getAttribute('data-correct'), String(reasonChoice === MELTING_REASON_CORRECT));
-  assert((await first.innerText()).includes(hints ? AR.assisted : AR.independent), 'Item 1 labelled assisted/independent');
-  assert((await practice.innerText()).includes(AR.independent), 'Item 2 labelled independent');
-  assert((await reasonRow.innerText()).includes(AR.reasonAttempt) && (await reasonRow.innerText()).includes(AR.independent), 'Item 3 labelled independent');
+  assert.equal(squash(await first.locator('[data-alpha-support]').innerText()), hints ? AR.support.hint : AR.support.after_explanation,
+    'Item 1 labelled hint/after explanation');
+  assert.equal(squash(await practice.locator('[data-alpha-support]').innerText()), AR.support.after_explanation, 'Prediction labelled after explanation');
+  assert((await reasonRow.innerText()).includes(AR.reasonAttempt), 'Reason row titled');
+  assert.equal(squash(await reasonRow.locator('[data-alpha-support]').innerText()), AR.support.after_explanation, 'Reason labelled after explanation');
+  await summaryChecks(page, final, {
+    first: { correct: choice === 'a', support: hints ? 'hint' : 'after_explanation' },
+    transfer: { correct: transferChoice === MELTING_TRANSFER_CORRECT, support: transferSupport },
+    practice: { correct: kind === 'correct', support: 'after_explanation' },
+    reason: { correct: reasonChoice === MELTING_REASON_CORRECT, support: 'after_explanation' },
+  }, `${tag}-summary`);
   await screenshot(page, width, hints ? 'melting-summary-assisted' : `melting-summary-independent-${kind}`);
   return final;
 }
@@ -795,22 +902,32 @@ async function meltingJourney(width, height) {
   assert.equal(await page.locator('main').getAttribute('data-alpha-lesson-id'), null);
   await pickLesson(page, MELTING, true);
 
-  // Pass A: two hints, choice b at 360 (wrong) and a elsewhere, numeric ٥٠ (correct), reason b (correct).
+  // Pass A (first melting run in this new browser context, so the transfer is fresh): two hints, choice b at 360 (wrong)
+  // and a elsewhere; transfer wrong at 360 (phone) and 1440 (wide), right at 390 (phone) and 768 (wide), so a fresh
+  // transfer row is asserted right and wrong at a phone and at a wide width; numeric ٥٠ (correct); reason correct.
   const choice = width === 360 ? 'b' : 'a';
-  await meltingPass(page, width, { keyboard, hints: true, choice, value: '٥٠', reasonChoice: MELTING_REASON_CORRECT, shots: true });
-  await activate(page, '[data-alpha-primary]', keyboard); // ابدأ من جديد -> same lesson intro
-  // Pass B: no hints, the other choice, numeric 49 (incorrect), reason a (wrong); item 1 is independent.
-  await meltingPass(page, width, { keyboard, hints: false, choice: choice === 'a' ? 'b' : 'a', value: '49', reasonChoice: 'a', shots: false });
-  // Back to the picker from the summary ends the session.
+  const transferA = width === 360 || width === 1440 ? MELTING_TRANSFER_WRONG[0] : MELTING_TRANSFER_CORRECT;
+  const transferB = transferA === MELTING_TRANSFER_CORRECT ? MELTING_TRANSFER_WRONG[0] : MELTING_TRANSFER_CORRECT;
+  await meltingPass(page, width, { keyboard, hints: true, choice, transferChoice: transferA, transferSupport: 'fresh_unassisted',
+    value: '٥٠', reasonChoice: MELTING_REASON_CORRECT, shots: true });
+  await activate(page, '[data-alpha-primary]', keyboard); // ابدأ من جديد -> same lesson intro, session kept
+  // Pass B (same context, after pass A): no hints, the other choice, the other transfer outcome, numeric 49 (incorrect),
+  // a wrong reason; item 1 and the transfer are after explanation.
+  const passB = await meltingPass(page, width, { keyboard, hints: false, choice: choice === 'a' ? 'b' : 'a', transferChoice: transferB,
+    transferSupport: TRANSFER_AFTER_UI_RESET, value: '49', reasonChoice: MELTING_REASON_WRONG[0], shots: false });
+  // Back to the picker from the summary returns locally and keeps the session (AUTH-058 interface rule).
   await activate(page, '[data-alpha-picker]', keyboard);
   await enter(page, 'picker', undefined, `${width}-summary-to-picker`);
-  await denial(await page.request.get(endpoint('state')), [403, 410]);
+  assert.deepEqual(await state(page), passB, 'Back to lessons keeps the server session until the next start');
   await pickLesson(page, MELTING, keyboard);
-  // Pass C: no hints, numeric "5 0" (unparseable), reason c (wrong).
-  await meltingPass(page, width, { keyboard, hints: false, choice: 'a', value: '5 0', reasonChoice: 'c', shots: false });
+  // Pass C (same context, after passes A and B; back to lessons and pick melting again): transfer wrong (the other
+  // wrong option) and after explanation, numeric "5 0" (unparseable), the other wrong reason.
+  await meltingPass(page, width, { keyboard, hints: false, choice: 'a', transferChoice: MELTING_TRANSFER_WRONG[1],
+    transferSupport: TRANSFER_AFTER_UI_RESET, value: '5 0', reasonChoice: MELTING_REASON_WRONG[1], shots: false });
   await activate(page, '[data-alpha-primary]', keyboard);
   await enter(page, 'intro', undefined, `${width}-melting-restart`);
-  results.push({ label: `${width}-melting-journey`, keyboard, firstChoice: choice, numeric: ['٥٠', '49', '5 0'], reason: ['b', 'a', 'c'] });
+  results.push({ label: `${width}-melting-journey`, keyboard, firstChoice: choice, transfer: [transferA, transferB, MELTING_TRANSFER_WRONG[1]],
+    numeric: ['٥٠', '49', '5 0'], reason: [MELTING_REASON_CORRECT, ...MELTING_REASON_WRONG] });
   await finishBrowser(run);
 }
 
@@ -841,6 +958,11 @@ async function lessonSwitch() {
     assert.equal(await oldTab.locator('main').getAttribute('data-alpha-lesson-id'), MELTING);
 
     // In the active tab: finish, go back to the picker, start fractions.
+    await page.locator('[data-alpha-primary]').click();
+    await stage(page, 'question', 'transfer');
+    await page.locator(`input[value="${MELTING_TRANSFER_CORRECT}"]`).check();
+    await page.locator('[data-alpha-primary]').click();
+    await stage(page, 'feedback', 'transfer');
     await page.locator('[data-alpha-primary]').click();
     await stage(page, 'question', 'practice');
     await page.locator('#alpha-answer-input').fill('50');
@@ -912,7 +1034,145 @@ async function lessonSwitch() {
   await finishBrowser(run);
 }
 
+// ---- AUTH-058: restarting the same lesson makes the transfer after_explanation (contract §4 and §6 "Restart") ----
+
+async function walkMeltingFromExplanation(page, transferChoice) {
+  const next = () => page.locator('[data-alpha-primary]').click();
+  await next();
+  await stage(page, 'question', 'guided');
+  await page.locator('input[value="a"]').check();
+  await next();
+  await stage(page, 'feedback', 'guided');
+  await next();
+  await stage(page, 'question', 'transfer');
+  await page.locator(`input[value="${transferChoice}"]`).check();
+  await next();
+  await stage(page, 'feedback', 'transfer');
+  await next();
+  await stage(page, 'question', 'practice');
+  await page.locator('#alpha-answer-input').fill('50');
+  await next();
+  await stage(page, 'feedback', 'practice');
+  await next();
+  await stage(page, 'question', 'reason');
+  await page.locator(`input[value="${MELTING_REASON_CORRECT}"]`).check();
+  await next();
+  await stage(page, 'feedback', 'reason');
+  await next();
+  await stage(page, 'summary');
+  return state(page);
+}
+
+async function transferRestart() {
+  const run = await openBrowser(390, 844);
+  const { context, page } = run;
+  const expected = transferSupport => ({
+    first: { correct: true, support: 'after_explanation' },
+    transfer: { correct: true, support: transferSupport },
+    practice: { correct: true, support: 'after_explanation' },
+    reason: { correct: true, support: 'after_explanation' },
+  });
+  // Run 1 in a new browser: the transfer is a fresh application.
+  await pickLesson(page, MELTING, false);
+  await page.locator('[data-alpha-primary]').click();
+  await stage(page, 'explanation');
+  const firstRun = await walkMeltingFromExplanation(page, MELTING_TRANSFER_CORRECT);
+  await summaryChecks(page, firstRun, expected('fresh_unassisted'), 'restart-run-1');
+  // Restart the same lesson over HTTP while the session is live: start() replaces it and carries the answered-items set.
+  const token = (await payload(await context.request.get(endpoint('bootstrap')))).csrf_token;
+  const restarted = await payload(await context.request.post(endpoint('start'), {
+    headers: { Origin: base, 'X-CSRFToken': token }, data: { lesson_id: MELTING } }));
+  assert.equal(restarted.lesson.id, MELTING);
+  assert.equal(restarted.stage, 'explanation');
+  assert(restarted.revision > firstRun.revision, 'Restarted revision is newer');
+  await page.reload();
+  await page.locator(`main[data-alpha-stage="explanation"][data-alpha-lesson-id="${MELTING}"]`).waitFor();
+  const secondRun = await walkMeltingFromExplanation(page, MELTING_TRANSFER_CORRECT);
+  await summaryChecks(page, secondRun, expected('after_explanation'), 'restart-run-2');
+  await screenshot(page, 390, 'melting-summary-restart');
+  results.push({ label: 'melting-restart-transfer-after-explanation', firstRun: 'fresh_unassisted', secondRun: 'after_explanation' });
+
+  // DOCUMENTED RESIDUAL GAP (contract §4): an explicit API reset deletes the session and its answered-items set, so the
+  // next start cannot know the transfer was answered before and it is fresh_unassisted again. This asserts the gap as
+  // it is; it is not a claim that the third run is a fresh application.
+  const resetToken = (await payload(await context.request.get(endpoint('bootstrap')))).csrf_token;
+  const resetHeaders = { Origin: base, 'X-CSRFToken': resetToken };
+  await payload(await context.request.post(endpoint('reset'), { headers: resetHeaders, data: {} }));
+  await denial(await context.request.get(endpoint('state')), [403, 410]);
+  const afterReset = await payload(await context.request.post(endpoint('start'), { headers: resetHeaders, data: { lesson_id: MELTING } }));
+  assert.equal(afterReset.stage, 'explanation');
+  await page.reload();
+  await page.locator(`main[data-alpha-stage="explanation"][data-alpha-lesson-id="${MELTING}"]`).waitFor();
+  const thirdRun = await walkMeltingFromExplanation(page, MELTING_TRANSFER_CORRECT);
+  await summaryChecks(page, thirdRun, expected('fresh_unassisted'), 'residual-gap-api-reset-run-3');
+  results.push({ label: 'residual-gap-api-reset-transfer-fresh-again', thirdRun: 'fresh_unassisted' });
+  await finishBrowser(run);
+}
+
+// ---- AUTH-058 correction cycle 1: the client validator rejects tampered summaries (code review finding 2) ----
+
+async function tamperedSummaries() {
+  const run = await openBrowser(390, 844);
+  const { page } = run;
+  await pickLesson(page, MELTING, false);
+  await page.locator('[data-alpha-primary]').click();
+  await stage(page, 'explanation');
+  const real = await walkMeltingFromExplanation(page, MELTING_TRANSFER_CORRECT);
+  const { first, transfer, practice, reason, note, support } = real.summary;
+  assert.deepEqual(Object.keys(real.summary), ['first', 'transfer', 'practice', 'reason', 'note', 'support']);
+  assert.equal(support.first, 'after_explanation', 'Tamper base: item 1 answered without a hint');
+  assert.equal(first.assisted, false);
+  // Each case is built from the real server summary; object literals fix the key order that reaches the client.
+  const cases = {
+    'unknown-support-value': { first, transfer, practice, reason, note, support: { ...support, transfer: 'independent' } },
+    'misordered-top-level-keys': { transfer, first, practice, reason, note, support },
+    'misordered-support-keys': { first, transfer, practice, reason, note,
+      support: { transfer: support.transfer, first: support.first, practice: support.practice, reason: support.reason } },
+    'transfer-without-reason': { first, transfer, practice, note,
+      support: { first: support.first, transfer: support.transfer, practice: support.practice } },
+    'support-missing-a-row': { first, transfer, practice, reason, note,
+      support: { first: support.first, transfer: support.transfer, practice: support.practice } },
+    'unassisted-row-labelled-hint': { first: { ...first, assisted: false }, transfer, practice, reason, note,
+      support: { ...support, first: 'hint' } },
+  };
+  async function served(summary) {
+    await page.route(endpoint('state'), route => route.fulfill({
+      status: 200, contentType: 'application/json', headers: { 'Cache-Control': 'no-store' },
+      body: JSON.stringify({ ...real, summary }),
+    }), { times: 1 });
+    const read = page.waitForResponse(response => response.url() === endpoint('state'));
+    await page.reload();
+    await read;
+  }
+  // Control: the untampered summary served the same way renders, so a rejection below comes from the validator.
+  await served(real.summary);
+  await stage(page, 'summary');
+  await summaryChecks(page, real, {
+    first: { correct: true, support: 'after_explanation' },
+    transfer: { correct: true, support: 'fresh_unassisted' },
+    practice: { correct: true, support: 'after_explanation' },
+    reason: { correct: true, support: 'after_explanation' },
+  }, 'tamper-control');
+  results.push({ label: 'tamper-control-untampered-summary-renders' });
+  for (const [name, summary] of Object.entries(cases)) {
+    await served(summary);
+    const alert = page.locator('[data-alpha-error][role=alert]');
+    await alert.waitFor();
+    assert.equal(squash(await alert.innerText()), AR.offline, `${name}: rejected reply shows the error alert`);
+    assert.notEqual(await page.locator('main').getAttribute('data-alpha-stage'), 'summary', `${name}: no summary stage`);
+    assert.equal(await page.locator('.alpha-recap, .alpha-note').count(), 0, `${name}: no summary shown`);
+    assert.equal(await page.locator(SUMMARY_ROWS.map(row => `[data-alpha-${row}]`).join(', ')).count(), 0, `${name}: no summary rows`);
+    results.push({ label: `tamper-rejected-${name}` });
+  }
+  // The real server state is unchanged and renders again.
+  await page.reload();
+  await stage(page, 'summary');
+  assert.deepEqual(await state(page), real, 'Tampered replies changed no server state');
+  await finishBrowser(run);
+}
+
 // ---- AUTH-057: choice layout (stacked below 768 px, multi-column at 768 px and wider; reason choices stacked at every width) ----
+// AUTH-058: transfer choices are stacked at every width too.
 
 async function choiceLayout(page, width, label) {
   await page.mouse.move(0, 0); // keep :hover off the options while styles are compared
@@ -931,7 +1191,7 @@ async function choiceLayout(page, width, label) {
   assert.equal(facts.boxes.length, 3, `${label} has three options`);
   assert(facts.scrollWidth <= facts.innerWidth, `${label} horizontal overflow ${facts.scrollWidth} > ${facts.innerWidth}`);
   for (const [index, box] of facts.boxes.entries()) assert(box.height >= 43.99, `${label} option ${index} height ${box.height} < 44`);
-  const stacked = width < 768 || label.endsWith('-reason');
+  const stacked = width < 768 || label.endsWith('-reason') || label.endsWith('-transfer');
   if (stacked) {
     for (const [index, box] of facts.boxes.entries()) {
       assert(Math.abs(box.left - facts.boxes[0].left) <= 0.5 && Math.abs(box.right - facts.boxes[0].right) <= 0.5,
@@ -974,6 +1234,16 @@ async function layoutJourney(width, height) {
   await stage(page, 'question', 'practice');
   await page.locator('input[value="c"]').check();
   await choiceLayout(page, width, 'fractions-practice');
+  // AUTH-058: fractions without a hint reaches the summary in the browser; both rows are after_explanation.
+  await next();
+  await stage(page, 'feedback', 'practice');
+  await next();
+  await stage(page, 'summary');
+  await summaryChecks(page, await state(page), {
+    first: { correct: true, support: 'after_explanation' },
+    practice: { correct: true, support: 'after_explanation' },
+  }, `${width}-fractions-summary-no-hint`);
+  if (shots) await screenshot(page, width, 'fractions-summary-no-hint');
   await finishBrowser(run);
 
   const meltingRun = await openBrowser(width, height);
@@ -995,6 +1265,13 @@ async function meltingLayout(page, width, shots) {
   await next();
   await stage(page, 'feedback', 'guided');
   await next();
+  await stage(page, 'question', 'transfer');
+  await page.locator(`input[value="${MELTING_TRANSFER_CORRECT}"]`).check();
+  await choiceLayout(page, width, 'melting-transfer');
+  if (shots) await screenshot(page, width, 'melting-transfer-checked');
+  await next();
+  await stage(page, 'feedback', 'transfer');
+  await next();
   await stage(page, 'question', 'practice');
   await page.locator('#alpha-answer-input').fill('50');
   await next();
@@ -1013,6 +1290,8 @@ try {
   await transportRecovery();
   for (const [width, height] of [[360, 900], [390, 844], [768, 1024], [1440, 1080]]) await meltingJourney(width, height);
   await lessonSwitch();
+  await transferRestart();
+  await tamperedSummaries();
   for (const [width, height] of [[360, 900], [390, 844], [768, 1024], [1440, 1080]]) await layoutJourney(width, height);
 } catch (error) {
   problem = error;

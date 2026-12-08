@@ -22,7 +22,12 @@ from .types import (
 
 REVIEW_STATUS = 'demonstration-reviewed'
 # AUTH-057: a lesson is (guided, practice) or (guided, practice, reason). A reason item is a choice with no hints.
-PHASE_SHAPES = (('guided', 'practice'), ('guided', 'practice', 'reason'))
+# AUTH-058: or (guided, transfer, practice, reason). A transfer item is a choice with no hints, always second, so it
+# comes right after item 1 and before any feedback that states the idea it applies.
+PHASE_SHAPES = (('guided', 'practice'), ('guided', 'practice', 'reason'), ('guided', 'transfer', 'practice', 'reason'))
+TRANSFER_POSITION = 1
+CHOICE_ONLY_PHASES = ('transfer', 'reason')
+NO_HINT_PHASES = ('transfer', 'practice', 'reason')
 REVIEWER_KINDS = ('ai', 'educator', 'native_speaker')
 GRADER_FOR_KIND = {'choice': 'choice.v1', 'numeric': 'numeric.v1'}
 _LESSON_ID = re.compile(r'[a-z0-9-]{1,48}')
@@ -50,6 +55,9 @@ def _check_review(lesson):
             _text(getattr(reviewer, name)) for name in ('name', 'scope', 'date', 'receipt')
         ):
             _fail('invalid_reviewer')
+        # AUTH-058 code review finding 1: an unfilled placeholder reviewer entry is not a review.
+        if any(getattr(reviewer, name).lstrip().upper().startswith('PLACEHOLDER') for name in ('name', 'scope', 'date')):
+            _fail('placeholder_reviewer')
     if not review.reviewers:
         _fail('missing_reviewer')
     kinds = {reviewer.kind for reviewer in review.reviewers}
@@ -103,9 +111,9 @@ def _check_item(entry, phase, rows, lesson):
         _fail('hint_count')
     if phase == 'guided' and not 1 <= len(entry.hints) <= MAX_GUIDED_HINTS:
         _fail('hint_count')
-    if phase in ('practice', 'reason') and entry.hints:
+    if phase in NO_HINT_PHASES and entry.hints:
         _fail('hint_count')
-    if phase == 'reason' and entry.answer_kind != 'choice':
+    if phase in CHOICE_ONLY_PHASES and entry.answer_kind != 'choice':
         _fail('invalid_items')
     if entry.answer_kind not in ANSWER_KINDS or rubric['grader_id'] != GRADER_FOR_KIND[entry.answer_kind]:
         _fail('kind_grader_mismatch')
@@ -146,8 +154,13 @@ def _check_lesson(lesson_id, lesson):
     if type(lesson.items) is not tuple or len(lesson.items) not in {len(shape) for shape in PHASE_SHAPES}:
         _fail('invalid_items')
     phases = next(shape for shape in PHASE_SHAPES if len(shape) == len(lesson.items))
+    if 'transfer' in phases and phases.index('transfer') != TRANSFER_POSITION:
+        _fail('invalid_items')
     for entry, phase in zip(lesson.items, phases):
         _check_item(entry, phase, rows, lesson)
+    # AUTH-058 contract review: two positions must never be the same item record.
+    if len({(entry.item['id'], entry.item['version']) for entry in lesson.items}) != len(lesson.items):
+        _fail('duplicate_item')
     if lesson.review.content_sha256 != learner_visible_digest(lesson):
         _fail('content_changed_after_review')
 

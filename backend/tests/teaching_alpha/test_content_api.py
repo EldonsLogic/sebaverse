@@ -1,5 +1,5 @@
-"""AUTH-056/057 HTTP tests: lesson picker, lesson-scoped sessions, numeric answers, hint limits, the melting
-reason step and no leaks."""
+"""AUTH-056/057/058 HTTP tests: lesson picker, lesson-scoped sessions, numeric answers, hint limits, the melting
+transfer and reason steps, the alpha evidence record and support labels, and no leaks."""
 
 from dataclasses import replace
 from itertools import count
@@ -8,6 +8,8 @@ import json
 from django.test import Client, override_settings
 import pytest
 
+from modules.assessment.grader import GradeDecision
+from modules.tutoring import state_machine
 from teaching_alpha import lessons, service
 
 
@@ -17,6 +19,22 @@ FRACTIONS = 'fractions-same-denominator'
 MELTING = 'melting-mass'
 MAX_REPLY_BYTES = 16_384
 _ids = count()
+
+
+def phase_index(lesson_id, phase):
+    """Item index by phase, so the tests follow the registry's item order (AUTH-058 melting v3)."""
+    return [entry.phase for entry in lessons.get(lesson_id).items].index(phase)
+
+
+M_TRANSFER = phase_index(MELTING, 'transfer')
+M_PRACTICE = phase_index(MELTING, 'practice')
+M_REASON = phase_index(MELTING, 'reason')
+ROW_FOR_PHASE = {'guided': 'first', 'transfer': 'transfer', 'practice': 'practice', 'reason': 'reason'}
+SUPPORT_VALUES = ('hint', 'after_explanation', 'fresh_unassisted')
+
+
+def summary_rows(lesson_id):
+    return [ROW_FOR_PHASE[entry.phase] for entry in lessons.get(lesson_id).items]
 
 
 @pytest.fixture(autouse=True)
@@ -67,7 +85,7 @@ def check_view(view):
         assert question is None and feedback is None and summary is None
     elif stage == 'question':
         assert feedback is None and summary is None and set(question) == QUESTION_KEYS
-        assert question['phase'] in ('guided', 'practice', 'reason')
+        assert question['phase'] in ('guided', 'transfer', 'practice', 'reason')
         assert question['phase'] == 'guided' or not view['source_available']
         assert _text(question['prompt']) and type(question['hint_allowed']) is bool
         assert type(question['hint_used']) is bool and 0 <= question['hint_limit'] <= 8
@@ -86,12 +104,12 @@ def check_view(view):
         assert feedback['answer_kind'] in ('choice', 'numeric') and type(feedback['has_next']) is bool
     else:
         assert stage == 'summary' and question is None and feedback is None
-        three = len(lessons.get(view['lesson']['id']).items) == 3
-        rows = ('first', 'practice', 'reason') if three else ('first', 'practice')
-        assert list(summary) == [*rows, 'note'] and _text(summary['note'])
+        rows = summary_rows(view['lesson']['id'])
+        assert list(summary) == [*rows, 'note', 'support'] and _text(summary['note'])
         for row in rows:
             assert set(summary[row]) == {'correct', 'assisted'}
             assert all(type(flag) is bool for flag in summary[row].values())
+        assert list(summary['support']) == rows and all(value in SUPPORT_VALUES for value in summary['support'].values())
 
 
 # --- client helpers ---
@@ -160,11 +178,20 @@ def wrong_choice(lesson_id, index):
     return next(choice for choice in 'abc' if choice != correct_choice(lesson_id, index))
 
 
-def melting_numeric(learner):
-    """Start melting and move to the numeric prediction item with an unhinted correct guided answer."""
+def melting_transfer(learner):
+    """Start melting and move to the transfer item with an unhinted correct guided answer."""
     learner.start(MELTING)
     learner.act('continue')
     learner.act('answer', choice=correct_choice(MELTING, 0))
+    learner.act('continue')
+    assert learner.view['question']['phase'] == 'transfer'
+    return learner
+
+
+def melting_numeric(learner):
+    """Move on to the numeric prediction item after a correct transfer answer."""
+    melting_transfer(learner)
+    learner.act('answer', choice=correct_choice(MELTING, M_TRANSFER))
     learner.act('continue')
     assert learner.view['question']['answer_kind'] == 'numeric'
     assert learner.view['question']['phase'] == 'practice'
@@ -172,7 +199,7 @@ def melting_numeric(learner):
 
 
 def melting_reason(learner):
-    """Move on to the melting reason item (item 3) after a correct prediction."""
+    """Move on to the melting reason item after a correct prediction."""
     melting_numeric(learner)
     learner.act('answer', value='50')
     learner.act('continue')
@@ -182,10 +209,10 @@ def melting_reason(learner):
 
 
 def finish_after_feedback(learner):
-    """From melting item 2 feedback, answer item 3 correctly and reach the summary."""
+    """From melting prediction feedback, answer the reason item correctly and reach the summary."""
     learner.act('continue')
     assert learner.view['question']['phase'] == 'reason'
-    learner.act('answer', choice=correct_choice(MELTING, 2))
+    learner.act('answer', choice=correct_choice(MELTING, M_REASON))
     learner.act('continue')
     assert learner.view['stage'] == 'summary'
 
@@ -255,7 +282,7 @@ def test_start_view_comes_from_the_chosen_lesson():
 ])
 def test_numeric_normalization_through_http(value, correct, key):
     learner = melting_numeric(Learner())
-    entry = lessons.get(MELTING).items[1]
+    entry = lessons.get(MELTING).items[M_PRACTICE]
     learner.act('answer', value=value)
     assert learner.view['stage'] == 'feedback'
     assert learner.view['feedback'] == {'correct': correct, 'text': entry.feedback[key],
@@ -294,8 +321,8 @@ def test_sixteen_character_value_is_graded():
     {'choice': 'A'}, {'choice': 1}, {'choice': 'a', 'extra': 1}, {'value': '50', 'grade': 'correct'},
 ])
 def test_malformed_answers_are_refused_by_the_view(fields):
-    for prepare in (lambda learner: (learner.start(MELTING), learner.act('continue')), melting_numeric,
-                    melting_reason):
+    for prepare in (lambda learner: (learner.start(MELTING), learner.act('continue')), melting_transfer,
+                    melting_numeric, melting_reason):
         learner = Learner()
         prepare(learner)
         before = learner.state()
@@ -322,6 +349,13 @@ def test_answer_field_of_the_wrong_kind_is_refused_by_the_service():
     assert learner.state() == before
     learner.act('answer', choice='a')
     learner.act('continue')
+    assert learner.view['question']['phase'] == 'transfer'
+    before = learner.state()
+    for value in ('50', correct_choice(MELTING, M_TRANSFER), 'a'):
+        error(learner.post('action', learner.command('answer', value=value)), 400, 'invalid_request')
+    assert learner.state() == before
+    learner.act('answer', choice=correct_choice(MELTING, M_TRANSFER))
+    learner.act('continue')
     before = learner.state()
     for choice in ('a', 'b', 'c'):
         error(learner.post('action', learner.command('answer', choice=choice)), 400, 'invalid_request')
@@ -330,7 +364,7 @@ def test_answer_field_of_the_wrong_kind_is_refused_by_the_service():
     learner.act('continue')
     assert learner.view['question']['phase'] == 'reason'
     before = learner.state()
-    for value in ('50', correct_choice(MELTING, 2), 'a'):
+    for value in ('50', correct_choice(MELTING, M_REASON), 'a'):
         error(learner.post('action', learner.command('answer', value=value)), 400, 'invalid_request')
     assert learner.state() == before
     fractions = Learner()
@@ -379,7 +413,8 @@ def test_hint_limit_follows_the_lesson(lesson_id):
     assert learner.state() == before
     learner.act('answer', choice='b' if lesson_id == FRACTIONS else correct_choice(MELTING, 0))
     learner.act('continue')
-    later = [('practice', {'value': '50'}), ('reason', None)] if lesson_id == MELTING else [('practice', None)]
+    later = ([('transfer', {'choice': correct_choice(MELTING, M_TRANSFER)}), ('practice', {'value': '50'}),
+              ('reason', None)] if lesson_id == MELTING else [('practice', None)])
     for phase, answer in later:
         question = learner.view['question']
         assert question['phase'] == phase and question['hint_limit'] == 0 and question['hints'] == []
@@ -434,17 +469,23 @@ def test_two_cookies_on_two_lessons_stay_independent():
     first.act('answer', choice='a')
     second.act('continue')
     first.act('continue')
+    second.act('answer', choice=wrong_choice(MELTING, M_TRANSFER))
+    second.act('continue')
     second.act('answer', value='٥٠')
     finish_after_feedback(second)
     error(first.post('action', {**second.command('continue'), 'revision': second.view['revision']}),
           409, 'stale_revision')
     assert first.view['summary'] == {'first': {'correct': True, 'assisted': False},
                                      'practice': {'correct': False, 'assisted': False},
-                                     'note': lessons.get(FRACTIONS).summary_note}
+                                     'note': lessons.get(FRACTIONS).summary_note,
+                                     'support': {'first': 'after_explanation', 'practice': 'after_explanation'}}
     assert second.view['summary'] == {'first': {'correct': False, 'assisted': True},
+                                      'transfer': {'correct': False, 'assisted': False},
                                       'practice': {'correct': True, 'assisted': False},
                                       'reason': {'correct': True, 'assisted': False},
-                                      'note': lessons.get(MELTING).summary_note}
+                                      'note': lessons.get(MELTING).summary_note,
+                                      'support': {'first': 'hint', 'transfer': 'fresh_unassisted',
+                                                  'practice': 'after_explanation', 'reason': 'after_explanation'}}
     assert first.state()['lesson']['id'] == FRACTIONS and second.state()['lesson']['id'] == MELTING
 
 
@@ -483,29 +524,39 @@ def _leak_markers(lesson, revealed_hints, chosen_feedback):
     return markers
 
 
-def _reason_answer(choice_kind):
-    """Item 3 answer by kind: the rubric's correct option or the first wrong one."""
-    return correct_choice(MELTING, 2) if choice_kind == 'right' else wrong_choice(MELTING, 2)
+def _choice_by_kind(index, choice_kind):
+    """Melting choice answer at an item index by kind: the rubric's correct option or the first wrong one."""
+    return correct_choice(MELTING, index) if choice_kind == 'right' else wrong_choice(MELTING, index)
 
 
-WALKS = [  # lesson, hints, answers per item, feedback keys per item, assisted per item, correct per item
-    (FRACTIONS, 0, ({'choice': 'b'}, {'choice': 'c'}), ('b', 'c'), (False, False), (True, True)),
-    (FRACTIONS, 1, ({'choice': 'a'}, {'choice': 'b'}), ('a', 'b'), (True, False), (False, False)),
-    (MELTING, 0, ({'choice': 'a'}, {'value': '50'}, 'right'), ('a', 'correct', 'right'), (False, False, False),
-     (True, True, True)),
-    (MELTING, 2, ({'choice': 'c'}, {'value': 'خمسين'}, 'wrong'), ('c', 'unparseable', 'wrong'),
-     (True, False, False), (False, False, False)),
-    (MELTING, 1, ({'choice': 'b'}, {'value': '49'}, 'right'), ('b', 'incorrect', 'right'), (True, False, False),
-     (False, False, True)),
+_KIND_INDEX = {'right': M_REASON, 'wrong': M_REASON, 't-right': M_TRANSFER, 't-wrong': M_TRANSFER}
+
+
+def _resolve(kind):
+    return _choice_by_kind(_KIND_INDEX[kind], kind.removeprefix('t-'))
+
+
+AE, FU, HI = 'after_explanation', 'fresh_unassisted', 'hint'
+WALKS = [  # lesson, hints, answers per item, feedback keys per item, assisted, correct and support per item
+    (FRACTIONS, 0, ({'choice': 'b'}, {'choice': 'c'}), ('b', 'c'), (False, False), (True, True), (AE, AE)),
+    (FRACTIONS, 1, ({'choice': 'a'}, {'choice': 'b'}), ('a', 'b'), (True, False), (False, False), (HI, AE)),
+    (MELTING, 0, ({'choice': 'a'}, 't-right', {'value': '50'}, 'right'), ('a', 't-right', 'correct', 'right'),
+     (False, False, False, False), (True, True, True, True), (AE, FU, AE, AE)),
+    (MELTING, 2, ({'choice': 'c'}, 't-wrong', {'value': 'خمسين'}, 'wrong'), ('c', 't-wrong', 'unparseable', 'wrong'),
+     (True, False, False, False), (False, False, False, False), (HI, FU, AE, AE)),
+    (MELTING, 1, ({'choice': 'b'}, 't-right', {'value': '49'}, 'right'), ('b', 't-right', 'incorrect', 'right'),
+     (True, False, False, False), (False, True, False, True), (HI, FU, AE, AE)),
+    (MELTING, 0, ({'choice': 'a'}, 't-wrong', {'value': '50'}, 'wrong'), ('a', 't-wrong', 'correct', 'wrong'),
+     (False, False, False, False), (True, False, True, False), (AE, FU, AE, AE)),
 ]
 
 
-@pytest.mark.parametrize(('lesson_id', 'hints', 'answers', 'keys', 'assisted', 'correct'), WALKS)
-def test_full_walk_summary_and_no_leaks(lesson_id, hints, answers, keys, assisted, correct):
+@pytest.mark.parametrize(('lesson_id', 'hints', 'answers', 'keys', 'assisted', 'correct', 'supports'), WALKS)
+def test_full_walk_summary_and_no_leaks(lesson_id, hints, answers, keys, assisted, correct, supports):
     lesson = lessons.get(lesson_id)
     assert len(answers) == len(lesson.items)
-    answers = [{'choice': _reason_answer(answer)} if type(answer) is str else answer for answer in answers]
-    keys = [_reason_answer(key) if key in ('right', 'wrong') else key for key in keys]
+    answers = [{'choice': _resolve(answer)} if type(answer) is str else answer for answer in answers]
+    keys = [_resolve(key) if key in _KIND_INDEX else key for key in keys]
     learner = Learner()
     learner.get('lessons')
     learner.start(lesson_id)
@@ -525,10 +576,11 @@ def test_full_walk_summary_and_no_leaks(lesson_id, hints, answers, keys, assiste
         if index + 1 < len(lesson.items):
             error(learner.get('source'), 403, 'source_denied')
     summary = learner.view['summary']
-    rows = ('first', 'practice', 'reason')[:len(lesson.items)]
+    rows = summary_rows(lesson_id)
     assert summary == {**{row: {'correct': correct[index], 'assisted': assisted[index]}
-                          for index, row in enumerate(rows)}, 'note': lesson.summary_note}
-    assert list(summary) == [*rows, 'note']
+                          for index, row in enumerate(rows)}, 'note': lesson.summary_note,
+                       'support': dict(zip(rows, supports))}
+    assert list(summary) == [*rows, 'note', 'support'] and list(summary['support']) == rows
     assert learner.get('source').status_code == 200
     markers = _leak_markers(lesson, (hints,) + (0,) * (len(lesson.items) - 1), keys)
     markers += [entry.rubric['config']['correct_option'] for entry in lesson.items if entry.answer_kind == 'choice']
@@ -548,33 +600,37 @@ def test_fractions_summary_has_exactly_first_practice_and_note():
     learner.act('answer', choice='c')
     learner.act('continue')
     assert learner.view['stage'] == 'summary'
-    assert list(learner.view['summary']) == ['first', 'practice', 'note']
-    assert 'reason' not in learner.bodies[-1]
+    assert list(learner.view['summary']) == ['first', 'practice', 'note', 'support']
+    assert list(learner.view['summary']['support']) == ['first', 'practice']
+    assert 'reason' not in learner.bodies[-1] and 'transfer' not in learner.bodies[-1]
 
 
-def test_melting_journey_has_three_items_and_an_honest_reason_row():
+def test_melting_journey_has_four_items_and_an_honest_reason_row():
     lesson = lessons.get(MELTING)
-    assert [entry.phase for entry in lesson.items] == ['guided', 'practice', 'reason']
-    assert [entry.answer_kind for entry in lesson.items] == ['choice', 'numeric', 'choice']
-    assert correct_choice(MELTING, 2) != 'a'
+    assert [entry.phase for entry in lesson.items] == ['guided', 'transfer', 'practice', 'reason']
+    assert [entry.answer_kind for entry in lesson.items] == ['choice', 'choice', 'numeric', 'choice']
+    assert correct_choice(MELTING, M_REASON) != 'a' and correct_choice(MELTING, M_TRANSFER) != 'a'
     learner = Learner()
     learner.start(MELTING)
     learner.act('continue')
     learner.act('hint')
     learner.act('answer', choice=correct_choice(MELTING, 0))
     learner.act('continue')
+    learner.act('answer', choice=correct_choice(MELTING, M_TRANSFER))
+    learner.act('continue')
     learner.act('answer', value='٥٠')
     learner.act('continue')
+    reason = lesson.items[M_REASON]
     question = learner.view['question']
-    assert learner.view['title'] == lesson.items[2].title and question['prompt'] == lesson.items[2].item['prompt']
+    assert learner.view['title'] == reason.title and question['prompt'] == reason.item['prompt']
     assert question['choices'] == [{'id': option['id'].removeprefix('choice.'), 'label': option['text']}
-                                   for option in lesson.items[2].item['options']]
+                                   for option in reason.item['options']]
     assert question['hint_limit'] == 0 and not question['hint_allowed'] and not learner.view['source_available']
     error(learner.get('source'), 403, 'source_denied')
-    choice = wrong_choice(MELTING, 2)
+    choice = wrong_choice(MELTING, M_REASON)
     learner.act('answer', choice=choice)
-    label = next(option['text'] for option in lesson.items[2].item['options'] if option['id'] == f'choice.{choice}')
-    assert learner.view['feedback'] == {'correct': False, 'text': lesson.items[2].feedback[choice],
+    label = next(option['text'] for option in reason.item['options'] if option['id'] == f'choice.{choice}')
+    assert learner.view['feedback'] == {'correct': False, 'text': reason.feedback[choice],
                                         'chosen_label': label, 'answer_kind': 'choice', 'has_next': False}
     error(learner.get('source'), 403, 'source_denied')
     for action, fields in (('answer', {'choice': choice}), ('hint', {})):
@@ -583,9 +639,12 @@ def test_melting_journey_has_three_items_and_an_honest_reason_row():
         assert learner.state() == before
     learner.act('continue')
     assert learner.view['summary'] == {'first': {'correct': True, 'assisted': True},
+                                       'transfer': {'correct': True, 'assisted': False},
                                        'practice': {'correct': True, 'assisted': False},
                                        'reason': {'correct': False, 'assisted': False},
-                                       'note': lesson.summary_note}
+                                       'note': lesson.summary_note,
+                                       'support': {'first': 'hint', 'transfer': 'fresh_unassisted',
+                                                   'practice': 'after_explanation', 'reason': 'after_explanation'}}
     before = learner.state()
     error(learner.post('action', learner.command('continue')), 409, 'invalid_action')
     assert learner.state() == before
@@ -593,19 +652,19 @@ def test_melting_journey_has_three_items_and_an_honest_reason_row():
 
 def test_reason_item_correct_answer_is_graded_independently():
     learner = melting_reason(Learner())
-    learner.act('answer', choice=correct_choice(MELTING, 2))
+    learner.act('answer', choice=correct_choice(MELTING, M_REASON))
     assert learner.view['feedback']['correct'] is True
-    assert learner.view['feedback']['text'] == lessons.get(MELTING).items[2].feedback[correct_choice(MELTING, 2)]
+    assert learner.view['feedback']['text'] == lessons.get(MELTING).items[M_REASON].feedback[correct_choice(MELTING, M_REASON)]
     learner.act('continue')
     assert learner.view['summary']['reason'] == {'correct': True, 'assisted': False}
 
 
 def test_replay_of_the_reason_answer():
     learner = melting_reason(Learner())
-    answer = learner.act('answer', choice=correct_choice(MELTING, 2))
+    answer = learner.act('answer', choice=correct_choice(MELTING, M_REASON))
     view = learner.view
     assert learner.post('action', answer).json() == view
-    error(learner.post('action', {**answer, 'choice': wrong_choice(MELTING, 2)}), 409, 'conflicting_command')
+    error(learner.post('action', {**answer, 'choice': wrong_choice(MELTING, M_REASON)}), 409, 'conflicting_command')
     error(learner.post('action', {key: answer[key] for key in ('revision', 'command_id', 'action')} | {'value': '50'}),
           409, 'conflicting_command')
     assert learner.state() == view
@@ -617,7 +676,7 @@ def test_replay_of_the_reason_answer():
 
 def test_switching_lessons_on_the_reason_item_replaces_the_session():
     learner = melting_reason(Learner())
-    held = learner.command('answer', choice=correct_choice(MELTING, 2))
+    held = learner.command('answer', choice=correct_choice(MELTING, M_REASON))
     learner.start(FRACTIONS)
     current = learner.view
     assert current['lesson']['id'] == FRACTIONS and current['stage'] == 'explanation' and len(service._sessions) == 1
@@ -629,7 +688,7 @@ def test_switching_lessons_on_the_reason_item_replaces_the_session():
 
 
 def test_reason_item_does_not_leak_before_it_starts():
-    reason = lessons.get(MELTING).items[2]
+    reason = lessons.get(MELTING).items[M_REASON]
     learner = melting_numeric(Learner())
     learner.act('answer', value='50')
     hidden = [reason.item['prompt'], *(option['text'] for option in reason.item['options']), *reason.feedback.values()]
@@ -654,13 +713,13 @@ def test_action_cap_is_enforced_on_the_reason_item(monkeypatch):
     used = len(service._sessions[learner.client.cookies['alpha_session'].value].receipts)
     monkeypatch.setattr(service, 'MAX_ACTIONS', used)
     before = learner.state()
-    error(learner.post('action', learner.command('answer', choice=correct_choice(MELTING, 2))), 429, 'action_limit')
+    error(learner.post('action', learner.command('answer', choice=correct_choice(MELTING, M_REASON))), 429, 'action_limit')
     assert learner.state() == before
 
 
 @pytest.mark.parametrize(('lesson_id', 'answers', 'expected'), [
     (FRACTIONS, ({'choice': 'b'}, {'choice': 'c'}), [True, False]),
-    (MELTING, ({'choice': 'a'}, {'value': '50'}, {'choice': 'b'}), [True, True, False]),
+    (MELTING, ({'choice': 'a'}, {'choice': 'a'}, {'value': '50'}, {'choice': 'b'}), [True, True, True, False]),
 ])
 def test_feedback_has_next_marks_whether_another_item_follows(lesson_id, answers, expected):
     learner = Learner()
@@ -697,9 +756,482 @@ def test_item_cursor_past_the_lesson_is_refused():
     learner = melting_reason(Learner())
     cookie = learner.client.cookies['alpha_session'].value
     session = service._sessions[cookie]
-    truncated = replace(session.lesson, items=session.lesson.items[:2])
+    truncated = replace(session.lesson, items=session.lesson.items[:M_REASON])
     with pytest.raises(service.AlphaError) as refused:
         service._current_item(truncated, session.core)
     assert (refused.value.code, refused.value.status) == ('service_unavailable', 503)
     service._sessions[cookie] = replace(session, lesson=truncated)
     error(learner.get('state'), 503, 'service_unavailable')
+
+
+# --- AUTH-058: transfer item, alpha evidence record and support labels ---
+
+def _cookie(learner):
+    return learner.client.cookies['alpha_session'].value
+
+
+def _stored(learner):
+    return service._sessions[_cookie(learner)]
+
+
+def _numeric_answer(entry, right):
+    return entry.rubric['config']['expected'] if right else '0'
+
+
+def walk(learner, lesson_id, hints=0, right=True, start=True):
+    """Answer every item of a lesson (all right or all wrong) and stop on the summary."""
+    lesson = lessons.get(lesson_id)
+    if start:
+        learner.start(lesson_id)
+    learner.act('continue')
+    for _ in range(hints):
+        learner.act('hint')
+    for index, entry in enumerate(lesson.items):
+        assert learner.view['question']['phase'] == entry.phase
+        if entry.answer_kind == 'numeric':
+            learner.act('answer', value=_numeric_answer(entry, right))
+        else:
+            pick = correct_choice(lesson_id, index) if right else wrong_choice(lesson_id, index)
+            learner.act('answer', choice=pick)
+        learner.act('continue')
+    assert learner.view['stage'] == 'summary'
+    return learner
+
+
+def test_support_rule_exhaustive_table():
+    """Every input combination of the pure support() rule (contract §4)."""
+    from itertools import product
+    seen = {}
+    for novelty, hints, revealed, reveals_item, answered in product(
+            ('new_situation', 'taught_situation'), (0, 1, 2), (False, True), (False, True), (False, True)):
+        result = service.support(novelty, hints, revealed, reveals_item, answered)
+        if hints > 0:
+            expected = 'hint'
+        elif (novelty, revealed, reveals_item, answered) == ('new_situation', False, False, False):
+            expected = 'fresh_unassisted'
+        else:
+            expected = 'after_explanation'
+        assert result == expected, (novelty, hints, revealed, reveals_item, answered)
+        seen[result] = seen.get(result, 0) + 1
+    assert seen == {'hint': 32, 'fresh_unassisted': 1, 'after_explanation': 15}
+
+
+@pytest.mark.parametrize('right', [True, False])
+@pytest.mark.parametrize('hinted', [False, True])
+@pytest.mark.parametrize('lesson_id', list(lessons.LESSONS))
+def test_no_item_other_than_the_transfer_is_ever_fresh(lesson_id, hinted, right):
+    lesson = lessons.get(lesson_id)
+    learner = walk(Learner(), lesson_id, hints=len(lesson.items[0].hints) if hinted else 0, right=right)
+    evidence = _stored(learner).evidence
+    assert len(evidence) == len(lesson.items) == len(_stored(learner).core.emitted_events)
+    for position, (record, entry) in enumerate(zip(evidence, lesson.items)):
+        assert (record.position, record.phase) == (position, entry.phase)
+        assert (record.item_id, record.item_version) == (entry.item['id'], entry.item['version'])
+        assert record.prior_teaching is True and record.answer_revealed is False
+        assert record.prior_feedback_seen is (position >= 1)
+        assert record.answered_before_in_this_browser_session is False
+        if entry.phase == 'transfer':
+            assert position == 1 and record.novelty == 'new_situation'
+            assert record.prior_feedback_reveals_item_answer is False and record.source_available_at_submit is False
+            assert record.support == 'fresh_unassisted'
+        else:
+            assert record.novelty == 'taught_situation' and record.support != 'fresh_unassisted'
+            assert record.prior_feedback_reveals_item_answer is (position >= 1)
+    assert evidence[0].support == ('hint' if hinted else 'after_explanation')
+
+
+def test_restarting_the_same_lesson_makes_the_transfer_after_explanation():
+    learner = walk(Learner(), MELTING)
+    assert learner.view['summary']['support']['transfer'] == 'fresh_unassisted'
+    walk(learner, MELTING)
+    assert learner.view['summary']['support'] == {'first': 'after_explanation', 'transfer': 'after_explanation',
+                                                  'practice': 'after_explanation', 'reason': 'after_explanation'}
+    assert all(record.answered_before_in_this_browser_session for record in _stored(learner).evidence)
+
+
+def test_answered_items_survive_a_lesson_switch_but_records_do_not():
+    learner = melting_numeric(Learner())   # guided and transfer answered
+    learner.start(FRACTIONS)
+    session = _stored(learner)
+    assert session.evidence == () and session.pending_hints == 0
+    melting = lessons.get(MELTING)
+    assert {(entry.item['id'], entry.item['version']) for entry in melting.items[:2]} <= session.answered_before
+    walk(learner, FRACTIONS, start=False)
+    walk(learner, MELTING)
+    assert learner.view['summary']['support']['transfer'] == 'after_explanation'
+
+
+def test_an_unanswered_transfer_does_not_count_as_answered_before():
+    learner = melting_transfer(Learner())
+    learner.start(MELTING)
+    walk(learner, MELTING, start=False)
+    assert learner.view['summary']['support']['transfer'] == 'fresh_unassisted'
+
+
+def test_reset_loses_the_answered_set_stated_residual_gap():
+    """Contract §4 residual gap: after reset the server cannot know; nothing is persisted."""
+    learner = walk(Learner(), MELTING)
+    response = learner.post('reset', {})
+    assert response.status_code == 200 and response.json() == {'reset': True}
+    assert not service._sessions
+    walk(learner, MELTING)
+    assert learner.view['summary']['support']['transfer'] == 'fresh_unassisted'
+
+
+def test_transfer_hides_the_card_refuses_hints_and_keeps_a_wrong_answer_fresh():
+    learner = melting_transfer(Learner())
+    question = learner.view['question']
+    assert question['hint_limit'] == 0 and not question['hint_allowed'] and question['hints'] == []
+    assert learner.view['source_available'] is False
+    error(learner.get('source'), 403, 'source_denied')
+    before = learner.state()
+    error(learner.post('action', learner.command('hint')), 409, 'invalid_action')
+    assert learner.state() == before and _stored(learner).pending_hints == 0
+    choice = wrong_choice(MELTING, M_TRANSFER)
+    learner.act('answer', choice=choice)
+    transfer = lessons.get(MELTING).items[M_TRANSFER]
+    label = next(option['text'] for option in transfer.item['options'] if option['id'] == f'choice.{choice}')
+    assert learner.view['feedback'] == {'correct': False, 'text': transfer.feedback[choice], 'chosen_label': label,
+                                        'answer_kind': 'choice', 'has_next': True}
+    assert learner.view['source_available'] is False
+    error(learner.get('source'), 403, 'source_denied')
+    record = _stored(learner).evidence[-1]
+    assert (record.phase, record.correct, record.support) == ('transfer', False, 'fresh_unassisted')
+
+
+def test_transfer_does_not_leak_before_it_starts():
+    transfer = lessons.get(MELTING).items[M_TRANSFER]
+    learner = Learner()
+    learner.get('lessons')
+    learner.start(MELTING)
+    learner.get('source')
+    learner.act('continue')
+    learner.act('hint')
+    learner.act('hint')
+    learner.act('answer', choice=correct_choice(MELTING, 0))
+    learner.state()
+    hidden = [transfer.item['prompt'], *(option['text'] for option in transfer.item['options']),
+              *transfer.feedback.values()]
+    for body in learner.bodies:
+        for text in hidden:
+            assert text not in body
+    learner.act('continue')
+    assert learner.view['question']['prompt'] == transfer.item['prompt']
+    assert not any(text in learner.bodies[-1] for text in transfer.feedback.values())
+
+
+def test_one_record_per_graded_answer_and_none_on_replay():
+    learner = Learner()
+    learner.start(MELTING)
+    learner.act('continue')
+    learner.act('hint')
+    assert _stored(learner).evidence == () and _stored(learner).pending_hints == 1
+    learner.act('answer', choice=correct_choice(MELTING, 0))
+    assert len(_stored(learner).evidence) == 1 and _stored(learner).pending_hints == 0
+    learner.act('continue')
+    answer = learner.act('answer', choice=correct_choice(MELTING, M_TRANSFER))
+    view, stored = learner.view, _stored(learner)
+    assert len(stored.evidence) == 2
+    assert learner.post('action', answer).json() == view
+    error(learner.post('action', {**answer, 'choice': wrong_choice(MELTING, M_TRANSFER)}), 409,
+          'conflicting_command')
+    assert _stored(learner).evidence == stored.evidence and learner.state() == view
+
+
+def test_stale_revision_and_action_cap_on_the_transfer(monkeypatch):
+    learner = melting_transfer(Learner())
+    before = learner.state()
+    held = learner.command('answer', choice=correct_choice(MELTING, M_TRANSFER), revision=before['revision'] - 1)
+    error(learner.post('action', held), 409, 'stale_revision')
+    assert learner.state() == before and len(_stored(learner).evidence) == 1
+    monkeypatch.setattr(service, 'MAX_ACTIONS', len(_stored(learner).receipts))
+    error(learner.post('action', learner.command('answer', choice=correct_choice(MELTING, M_TRANSFER))),
+          429, 'action_limit')
+    assert learner.state() == before and len(_stored(learner).evidence) == 1
+
+
+SUMMARY_FORBIDDEN = ('status', 'independent', 'evidence_class', 'review_due', 'evidence', 'uncertainty',
+                     'mastery', 'developing', 'exposed', 'ambiguous')
+
+
+@pytest.mark.parametrize('lesson_id', list(lessons.LESSONS))
+def test_summary_has_exactly_the_specified_keys_and_no_projection_fields(lesson_id):
+    from dataclasses import fields
+    from modules.learning.ledger import ConceptProjection
+    learner = walk(Learner(), lesson_id)
+    summary = learner.view['summary']
+    rows = summary_rows(lesson_id)
+    expected_rows = {FRACTIONS: ['first', 'practice'], MELTING: ['first', 'transfer', 'practice', 'reason']}
+    assert rows == expected_rows[lesson_id]
+    assert list(summary) == [*rows, 'note', 'support'] and list(summary['support']) == rows
+    assert all(list(summary[row]) == ['correct', 'assisted'] for row in rows)
+    text = json.dumps(summary, ensure_ascii=False)
+    for marker in SUMMARY_FORBIDDEN:
+        assert marker not in text, marker
+    for name in (field.name for field in fields(ConceptProjection)):
+        assert f'"{name}"' not in learner.bodies[-1], name
+
+
+def _flip_core_class(monkeypatch, mapping):
+    """Make the core report a misleading evidence_class on every new attempt event."""
+    original = service.step_session
+
+    def flipped(session, command, **kwargs):
+        result = original(session, command, **kwargs)
+        if result.emitted_event is None:
+            return result
+        event = replace(result.emitted_event, evidence_class=mapping[result.emitted_event.evidence_class])
+        core = replace(result.session, emitted_events=(*result.session.emitted_events[:-1], event))
+        return replace(result, session=core, emitted_event=event)
+
+    monkeypatch.setattr(service, 'step_session', flipped)
+
+
+@pytest.mark.parametrize('lesson_id', list(lessons.LESSONS))
+@pytest.mark.parametrize('hinted', [False, True])
+def test_summary_never_reads_the_core_evidence_class(monkeypatch, lesson_id, hinted):
+    """Every unhinted attempt is relabelled 'assisted' by the core; the summary must not change.
+
+    The reverse flip (a hinted attempt labelled 'independent') is refused by the ledger's own event validation,
+    so it fails closed; see the next test."""
+    hints = len(lessons.get(lesson_id).items[0].hints) if hinted else 0
+    honest = walk(Learner(), lesson_id, hints=hints).view['summary']
+    _flip_core_class(monkeypatch, {'independent': 'assisted', 'assisted': 'assisted'})
+    learner = walk(Learner(), lesson_id, hints=hints)
+    assert {event.evidence_class for event in _stored(learner).core.emitted_events} == {'assisted'}
+    assert learner.view['summary'] == honest
+    assert not all(row['assisted'] for row in honest.values() if type(row) is dict and 'assisted' in row)
+
+
+def test_core_labelling_a_hinted_attempt_independent_fails_closed(monkeypatch):
+    _flip_core_class(monkeypatch, {'independent': 'independent', 'assisted': 'independent'})
+    learner = _at_last_feedback_hinted(MELTING)
+    before = learner.state()
+    error(learner.post('action', learner.command('continue')), 503, 'service_unavailable')
+    assert learner.state() == before
+
+
+def _at_last_feedback_hinted(lesson_id):
+    lesson = lessons.get(lesson_id)
+    learner = Learner()
+    learner.start(lesson_id)
+    learner.act('continue')
+    learner.act('hint')
+    for index, entry in enumerate(lesson.items):
+        if entry.answer_kind == 'numeric':
+            learner.act('answer', value=_numeric_answer(entry, True))
+        else:
+            learner.act('answer', choice=correct_choice(lesson_id, index))
+        if index + 1 < len(lesson.items):
+            learner.act('continue')
+    return learner
+
+
+@pytest.mark.parametrize('misleading', ['exposed', 'ambiguous'])
+def test_core_exposed_or_ambiguous_class_fails_closed_without_a_record(monkeypatch, misleading):
+    learner = melting_transfer(Learner())
+    before, stored = learner.state(), _stored(learner)
+    _flip_core_class(monkeypatch, {'independent': misleading, 'assisted': misleading})
+    error(learner.post('action', learner.command('answer', choice=correct_choice(MELTING, M_TRANSFER))),
+          503, 'service_unavailable')
+    assert learner.state() == before and _stored(learner).evidence == stored.evidence
+
+
+@pytest.mark.parametrize('needs_review', [True, False])
+def test_pending_review_grade_fails_closed_without_a_record(monkeypatch, needs_review):
+    learner = melting_transfer(Learner())
+    before, stored = learner.state(), _stored(learner)
+    transfer = lessons.get(MELTING).items[M_TRANSFER]
+
+    def pending(item, rubric, submission, **kwargs):
+        return GradeDecision(outcome='pending_review', grader_id='choice.v1', item_id=item['id'],
+                             item_version=item['version'], rubric_id=rubric['id'], rubric_version=rubric['version'],
+                             needs_human_review=needs_review, reason_code='test_pending_review')
+
+    monkeypatch.setattr(state_machine, 'grade_submission', pending)
+    error(learner.post('action', learner.command('answer', choice=correct_choice(MELTING, M_TRANSFER))),
+          503, 'service_unavailable')
+    assert learner.state() == before
+    assert _stored(learner).evidence == stored.evidence and len(stored.evidence) == 1
+    assert transfer.item['id'] not in {record.item_id for record in _stored(learner).evidence}
+
+
+def test_pending_hints_disagreeing_with_the_event_fails_closed():
+    for bad in (1, -1):
+        learner = melting_transfer(Learner())
+        before = learner.state()
+        service._sessions[_cookie(learner)] = replace(_stored(learner), pending_hints=bad)
+        error(learner.post('action', learner.command('answer', choice=correct_choice(MELTING, M_TRANSFER))),
+              503, 'service_unavailable')
+        assert learner.state() == before and len(_stored(learner).evidence) == 1
+    learner = Learner()   # a hinted item whose service count is lost
+    learner.start(MELTING)
+    learner.act('continue')
+    learner.act('hint')
+    service._sessions[_cookie(learner)] = replace(_stored(learner), pending_hints=0)
+    error(learner.post('action', learner.command('answer', choice=correct_choice(MELTING, 0))),
+          503, 'service_unavailable')
+    assert _stored(learner).evidence == ()
+
+
+def _at_last_feedback(lesson_id):
+    """Answer every item, stop on the last feedback, before the summary."""
+    lesson = lessons.get(lesson_id)
+    learner = Learner()
+    learner.start(lesson_id)
+    learner.act('continue')
+    for index, entry in enumerate(lesson.items):
+        if entry.answer_kind == 'numeric':
+            learner.act('answer', value=_numeric_answer(entry, True))
+        else:
+            learner.act('answer', choice=correct_choice(lesson_id, index))
+        if index + 1 < len(lesson.items):
+            learner.act('continue')
+    assert learner.view['stage'] == 'feedback' and not learner.view['feedback']['has_next']
+    return learner
+
+
+def _tamper(evidence):
+    first, second = evidence[0], evidence[1]
+    return {
+        'shorter': evidence[:-1],
+        'longer': (*evidence, evidence[-1]),
+        'item_id': (replace(first, item_id=second.item_id), *evidence[1:]),
+        'item_version': (replace(first, item_version=first.item_version + 1), *evidence[1:]),
+        'hints_used': (replace(first, hints_used=first.hints_used + 1), *evidence[1:]),
+        'correct': (replace(first, correct=not first.correct), *evidence[1:]),
+        'answer_revealed': (replace(first, answer_revealed=True), *evidence[1:]),
+        'position': (replace(first, position=1), *evidence[1:]),
+        'phase': (replace(first, phase='practice'), *evidence[1:]),
+        'support': (replace(first, support='independent'), *evidence[1:]),
+        'fresh_with_source': (replace(first, support='fresh_unassisted', source_available_at_submit=True),
+                              *evidence[1:]),
+        'swapped': (second, first, *evidence[2:]),
+    }
+
+
+@pytest.mark.parametrize('lesson_id', list(lessons.LESSONS))
+@pytest.mark.parametrize('mutation', ['shorter', 'longer', 'item_id', 'item_version', 'hints_used', 'correct',
+                                      'answer_revealed', 'position', 'phase', 'support', 'fresh_with_source',
+                                      'swapped'])
+def test_summary_guard_fails_closed_when_records_disagree(lesson_id, mutation):
+    learner = _at_last_feedback(lesson_id)
+    before, stored = learner.state(), _stored(learner)
+    service._sessions[_cookie(learner)] = replace(stored, evidence=_tamper(stored.evidence)[mutation])
+    error(learner.post('action', learner.command('continue')), 503, 'service_unavailable')
+    assert learner.state() == before
+    service._sessions[_cookie(learner)] = stored
+    learner.act('continue')
+    assert learner.view['stage'] == 'summary'
+
+
+def test_summary_guard_refuses_an_unsupported_item_total():
+    """Events, records and projection all agree at one item; only the (2, 3, 4) total check can refuse."""
+    learner = Learner()
+    learner.start(FRACTIONS)
+    learner.act('continue')
+    learner.act('answer', choice=correct_choice(FRACTIONS, 0))
+    stored = _stored(learner)
+    service._sessions[_cookie(learner)] = replace(stored, lesson=replace(stored.lesson, items=stored.lesson.items[:1]))
+    before = learner.state()
+    error(learner.post('action', learner.command('continue')), 503, 'service_unavailable')
+    assert learner.state() == before
+
+
+def test_fresh_answer_with_the_card_available_fails_closed_at_submit(monkeypatch):
+    learner = melting_transfer(Learner())
+    stored = _stored(learner)
+    monkeypatch.setattr(service, '_source_allowed', lambda core: True)
+    error(learner.post('action', learner.command('answer', choice=correct_choice(MELTING, M_TRANSFER))),
+          503, 'service_unavailable')
+    assert _stored(learner).evidence == stored.evidence and _stored(learner).core == stored.core
+
+
+# --- AUTH-058 code review cycle 1: recomputed support, submit-time identity, totals from the registry ---
+
+def test_item_totals_come_from_the_registry_shapes():
+    assert service._ITEM_TOTALS == tuple(sorted({len(shape) for shape in lessons.PHASE_SHAPES})) == (2, 3, 4)
+
+
+def _tampered_summary_refused(learner, position, **changes):
+    before, stored = learner.state(), _stored(learner)
+    evidence = list(stored.evidence)
+    evidence[position] = replace(evidence[position], **changes)
+    service._sessions[_cookie(learner)] = replace(stored, evidence=tuple(evidence))
+    error(learner.post('action', learner.command('continue')), 503, 'service_unavailable')
+    assert learner.state() == before
+    service._sessions[_cookie(learner)] = stored
+    learner.act('continue')
+    assert learner.view['stage'] == 'summary'
+
+
+@pytest.mark.parametrize(('position', 'changes'), [
+    (M_PRACTICE, {'support': 'fresh_unassisted'}),                            # fresh on a taught item
+    (M_REASON, {'support': 'fresh_unassisted'}),
+    (M_TRANSFER, {'support': 'after_explanation'}),                           # transfer under-reported
+    (0, {'novelty': 'new_situation'}),                                        # novelty flipped
+    (M_TRANSFER, {'novelty': 'taught_situation'}),
+    (M_PRACTICE, {'prior_feedback_reveals_item_answer': False}),              # reveal flag flipped
+    (M_TRANSFER, {'prior_feedback_reveals_item_answer': True}),
+    (M_TRANSFER, {'answered_before_in_this_browser_session': True}),          # support no longer recomputes
+], ids=['fresh-practice', 'fresh-reason', 'transfer-demoted', 'novelty-guided', 'novelty-transfer',
+        'reveals-practice', 'reveals-transfer', 'answered-before'])
+def test_summary_recomputes_support_and_context_from_the_lesson(position, changes):
+    _tampered_summary_refused(_at_last_feedback(MELTING), position, **changes)
+
+
+def test_summary_refuses_after_explanation_on_a_hinted_record():
+    learner = _at_last_feedback_hinted(MELTING)
+    assert _stored(learner).evidence[0].hints_used == 1 and _stored(learner).evidence[0].support == 'hint'
+    _tampered_summary_refused(learner, 0, support='after_explanation')
+
+
+def test_decision_for_another_item_fails_closed_at_submit(monkeypatch):
+    """The grader names a different item than the one being answered: 503, nothing stored."""
+    learner = melting_transfer(Learner())
+    before, stored = learner.state(), _stored(learner)
+    other = lessons.get(MELTING).items[M_REASON].item
+    original = state_machine.grade_submission
+
+    def misnamed(item, rubric, submission, **kwargs):
+        return replace(original(item, rubric, submission, **kwargs), item_id=other['id'])
+
+    monkeypatch.setattr(state_machine, 'grade_submission', misnamed)
+    error(learner.post('action', learner.command('answer', choice=correct_choice(MELTING, M_TRANSFER))),
+          503, 'service_unavailable')
+    assert learner.state() == before and _stored(learner).evidence == stored.evidence
+    assert _stored(learner).core == stored.core
+
+
+def _wrap_submit(monkeypatch, change):
+    original = service.step_session
+
+    def wrapped(session, command, **kwargs):
+        result = original(session, command, **kwargs)
+        return result if result.grade_decision is None else change(result)
+
+    monkeypatch.setattr(service, 'step_session', wrapped)
+
+
+def test_event_disagreeing_with_its_decision_fails_closed_at_submit(monkeypatch):
+    """The event still names the answered item; only the returned decision names another one."""
+    learner = melting_transfer(Learner())
+    before, stored = learner.state(), _stored(learner)
+    reason_id = lessons.get(MELTING).items[M_REASON].item['id']
+    _wrap_submit(monkeypatch, lambda result: replace(
+        result, grade_decision=replace(result.grade_decision, item_id=reason_id)))
+    error(learner.post('action', learner.command('answer', choice=correct_choice(MELTING, M_TRANSFER))),
+          503, 'service_unavailable')
+    assert learner.state() == before and _stored(learner).evidence == stored.evidence
+
+
+def test_pending_review_outcome_alone_fails_closed_at_submit(monkeypatch):
+    """Isolates the service's own pending_review check: the decision says pending_review without needing human
+    review, while the core session, event and class look like an ordinary graded answer."""
+    learner = melting_transfer(Learner())
+    before, stored = learner.state(), _stored(learner)
+    _wrap_submit(monkeypatch, lambda result: replace(
+        result, grade_decision=replace(result.grade_decision, outcome='pending_review', needs_human_review=False)))
+    error(learner.post('action', learner.command('answer', choice=correct_choice(MELTING, M_TRANSFER))),
+          503, 'service_unavailable')
+    assert learner.state() == before and _stored(learner).evidence == stored.evidence

@@ -2,20 +2,20 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import logo from '../../public/brand/sebaverse-primary-color.svg';
 import { AlphaError, api } from './api';
-import type { Command, LessonSummary, Review, Source, View } from './api';
+import type { Command, LessonSummary, Review, Source, SummaryRow, View } from './api';
 import { copy } from './messages';
 
 type Operation =
   | { type: 'sync' | 'source' }
   | { type: 'start'; lesson: string }
-  | { type: 'reset'; to: 'intro' | 'picker' }
   | { type: 'action'; command: Command };
 type Intent =
   | { action: 'continue' | 'hint' }
   | { action: 'answer'; choice: string }
   | { action: 'answer'; value: string };
 type Failure = { message: string; retry?: Operation };
-type Phase = 'guided' | 'practice' | 'reason';
+type Phase = 'guided' | 'transfer' | 'practice' | 'reason';
+type Summary = Extract<View, { stage: 'summary' }>['summary'];
 
 const digits = new Intl.NumberFormat('ar-EG', { useGrouping: false });
 const notation = /([0-9٠-٩]+(?:\s*[+−=÷×/٫]\s*[0-9٠-٩]+)+)/g;
@@ -90,10 +90,39 @@ function stageLabel(view: View | null, chosen: LessonSummary | null) {
   if (view.stage === 'explanation') return copy.explanationStage;
   if (view.stage === 'question') {
     const { phase } = view.question;
-    return phase === 'guided' ? copy.guidedStage : phase === 'reason' ? copy.reasonStage : copy.practiceStage;
+    return phase === 'guided' ? copy.guidedStage : phase === 'transfer' ? copy.transferStage
+      : phase === 'reason' ? copy.reasonStage : copy.practiceStage;
   }
   if (view.stage === 'feedback') return copy.feedbackStage;
   return copy.summaryStage;
+}
+
+const rowTitles: Record<SummaryRow, string> = {
+  first: copy.firstAttempt,
+  transfer: copy.transferAttempt,
+  practice: copy.practiceAttempt,
+  reason: copy.reasonAttempt,
+};
+
+function Recap({ summary }: { summary: Summary }) {
+  // Rows follow the validated support map, which the client accepts only in server row order.
+  const rows = Object.keys(summary.support) as SummaryRow[];
+  return (
+    <dl className="alpha-recap">
+      {rows.map((row) => {
+        const attempt = summary[row];
+        const support = summary.support[row];
+        if (!attempt || !support) return null;
+        return (
+          <div key={row} {...{ [`data-alpha-${row}`]: '' }} data-assisted={attempt.assisted} data-correct={attempt.correct}
+            data-support={support}>
+            <dt>{row === 'practice' && summary.transfer ? copy.predictionAttempt : rowTitles[row]}</dt>
+            <dd><Outcome correct={attempt.correct} /><span data-alpha-support>{copy.support[support]}</span></dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
 }
 
 function failureFor(error: unknown, operation: Operation): Failure {
@@ -215,10 +244,6 @@ export function TeachingAlpha() {
           commit(response);
           break;
         }
-        case 'reset':
-          await api.reset(csrf.current);
-          leave(operation.to);
-          break;
       }
     } catch (error) {
       if (operation.type === 'source') {
@@ -252,7 +277,10 @@ export function TeachingAlpha() {
         if (chosen) void run({ type: 'start', lesson: chosen.id });
         break;
       case 'summary':
-        void run({ type: 'reset', to: 'intro' });
+        // AUTH-058 interface rule: return locally and keep the session cookie, so the next start carries the
+        // answered-items set forward. The server reset would forget it and make a repeated transfer look fresh.
+        setFailure(null);
+        leave('intro');
         break;
       case 'question':
         if (view.question.answer_kind === 'numeric') {
@@ -283,8 +311,8 @@ export function TeachingAlpha() {
     <button type="button" className="alpha-secondary" data-alpha-picker disabled={controlsLocked}
       onClick={() => {
         if (controlsLocked) return;
-        if (view) void run({ type: 'reset', to: 'picker' });
-        else { setFailure(null); leave('picker'); }
+        setFailure(null);
+        leave('picker');
       }}>
       {copy.backToLessons}
     </button>
@@ -382,22 +410,7 @@ export function TeachingAlpha() {
                 )}
                 {summary && (
                   <>
-                    <dl className="alpha-recap">
-                      <div data-alpha-first data-assisted={summary.first.assisted} data-correct={summary.first.correct}>
-                        <dt>{copy.firstAttempt}</dt>
-                        <dd><Outcome correct={summary.first.correct} /><span>{summary.first.assisted ? copy.assisted : copy.independent}</span></dd>
-                      </div>
-                      <div data-alpha-practice data-assisted={summary.practice.assisted} data-correct={summary.practice.correct}>
-                        <dt>{copy.practiceAttempt}</dt>
-                        <dd><Outcome correct={summary.practice.correct} /><span>{summary.practice.assisted ? copy.assisted : copy.independent}</span></dd>
-                      </div>
-                      {summary.reason && (
-                        <div data-alpha-reason data-assisted={summary.reason.assisted} data-correct={summary.reason.correct}>
-                          <dt>{copy.reasonAttempt}</dt>
-                          <dd><Outcome correct={summary.reason.correct} /><span>{summary.reason.assisted ? copy.assisted : copy.independent}</span></dd>
-                        </div>
-                      )}
-                    </dl>
+                    <Recap summary={summary} />
                     <p className="alpha-note">{summary.note}</p>
                   </>
                 )}

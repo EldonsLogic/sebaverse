@@ -1,4 +1,8 @@
-"""Compose the existing tutoring core for one allowlisted, synthetic lesson per browser session (AUTH-056, AUTH-057)."""
+"""Compose the existing tutoring core for one allowlisted, synthetic lesson per browser session (AUTH-056, AUTH-057).
+
+AUTH-058: every graded answer also appends one in-memory `AttemptEvidence` record. The learner summary is built only
+from those records; the core `evidence_class` is never read for anything the learner sees.
+"""
 
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timezone
@@ -43,6 +47,42 @@ class _Receipt:
     commands: tuple[TutorCommand, ...]
 
 
+SUPPORT_CATEGORIES = ('hint', 'after_explanation', 'fresh_unassisted')
+# Summary row name for each item phase (AUTH-058 §4).
+ROW_FOR_PHASE = {'guided': 'first', 'transfer': 'transfer', 'practice': 'practice', 'reason': 'reason'}
+_ITEM_TOTALS = tuple(sorted({len(shape) for shape in lessons.PHASE_SHAPES}))   # (2, 3, 4)
+
+
+@dataclass(frozen=True, slots=True)
+class AttemptEvidence:
+    """One graded answer as the alpha records it (AUTH-058 §4). In memory only; never persisted."""
+
+    position: int
+    phase: str
+    item_id: str
+    item_version: int
+    correct: bool
+    hints_used: int
+    answer_revealed: bool
+    prior_teaching: bool                          # always True: the explanation stage precedes item 1
+    prior_feedback_seen: bool                     # any corrective feedback shown earlier in this run
+    prior_feedback_reveals_item_answer: bool      # earlier feedback states or eliminates THIS item's answer
+    answered_before_in_this_browser_session: bool
+    source_available_at_submit: bool
+    novelty: str                                  # 'new_situation' | 'taught_situation'
+    support: str                                  # one of SUPPORT_CATEGORIES
+
+
+def support(novelty, hints_used, answer_revealed, prior_feedback_reveals_item_answer, answered_before):
+    """The founder's support rule (AUTH-058 §1, §4). The same whether the answer was right or wrong."""
+    if hints_used > 0:
+        return 'hint'
+    if (novelty == 'new_situation' and answer_revealed is False and prior_feedback_reveals_item_answer is False
+            and answered_before is False):
+        return 'fresh_unassisted'
+    return 'after_explanation'
+
+
 @dataclass(frozen=True, slots=True)
 class _Session:
     lesson: lessons.Lesson
@@ -51,6 +91,9 @@ class _Session:
     revision: int
     last_answer: tuple[str, str] | None = None   # (feedback key, chosen label) of the last graded answer
     receipts: dict[str, _Receipt] = field(default_factory=dict)
+    evidence: tuple[AttemptEvidence, ...] = ()
+    pending_hints: int = 0                        # hints granted on the current item, counted by the service
+    answered_before: frozenset[tuple[str, int]] = frozenset()   # (item_id, version) answered in this browser session
 
 
 _sessions: dict[str, _Session] = {}
@@ -157,9 +200,40 @@ def _hint_allowed(core, entry):
     return core.state in ('practice', 'guided') and not core.emitted_events and core.active_attempt_hints < len(entry.hints)
 
 
+def _expected_context(entry, position):
+    """(novelty, prior_feedback_reveals_item_answer) for an item at a lesson position (AUTH-058 §4).
+
+    The transfer's False is a content claim backed by the sequence test and the content review; for every other
+    later item True is a conservative over-approximation."""
+    novelty = 'new_situation' if entry.phase == 'transfer' else 'taught_situation'
+    return novelty, position >= 1 and entry.phase != 'transfer'
+
+
+def _record_matches(record, event, position, entry):
+    """A record must agree with its core event and lesson position, and its support must recompute from them;
+    otherwise the summary fails closed."""
+    if type(record) is not AttemptEvidence:
+        return False
+    novelty, reveals = _expected_context(entry, position)
+    return (
+        record.position == position and record.phase == entry.phase
+        and record.novelty == novelty and record.prior_feedback_reveals_item_answer is reveals
+        and record.support == support(novelty, record.hints_used, False, reveals,
+                                      record.answered_before_in_this_browser_session)
+        and (record.item_id, record.item_version) == (event.item_id, event.item_version)
+        == (entry.item['id'], entry.item['version'])
+        and record.hints_used == event.hints_used and record.correct is (event.outcome == 'correct')
+        and record.answer_revealed is False and event.answer_revealed is False
+        and event.evidence_class not in ('exposed', 'ambiguous')
+        and record.support in SUPPORT_CATEGORIES
+        and not (record.support == 'fresh_unassisted' and record.source_available_at_submit)
+    )
+
+
 def _summary(session, scope):
     core = session.core
     events = core.emitted_events
+    evidence = session.evidence
     try:
         projection = project_objective_mastery(
             events, scope=LedgerScope(**asdict(scope)),
@@ -167,20 +241,22 @@ def _summary(session, scope):
         )
     except LedgerError:
         raise AlphaError('service_unavailable', 503) from None
-    total = len(session.lesson.items)
+    items = session.lesson.items
+    total = len(items)
+    # The projection is an integrity count only (AUTH-058 §4); none of its fields reach the learner.
     if (
-        total not in (2, 3) or len(events) != total or projection.applied_event_count != total
+        total not in _ITEM_TOTALS or len(events) != total or len(evidence) != total
+        or projection.applied_event_count != total
         or projection.independent_count + projection.assisted_count != total
+        or not all(_record_matches(record, event, position, entry)
+                   for position, (record, event, entry) in enumerate(zip(evidence, events, items)))
     ):
         raise AlphaError('service_unavailable', 503)
-
-    def attempt(event):
-        return {'correct': event.outcome == 'correct', 'assisted': event.evidence_class == 'assisted'}
-
-    summary = {'first': attempt(events[0]), 'practice': attempt(events[1])}
-    if total == 3:
-        summary['reason'] = attempt(events[2])
+    rows = [ROW_FOR_PHASE[record.phase] for record in evidence]
+    summary = {row: {'correct': record.correct, 'assisted': record.hints_used > 0}
+               for row, record in zip(rows, evidence)}
     summary['note'] = session.lesson.summary_note
+    summary['support'] = {row: record.support for row, record in zip(rows, evidence)}
     return summary
 
 
@@ -251,13 +327,17 @@ def start(old_cookie, lesson_id):
         lesson = lessons.get(lesson_id)
         if lesson is None:
             raise AlphaError('invalid_request', 400)
+        answered_before = frozenset()
         if previous is not None:
             _checked_scope(previous)
+            # In memory only, never persisted: a restart in this browser session is not a fresh attempt.
+            answered_before = previous.answered_before | {
+                (record.item_id, record.item_version) for record in previous.evidence}
         now = _utc_now()
         session_id = f'alpha.{token_hex(16)}'
         core = create_session(session_id=session_id, scope=_scope(session_id, lesson), objective_id=lesson.objective_id,
                               objective_version=lesson.objective_version)
-        session = _Session(lesson, core, started + _SESSION_TTL, _next_revision)
+        session = _Session(lesson, core, started + _SESSION_TTL, _next_revision, answered_before=answered_before)
         scope = _checked_scope(session)
         core = _step(lesson, core, _command(core, scope, now, 'check_access'), scope).session
         core = _step(lesson, core, _command(core, scope, now, 'select_explain', query=lesson.query), scope).session
@@ -319,9 +399,35 @@ def _answer_label(entry, choice, value, decision):
     return key, value.strip()
 
 
+def _attempt_evidence(session, entry, position, source_available, result):
+    """Build the record for one graded answer from this submit's core event and grade decision (AUTH-058 §4)."""
+    event, decision = result.emitted_event, result.grade_decision
+    if (
+        event.hints_used != session.pending_hints or event.answer_revealed is not False
+        or (event.item_id, event.item_version) != (decision.item_id, decision.item_version)
+        or (event.item_id, event.item_version) != (entry.item['id'], entry.item['version'])
+        or event.evidence_class in ('exposed', 'ambiguous') or decision.outcome == 'pending_review'
+    ):
+        raise AlphaError('service_unavailable', 503)
+    novelty, reveals = _expected_context(entry, position)
+    answered = (event.item_id, event.item_version) in session.answered_before
+    category = support(novelty, event.hints_used, event.answer_revealed, reveals, answered)
+    if category == 'fresh_unassisted' and source_available:
+        raise AlphaError('service_unavailable', 503)
+    return AttemptEvidence(
+        position=position, phase=entry.phase, item_id=event.item_id, item_version=event.item_version,
+        correct=decision.outcome == 'correct', hints_used=event.hints_used, answer_revealed=event.answer_revealed,
+        prior_teaching=True, prior_feedback_seen=position >= 1, prior_feedback_reveals_item_answer=reveals,
+        answered_before_in_this_browser_session=answered, source_available_at_submit=source_available,
+        novelty=novelty, support=category,
+    )
+
+
 def _advance(session, scope, now, action, choice, value):
+    """Apply one learner action; return the session fields to replace. Nothing is stored if this raises."""
     core, lesson = session.core, session.lesson
     commands = []
+    evidence, pending_hints = session.evidence, session.pending_hints
 
     def apply(kind, **fields):
         nonlocal core
@@ -334,26 +440,33 @@ def _advance(session, scope, now, action, choice, value):
     last_answer = None
     if action == 'continue' and core.state == 'explain':
         apply('start_practice', item=lesson.items[0].item)
+        pending_hints = 0
     elif action == 'continue' and core.state == 'reflect':
         if len(core.emitted_events) < len(lesson.items):
             apply('reflect_next', target_state='select')
             apply('start_practice', item=lesson.items[len(core.emitted_events)].item)
+            pending_hints = 0
         else:
             apply('reflect_next', target_state='schedule')
             apply('finish_session')
     elif action == 'hint' and _hint_allowed(core, lesson.items[0]):
         apply('request_hint')
+        pending_hints += 1
     elif action == 'answer' and core.state in ('practice', 'guided'):
         entry = _current_item(lesson, core)
+        position = len(core.emitted_events)
+        source_available = _source_allowed(core)   # read before the submit rebinds core
         submission = _graded_submission(entry, choice, value)
         result = apply('submit_answer', item=entry.item, rubric=entry.rubric, submission=submission)
         decision = result.grade_decision
         if decision is None or result.emitted_event is None or decision.needs_human_review:
             raise AlphaError('service_unavailable', 503)
+        evidence = (*evidence, _attempt_evidence(session, entry, position, source_available, result))
+        pending_hints = 0
         last_answer = _answer_label(entry, choice, value, decision)
     else:
         raise AlphaError('invalid_action', 409)
-    return core, last_answer, tuple(commands)
+    return {'core': core, 'last_answer': last_answer, 'evidence': evidence, 'pending_hints': pending_hints}, tuple(commands)
 
 
 def act(cookie, revision, command_id, action, choice, value=None):
@@ -373,10 +486,9 @@ def act(cookie, revision, command_id, action, choice, value=None):
             raise AlphaError('stale_revision', 409)
         if len(session.receipts) >= MAX_ACTIONS:
             raise AlphaError('action_limit', 429)
-        core, last_answer, commands = _advance(session, scope, now, action, choice, value)
+        fields, commands = _advance(session, scope, now, action, choice, value)
         receipt = _Receipt(revision, action, choice, value, commands)
-        updated = replace(session, core=core, last_answer=last_answer, revision=revision + 1,
-                          receipts={**session.receipts, command_id: receipt})
+        updated = replace(session, **fields, revision=revision + 1, receipts={**session.receipts, command_id: receipt})
         view = _view(updated, scope, now)
         _sessions[cookie] = updated
         return view

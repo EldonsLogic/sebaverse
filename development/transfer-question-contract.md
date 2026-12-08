@@ -100,7 +100,15 @@ flags. The founder requires that a misleading core label never becomes authorita
   - `answered_before_in_this_browser_session`: when `start()` replaces an existing session, it carries over an in-memory
     frozenset of the `(item_id, version)` pairs already answered. The field is True if this item is in that set.
     - This is not persisted, so it is not saved progress.
-    - **Residual gap:** after `reset`, in a new tab or in another browser, the server cannot know.
+    - **Interface rule (found by the browser-checks agent):** "ابدأ من جديد" on the summary and "ارجع لقائمة الدروس"
+      return to the intro or picker **locally** and keep the cookie; they no longer call the server `reset`. The next
+      `start` replaces the live session, which carries the set forward. Otherwise a learner restarting melting in the
+      interface would get `fresh_unassisted` again after seeing the transfer answer.
+    - The `reset` endpoint is unchanged and still deletes the session.
+    - **Side effect (accepted, recorded):** a page reload after either button shows the previous step or summary again,
+      because the in-memory session lives until the next `start` or its 30-minute expiry. Nothing is saved.
+    - **Residual gap:** after an explicit API `reset`, a session expiry (30 minutes), a new tab or another browser, the
+      server cannot know.
   - `source_available_at_submit`: `_source_allowed(core)` read before the submit. It is False on the transfer.
   - `prior_teaching`: True.
 - **The rule** is a pure function
@@ -139,7 +147,8 @@ flags. The founder requires that a misleading core label never becomes authorita
     `evidence_class` or `review_due`.
 - **Lifecycle:**
   - Replay of an applied command appends nothing.
-  - Lesson switching replaces the session and its records, but keeps the answered-items set.
+  - Lesson switching and the interface's restart or back buttons replace the session and its records, but keep the
+    answered-items set.
   - Stale revisions and the action cap are unchanged.
 - **HTTP (additive):**
   - `summary` keeps its row objects `{correct, assisted}`.

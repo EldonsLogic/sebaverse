@@ -1,4 +1,4 @@
-"""Melting lesson for the local teaching alpha (AUTH-056, v2 under AUTH-057): original authored science content."""
+"""Melting lesson for the local teaching alpha (AUTH-056; v2 AUTH-057; v3 AUTH-058): original authored science content."""
 
 from hashlib import sha256
 
@@ -6,7 +6,7 @@ from .types import Lesson, LessonItem, Review, Reviewer, frozen
 
 
 LESSON_ID = 'melting-mass'
-VERSION = 2
+VERSION = 3
 EDITION_ID = 'edition.alpha-melting'
 OBJECTIVE_ID = 'objective.alpha-melting'
 LESSON_TITLE = 'التلج لما يسيح'
@@ -22,9 +22,11 @@ HINTS = (
     'بص على المادة قبل وبعد: التلج كان معمول من إيه؟ والسائل اللي في الكوباية معمول من إيه؟',
     'لو حطّينا السائل ده في الفريزر، هيرجع زي ما كان؟ فكّر التغيير ده عمل مادة جديدة ولا لأ.',
 )
-SUMMARY_NOTE = 'ده ملخّص المحاولات التلاتة في التجربة. المحاولات دي ما تقيسش الإتقان ولا بتتحفظ بعد انتهاء الجلسة.'
+SUMMARY_NOTE = ('ده ملخّص المحاولات الأربعة في التجربة. كل الأسئلة جت بعد الشرح. سؤال "الموقف الجديد" بس هو اللي كان بيطلب '
+                'تطبيق الفكرة في موقف مختلف عن الشرح من غير تلميح، وإجابة واحدة مش مقياس للتعلّم. '
+                'المحاولات دي ما تقيسش الإتقان ولا بتتحفظ بعد انتهاء الجلسة.')
 
-_REVIEW_REF = 'review.auth-057-melting-ai'
+_REVIEW_REF = 'review.auth-058-melting-ai'
 _AUDIENCE = {'type': 'shared_fixture', 'tenant_id': None, 'learner_id': None}
 _MATERIAL_ID = 'material.alpha-melting'
 _RIGHTS_ID = 'rights.alpha-melting'
@@ -61,6 +63,17 @@ ITEMS = {
     'guided': _item('guided', 'حطّينا مكعب تلج في كوباية، وساح وبقى مية. التلج وهو بيسيح ده تغيّر فيزيائي ولا كيميائي؟',
                     ('تغيّر فيزيائي', 'تغيّر كيميائي', 'ولا ده ولا ده، التلج بيختفي'),
                     'choice.v1', {'correct_option': 'choice.a'}),
+    # AUTH-058 transfer: a chemical change (rusting) in a sealed rigid jar with air in it, asked before any feedback
+    # states mass conservation. The prompt states the founder's assumptions: same scale throughout, sealed so nothing
+    # enters or leaves, accurate scale. It does not say where the oxygen comes from (that would pre-answer option a).
+    # Options are numeric predictions without the card's phrase for "unchanged".
+    'transfer': _item('transfer', 'حطّينا مسمار حديد مبلول جوّه برطمان إزاز تخين فيه هوا، وقفلناه بغطاه كويس، فمفيش '
+                                  'أي حاجة تقدر تدخل البرطمان أو تطلع منه، ولا حتى هوا. حطّينا البرطمان على ميزان وكان '
+                                  'بيقرا ٣٥٠ جرام، وسبناه على نفس الميزان طول الوقت بكل اللي جوّاه، من غير ما نشيل منه '
+                                  'أو نزوّد عليه حاجة. بعد أسبوع المسمار صدّي. اعتبر إن الميزان دقيق ومفيش أي خطأ في '
+                                  'القياس. الميزان هيقرا كام دلوقتي؟',
+                      ('أكتر من ٣٥٠ جرام', 'أقل من ٣٥٠ جرام', '٣٥٠ جرام بالظبط'),
+                      'choice.v1', {'correct_option': 'choice.c'}),
     # Prediction: needs conservation and a subtraction; the prompt never states the expected number.
     'practice': _item('practice', 'عندنا برطمان فاضي بغطاه، كتلته ١٨٠ جرام. حطّينا فيه تلج وقفلناه كويس، '
                                   'فبقت كتلة البرطمان والتلج مع بعض ٢٣٠ جرام. سبنا البرطمان مقفول لحد ما التلج كله ساح. '
@@ -74,6 +87,17 @@ ITEMS = {
 }
 
 FEEDBACK = {
+    'transfer': {
+        'a': 'الصدا فعلًا أتقل من الحديد اللي اتكوّن منه، لأن الحديد اتحد مع أكسجين ومية. بس الأكسجين والمية دول كانوا '
+             'جوّه البرطمان من الأول، وكتلتهم كانت محسوبة في الـ٣٥٠ جرام. الصدا ما جابش كتلة من برّه. '
+             'الخطوة الجاية: احسب كتلة كل اللي جوّه البرطمان المقفول قبل وبعد، مش المسمار لوحده.',
+        'b': 'ممكن يبان إن الحديد بيتآكل، أو إن قشر الصدا بيقع، أو إن فيه غاز بيروح، فالكتلة تقل. بس القشر اللي بيقع '
+             'بيفضل جوّه البرطمان على نفس الميزان، والبرطمان مقفول فمفيش غاز ولا أي حاجة طلعت منه. '
+             'الخطوة الجاية: احسب كتلة كل اللي جوّه البرطمان المقفول مع بعض: المسمار والصدا والمية والهوا.',
+        'c': 'مظبوط. إن المسمار يصدّي ده تغيّر كيميائي اتكوّنت فيه مادة جديدة، بس البرطمان مقفول فمفيش مادة دخلت '
+             'ولا خرجت. الأكسجين اللي اتحد مع الحديد وكوّن الصدا (الصدأ) كان جوّه من الأول، فالكتلة الكلية على '
+             'الميزان فضلت ٣٥٠ جرام.',
+    },
     'guided': {
         'a': 'التلج والمية نفس المادة، اللي اتغيّر هو الحالة بس، من صلب لسائل. مفيش مادة جديدة اتكوّنت، '
              'فده تغيّر فيزيائي.',
@@ -108,12 +132,13 @@ BUNDLE = {
                 target_language=None, representations=['text'], graders=['choice.v1', 'numeric.v1'],
                 strategies=['worked-example', 'guided-step', 'independent-practice'],
                 evidence_policy='evidence.proposed-v1', retrieval_policy='retrieval.scoped-v1', allowed_tools=['none']),
-        _record('rights', _RIGHTS_ID, source_ref='urn:sebaverse:authored-fixture:alpha-melting:2',
+        _record('rights', _RIGHTS_ID, source_ref='urn:sebaverse:authored-fixture:alpha-melting:3',
                 owner_ref='project.authored-fixtures', artifact_sha256=_DIGEST, acquisition_date='2026-12-07',
                 permission_basis='Original project-authored fixture for the local teaching alpha under U37.',
                 permissions={'process': True, 'display': True, 'derivatives': True, 'redistribute': False, 'train': False},
                 expires_at='2028-12-07T00:00:00Z', territory=['synthetic-loopback-only'],
-                restrictions='Scope is the AUTH-056 local demonstration, revised to v2 under AUTH-057. No official curriculum or real learner data.'),
+                restrictions='Scope is the AUTH-056 local demonstration, revised to v2 under AUTH-057 and v3 under AUTH-058. '
+                             'No official curriculum or real learner data.'),
         _record('material', _MATERIAL_ID, rights=_ref(_RIGHTS_ID), content=SOURCE_TEXT, sha256=_DIGEST,
                 media_type='text/plain', anchors=[_ANCHOR]),
         _record('collection', _COLLECTION_ID, materials=[_ref(_MATERIAL_ID)]),
@@ -125,7 +150,7 @@ BUNDLE = {
         _record('objective', OBJECTIVE_ID, edition=_ref(EDITION_ID),
                 description='نعرف إن التلج لما يسيح ده تغيّر فيزيائي، وإن الكتلة بتفضل ثابتة في وعاء مقفول.',
                 source={**_ref(_MATERIAL_ID), 'anchor': _ANCHOR}),
-        *ITEMS['guided'], *ITEMS['practice'], *ITEMS['reason'],
+        *ITEMS['guided'], *ITEMS['transfer'], *ITEMS['practice'], *ITEMS['reason'],
     ],
 }
 
@@ -136,21 +161,22 @@ LESSON = Lesson(
     title=LESSON_TITLE,
     summary='نشوف التلج وهو بيسيح، ونعرف إيه اللي بيتغيّر وإيه اللي بيفضل زي ما هو.',
     intro_title='التلج لما يسيح',
-    intro_body='اقرا الشرح، جرّب سؤال مع تلميحات لو احتجتها، وبعدين توقّع رقم لوحدك، وفي الآخر اختار التفسير '
-               'اللي يوضّح توقّعك. هي تلات محاولات للتجربة بس.',
+    intro_body='اقرا الشرح، جرّب سؤال مع تلميحات لو احتجتها، وبعدين جاوب سؤال في موقف جديد من غير تلميحات، '
+               'وبعده توقّع رقم، وفي الآخر اختار التفسير اللي يوضّح توقّعك. هي أربع محاولات للتجربة بس.',
     art=None,
     review=Review(
         status='demonstration-reviewed',
         reviewers=(
             Reviewer(name='claude-opus-5-5 (fresh read-only review agent; AI)', kind='ai',
-                     scope='Melting v2: science correctness, prediction and reason items, give-away check, feedback, '
-                           'Egyptian-Arabic wording (AI language check only; not a native-speaker or educator review)',
-                     date='2026-12-07',
-                     receipt='development/evidence/alpha-refinements-2026-12-07/melting-v2-content-review.md'),
+                     scope='Melting v3: rusting transfer question science and stated assumptions, full learner-visible '
+                           'sequence before the transfer (reveal or elimination), support-label and note honesty, '
+                           'feedback (AI only; not a native-speaker or educator review)',
+                     date='2026-12-08',
+                     receipt='development/evidence/transfer-question-2026-12-08/melting-v3-content-review.md'),
         ),
         educator_reviewed=False,
         native_speaker_reviewed=False,
-        content_sha256='1f7fe8ff58e888d99f3aba6abbda8a3b1fbc2aa1a2445d851a3e61a6d0f40cd3',
+        content_sha256='e47fb29a40b203e8207fd67e6c1fe8aaf931c4aecd0623ed5fb8539ebd2de5be',
     ),
     edition_id=EDITION_ID,
     objective_id=OBJECTIVE_ID,
@@ -161,6 +187,8 @@ LESSON = Lesson(
     items=(
         LessonItem(phase='guided', title='نفكّر خطوة خطوة', item=ITEMS['guided'][0], rubric=ITEMS['guided'][1],
                    answer_kind='choice', hints=HINTS, feedback=frozen(FEEDBACK['guided'])),
+        LessonItem(phase='transfer', title='سؤال في موقف جديد', item=ITEMS['transfer'][0],
+                   rubric=ITEMS['transfer'][1], answer_kind='choice', hints=(), feedback=frozen(FEEDBACK['transfer'])),
         LessonItem(phase='practice', title='توقّع من غير تلميح', item=ITEMS['practice'][0],
                    rubric=ITEMS['practice'][1], answer_kind='numeric', hints=(),
                    feedback=frozen(FEEDBACK['practice']), input_label='الكتلة بالجرام (رقم بس)'),
