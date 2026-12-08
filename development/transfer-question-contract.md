@@ -28,7 +28,7 @@ This contract supersedes, without editing them, the summary rules in `connected-
 |---|---|---|
 | `hint` | بتلميح | a hint was used |
 | `after_explanation` | من غير تلميح، بعد شرح أو تصحيح لنفس الفكرة | no hint, but after teaching or correction on the same idea |
-| `fresh_unassisted` | موقف جديد، من غير تلميح | a new situation and no hint. It says nothing about "no explanation"; the note states that every question came after the explanation |
+| `fresh_unassisted` | موقف جديد بعد الشرح، من غير تلميح (reviewer suggestion; content review decides) | a new situation and no hint. It says nothing about "no explanation"; the note states that every question came after the explanation |
 
 - **Summary note** (melting, new text in content):
   - every question came after the explanation;
@@ -61,54 +61,93 @@ This contract supersedes, without editing them, the summary rules in `connected-
 - **Card sentence:** the content agent may broaden the card's closed-container sentence (far transfer) only if the
   content review asks for it; that is then covered by the new digest.
 
-## 4. AMENDMENT (needs review before implementing): explicit alpha evidence record
+## 4. AMENDMENT: explicit alpha evidence record (AI-reviewed, corrections applied)
+**Review:** claude-opus-5-5, read-only, ACCEPT WITH CORRECTIONS (4 blocking, 5 non-blocking). All are applied below;
+this is a design correction before implementation, not a correction cycle.
+
 **Problem.** The core state machine classes unhinted practice attempts as `independent`
 (`backend/modules/tutoring/state_machine.py`). The current alpha summary reads `evidence_class` for its `assisted`
 flags. The founder requires that a misleading core label never becomes authoritative learning evidence.
 
 **Design (service layer only; `backend/modules/**` untouched).**
 - **Record.** After every graded answer, the service appends one immutable `AttemptEvidence` to the in-memory
-  `_Session`. It is never persisted and never sent to anything but the summary:
+  `_Session`. It is never persisted and is used only to build the summary:
   ```
   AttemptEvidence(position, phase, item_id, item_version, correct: bool,
                   hints_used: int, answer_revealed: bool,
-                  prior_teaching: bool,              # explanation card shown before any item: always True in the alpha
-                  prior_feedback_on_idea: bool,      # earlier corrective feedback in this session covered the same idea/procedure
+                  prior_teaching: bool,                       # always True: the explanation stage precedes item 1
+                  prior_feedback_seen: bool,                  # any corrective feedback shown earlier in this run
+                  prior_feedback_reveals_item_answer: bool,   # earlier feedback states or eliminates THIS item's answer
+                  answered_before_in_this_browser_session: bool,
+                  source_available_at_submit: bool,
                   novelty: 'new_situation' | 'taught_situation',
                   support: 'hint' | 'after_explanation' | 'fresh_unassisted')
   ```
-- **Where each field comes from:**
-  - `hints_used`, `answer_revealed` and `correct`: the core attempt event and grade decision for **this** submit, read
-    once at the moment of submission.
+- **Where each field comes from** (built inside `_advance` from `result.emitted_event` and `result.grade_decision`,
+  returned with `core` and stored in the same `replace()`):
+  - `hints_used`, `answer_revealed`, `correct`: this submit's core event and grade decision.
+    - `answer_revealed` is **always False in the alpha**: the core sets it only through `reveal_worked_answer`, which the
+      alpha never sends. The service asserts `event.answer_revealed is False`.
+    - "No answer-revealing feedback for that item" holds by the flow: feedback is shown only after the single submit, and
+      each item is answered once per run.
   - `novelty`: `new_situation` iff the item phase is `transfer`; otherwise `taught_situation`.
-  - `prior_feedback_on_idea`: `False` for position 0 and for the `transfer` item, whose placement is enforced by the
-    registry and whose content is verified by the §6 sequence test and content review. `True` for every other item at
-    position 1 or later. Fractions item 2 is `True`.
-  - `prior_teaching`: `True` (the explanation stage always precedes item 1).
-- **The rule** is a pure function `support(novelty, hints_used, answer_revealed, prior_feedback_on_idea)`:
+  - `prior_feedback_seen`: by position. True at position 1 or later, **including the transfer**, because item 1's
+    feedback teaches conservation for melting. This preserves that exposure in the record.
+  - `prior_feedback_reveals_item_answer`: True at position 1 or later, except for phase `transfer`, where it is False.
+    - For the transfer this is a **content claim**, backed by the §6 sequence test and the content review.
+    - Deriving it from position is a conservative over-approximation for every other item. Only a `transfer` item, which
+      the registry allows at index 1 only, can carry False at position 1 or later.
+  - `answered_before_in_this_browser_session`: when `start()` replaces an existing session, it carries over an in-memory
+    frozenset of the `(item_id, version)` pairs already answered. The field is True if this item is in that set.
+    - This is not persisted, so it is not saved progress.
+    - **Residual gap:** after `reset`, in a new tab or in another browser, the server cannot know.
+  - `source_available_at_submit`: `_source_allowed(core)` read before the submit. It is False on the transfer.
+  - `prior_teaching`: True.
+- **The rule** is a pure function
+  `support(novelty, hints_used, answer_revealed, prior_feedback_reveals_item_answer, answered_before)`:
   1. `hint` if `hints_used > 0`.
-  2. Otherwise `fresh_unassisted` iff `novelty == 'new_situation'` and `answer_revealed` is false and
-     `prior_feedback_on_idea` is false.
+  2. Otherwise `fresh_unassisted` iff all of these hold:
+     - `novelty == 'new_situation'`;
+     - `answer_revealed` is false;
+     - `prior_feedback_reveals_item_answer` is false;
+     - `answered_before` is false.
   3. Otherwise `after_explanation`.
+  - `fresh_unassisted` is the same whether the answer is right or wrong.
+- **Alpha hint count.** `_Session.pending_hints` is incremented only when `apply('request_hint')` succeeds in
+  `_advance`, and is reset at `start_practice` and after each submit.
 - **Authority:**
   - The summary rows, their `assisted` flags (`hints_used > 0`) and the `support` map are derived **only** from
     `AttemptEvidence`.
   - The core `evidence_class` is **not read** for anything the learner sees.
-  - The existing ledger projection call stays as an **integrity count check only**: events == items == evidence
-    records. A mismatch fails closed with 503. Its classes are not displayed or used.
-- **Consistency guard:** if the core event's `hints_used` or `answer_revealed` ever disagrees with the alpha's own
-  count for that attempt, or if a core class is `exposed` or `ambiguous`, the summary fails closed (503).
+  - The ledger projection call stays as an **integrity count check only**.
+- **Consistency guard** (summary fails closed with 503):
+  - `pending_hints` differs from `event.hints_used` at submit;
+  - the record's `item_id` or `item_version` differs from the event's;
+  - `answer_revealed` is True;
+  - a `fresh_unassisted` record has `source_available_at_submit` True;
+  - `len(evidence) != len(events)`, or the projection's `applied_event_count` differs;
+  - the item total is not in `(2, 3, 4)` (`service.py`'s total check changes from `(2, 3)`);
+  - a core class is `exposed` or `ambiguous`.
+  - **Registry:** a lesson's items must have distinct `(id, version)`, so `exposed` cannot arise from reuse. This fails at
+    load time.
+- **Stated limitation (record in the evidence README):**
+  - The core `project_objective_mastery` still counts unhinted transfer, prediction and reason attempts as
+    `independent`, and derives a transient status from them (e.g. `developing`, `independent_count`, `review_due_at`).
+  - That is an in-memory integrity check only. It is never shown, persisted or treated as evidence, and must not be
+    reused outside this alpha.
+  - A test asserts that the summary JSON has exactly the specified keys and contains no `status`, `independent`,
+    `evidence_class` or `review_due`.
 - **Lifecycle:**
   - Replay of an applied command appends nothing.
-  - Lesson switching replaces the session, and with it the records.
+  - Lesson switching replaces the session and its records, but keeps the answered-items set.
   - Stale revisions and the action cap are unchanged.
 - **HTTP (additive):**
-  - `summary` keeps its row objects `{correct, assisted}`. The `assisted` value is unchanged for every existing path,
-    because no path yields core-`assisted` without hints.
-  - It adds the `transfer` row (melting) and `support: {<row>: category}`.
+  - `summary` keeps its row objects `{correct, assisted}`.
+  - `assisted = hints_used > 0` equals the core `assisted` on every reachable path.
+  - It adds the `transfer` row (melting) and `support: {<row>: category}`, with `support` keys in row order.
   - Key order: fractions `first, practice, note, support`; melting `first, transfer, practice, reason, note, support`.
-- **What it does not do:** no new endpoint, no persistence, no scoring, and nothing exposes the evidence records beyond
-  the summary fields above.
+- **What it does not do:** no new endpoint, no persistence, no scoring, and nothing exposes the records beyond these
+  summary fields.
 
 ## 5. Ownership (disjoint)
 | Owner | Files |
@@ -139,7 +178,15 @@ and start no servers.
     non-melting change, or the correct option's text or key phrase.
   - It asserts that none states or implies an ordering of masses (more or less) for rusting.
   - The content reviewer separately reads the full captured sequence for elimination by meaning.
-- **`support()`:** unit tests for every branch and every negative: hint, revealed, prior feedback, taught situation.
+- **`support()`:** an exhaustive table over every input combination.
+- **No other item is fresh:** across all lessons, no item at position 1 or later other than the transfer is ever
+  `fresh_unassisted`.
+- **Restart:** restarting the same lesson makes the transfer `after_explanation` on the second run.
+- **Transfer specifics:** a hint request on the transfer gets 409; a wrong transfer answer is still `fresh_unassisted`.
+- **Guard mutations:** evidence shorter or longer than the events; a mismatched `item_id`; `pending_hints` disagreeing
+  with the event. Also, a monkeypatched `pending_review` grade gives 503 with no record stored.
+- **Projection fields absent:** none of the projection fields appear in the response.
+- **Frontend:** the validator rejects an unknown `support` value, and a `transfer` row for fractions.
 - **AttemptEvidence:**
   - one record per graded answer;
   - none on a replay;
