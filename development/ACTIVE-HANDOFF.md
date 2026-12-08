@@ -190,3 +190,33 @@ Restart snapshot. Historical checkpoints are in Git history and `development/evi
   - **Limits:** 1 engineering day; correction cycles content 0 of 2 and code 0 of 2; the AUTH-057 allowance stays exhausted. No mastery scoring, dependencies, saved progress, AI calls, uploads or deployment. PR 40 unmerged; qualification holds unchanged.
   - **Ownership while running:** root owns the records and `lessons/types.py`; content, backend, frontend and browser agents own the files in contract §5. Uncommitted agent edits are unreviewed; if this session ends, re-run the checks and review before committing.
   - **Next:** the §4 amendment review, then implementation.
+  - **Implementation checkpoint (unreviewed):** `codex/checkpoint-auth058-unreviewed-20261208` at `ee007c4f4761d97c2e0a463f06816768344a2619` (pushed and verified). It is not reviewed and not phase-passed. The feature branch head is still `8c02f0f2`, with these changes uncommitted.
+    - Checks on that tree:
+      - test-alpha 217;
+      - backend 2229 passed, 56 skipped;
+      - tsc clean, and the default build unchanged;
+      - alpha build `index-oTnJatRI.js` / `index-DNezNBmr.css`, with the browser smoke passing 153/153;
+      - tools suite 713 OK.
+    - The live learner sequence is captured in `development/evidence/transfer-question-2026-12-08/transfer-sequence-responses.json`.
+    - Separate AI content and code reviews are running. Correction cycles used: content 0 of 2, code 0 of 2.
+  - **Content review (AI, claude-opus-5-5): CHANGES REQUIRED.**
+    - Blocking: the transfer prompt said where the oxygen came from, which pre-answered distractor a.
+    - Also: wording and science refinements, and a summary note that stays true on a restart.
+    - Being applied as **content correction cycle 1 of 2**.
+    - Recorded for the founder, not applied (outside the authorized scope): the fractions intro says «لوحدك».
+  - **Content review round 2:** VERIFIED WITH NOTES. **Code re-check:** VERIFIED WITH NOTES. Both are AI and were run by separate agents.
+  - **Code commit:** `75894610affb32a70c492eb38bba42e965aadc10`. The records commit follows, and its SHA is in WORK-LOG and `git log`.
+  - **Tested tree** (identical to the code commit):
+    - test-alpha 248;
+    - backend 2260 passed, 56 skipped;
+    - tsc clean, and the default build unchanged;
+    - alpha build `index-Dw3ZDY6r.js` / `index-DNezNBmr.css`, with the browser smoke passing 160/160;
+    - tools suite 713 OK.
+  - **Correction cycles:** content 1 of 2, code 1 of 2.
+  - **Start the alpha:** `make test-alpha`, `make alpha-build`, `make alpha-serve`, then open http://127.0.0.1:5175/.
+  - **Open for the founder:**
+    - product feedback;
+    - the fractions intro says «لوحدك», which is outside this authorization;
+    - optional: a stage label «سؤال التوقّع» for melting's prediction while it is answered.
+  - **Limitations:** see the evidence README.
+  - **State:** no agents running. The server was left running on 5175 as a session background task. The unreviewed checkpoint branch `ee007c4f` is superseded.

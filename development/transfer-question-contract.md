@@ -195,7 +195,11 @@ and start no servers.
 - **Guard mutations:** evidence shorter or longer than the events; a mismatched `item_id`; `pending_hints` disagreeing
   with the event. Also, a monkeypatched `pending_review` grade gives 503 with no record stored.
 - **Projection fields absent:** none of the projection fields appear in the response.
-- **Frontend:** the validator rejects an unknown `support` value, and a `transfer` row for fractions.
+- **Frontend:** the validator rejects an unknown `support` value, misordered keys, a support map missing a row, an
+  `assisted` flag that contradicts its support value, and a `transfer` row without a `reason` row.
+  - The client cannot tell which lesson a summary belongs to, so "a transfer row for fractions" is enforced as "a transfer
+    row without a reason row" (code correction cycle 1).
+  - It is tested in the browser smoke through tampered responses, because there is no frontend unit-test framework.
 - **AttemptEvidence:**
   - one record per graded answer;
   - none on a replay;
@@ -240,3 +244,10 @@ assertion (including in `test_api.py` or the original 34 browser labels) is list
 3. **Code review** (AI, a separate agent from the content reviewer).
 
 All reviews are recorded as AI only. Educator and native-speaker review stay outstanding.
+
+## 10. Correction cycles used
+- **Content 1 of 2:** the content review, round 1.
+- **Code 1 of 2:** the code review findings F1–F5 and F8. F6 is recorded and F7 was resolved by the content cycle.
+- **Recorded for the founder, not changed:** the fractions intro says «لوحدك». That is fractions learner text, outside
+  AUTH-058's authorization.
+- **Recorded, not fixed:** a fast double click on "ابدأ من جديد" can skip the intro (harmless).

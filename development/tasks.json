@@ -866,7 +866,9 @@
       "evidence": [
         "development/evidence/tutoring-journey-next-step-2026-12-07.md",
         "development/evidence/content-driven-alpha-2026-12-07/README.md",
-        "development/evidence/alpha-refinements-2026-12-07/README.md"
+        "development/evidence/alpha-refinements-2026-12-07/README.md",
+        "development/transfer-question-contract.md",
+        "development/evidence/transfer-question-2026-12-08/README.md"
       ],
       "files": [
         "backend/modules/tutoring/",

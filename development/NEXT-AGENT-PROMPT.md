@@ -1,9 +1,9 @@
-# Continue Sebaverse after AUTH-057 (teaching alpha refinements)
+# Continue Sebaverse after AUTH-058 (transfer question and support labels)
 
 Self-contained prompt for Antigravity, Codex or Claude; no chat history needed.
 
 ## Setup
-- Repo `/Users/eldon/Documents/Sebaverse`. Branches: PR 40 `codex/pdf-worker-glibc-base-proposal-2026-12-06` (stacked on PRs 32-39); S2 records `codex/s2-bound-launcher-prep-2026-12-07` (head `b52bbf4a`); AUTH-053/054 `codex/clamav-definitions-rights-2026-12-07` (head `094190a7`); AUTH-055 `codex/tutoring-journey-2026-12-07`; AUTH-056 `codex/content-driven-alpha-2026-12-07` (checkpoint `15c93391`); AUTH-057 `codex/alpha-refinements-2026-12-07` (latest; all unmerged). Never push to `main`, never force-push, feature branches only, no attribution lines in commits or PR text. Do not merge held PRs #20-23.
+- Repo `/Users/eldon/Documents/Sebaverse`. Branches: PR 40 `codex/pdf-worker-glibc-base-proposal-2026-12-06` (stacked on PRs 32-39); S2 records `codex/s2-bound-launcher-prep-2026-12-07` (head `b52bbf4a`); AUTH-053/054 `codex/clamav-definitions-rights-2026-12-07` (head `094190a7`); AUTH-055 `codex/tutoring-journey-2026-12-07`; AUTH-056 `codex/content-driven-alpha-2026-12-07` (checkpoint `15c93391`); AUTH-057 `codex/alpha-refinements-2026-12-07` (checkpoint `56e25c39`); AUTH-058 `codex/transfer-question-2026-12-08` (latest; all unmerged). Never push to `main`, never force-push, feature branches only, no attribution lines in commits or PR text. Do not merge held PRs #20-23.
 - Read `AGENTS.md`, `development/CURRENT-STATE.md`, `development/QUALITY-BAR.md`, `development/ACTIVE-HANDOFF.md`; run `python3 tools/brief.py DEV-010`. Verify Git state and CI yourself; do not trust this file. Run Python on downloaded data with `-I`, in new empty directories.
 
 ## State (6 December 2026; later items below run to 7 December, AUTH-053)
@@ -79,6 +79,7 @@ Software-only work:
 14. AUTH-056 (7 Dec): content-driven alpha built (picker, registry, fractions + melting science lesson, numeric answers, two hints); contract `development/content-driven-alpha-contract.md`, evidence `development/evidence/content-driven-alpha-2026-12-07/README.md`. Correction cycles: content 1/2, code 1/2. Reviews AI only. Next: founder decision; do not label content educator-approved, do not merge PR 40.
 15. AUTH-057 (7 Dec): melting v2 (prediction plus reason, three steps) and mobile choice stacking; contract `development/alpha-refinements-contract.md`, evidence `development/evidence/alpha-refinements-2026-12-07/README.md`. Code correction cycles 2/2 used (exhausted); content 1/2. Reviews AI only. Checkpoint `56e25c392a1b8184cdc737ba6ad6096be63eef9a`; no further implementation authorized; the founder is trying the alpha and will give product feedback. Reason-step exposure analysis: `development/evidence/alpha-refinements-2026-12-07/reason-exposure-check.md`.
 16. 8 Dec: founder ruling: the melting reason question is guided practice, not independent evidence. Pending decision: AUTH-058 proposal `development/evidence/transfer-question-proposal-2026-12-08.md` (AI-reviewed, corrections applied). Do not implement without authorization.
+17. AUTH-058 (8 Dec): authorized and built. Melting v3 transfer question (rusting in a sealed jar), explicit in-memory evidence record, support labels for both lessons, interface restart keeps the session. Contract `development/transfer-question-contract.md`, evidence `development/evidence/transfer-question-2026-12-08/README.md`. Correction cycles content 1/2, code 1/2; AUTH-057 allowance stays exhausted. Reviews AI only. Next: founder product feedback; open founder item: fractions intro «لوحدك». Do not merge PR 40.
 14. Keep handover records current and read CI.
 
 ## Never without a new authorization
