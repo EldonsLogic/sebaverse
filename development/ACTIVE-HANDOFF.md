@@ -1,9 +1,9 @@
-# Active handoff — 7 December 2026
+# Active handoff — 8 December 2026
 
 Restart snapshot. Historical checkpoints are in Git history and `development/evidence/`.
 
-- **Branches (7 Dec):** PR 40 branch `codex/pdf-worker-glibc-base-proposal-2026-12-06` (unmerged). S2 records on `codex/s2-bound-launcher-prep-2026-12-07` (head `b52bbf4a`, unmerged). AUTH-053/054 on `codex/clamav-definitions-rights-2026-12-07` (head `094190a7`, records only, unmerged). AUTH-055 on `codex/tutoring-journey-2026-12-07` (from `094190a7`, records only, unmerged). The full SHA of this checkpoint is in the latest entry below and `git log`.
-- **Ownership:** no agent holds source ownership; no agents running. Scratch (gitignored): `work/e1a-meta/`, `work/e1a-data/`, `work/e1a-extract/`, `work/p2-2-run/`, `work/p2-3/`, earlier `work/p1-*`, `work/p2-*`.
+- **Latest (8 Dec, PR 44 on `codex/transfer-question-2026-12-08` → `codex/tutoring-journey-2026-12-07`):** code checkpoint `9c64c15ac9bb09fa178c337402665db6ce6d7e38` preserved; records checkpoint `fbc3be65156a79cc6e3055802b2975329e439686` CI 6/6 green (`48058226781`/`281`, `48058226691`/`478`, `48058226881`/`343`). PR 44 (`https://github.com/EldonsLogic/sebaverse/pull/44`, unmerged) consolidates AUTH-056..058 + 8 Dec cleanup (40 files; zero held infra changes). Bounded `main`-integration proposal prepared (new branch from `origin/main` `eaf7a880`, 32 clean alpha files + surgical alpha-only updates to 8 overlapping doc files; nothing cherry-picked/rebased yet). Next: founder authorization + product feedback (`http://127.0.0.1:5175/`); PR 44, PR 40, and all held gates remain unmerged.
+- **Ownership:** no agent holds source ownership; no agents running.
 - **Parser state (6 December 2026):** P1, P2-1, P2-2 (AUTH-039, consumed, stopped at scan gate), and P2-3 (AUTH-040) done. **Alpine E1a (AUTH-041, data-only)** is complete (`development/evidence/parser-e1a-alpine-closure-2026-12-06/README.md`, independent review **ACCEPT WITH CORRECTIONS**, both minor corrections applied): pre-download manifest committed at `7a88b3a`; all 17 Alpine `v3.24/main/x86_64` `.apk`s (0 scripts/triggers/special bits) and `pypdfium2 5.15.2` `musllinux_1_2_x86_64` wheel passed cryptographic verification; minimal 4-package owned filesystem (`musl`, `python3`, `libffi`, `zlib`) can omit `libexpat` and GPL-3 `readline` (11 `lib-dynload/*.so` pruned, 0 unmet `DT_NEEDED` across 70 retained ELFs, runtime-untested), **but** `auditwheel 6.8.2` bundled Alpine GCC `14.2.0-r6` `libstdc++-5d72f927.so.6.0.33` and `libgcc_s-0cd532bd.so.1` inside `pypdfium2.libs/` (`auditwheel.cdx.json`, `DT_RPATH=$ORIGIN/../pypdfium2.libs`), which Alpine v3.24 cannot patch (`CVE-2026-95619`, `CVE-2026-102010`). **Recommendation: E1b is NOT justified on this wheel; hold E1b.**
 - **KEV:** the AUTH-039 run did not save the KEV catalog; `kev_matches: 0` cannot be re-verified. Future experiments must save the KEV JSON artifact and record URL, `catalogVersion`/`dateReleased`, count and sha256 in the scan summary, and the gate must refuse without them (software-only builder/gate change, to be reviewed before any future CI scan).
 - **Not run / unresolved:** any candidate install/import/execution/build/CI (E1b held, docker load, P1-P4), wheel-vendored GCC `14.2.0-r6` `libstdc++` CVEs (`CVE-2026-95619`, `CVE-2026-102010`), bundled PDFium statically linked libraries (heuristic inventory only), Python 3.14 worker runtime compatibility, definitions rights, scanner qualification, Rust crate inventory, external-redistribution notice assembly (16/17 Alpine APKs omit license files; wheel bundles 37 license files including GPLv3 + GCC Runtime Library Exception 3.1).
@@ -133,3 +133,91 @@ Restart snapshot. Historical checkpoints are in Git history and `development/evi
 - **AUTH-053 checkpoints:** draft `7877b07854a3265eb5eff982990e7fb5a0eb31a8`; corrections and handover `ded4a61ab794be4de7132ba88ccfe1b14659fb6c` (remote verified); this pointer/hash fix-up follows in `git log`. CI on `ded4a61a`: Foundation 47863318893 success, Dependency readiness 47863318849 success, Local skeleton 47863319083 (in progress at write time). Rows 8–9 flags (`nodev` absent, no `--memory-swap`) confirmed first-hand from `bound-launch-*.json` `docker_argv`.
 - **AUTH-054 (7 Dec): enquiry drafted, not sent; HELD under AUTH-055.** `development/evidence/clamav-definitions-rights-assessment-2026-12-07/enquiry-draft.md`. Proposed recipient `clamav-users@lists.clamav.net` (official contact page's general-enquiry route; public archive; no private licensing contact published). Skeleton CI: run 47863319083 on `ded4a61a` was **cancelled** by the workflow's `cancel-in-progress` concurrency when `d2f105dc` was pushed to the same branch (cancelled during "Identify actual patched system libpq chain…"); it is not a pass. Run 47863822110 on `d2f105dc` (which contains `ded4a61a`): **success**; Foundation 47863821560 and Dependency readiness 47863821626 success. Holds and the full scanner checklist unchanged. Held by the founder under AUTH-055; no send or subscription.
 - **AUTH-055 (7 Dec): refocus on the tutoring journey.** ClamAV enquiry held (no subscribe/send/purchase/paid services). Branch `codex/tutoring-journey-2026-12-07` (from `094190a7`). Connected alpha re-verified (15 backend tests, reviewed bundle hashes reproduced, 34/34 browser smoke, manual walk-through); all five journey elements present. Read-only gap analysis (explorer agent): core state machine/grader/ledger subject-neutral, alpha wrapper hard-codes the lesson; AUTH-023 source frozen. Proposal for the next decision: `development/evidence/tutoring-journey-next-step-2026-12-07.md` §3 (AUTH-056, not authorized). No product source changed. Local helper `.claude/launch.json` (attach to 5175) is uncommitted. The alpha server was left running on `127.0.0.1:5175` from this session for the founder to try; a second `make alpha-serve` fails on the fixed port until that process is stopped. First records checkpoint `8e72b601` (remote verified).
+- **AUTH-056 (7 Dec): content-driven alpha BUILT.** Branch `codex/content-driven-alpha-2026-12-07`: code `b65bd597`, records `53983206` and a later records fix-up (see `git log`). Code review corrections re-checked VERIFIED WITH NOTES. Correction cycles: content 1/2, code 1/2. On the final build (`index-DKIOUPAN.js`): browser smoke 94/94, manual walk of both lessons, test-alpha 121, backend 2133/56, tools 713, doc checks 0. CI on `c7702c72` and `05727716`: 3/3 success; on later SHAs see WORK-LOG. No agents running. Ownership released. The alpha server was left running on 127.0.0.1:5175 (a session background task; restart with `make alpha-build && make alpha-serve`). `.claude/launch.json` is uncommitted. Next: founder decision (educator/native-speaker review, phone layout of text choices, item 2 design, merge path). Evidence `development/evidence/content-driven-alpha-2026-12-07/README.md`.
+- **AUTH-057 (7 Dec): refinements DONE; checkpoint `56e25c392a1b8184cdc737ba6ad6096be63eef9a` (keep intact). No further implementation is authorized; awaiting founder product feedback.**
+  - **Branch:** `codex/alpha-refinements-2026-12-07`, from the preserved AUTH-056 checkpoint `15c933916bb0bcdbc016c9a17a78e06886748b62`.
+    - Last code commit: `2b5cc54ddeb19e1d5a4a5901f5a6d98829e40951`.
+    - Later commits are records only.
+    - Unmerged; PR 40 is unmerged.
+  - **Final CI on `56e25c39`:** Foundation 47899504946, Dependency readiness 47899505994 and Local skeleton 47899505903, all success.
+  - **CI on code `2b5cc54d`:** Foundation 47897869437, Dependency readiness 47897869460 and Local skeleton 47897869663, all success.
+  - **Cancelled skeleton runs** (concurrency, not passes): 47896002965 (`cc81be28`) and 47896757799 (`4852fc39`).
+  - **Start the alpha** (repo root, Node 24.22.3 at `work/demo-toolchain/24.22.3/node`, `backend/.venv`):
+    - `make test-alpha`, then `make alpha-build`, then `make alpha-serve`.
+    - Open http://127.0.0.1:5175/. Only one server can use port 5175, so stop any earlier one first.
+    - Browser checks: `work/demo-toolchain/24.22.3/node tools/browser/alpha-smoke.mjs` against the running server.
+    - Details: `development/CONNECTED-ALPHA.md`.
+  - **Results:** test-alpha 155, backend 2167/56 skipped, browser smoke 134/134 on `index-P30VjR26.js` / `index-C5coblj_.css`, tools 713, doc checks exit 0.
+  - **Correction allowance:**
+    - code **2 of 2 used (exhausted)**: the reason-stacking amendment, then the code-review corrections;
+    - content 1 of 2 used.
+    - Any further change needs a new founder authorization.
+  - **Unapplied code-review notes** (re-check VERIFIED WITH NOTES; not applied because code cycles are exhausted):
+    1. The `len(events) != total` clause of the summary guard is untested; only the `applied_event_count` clause is mutation-covered. There is no learner impact. The clause can trip only if the ledger skips an event, which the covered clause also catches. The risk is that a future refactor deletes it unnoticed.
+    2. Smoke pass B hard-codes `'a'` as the wrong reason option, and a comment still says "reason b". There is no current impact. If content moved the correct reason to `a`, pass B would fail loudly (a false failure, never a false pass), and the comment misleads readers.
+  - **Limitations:**
+    - Reviews are AI only; there is no educator or native-speaker review, and the content is not educator-approved.
+    - Item 2 can be answered by subtraction alone.
+    - **Item 3 can be answered by elimination:**
+      - every item 1 feedback says no new substance forms, which rules out c;
+      - item 2's correct and incorrect feedback state "كتلة المية … بتساوي/زيها بالظبط", which contradicts a;
+      - no response states option b's reason;
+      - the explanation card is hidden during items 2 and 3.
+
+      So a correct reason answer means recognition and acceptance, not independent explanation. Analysis: `development/evidence/alpha-refinements-2026-12-07/reason-exposure-check.md`.
+    - Sessions live in memory only, for 30 minutes, with no accounts or AI calls.
+    - Not an F3 or F4 pass.
+    - The KEV pin expires 2026-12-14T13:56Z.
+    - The scanner is unqualified, and the ClamAV enquiry is held.
+  - **Evidence:** `development/evidence/alpha-refinements-2026-12-07/README.md`.
+  - **State at handover:** no agents running. The server was left running on 127.0.0.1:5175 as a session background task; restart with the steps above.
+- **8 Dec: founder ruling, plus an AUTH-058 proposal (records only; nothing implemented).**
+  - **Ruling:** the AUTH-057 melting reason question is guided practice and must not be counted as independent learning evidence.
+  - **Checkpoint:** `56e25c392a1b8184cdc737ba6ad6096be63eef9a` stays unchanged.
+  - **Proposal:** `development/evidence/transfer-question-proposal-2026-12-08.md`.
+    - Melting v3 adds a fresh transfer question second, before any feedback that states conservation: a wet nail rusting in a sealed glass jar on a 350 g scale, answered more / less / exactly 350 g.
+    - A server-derived `support` label for every summary row: `hint`, `after_explanation` or `fresh_unassisted`.
+    - Additive HTTP shape; no core or engine change; no mastery scoring.
+    - Exact files, acceptance criteria and review/test scope are in the file.
+  - **Proposal review (AI, claude-opus-5-5):** ACCEPT WITH CORRECTIONS, 1 blocking and 5 should-fix, all applied.
+  - **Correction allowance:** the AUTH-057 allowance stays exhausted (code 2/2). AUTH-058 would need a separate authorization with its own allowance.
+  - **Decision needed:** authorize AUTH-058 as proposed, or name changes. Sub-choice: apply the support labels to fractions too (recommended) or to melting only.
+  - **KEV pin:** expires 2026-12-14T13:56Z; the skeleton CI check turns red after that until an authorized refresh.
+  - No agents running.
+- **AUTH-058 in progress (8 Dec): transfer question and support labels.** Founder authorized it with conditions (`APPROVALS.md` AUTH-058).
+  - **Branch:** `codex/transfer-question-2026-12-08` (from records head `bfe54df6`). The AUTH-057 checkpoint `56e25c39` stays unchanged.
+  - **Contract:** `development/transfer-question-contract.md`. Its §4 (explicit in-memory `AttemptEvidence` record; the summary never reads the core `evidence_class`) amends the reviewed proposal, so it is implemented only after its own AI review.
+  - **Limits:** 1 engineering day; correction cycles content 0 of 2 and code 0 of 2; the AUTH-057 allowance stays exhausted. No mastery scoring, dependencies, saved progress, AI calls, uploads or deployment. PR 40 unmerged; qualification holds unchanged.
+  - **Ownership while running:** root owns the records and `lessons/types.py`; content, backend, frontend and browser agents own the files in contract §5. Uncommitted agent edits are unreviewed; if this session ends, re-run the checks and review before committing.
+  - **Next:** the §4 amendment review, then implementation.
+  - **Implementation checkpoint (unreviewed):** `codex/checkpoint-auth058-unreviewed-20261208` at `ee007c4f4761d97c2e0a463f06816768344a2619` (pushed and verified). It is not reviewed and not phase-passed. The feature branch head is still `8c02f0f2`, with these changes uncommitted.
+    - Checks on that tree:
+      - test-alpha 217;
+      - backend 2229 passed, 56 skipped;
+      - tsc clean, and the default build unchanged;
+      - alpha build `index-oTnJatRI.js` / `index-DNezNBmr.css`, with the browser smoke passing 153/153;
+      - tools suite 713 OK.
+    - The live learner sequence is captured in `development/evidence/transfer-question-2026-12-08/transfer-sequence-responses.json`.
+    - Separate AI content and code reviews are running. Correction cycles used: content 0 of 2, code 0 of 2.
+  - **Content review (AI, claude-opus-5-5): CHANGES REQUIRED.**
+    - Blocking: the transfer prompt said where the oxygen came from, which pre-answered distractor a.
+    - Also: wording and science refinements, and a summary note that stays true on a restart.
+    - Being applied as **content correction cycle 1 of 2**.
+    - Recorded for the founder, not applied (outside the authorized scope): the fractions intro says «لوحدك».
+  - **Content review round 2:** VERIFIED WITH NOTES. **Code re-check:** VERIFIED WITH NOTES. Both are AI and were run by separate agents.
+  - **Code commit:** `75894610affb32a70c492eb38bba42e965aadc10`. The records commit follows, and its SHA is in WORK-LOG and `git log`.
+  - **Tested tree** (identical to the code commit):
+    - test-alpha 248;
+    - backend 2260 passed, 56 skipped;
+    - tsc clean, and the default build unchanged;
+    - alpha build `index-Dw3ZDY6r.js` / `index-DNezNBmr.css`, with the browser smoke passing 160/160;
+    - tools suite 713 OK.
+  - **Correction cycles:** content 1 of 2, code 1 of 2.
+  - **Start the alpha:** `make test-alpha`, `make alpha-build`, `make alpha-serve`, then open http://127.0.0.1:5175/.
+  - **Open for the founder:**
+    - product feedback;
+    - the fractions intro says «لوحدك», which is outside this authorization;
+    - optional: a stage label «سؤال التوقّع» for melting's prediction while it is answered.
+  - **Limitations:** see the evidence README.
+  - **State:** no agents running. The server was left running on 5175 as a session background task. The unreviewed checkpoint branch `ee007c4f` is superseded.
+  - **CI on `12ef1c61` (code `75894610` plus records):** Foundation 48044556234, Dependency readiness 48044556061 and Local skeleton 48044556563, all success. Later commits are records only.

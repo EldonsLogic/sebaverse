@@ -491,3 +491,75 @@ Founder instructed (chat, 7 December 2026):
   recoverable checkpoints with verified remote SHAs. PR 40 stays unmerged unless separately authorized.
 
 This entry grants no new implementation scope by itself: work proceeds under AUTH-017/AUTH-020/AUTH-023 as recorded.
+
+## AUTH-056 — Content-driven local teaching alpha with a science demonstration lesson, 7 December 2026
+Founder approved (chat, 7 December 2026) the content-driven alpha scoped in §3 of
+`evidence/tutoring-journey-next-step-2026-12-07.md`: lesson picker, content-driven lesson loading, the Arabic science
+lesson, typed-number answers accepting 50 and ٥٠, and up to two hints, preserving the existing fractions experience.
+Conditions stated by the founder:
+- Limits: two engineering days, at most two correction cycles; no new dependencies, accounts, saved progress, AI calls,
+  uploads, real learners or spending. A local demonstration, not authorization to pass F3/F4 gates.
+- Reviewed, versioned lesson content with explicit demonstration-review status; name the actual reviewer and distinguish AI
+  review from educator or native-speaker review; never label content educator-approved without that evidence.
+- Grading, valid lesson transitions and answer keys stay on the server. Test numeric normalization, malformed answers,
+  hint limits, lesson switching and separation of session state. Honest summaries distinguishing assisted from
+  independent answers, no mastery claim.
+- Verify the proposal branch's pending CI first (done: all three green on `9dda5d4b`). Work from the appropriate reviewed
+  baseline, but do not choose `main` merely to evade a security gate or expiry; document which checks apply.
+- Concurrent agents with disjoint ownership and independent review; backend and browser checks including Arabic layout and
+  accessibility. PR 40 separate and unmerged. Handover and verified pushed checkpoints. Finish with a working local link,
+  a walkthrough of both lessons, actual test results and limitations; follow final CI to completion.
+
+Implementation contract: `development/content-driven-alpha-contract.md` (baseline deviation from §3 item 9 recorded there).
+
+Use note (7 December 2026): built within the stated limits on `codex/content-driven-alpha-2026-12-07`; no dependency, account, persistence, AI call, upload, real learner or spend. Correction cycles used: content 1 of 2, code 1 of 2. Reviews were AI only (named in the lesson records and `evidence/content-driven-alpha-2026-12-07/`); no educator or native-speaker review. No F3/F4 gate passed. PR 40 unmerged.
+
+## AUTH-057 — Two bounded refinements to the local teaching alpha, 7 December 2026
+Founder authorized (chat, 7 December 2026) a new follow-up, separate from AUTH-056, preserving the completed AUTH-056
+checkpoint `15c93391`:
+1. Replace the melting question that gives away "50" with a prediction-and-reason task requiring application of
+   conservation of mass; keep the closed-container assumption explicit, server-side grading and Arabic/Western digit
+   support.
+2. Stack answer choices on narrow mobile screens, with readable text, clear selection and adequate touch targets.
+
+Conditions: no other feature expansion; keep the lesson picker, fractions experience and honest assisted/independent
+summaries. Independent content and code review; relevant backend tests and browser checks at the existing widths. Human
+educator and native-speaker review remain outstanding and AI review does not substitute for them. Existing no-spend,
+no-new-dependency and local-only limits apply; no uploads, accounts, saved progress, AI calls, deployment or PR 40 merge.
+Complete, follow final CI, update the handover, verify the pushed SHA, return the link and results.
+Branch: `codex/alpha-refinements-2026-12-07` from `15c93391`.
+
+Use note (7 December 2026): both refinements built within limits; the founder chose a three-step prediction and reason (asked in chat). Reviews were AI only (content R1 ACCEPT WITH CORRECTIONS, then R2 VERIFIED WITH NOTES; code ACCEPT WITH CORRECTIONS, applied). No dependency, account, persistence, AI call, upload, deployment or spend. PR 40 unmerged; AUTH-056 checkpoint `15c93391` preserved.
+
+Founder ruling (chat, 8 December 2026): keep the AUTH-057 checkpoint unchanged; its reason question is guided practice and is not to be counted as independent learning evidence. Requested a bounded proposal (not implemented) for a fresh transfer question and summary support labels: `evidence/transfer-question-proposal-2026-12-08.md` (proposed AUTH-058, not authorized). The AUTH-057 correction allowance stays exhausted.
+
+## AUTH-058 — Fresh transfer question and support labels in the local alpha, 8 December 2026
+Founder authorized (chat, 8 December 2026) the proposal `evidence/transfer-question-proposal-2026-12-08.md`, with
+support labels for both melting and fractions, subject to these conditions:
+- `fresh_unassisted` means a new application answered without hints or answer-revealing feedback for that item. Prior
+  teaching is allowed and stays acknowledged; never describe it as unexposed or as proof of independent understanding.
+- Replace the proposed learner wording with wording that conveys "new situation, without a hint" without implying that
+  there was no earlier explanation.
+- Resolve the mismatch between the summary labels and the internal "independent" classification with an explicit
+  alpha-level evidence record. It preserves hint use, relevant prior teaching and feedback exposure, and item novelty,
+  so no misleading core label becomes authoritative learning evidence. If this needs changes outside the reviewed
+  scope, amend the proposal and get review before implementing that part.
+- Review the rusting question's scientific assumptions: the sealed container and all its contents stay on the same
+  scale, nothing enters or leaves, and the intended model ignores measurement noise.
+- Test that earlier responses do not directly reveal or eliminate the transfer answer, by reviewing the complete
+  learner-visible sequence, not only matching words.
+- The fractions label and picker wording changes are explicitly authorized; update the affected tests transparently
+  rather than preserving inaccurate assertions.
+- One engineering day and two new correction cycles. The AUTH-057 allowance remains exhausted. No mastery scoring,
+  dependencies, saved progress, AI calls, uploads or deployment. Separate content and code reviewers; backend and browser
+  checks; follow final CI; maintain the handover and verify pushed SHAs. PR 40 stays unmerged; qualification holds are
+  unchanged.
+Branch: `codex/transfer-question-2026-12-08` from records head `bfe54df6` (code identical to checkpoint `56e25c39`).
+
+## Bounded local-alpha cleanup (follow-up to AUTH-058), 8 December 2026
+Founder authorized (chat, 8 December 2026) a bounded local-alpha cleanup on `codex/transfer-question-2026-12-08` (preserving AUTH-058 checkpoint `75894610`/`ff752496`, recorded separately without reusing exhausted correction budgets):
+- Replace fractions intro's misleading «لوحدك» wording with wording consistent with prior teaching and hint use.
+- Give the melting prediction step an accurate title («سؤال التوقّع»).
+- Fix restart/back-to-lessons reload inconsistency so visible screen and server state agree while preserving answered-item exposure history until explicit reset or expiry; clearly distinguish navigation from reset.
+- Review evidence labels for consistency (session-scoped novelty, honest no-mastery claims).
+- Existing stack/dependencies only; no accounts, persistence, model calls, uploads, new lesson content or broader engine rewrite; PR 40 stays unmerged.

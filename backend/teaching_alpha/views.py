@@ -6,12 +6,14 @@ import os
 from pathlib import Path
 import re
 import stat
+import unicodedata
 
 from django.core.exceptions import RequestDataTooBig
 from django.http import HttpResponse, JsonResponse, UnreadablePostError
 from django.middleware.csrf import get_token
 
-from . import service
+from . import lessons, service
+from .lessons.types import CHOICE_IDS, NUMERIC_MAX_CHARS
 
 
 HOST = '127.0.0.1:5175'
@@ -146,21 +148,58 @@ def _empty_body(request):
         raise service.AlphaError('invalid_request', 400)
 
 
+def _start_body(request):
+    value = _parse_body(request)
+    lesson_id = value.get('lesson_id')
+    if value.keys() != {'lesson_id'} or type(lesson_id) is not str or lessons.get(lesson_id) is None:
+        raise service.AlphaError('invalid_request', 400)
+    return lesson_id
+
+
+def _navigate_body(request):
+    value = _parse_body(request)
+    screen = value.get('screen')
+    if screen == 'picker' and value.keys() == {'screen'}:
+        return 'picker', None
+    lesson_id = value.get('lesson_id')
+    if (
+        screen == 'intro' and value.keys() == {'screen', 'lesson_id'}
+        and type(lesson_id) is str and lessons.get(lesson_id) is not None
+    ):
+        return 'intro', lesson_id
+    raise service.AlphaError('invalid_request', 400)
+
+
+def _numeric_value(value):
+    """1..16 characters and not whitespace-only (the grader would raise, a 503); a lone surrogate also breaks the
+    core's UTF-8 command digest, so it is refused here. Every other string, control characters included, is graded."""
+    return (
+        type(value) is str and 0 < len(value) <= NUMERIC_MAX_CHARS and bool(value.strip())
+        and not any(unicodedata.category(char) == 'Cs' for char in value)
+    )
+
+
 def _action_body(request):
     value = _parse_body(request)
     action = value.get('action')
     keys = {'revision', 'command_id', 'action'}
+    answer_fields = value.keys() & {'choice', 'value'}
     if action == 'answer':
-        keys.add('choice')
-    revision, command_id, choice = value.get('revision'), value.get('command_id'), value.get('choice')
+        keys |= answer_fields
+    revision, command_id = value.get('revision'), value.get('command_id')
+    choice, numeric = value.get('choice'), value.get('value')
     if (
         value.keys() != keys or type(action) is not str or action not in ('continue', 'hint', 'answer')
         or type(revision) is not int or not 0 <= revision <= service.MAX_REVISION
         or type(command_id) is not str or not _COMMAND_ID.fullmatch(command_id)
-        or (action == 'answer' and (type(choice) is not str or choice not in ('a', 'b', 'c')))
+        or (action == 'answer' and (
+            len(answer_fields) != 1
+            or ('choice' in answer_fields and (type(choice) is not str or choice not in CHOICE_IDS))
+            or ('value' in answer_fields and not _numeric_value(numeric))
+        ))
     ):
         raise service.AlphaError('invalid_request', 400)
-    return revision, command_id, action, choice
+    return revision, command_id, action, choice, numeric
 
 
 def _asset_bytes(name, *, in_assets=False):
@@ -209,6 +248,12 @@ def bootstrap(request):
     return JsonResponse({'csrf_token': get_token(request)})
 
 
+def lesson_list(request):
+    if request.method != 'GET':
+        return _method_error('GET')
+    return JsonResponse(service.lesson_list())
+
+
 def _set_cookie(response, value, *, max_age=None):
     response.set_cookie(_COOKIE, value, max_age=max_age, path=_COOKIE_PATH, httponly=True, samesite='Strict')
     return response
@@ -217,9 +262,18 @@ def _set_cookie(response, value, *, max_age=None):
 def start(request):
     if request.method != 'POST':
         return _method_error('POST')
-    _empty_body(request)
-    cookie, view = service.start(request.COOKIES.get(_COOKIE))
+    lesson_id = _start_body(request)
+    cookie, view = service.start(request.COOKIES.get(_COOKIE), lesson_id)
     return _set_cookie(JsonResponse(view), cookie)
+
+
+def navigate(request):
+    if request.method != 'POST':
+        return _method_error('POST')
+    screen, lesson_id = _navigate_body(request)
+    cookie, view = service.navigate(request.COOKIES.get(_COOKIE), screen, lesson_id)
+    response = JsonResponse(view)
+    return _set_cookie(response, cookie) if cookie is not None else response
 
 
 def state(request):

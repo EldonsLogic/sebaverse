@@ -864,7 +864,11 @@
       ],
       "execution_condition": "All preceding mandatory phase exit tests passed with recorded evidence/review. Applicable G1\u2013G3 execution decisions recorded; synthetic fixtures only; exact dependency/license/security closure reviewed. No paid calls or deployment implied.",
       "evidence": [
-        "development/evidence/tutoring-journey-next-step-2026-12-07.md"
+        "development/evidence/tutoring-journey-next-step-2026-12-07.md",
+        "development/evidence/content-driven-alpha-2026-12-07/README.md",
+        "development/evidence/alpha-refinements-2026-12-07/README.md",
+        "development/transfer-question-contract.md",
+        "development/evidence/transfer-question-2026-12-08/README.md"
       ],
       "files": [
         "backend/modules/tutoring/",
