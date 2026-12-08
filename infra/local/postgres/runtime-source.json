@@ -1,15 +1,19 @@
 {
   "schema_version": 1,
   "type": "derived-oci",
+  "authority": "AUTH-033",
   "platform": {
     "os": "linux",
     "architecture": "amd64"
   },
   "user": "postgres",
-  "parent_platform_manifest": "sha256:005c5c37db96c1e6652a79ea31f9886402fba81ac95dc2db897739121dd7f8f2",
-  "recipe_sha256": "e5363b370b4827203bfb0e02da19315127b754cbb0ab53e9594c064ed9280455",
+  "parent_platform_manifest": "sha256:e80acae3f1109e8e4533618b594918936f2858c63afc7204c4773148a673add8",
+  "recipe_sha256": "2f08d587dae43a12d9fb6060bf2d473e69756a89007ce97b4fc69736230aee13",
+  "manifest_sha256": "9a5182224dd66f1b74c6d1579b92b91410713ff7ab3a44cc6aab46caa5c78b75",
+  "alpine_signing_key_sha256": "207e4696d3c05f7cb05966aee557307151f1f00217af4143c1bcaf33b8df733f",
   "authored_replacement_sha256": "3db9af363830ea981c2d589316ed85e9fb796ba401edb183c8ecf20e4e0af47a",
   "archive": "work/f2-security/postgres-derived.oci.tar",
+  "apk_receipt": "work/f2-security/postgres-option-c-apks.json",
   "build_receipt": "work/f2-security/postgres-derived-build.json",
   "files_receipt": "work/f2-security/postgres-derived-files.json",
   "parent_manifest": "work/f2-security/postgres-parent-manifest.json",

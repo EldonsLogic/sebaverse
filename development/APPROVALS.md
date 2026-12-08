@@ -110,3 +110,9 @@ Founder approved aligning `execution_scope == "synthetic-ci"` with QUALITY-BAR �
 ## AUTH-023 — Connected local teaching alpha, 29 November 2026
 
 Founder selected “Authorize the connected local alpha (recommended)” in U37. Approves Option A of [the reviewed plan](evidence/connected-alpha-decision-2026-11-29.md), a separate local-only authored teaching journey connected to existing pure backend state/retrieval/grading/evidence contracts. Fixed original content, server-derived synthetic scopes, bounded in-memory session, no uploads/models/providers/new dependencies/DB writes/real people/persistent progress. Existing AUTH-017 demo remains unchanged; new routes/build are separately opt-in/default-disabled and loopback-only. Two engineering days, at most two correction cycles and independent review. No F3/F4 pass or full DEV-013/014 activation, paid calls, real data, normal app integration or deployment.
+
+## Isolated Option C database-runtime prerequisite PR (`codex/postgres-option-c-prereq-2026-12-08`), 8 December 2026
+Founder authorized (chat, 8 December 2026) creating a new branch from verified `origin/main` (`eaf7a880`) and opening a separate, narrowly scoped prerequisite PR into `main` containing:
+- The reviewed Option C PostgreSQL derivation (`AUTH-033`: `infra/local/postgres/`, `infra/images.lock.json`, `tools/proofs/postgres_option_c.py`, `tools/security/{build_postgres_candidate,derived_image_contract,inspect_postgres_files,summarize_postgres_candidate}.py`, `infra/synthetic-openssl-review.json` retired, `skeleton.yml` step label, and tests).
+- Increasing ONLY the native package-install timeout in `tools/security/apply_ci_native_patch.py` from `300` to `600` seconds with a focused test (other timeouts unchanged; root cause of `48084040227` timeout unresolved).
+- Ordinary CI authorized within existing no-spend and synthetic-only limits. Do not merge PR, rebase PR #45, or modify held infrastructure branches.

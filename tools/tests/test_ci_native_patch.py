@@ -3,6 +3,7 @@ import copy
 import importlib.util
 import json
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -112,6 +113,74 @@ class PatchTests(unittest.TestCase):
             self.downloads['candidate_record_sha256'] = m.sha(self.folder / 'ubuntu-native-candidate.json')
             with self.subTest(mode=mode), self.assertRaisesRegex((ValueError, RuntimeError), message):
                 self.verify()
+
+    def test_install_timeout_is_600_while_other_commands_stay_300(self):
+        fake_root = self.folder / 'repo'
+        output_root = fake_root / 'work' / 'f2-security'
+        output_root.mkdir(parents=True)
+        (fake_root / 'infra' / 'local').mkdir(parents=True)
+        approval_text = json.dumps(self.approval)
+        (fake_root / 'infra' / 'local' / 'native-patch-approval.json').write_text(approval_text)
+        (output_root / 'ubuntu-native-candidate.json').write_text(json.dumps(self.candidate))
+        downloads = copy.deepcopy(self.downloads)
+        for item in downloads['packages']:
+            src = Path(item['path'])
+            notice_src = Path(item['copyright']['copied_path'])
+            pkg_dir = output_root / 'candidate-archives' / item['name']
+            pkg_dir.mkdir(parents=True)
+            dst = pkg_dir / src.name
+            notice_dst = pkg_dir / notice_src.name
+            dst.write_bytes(src.read_bytes())
+            notice_dst.write_text(notice_src.read_text())
+            item['path'] = str(dst)
+            item['copyright']['copied_path'] = str(notice_dst)
+        downloads['candidate_record_sha256'] = m.sha(output_root / 'ubuntu-native-candidate.json')
+        (output_root / 'ubuntu-native-downloads.json').write_text(json.dumps(downloads))
+        sim_text = '\n'.join('Inst ' + name + ' [2.39-0ubuntu8.9] (2.39-0ubuntu8.12 Ubuntu [amd64])' for name in m.PACKAGES)
+        calls = []
+
+        class FakeCompleted:
+            def __init__(self, stdout):
+                self.stdout = stdout
+
+        def fake_run(args, **kwargs):
+            calls.append((args, kwargs.get('timeout')))
+            if args[:3] == ['git', '-C', str(fake_root)]:
+                return FakeCompleted(approval_text)
+            if '--simulate' in args:
+                return FakeCompleted(sim_text)
+            if args[:2] == ['sudo', 'apt-get']:
+                return FakeCompleted('installed ok')
+            if args[:2] == ['dpkg-query', '-W']:
+                return FakeCompleted('2.39-0ubuntu8.12')
+            raise AssertionError(f'Unexpected command: {args}')
+
+        os_release = 'ID=ubuntu\nVERSION_ID="24.04"\n'
+        orig_read_text = Path.read_text
+
+        def fake_read_text(path_self, *args, **kwargs):
+            if str(path_self) == '/etc/os-release':
+                return os_release
+            return orig_read_text(path_self, *args, **kwargs)
+
+        with (
+            patch.object(m, 'ROOT', fake_root),
+            patch.dict(m.os.environ, {'GITHUB_ACTIONS': 'true'}, clear=False),
+            patch.object(m.platform, 'machine', return_value='x86_64'),
+            patch.object(Path, 'read_text', fake_read_text),
+            patch.object(m.subprocess, 'run', side_effect=fake_run),
+            patch.object(sys, 'argv', ['apply_ci_native_patch.py', '--output-root', 'work/f2-security']),
+        ):
+            m.main()
+
+        install_calls = [(args, timeout) for args, timeout in calls if args[:2] == ['sudo', 'apt-get']]
+        other_calls = [(args, timeout) for args, timeout in calls if args[:2] != ['sudo', 'apt-get']]
+        self.assertEqual(len(install_calls), 1)
+        self.assertEqual(install_calls[0][1], 600)
+        self.assertGreater(len(other_calls), 0)
+        for args, timeout in other_calls:
+            with self.subTest(args=args[:3]):
+                self.assertEqual(timeout, 300)
 
 
 if __name__ == '__main__':

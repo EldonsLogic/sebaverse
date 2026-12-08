@@ -1,4 +1,4 @@
-"""Offline identity/recipe replay for the explicitly selected static OCI source."""
+"""Offline identity/recipe replay for the explicitly selected Option C OCI source."""
 import base64
 import hashlib
 import importlib.util
@@ -11,9 +11,17 @@ PATHS = {
     "archive": "work/f2-security/postgres-derived.oci.tar",
     "build_receipt": "work/f2-security/postgres-derived-build.json",
     "files_receipt": "work/f2-security/postgres-derived-files.json",
+    "apk_receipt": "work/f2-security/postgres-option-c-apks.json",
     "parent_manifest": "work/f2-security/postgres-parent-manifest.json",
     "parent_config": "work/f2-security/postgres-parent-config.json",
 }
+BOUND_FIELDS = (
+    "parent_platform_manifest",
+    "recipe_sha256",
+    "manifest_sha256",
+    "alpine_signing_key_sha256",
+    "authored_replacement_sha256",
+)
 
 
 def require(value, message):
@@ -43,6 +51,7 @@ def validate(root, directory, bind):
         bind(path)
     for name in ("derived_image_contract.py", "build_postgres_candidate.py", "inspect_postgres_files.py"):
         bind(root / "tools/security" / name)
+    bind(root / "tools/proofs/postgres_option_c.py")
     builder = load_tool(root, "build_postgres_candidate.py", "sebaverse_derived_builder")
     # The standalone inspector imports its reviewed sibling by its CLI module name.
     previous = sys.modules.get("build_postgres_candidate")
@@ -55,18 +64,45 @@ def validate(root, directory, bind):
         else:
             sys.modules["build_postgres_candidate"] = previous
     context, proposal, pin = builder.recipe(root)
-    for field in ("parent_platform_manifest", "recipe_sha256", "authored_replacement_sha256"):
-        require(policy.get(field) == proposal.get(field), "Derived recipe/parent differs from committed runtime authority")
+    manifest = builder.load_manifest(root)
+    for field in BOUND_FIELDS:
+        require(policy.get(field) == proposal.get(field), "Derived recipe/manifest/key/parent differs from committed runtime authority")
     receipt = json.loads(paths["build_receipt"].read_text())
-    require(receipt.get("schema_version") == 1 and receipt.get("status") == "built_static_not_cleared", "Derived build receipt is missing or has unexpected status")
+    require(receipt.get("schema_version") == 1 and receipt.get("status") == "built_option_c_not_cleared", "Derived build receipt is missing or has unexpected status")
     require(receipt.get("archive_path") == PATHS["archive"] and receipt.get("archive_sha256") == builder.digest(paths["archive"]), "Derived archive differs from build receipt")
-    expected_inputs = [context / "Dockerfile", context / "gosu-disabled.sh", context / "proposal.json", root / "infra/images.lock.json"]
+    require(receipt.get("apk_receipt_path") == PATHS["apk_receipt"] and receipt.get("apk_receipt_sha256") == builder.digest(paths["apk_receipt"]), "Derived APK receipt differs from build receipt")
+    expected_inputs = [
+        context / "Dockerfile",
+        context / "gosu-disabled.sh",
+        context / "manifest.json",
+        context / "alpine-6165ee59.rsa.pub",
+        context / "proposal.json",
+        root / "infra/images.lock.json",
+    ]
     expected_hashes = {str(path.relative_to(root)): builder.digest(path) for path in expected_inputs}
     require(receipt.get("input_hashes") == expected_hashes, "Derived build input hashes changed or incomplete")
     for path in expected_inputs:
         bind(path, expected_hashes[str(path.relative_to(root))])
-    for field in ("parent_platform_manifest", "recipe_sha256", "authored_replacement_sha256"):
-        require(receipt.get(field) == policy[field], "Derived receipt does not match authorized recipe/parent")
+    for field in BOUND_FIELDS:
+        require(receipt.get(field) == policy[field], "Derived receipt does not match authorized recipe/manifest/key/parent")
+    apk_receipt = json.loads(paths["apk_receipt"].read_text())
+    require(apk_receipt.get("schema_version") == 1, "Option C APK receipt schema_version mismatch")
+    require(apk_receipt.get("alpine_signing_key_sha256") == policy["alpine_signing_key_sha256"], "Option C APK receipt signing key mismatch")
+    apk_packages = apk_receipt.get("packages")
+    manifest_packages = manifest.get("packages")
+    require(
+        isinstance(apk_packages, list)
+        and isinstance(manifest_packages, list)
+        and len(apk_packages) == len(manifest_packages)
+        and all(
+            actual.get("name") == expected["name"]
+            and actual.get("version") == expected["version"]
+            and actual.get("sha256") == expected["sha256"]
+            and actual.get("signature_verified") is True
+            for actual, expected in zip(apk_packages, manifest_packages)
+        ),
+        "Option C APK receipt packages differ from manifest.json",
+    )
     require(receipt.get("parent_index_digest") == pin["index_digest"], "Derived parent index changed")
     require(receipt.get("parent_manifest_path") == PATHS["parent_manifest"] and receipt.get("parent_config_path") == PATHS["parent_config"], "Raw immutable parent metadata paths missing")
     require("sha256:" + builder.digest(paths["parent_manifest"]) == policy["parent_platform_manifest"], "Raw parent manifest digest mismatch")
@@ -77,7 +113,14 @@ def validate(root, directory, bind):
     actual = builder.inspect_archive(paths["archive"], parent_manifest, parent_config)
     require(all(receipt.get(key) == value for key, value in actual.items()), "Derived archive identity/config/lineage differs from build receipt")
     files = json.loads(paths["files_receipt"].read_text())
-    require(inspector.inspect_artifact(directory, write=False) == files, "Derived COPY/entrypoint proof differs on read-only replay")
+    require(inspector.inspect_artifact(directory, write=False) == files, "Derived Option C/COPY/entrypoint proof differs on read-only replay")
+    require(
+        files.get("apk_layer_verified") is True
+        and files.get("apk_log_verified") is True
+        and files.get("installed_packages_verified") is True
+        and files.get("busybox_symlinks_verified") is True,
+        "Derived Option C filesystem verification flags incomplete",
+    )
     require(files.get("initdb_inputs") == [] and files.get("debian_wrappers") == [], "Unexpected inherited initdb/helper input")
     require(files.get("stub_sha256") == policy["authored_replacement_sha256"] and files.get("archive_sha256") == receipt["archive_sha256"], "Derived COPY proof identity mismatch")
     entrypoint = directory / "postgres-entrypoint-source.txt"

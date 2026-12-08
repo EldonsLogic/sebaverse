@@ -117,3 +117,43 @@ class Auth022EvaluatePolicyTests(unittest.TestCase):
         self.assertEqual(m.SYNTHETIC_CI_UNREACHED_IMAGE_PACKAGES, frozenset({'libcrypto3', 'libssl3', 'libxml2'}))
         self.assertNotIn('postgresql', m.SYNTHETIC_CI_UNREACHED_IMAGE_PACKAGES)
         self.assertNotIn('libpq5', m.SYNTHETIC_CI_UNREACHED_IMAGE_PACKAGES)
+
+    def test_retired_auth_007_blocks_all_image_high_while_allowing_three_unfixed_medium_busybox_in_synthetic_ci(self):
+        self.assertFalse((self.fx.root / 'infra/synthetic-openssl-review.json').exists())
+        extra_artifacts = [
+            self.fx.artifact('libcrypto3', '1.0-1'),
+            self.fx.artifact('libxml2', '1.0-1'),
+            self.fx.artifact('busybox', '1.37.0-r32'),
+            self.fx.artifact('busybox-binsh', '1.37.0-r32'),
+            self.fx.artifact('ssl_client', '1.37.0-r32'),
+        ]
+        self.fx.mutate('work/f2-security/image-sbom.json', lambda d: d['artifacts'].extend(extra_artifacts))
+
+        for package in ('libssl3', 'libcrypto3', 'libxml2'):
+            match = self.fx.match(severity='High', identifier='CVE-2026-124709', package=package, version='1.0-1')
+            self.fx.finding(match, report='image-cves.json', reviewed=False)
+            for scope in ('standard', 'synthetic-ci'):
+                with self.subTest(package=package, scope=scope):
+                    res = self._eval(scope)
+                    self.assertEqual(res['status'], 'fail')
+                    self.assertIsNone(res['temporary_exception'])
+                    self.assertIn('unresolved high/critical/unknown', ' '.join(res['errors']))
+
+        busybox_matches = []
+        for package in ('busybox', 'busybox-binsh', 'ssl_client'):
+            match = self.fx.match(severity='Medium', identifier='CVE-2025-60876', package=package, version='1.37.0-r32')
+            match['vulnerability']['fix'] = {'state': 'not-fixed', 'versions': []}
+            busybox_matches.append(match)
+        self.fx.mutate('work/f2-security/image-cves.json', lambda d: d.update(matches=busybox_matches))
+
+        syn = self._eval('synthetic-ci')
+        self.assertEqual(syn['status'], 'pass', syn['errors'])
+        self.assertIsNone(syn['temporary_exception'])
+        img = self._report(syn, 'image-cves.json')
+        self.assertEqual(img['blocking'], 0)
+        self.assertEqual(img['synthetic_unreached_image_high'], 0)
+        self.assertEqual(img['unreviewed_nonblocking'], 3)
+
+        std = self._eval('standard')
+        self.assertEqual(std['status'], 'fail')
+        self.assertIn('findings require explicit review', ' '.join(std['errors']))
