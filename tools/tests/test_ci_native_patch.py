@@ -28,9 +28,9 @@ class PatchTests(unittest.TestCase):
             archive, notice = directory / (name + '.deb'), directory / 'copyright'
             archive.write_bytes(b'synthetic archive ' + name.encode())
             notice.write_text('synthetic rights')
-            version = '2.39-0ubuntu8.12'
+            version = '2.39-0ubuntu8.13'
             self.approval['packages'].append({'name': name, 'version': version, 'archive_sha256': m.sha(archive), 'copyright_sha256': m.sha(notice)})
-            self.candidate['transaction'].append({'name': name, 'candidate': version, 'installed': '2.39-0ubuntu8.9', 'metadata': {'sha256': m.sha(archive)}})
+            self.candidate['transaction'].append({'name': name, 'candidate': version, 'installed': '2.39-0ubuntu8.12', 'metadata': {'sha256': m.sha(archive)}})
             self.downloads['packages'].append({'name': name, 'version': version, 'path': str(archive), 'sha256': m.sha(archive),
                                               'copyright': {'copied_path': str(notice), 'sha256': m.sha(notice)}})
         (self.folder / 'ubuntu-native-candidate.json').write_text(json.dumps(self.candidate))
@@ -43,7 +43,7 @@ class PatchTests(unittest.TestCase):
         with patch.object(m.subprocess, 'run', side_effect=AssertionError('No command allowed')):
             planned, candidates = self.verify()
         self.assertEqual(len(planned), 6)
-        text = '\n'.join('Inst ' + name + ' [2.39-0ubuntu8.9] (2.39-0ubuntu8.12 Ubuntu [amd64])' for name in m.PACKAGES)
+        text = '\n'.join('Inst ' + name + ' [2.39-0ubuntu8.12] (2.39-0ubuntu8.13 Ubuntu [amd64])' for name in m.PACKAGES)
         m.verify_simulation(text, planned, candidates)
         with self.assertRaisesRegex(RuntimeError, 'removals'):
             m.verify_simulation(text + '\nRemv bash [1]', planned, candidates)
@@ -95,10 +95,10 @@ class PatchTests(unittest.TestCase):
         planned, candidates = self.verify()
         self.assertIn('--reinstall', m.apt_base(self.candidate))
         self.assertNotIn('--reinstall', m.apt_base({}))
-        text = '\n'.join('Inst ' + name + ' [2.39-0ubuntu8.12] (2.39-0ubuntu8.12 local-deb [amd64])' for name in m.PACKAGES)
+        text = '\n'.join('Inst ' + name + ' [2.39-0ubuntu8.13] (2.39-0ubuntu8.13 local-deb [amd64])' for name in m.PACKAGES)
         m.verify_simulation(text, planned, candidates)
         with self.assertRaisesRegex(ValueError, 'Installed baseline changed'):
-            m.verify_simulation(text.replace('[2.39-0ubuntu8.12]', '[2.39-0ubuntu8.9]', 1), planned, candidates)
+            m.verify_simulation(text.replace('[2.39-0ubuntu8.13]', '[2.39-0ubuntu8.12]', 1), planned, candidates)
         with self.assertRaisesRegex(RuntimeError, 'complete libc6'):
             m.verify_simulation('0 upgraded, 0 newly installed, 0 to remove', planned, candidates)
         Path(self.downloads['packages'][0]['copyright']['copied_path']).write_text('tampered')
@@ -136,7 +136,7 @@ class PatchTests(unittest.TestCase):
             item['copyright']['copied_path'] = str(notice_dst)
         downloads['candidate_record_sha256'] = m.sha(output_root / 'ubuntu-native-candidate.json')
         (output_root / 'ubuntu-native-downloads.json').write_text(json.dumps(downloads))
-        sim_text = '\n'.join('Inst ' + name + ' [2.39-0ubuntu8.9] (2.39-0ubuntu8.12 Ubuntu [amd64])' for name in m.PACKAGES)
+        sim_text = '\n'.join('Inst ' + name + ' [2.39-0ubuntu8.12] (2.39-0ubuntu8.13 Ubuntu [amd64])' for name in m.PACKAGES)
         calls = []
 
         class FakeCompleted:
@@ -152,7 +152,7 @@ class PatchTests(unittest.TestCase):
             if args[:2] == ['sudo', 'apt-get']:
                 return FakeCompleted('installed ok')
             if args[:2] == ['dpkg-query', '-W']:
-                return FakeCompleted('2.39-0ubuntu8.12')
+                return FakeCompleted('2.39-0ubuntu8.13')
             raise AssertionError(f'Unexpected command: {args}')
 
         os_release = 'ID=ubuntu\nVERSION_ID="24.04"\n'

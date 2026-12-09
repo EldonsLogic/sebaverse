@@ -2,48 +2,48 @@
   "schema_version": 1,
   "status": "approved_ci_only",
   "scope": "ubuntu24.04-amd64-glibc-six-package-patch",
-  "review_date": "2026-11-15",
+  "review_date": "2026-12-09",
   "reviewer": "root dependency review; not founder phase approval",
-  "authorization": "DEV-006 / U16 / AUTH-003 bounded synthetic CI dependency remediation",
-  "source_run": 43691384310,
+  "authorization": "DEV-006 / U16 / AUTH-003 bounded synthetic CI dependency remediation (2.39-0ubuntu8.13 USN-9730-1)",
+  "source_run": 48307493409,
   "copyright_evidence": "development/evidence/f2-hardened-run-43596679254/native-root/usr/share/doc/libc6/copyright",
   "rights_review": "Exact archive-extracted copyright bytes match retained upstream notice. Composite LGPL/GPL and other notices retained; upgrade existing distro packages only on disposable CI, no app redistribution, commercial clearance or phase approval. Notice historical version text is not binary version evidence.",
-  "source_review": "Exact artifacts bound to signed Ubuntu Noble updates/security metadata, SHA256 and full six-package dry-run; no new packages, removals or unreviewed companions.",
+  "source_review": "Exact artifacts bound to signed Ubuntu Noble updates/security metadata (Packages.xz verified 2026-12-09 and CI run 48307493409), SHA256 and full six-package dry-run; no new packages, removals or unreviewed companions.",
   "packages": [
     {
       "name": "libc-bin",
-      "version": "2.39-0ubuntu8.12",
-      "archive_sha256": "22f0393621e72ed1b53d228ee332180269182b5445761c7d7b74f5cba75a1dd6",
+      "version": "2.39-0ubuntu8.13",
+      "archive_sha256": "12b06e00f91375635149b5f6a20da4bb85da6f916a57128dbb429653764fb18b",
       "copyright_sha256": "d3c95b56fa33e28b57860580f0baf4e4f4de2a268a2b80f1d031a5191bade265"
     },
     {
       "name": "libc-dev-bin",
-      "version": "2.39-0ubuntu8.12",
-      "archive_sha256": "74ac21dab2a0a6524a2cf9de623adf1bb1f7d9b672e6b0f70adec0c40452bae3",
+      "version": "2.39-0ubuntu8.13",
+      "archive_sha256": "f7b3bfd606da7458d889cb98b87741bf24e436b379c666c221ea01ddb7abdc76",
       "copyright_sha256": "d3c95b56fa33e28b57860580f0baf4e4f4de2a268a2b80f1d031a5191bade265"
     },
     {
       "name": "libc6",
-      "version": "2.39-0ubuntu8.12",
-      "archive_sha256": "d821b41fc59cb4978ecd53bc83e5c964ac15d305c8d2ac4c8a35aebe55010fb9",
+      "version": "2.39-0ubuntu8.13",
+      "archive_sha256": "e6fe66bfd5bbb40043020611458689937464965f928832128bb952deb6c4e37f",
       "copyright_sha256": "d3c95b56fa33e28b57860580f0baf4e4f4de2a268a2b80f1d031a5191bade265"
     },
     {
       "name": "libc6-dev",
-      "version": "2.39-0ubuntu8.12",
-      "archive_sha256": "d81dd6dc9d515762cc93f338efa6219252acf3e2e87b5b89dd7dc517741e6eed",
+      "version": "2.39-0ubuntu8.13",
+      "archive_sha256": "130349d4f3ac508d349fcd822aa7b27516c27d21996e6fd1c448bc36741c2a49",
       "copyright_sha256": "d3c95b56fa33e28b57860580f0baf4e4f4de2a268a2b80f1d031a5191bade265"
     },
     {
       "name": "libc6-i386",
-      "version": "2.39-0ubuntu8.12",
-      "archive_sha256": "f3357fcee4a907404f5231381834cf31647326496d5bb4259338a717b3544c89",
+      "version": "2.39-0ubuntu8.13",
+      "archive_sha256": "088c6709bdec800c5c3254619cab7ea02f09ba5f6960c314fc3ac03581927711",
       "copyright_sha256": "d3c95b56fa33e28b57860580f0baf4e4f4de2a268a2b80f1d031a5191bade265"
     },
     {
       "name": "locales",
-      "version": "2.39-0ubuntu8.12",
-      "archive_sha256": "0047f997c3799818514d1d08fece7cf2614a61e5505678bcf0c9558587a85d1d",
+      "version": "2.39-0ubuntu8.13",
+      "archive_sha256": "235236bc5c63de7e79a1ae940a808b3e3418ea631fb9ecbe8dab7358965e64aa",
       "copyright_sha256": "d3c95b56fa33e28b57860580f0baf4e4f4de2a268a2b80f1d031a5191bade265"
     }
   ],
@@ -55,5 +55,5 @@
   ],
   "allow_same_version_reinstall": true,
   "same_version_reinstall_authority": "AUTH-012",
-  "same_version_reinstall_scope": "Only the existing six approved archives at 2.39-0ubuntu8.12, on disposable Ubuntu 24.04 amd64 GitHub CI when every installed version already equals that exact version; preserve all existing archive/notice, fresh simulation, post-install and native advisory gates."
+  "same_version_reinstall_scope": "Only the existing six approved archives at 2.39-0ubuntu8.13, on disposable Ubuntu 24.04 amd64 GitHub CI when every installed version already equals that exact version; preserve all existing archive/notice, fresh simulation, post-install and native advisory gates."
 }
