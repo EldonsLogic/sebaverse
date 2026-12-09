@@ -1,0 +1,61 @@
+{
+  "evaluated_at_utc": "2026-12-09T15:49:10.669120+00:00",
+  "model": {
+    "gguf_repo": "Qwen/Qwen2.5-1.5B-Instruct-GGUF",
+    "gguf_revision": "91cad51170dc346986eccefdc2dd33a9da36ead9",
+    "filename": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+    "expected_size_bytes": 1117320736,
+    "expected_sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e"
+  },
+  "config": {
+    "n_ctx": 1024,
+    "max_tokens": 160,
+    "n_threads": 4,
+    "n_batch": 128,
+    "temperature": 0.15,
+    "timeout_s": 25.0
+  },
+  "baseline_memory": {
+    "level": "normal",
+    "memory_pressure_raw": "The system has 8589934592 (524288 pages with a page size of 16384).\nSystem-wide memory free percentage: 34%",
+    "swapusage": "total = 3072.00M  used = 2083.69M  free = 988.31M  (encrypted)",
+    "swap_used_mb": 2083.69
+  },
+  "post_memory": {
+    "level": "normal",
+    "memory_pressure_raw": "The system has 8589934592 (524288 pages with a page size of 16384).\nSystem-wide memory free percentage: 41%",
+    "swapusage": "total = 3072.00M  used = 2780.50M  free = 291.50M  (encrypted)",
+    "swap_used_mb": 2780.5
+  },
+  "aborted_reason": "Aborted at F-EX-1: level=normal, warn_streak=0, swap_delta_mb=696.8",
+  "summary": {
+    "total_cases": 24,
+    "completed_cases": 1,
+    "model_invoked_cases": 1,
+    "latency_p50_ms": 16988.7,
+    "latency_max_ms": 16988.7,
+    "peak_rss_max_bytes": 926547968
+  },
+  "results": [
+    {
+      "case_id": "F-EX-1",
+      "lesson_id": "fractions-same-denominator",
+      "category": "explain",
+      "stage": "explain",
+      "query": "يعني إيه المقام وليه بنسيبه زي ما هو؟",
+      "reply_kind": "unsupported_boundary",
+      "responder_mode": "local_open_weight",
+      "reply_text": "السؤال ده بره نطاق الشرح المتاح في الدرس ده أو بيسأل عن خطوة جاية لسه ما اتفتحتش. اسألني عن فكرة الشرح الأساسية في البطاقة، أو اطلب توضيح بسيط للخطوة اللي إنت فيها.",
+      "citations": [],
+      "used_model": true,
+      "fallback_reason": "unverified_anchor",
+      "raw_content": "{\n  \"kind\": \"grounded_answer\",\n  \"text\": \"المقام هو الحجم الذي يقسم الكل إلى جزء متساوي. في المثال 1/5 + 2/5 = 3/5، المقام هو 5 لأن الكل متقسم إلى 5 جزء متساوي.\",\n  \"cited_anchors\": [\"anchor\"]\n}",
+      "load_ms": 11696.6,
+      "gen_ms": 5292.1,
+      "total_ms": 16988.7,
+      "peak_rss_bytes": 926547968,
+      "memory_level": "normal",
+      "swap_used_mb": 2780.5
+    }
+  ]
+}
