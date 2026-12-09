@@ -467,7 +467,9 @@ export function TeachingAlpha() {
             {showAsk && (
               <section className="alpha-ask" aria-labelledby="alpha-ask-heading" data-alpha-ask>
                 <h2 id="alpha-ask-heading" className="alpha-ask__heading">{copy.askTitle}</h2>
-                <p className="alpha-ask__notice" data-alpha-ask-notice>{copy.askNotice}</p>
+                <p className="alpha-ask__notice" data-alpha-ask-notice>
+                  {view.tutor_reply?.responder_mode === 'local_open_weight' ? copy.askNoticeLocal : copy.askNotice}
+                </p>
                 <form className="alpha-ask__form" onSubmit={submitAsk}>
                   <label className="alpha-ask__label" htmlFor="alpha-ask-input">{copy.askLabel}</label>
                   <div className="alpha-ask__row">

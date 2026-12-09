@@ -5,6 +5,7 @@ No model calls, no network, no access to assessment rubrics, feedback, or unreve
 
 from dataclasses import dataclass
 from datetime import datetime
+import os
 import re
 
 from modules.providers.contracts import Receipt, Request, validate_receipt
@@ -241,3 +242,23 @@ class MockGroundedResponder:
         receipt = self._provider.generate(request, dispatch_id)
         validate_receipt(receipt, request)
         return reply, receipt
+
+
+def active_responder_mode() -> str:
+    """Return active alpha responder mode; defaults to scripted_offline unless explicitly opted in."""
+    if (
+        os.environ.get('SEBAVERSE_ENV') == 'local'
+        and os.environ.get('SEBAVERSE_ENABLE_TEACHING_ALPHA') == '1'
+        and os.environ.get('SEBAVERSE_ALPHA_RESPONDER') == 'local_open_weight'
+    ):
+        return 'local_open_weight'
+    return RESPONDER_MODE
+
+
+def get_responder():
+    """Return the active responder instance behind the shared respond() interface."""
+    if active_responder_mode() == 'local_open_weight':
+        from .local_responder import LocalModelGroundedResponder
+
+        return LocalModelGroundedResponder()
+    return OfflineGroundedResponder()
