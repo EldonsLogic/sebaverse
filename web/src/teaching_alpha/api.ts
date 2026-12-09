@@ -42,7 +42,7 @@ export type TutorCitation = {
 };
 export type TutorReply = {
   kind: 'grounded_answer' | 'guided_step' | 'unsupported_boundary';
-  responder_mode: 'scripted_offline';
+  responder_mode: 'scripted_offline' | 'local_open_weight';
   text: string;
   citations: TutorCitation[];
 };
@@ -212,7 +212,8 @@ export function isTutorReply(value: unknown): value is TutorReply {
   if (!hasFields(value, ['kind', 'responder_mode', 'text', 'citations'])) return false;
   const { kind, responder_mode, text: replyText, citations } = value;
   const validKind = kind === 'grounded_answer' || kind === 'guided_step' || kind === 'unsupported_boundary';
-  if (!validKind || responder_mode !== 'scripted_offline' || !text(replyText)) return false;
+  const validMode = responder_mode === 'scripted_offline' || responder_mode === 'local_open_weight';
+  if (!validKind || !validMode || !text(replyText)) return false;
   if (!Array.isArray(citations) || citations.length > 8 || !citations.every(isTutorCitation)) return false;
   if (kind === 'unsupported_boundary' && citations.length !== 0) return false;
   if (kind !== 'unsupported_boundary' && citations.length === 0) return false;

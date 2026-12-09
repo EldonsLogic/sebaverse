@@ -18,7 +18,8 @@ from modules.tutoring.state_machine import TutorCommand, TutorError, TutorScope,
 
 from . import lessons
 from .lessons.types import CHOICE_IDS, NUMERIC_MAX_CHARS
-from .responder import OfflineGroundedResponder
+from .local_responder import LocalModelBusyError
+from .responder import OfflineGroundedResponder, active_responder_mode, get_responder
 
 _SESSION_LIMIT = 20
 _SESSION_TTL = 30 * 60
@@ -576,6 +577,53 @@ def act(cookie, revision, command_id, action, choice, value=None):
 
 
 def ask(cookie, revision, command_id, query):
+    mode = active_responder_mode()
+    if mode == 'scripted_offline':
+        with _lock:
+            session = _require_session(cookie)
+            if session.core is None:
+                raise AlphaError('invalid_action', 409)
+            scope = _checked_scope(session)
+            now = _utc_now()
+            prior = session.receipts.get(command_id)
+            if prior is not None:
+                if (revision, 'ask', None, query) != (prior.revision, prior.action, prior.choice, prior.value):
+                    raise AlphaError('conflicting_command', 409)
+                return _view(session, scope, now)
+            if revision != session.revision:
+                raise AlphaError('stale_revision', 409)
+            if len(session.receipts) >= MAX_ACTIONS or session.ask_count >= MAX_ASKS:
+                raise AlphaError('action_limit', 429)
+            core = session.core
+            if not (core.state == 'explain' or (core.state in ('practice', 'guided') and not core.emitted_events)):
+                raise AlphaError('invalid_action', 409)
+            try:
+                reply = OfflineGroundedResponder().respond(session.lesson, scope, core, query, now=now).to_dict()
+            except RetrievalError as exc:
+                if str(exc) in ('access_denied', 'citation_denied'):
+                    raise AlphaError('scope_denied', 403) from None
+                raise AlphaError('source_unavailable', 503) from None
+            supported = reply['kind'] != 'unsupported_boundary'
+            in_explanation = session.tutor_questions_in_explanation + (
+                1 if supported and core.state == 'explain' else 0
+            )
+            during_item = session.tutor_questions_during_item + (
+                1 if supported and core.state != 'explain' else 0
+            )
+            receipt = _Receipt(revision, 'ask', None, query, ())
+            updated = replace(
+                session,
+                last_tutor_reply=reply,
+                ask_count=session.ask_count + 1,
+                tutor_questions_in_explanation=in_explanation,
+                tutor_questions_during_item=during_item,
+                revision=revision + 1,
+                receipts={**session.receipts, command_id: receipt},
+            )
+            view = _view(updated, scope, now)
+            _sessions[cookie] = updated
+            return view
+
     with _lock:
         session = _require_session(cookie)
         if session.core is None:
@@ -594,29 +642,46 @@ def ask(cookie, revision, command_id, query):
         core = session.core
         if not (core.state == 'explain' or (core.state in ('practice', 'guided') and not core.emitted_events)):
             raise AlphaError('invalid_action', 409)
-        try:
-            reply = OfflineGroundedResponder().respond(session.lesson, scope, core, query, now=now).to_dict()
-        except RetrievalError as exc:
-            if str(exc) in ('access_denied', 'citation_denied'):
-                raise AlphaError('scope_denied', 403) from None
-            raise AlphaError('source_unavailable', 503) from None
-        supported = reply['kind'] != 'unsupported_boundary'
-        in_explanation = session.tutor_questions_in_explanation + (
-            1 if supported and core.state == 'explain' else 0
+        reserved_revision = revision + 1
+        _sessions[cookie] = replace(
+            session,
+            ask_count=session.ask_count + 1,
+            revision=reserved_revision,
         )
-        during_item = session.tutor_questions_during_item + (
-            1 if supported and core.state != 'explain' else 0
+        lesson = session.lesson
+
+    try:
+        reply = get_responder().respond(lesson, scope, core, query, now=now).to_dict()
+    except LocalModelBusyError:
+        raise AlphaError('action_limit', 429) from None
+    except RetrievalError as exc:
+        if str(exc) in ('access_denied', 'citation_denied'):
+            raise AlphaError('scope_denied', 403) from None
+        raise AlphaError('source_unavailable', 503) from None
+
+    with _lock:
+        current = _require_session(cookie)
+        if current.core is None or current.revision != reserved_revision:
+            raise AlphaError('stale_revision', 409)
+        current_scope = _checked_scope(current)
+        if current.core.state != core.state or current.core.emitted_events != core.emitted_events:
+            raise AlphaError('stale_revision', 409)
+        now = _utc_now()
+        supported = reply['kind'] != 'unsupported_boundary'
+        in_explanation = current.tutor_questions_in_explanation + (
+            1 if supported and current.core.state == 'explain' else 0
+        )
+        during_item = current.tutor_questions_during_item + (
+            1 if supported and current.core.state != 'explain' else 0
         )
         receipt = _Receipt(revision, 'ask', None, query, ())
         updated = replace(
-            session,
+            current,
             last_tutor_reply=reply,
-            ask_count=session.ask_count + 1,
             tutor_questions_in_explanation=in_explanation,
             tutor_questions_during_item=during_item,
-            revision=revision + 1,
-            receipts={**session.receipts, command_id: receipt},
+            receipts={**current.receipts, command_id: receipt},
         )
-        view = _view(updated, scope, now)
+        view = _view(updated, current_scope, now)
         _sessions[cookie] = updated
         return view
