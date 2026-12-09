@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "created_at_utc": "2026-12-09T15:34:00Z",
+  "purpose": "Pre-install artifact manifest for bounded local open-weight responder experiment (Apple M2 8 GiB RAM, isolated work/local-llm-venv only)",
+  "model": {
+    "upstream_repo": "Qwen/Qwen2.5-1.5B-Instruct",
+    "upstream_revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+    "upstream_license": "Apache-2.0",
+    "gguf_repo": "Qwen/Qwen2.5-1.5B-Instruct-GGUF",
+    "gguf_revision": "91cad51170dc346986eccefdc2dd33a9da36ead9",
+    "gguf_license": "Apache-2.0",
+    "gguf_filename": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+    "gguf_size_bytes": 1117320736,
+    "gguf_sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e"
+  },
+  "runtime": {
+    "package": "llama-cpp-python",
+    "version": "0.3.38",
+    "packagetype": "sdist",
+    "filename": "llama_cpp_python-0.3.38.tar.gz",
+    "sha256": "0570c9736b5e2a239b651da18687238eeba7fc2369dcdfd8cbb009dc1321e23f",
+    "size_bytes": 79441646,
+    "license": "MIT",
+    "bundled_llama_cpp": {
+      "revision": "f5e6915c28f10330885fcb9243a93ae98d3115ab",
+      "license": "MIT",
+      "authors_date": "2026-11-16",
+      "build_time_fetchcontent_downloads": false
+    },
+    "transitive_runtime_dependencies": [
+      {"name": "typing-extensions", "version": "4.16.0", "license": "PSF-2.0"},
+      {"name": "numpy", "version": "2.5.5", "license": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0"},
+      {"name": "diskcache", "version": "5.6.3", "license": "Apache-2.0"},
+      {"name": "jinja2", "version": "3.1.6", "license": "BSD-3-Clause"},
+      {"name": "markupsafe", "version": "3.0.4", "license": "BSD-3-Clause"}
+    ]
+  },
+  "build_dependencies": {
+    "system_compiler": "/usr/bin/clang (Apple CommandLineTools /Library/Developer/CommandLineTools)",
+    "system_cmake": "absent on PATH; pinned PyPI cmake==4.5.1 used in isolated build venv",
+    "python_build_packages": [
+      {"name": "scikit-build-core", "version": "1.1.2", "license": "Apache-2.0"},
+      {"name": "cmake", "version": "4.5.1", "license": "Apache-2.0 AND BSD-3-Clause"},
+      {"name": "ninja", "version": "1.13.2", "license": "Apache-2.0"},
+      {"name": "packaging", "version": "26.4", "license": "Apache-2.0 OR BSD-2-Clause"},
+      {"name": "pathspec", "version": "1.1.1", "license": "MPL-2.0"}
+    ]
+  },
+  "isolation_rules": [
+    "No changes to backend/pyproject.toml, backend/uv.lock, or CI workflows",
+    "Installed strictly into gitignored work/local-llm-venv/ and model under gitignored work/local-llm-models/",
+    "No persistent daemon, auto-start, or runtime network access"
+  ]
+}
