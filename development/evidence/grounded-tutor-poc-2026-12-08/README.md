@@ -19,15 +19,19 @@ Contract: [../../grounded-tutor-poc-contract-2026-12-08.md](../../grounded-tutor
 - **Backend & Responder Engineer** (`da13bae9-0af1-4235-9676-68ef7abdb293`) and **Frontend & Smoke Engineer** (`05445d64-d174-44a9-8b67-48ac507bbe9f`) implemented with disjoint file ownership.
 - **Independent Content & Anti-Leak Review** (`ac8be1c9-f4ad-4cae-b139-f884e9684cbb`): **APPROVE WITH NOTES** (0 blocking, 1 should-fix on affixed 3-letter blocklist terms + off-lesson overlap, 2 NITs).
 - **Independent Code & Security Review** (`4d2a2405-533b-4798-a5c5-6b2d78963d77`): **APPROVE WITH NOTES** (0 blocking, 1 should-fix on punctuation-attached short terms, 1 NIT on `isTutorReply` non-boundary citation count).
-- **Correction cycle 1 of 2:** Fixed both should-fix items in `responder.py`, tightened `isTutorReply` in `api.ts`, and fixed `test_mock_grounded_responder_receipt_and_zero_network` for full-suite `dummy` DB `connection` compatibility.
+- **Correction cycle 1 of 2:** Fixed both should-fix items in `responder.py`, tightened `isTutorReply` in `api.ts`, and fixed `test_mock_grounded_responder_receipt_and_zero_network` for full-suite `dummy` DB `connection` compatibility (checkpoint `22a0da8578f556e858a73f28a1f2662e411ffe91`, CI 6/6 passed).
+- **Post-cycle-1 independent re-reviews (9 December 2026, on `22a0da8578f556e858a73f28a1f2662e411ffe91`):**
+  - **Independent Content & Sequence Re-Review** (`5eb0d96d-ca40-4ae0-818d-8958f32669ec`): **PASS** (0 blocking findings; 1 non-blocking observation on unprefixed `'ضرب'`/`'قسمه'` vs present-tense `'نضرب'`/`'نقسم'`).
+  - **Independent Code, Contract & Security Re-Review** (`9e8ecee6-a1bb-4d26-984b-b906eb214726`): **PASS** (0 blocking findings; 0 non-blocking findings).
 
-## Checks run against final code
-- `make test-alpha`: **291 passed** in 4.91s (exit 0).
-- `SEBAVERSE_ENV=local DJANGO_DEBUG=1 backend/.venv/bin/python -m pytest backend/tests -q`: **1423 passed, 15 skipped** in 10.34s (exit 0).
+## Checks run against final code (re-verified 9 December 2026)
+- `make test-alpha`: **291 passed** in 5.27s (exit 0).
+- `SEBAVERSE_ENV=local DJANGO_DEBUG=1 backend/.venv/bin/python -m pytest backend/tests -q`: **1423 passed, 15 skipped** in 11.14s (exit 0).
 - `cd web && npx tsc --noEmit`: exit 0.
 - `make alpha-build`: exit 0 (`index-CwUdQxdJ.js` 245.50 kB / gzip 76.78 kB, `index-CXO28w6S.css` 12.95 kB / gzip 2.89 kB).
 - `work/demo-toolchain/24.22.3/node tools/browser/alpha-smoke.mjs` against `make alpha-serve` on `http://127.0.0.1:5175/`: **167/167 passed** (`work/alpha-browser/report.json`, exit 0).
 - `python3 tools/validate_project.py`, `python3 tools/model_economics.py`, `python3 tools/check_foundation.py`: all PASS (exit 0).
+- **KEV pin check:** `infra/security/kev-pin.json` is not present on `main` or `codex/grounded-tutor-poc-2026-12-08` (it lives on unmerged PR #40 `codex/pdf-worker-glibc-base-proposal-2026-12-06`).
 
 ## Limitations
 - **No model ran.** Responses are pre-scripted and source-card-grounded (`OfflineGroundedResponder`); `MockGroundedResponder` is test-only.
