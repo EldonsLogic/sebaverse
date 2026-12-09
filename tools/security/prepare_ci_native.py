@@ -14,7 +14,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
-MINIMUM = "2.39-0ubuntu8.12"
+MINIMUM = "2.39-0ubuntu8.13"
 FIXABLE_IDS = ["CVE-2026-8674", "CVE-2026-84243", "CVE-2026-97399", "CVE-2026-18374", "CVE-2026-95818", "CVE-2026-86805"]
 
 

@@ -12,9 +12,9 @@ SPEC.loader.exec_module(m)
 
 class TransactionTests(unittest.TestCase):
     def setUp(self):
-        self.line = 'Inst libc6 [2.39-0ubuntu8.9] (2.39-0ubuntu8.12 Ubuntu:24.04/noble-updates [amd64])'
+        self.line = 'Inst libc6 [2.39-0ubuntu8.12] (2.39-0ubuntu8.13 Ubuntu:24.04/noble-updates [amd64])'
         self.row = m.parse_transaction(self.line)[0]
-        self.metadata = {'installed': '2.39-0ubuntu8.9', 'candidate': m.MINIMUM, 'architecture': 'amd64',
+        self.metadata = {'installed': '2.39-0ubuntu8.12', 'candidate': m.MINIMUM, 'architecture': 'amd64',
                          'sha256': 'a' * 64, 'filename': 'pool/main/g/glibc/libc6.deb',
                          'origins': [{'trusted': True, 'origin': 'Ubuntu', 'label': 'Ubuntu', 'archive': 'noble-updates', 'component': 'main'}]}
 
@@ -33,7 +33,7 @@ class TransactionTests(unittest.TestCase):
 
     def test_reject_transactions(self):
         for text in ['', self.line + '\nRemv bash [1]', self.line + '\nPurg bash [1]',
-                     self.line.replace('libc6 ', 'bash '), self.line.replace(' [2.39-0ubuntu8.9]', ''),
+                     self.line.replace('libc6 ', 'bash '), self.line.replace(' [2.39-0ubuntu8.12]', ''),
                      self.line + '\n' + self.line, 'Inst libc6 malformed']:
             with self.subTest(text=text), self.assertRaises(RuntimeError):
                 m.parse_transaction(text)
@@ -65,11 +65,14 @@ class TransactionTests(unittest.TestCase):
         receipt = json.loads((Path(__file__).with_name('fixtures') / 'native-already-fixed-44510517163.json').read_text())
         approval = json.loads((Path(__file__).parents[2] / 'infra/local/native-patch-approval.json').read_text())
         libc6 = next(item for item in approval['packages'] if item['name'] == 'libc6')
-        self.assertEqual(receipt['candidate_metadata']['sha256'], libc6['archive_sha256'])
-        self.assertEqual(receipt['simulation_command'], m.simulation_command({'installed': self.row['installed'], 'candidate': m.MINIMUM})[1])
+        self.assertEqual(libc6['version'], m.MINIMUM)
+        self.assertEqual(receipt['minimum_fixed_version'], '2.39-0ubuntu8.12')
+        upgrade_mode, upgrade_cmd = m.simulation_command({'installed': '2.39-0ubuntu8.12', 'candidate': m.MINIMUM})
+        self.assertEqual(upgrade_mode, 'upgrade')
+        self.assertEqual(upgrade_cmd[-1], 'libc6=' + m.MINIMUM)
         with self.assertRaisesRegex(RuntimeError, 'complete libc6'):
             m.parse_transaction(receipt['simulation'])
-        mode, retry = m.simulation_command(receipt['candidate_metadata'])
+        mode, retry = m.simulation_command({'installed': m.MINIMUM, 'candidate': m.MINIMUM})
         self.assertEqual(mode, 'reinstall')
         self.assertIn('--reinstall', retry)
         self.assertIn('--simulate', retry)
@@ -77,15 +80,15 @@ class TransactionTests(unittest.TestCase):
         self.assertEqual(set(retry[retry.index('install') + 1:]), {p['name'] + '=' + p['version'] for p in approval['packages']})
 
     def test_reinstall_requires_exact_reviewed_package_versions(self):
-        rows = [dict(self.row, name=name, installed=m.MINIMUM) for name in m.REVIEWED_PACKAGES]
+        rows = [dict(self.row, name=name, installed=m.MINIMUM, candidate=m.MINIMUM) for name in m.REVIEWED_PACKAGES]
         m.validate_reinstall_rows(rows)
         for invalid in [rows[:-1], rows + [rows[0]], rows + [dict(rows[0], name='libc-devtools')],
-                        [*rows[:-1], dict(rows[-1], installed='2.39-0ubuntu8.9')],
-                        [*rows[:-1], dict(rows[-1], candidate='2.39-0ubuntu8.13')]]:
+                        [*rows[:-1], dict(rows[-1], installed='2.39-0ubuntu8.12')],
+                        [*rows[:-1], dict(rows[-1], candidate='2.39-0ubuntu8.14')]]:
             with self.subTest(invalid=invalid), self.assertRaises(RuntimeError):
                 m.validate_reinstall_rows(invalid)
         with self.assertRaisesRegex(RuntimeError, 'reviewed'):
-            m.simulation_command({'installed': '2.39-0ubuntu8.13', 'candidate': '2.39-0ubuntu8.13'})
+            m.simulation_command({'installed': '2.39-0ubuntu8.14', 'candidate': '2.39-0ubuntu8.14'})
 
 
 if __name__ == '__main__':
