@@ -123,3 +123,9 @@ Founder authorized (chat, 8 December 2026) creating a new branch from verified `
 - The reviewed Option C PostgreSQL derivation (`AUTH-033`: `infra/local/postgres/`, `infra/images.lock.json`, `tools/proofs/postgres_option_c.py`, `tools/security/{build_postgres_candidate,derived_image_contract,inspect_postgres_files,summarize_postgres_candidate}.py`, `infra/synthetic-openssl-review.json` retired, `skeleton.yml` step label, and tests).
 - Increasing ONLY the native package-install timeout in `tools/security/apply_ci_native_patch.py` from `300` to `600` seconds with a focused test (other timeouts unchanged; root cause of `48084040227` timeout unresolved).
 - Merged into `main` guarded on `86bbf9b14337fff09cba335d35200a72d8d97ea4` as `593e3869189873f48460e19d723953c2f35de940` after `48092706845` and all ordinary CI passed.
+
+## Grounded tutoring PoC (`codex/grounded-tutor-poc-2026-12-08`), 8 December 2026
+Founder authorized (chat, 8 December 2026) implementing the bounded grounded-question PoC from `origin/main` (`c6ff0eb4`):
+- `OfflineGroundedResponder` default (`scripted_offline`, **no model ran**); test-only `MockGroundedResponder`; explicit scripted/no-external-AI learner notice.
+- Stage-gated (`explain` and item-0 `guided` only), `MAX_ASKS=6`, live `_checked_scope`, `resolve_citation` re-verification, beyond-keyword-overlap intent checks, and honest `AttemptEvidence` (`tutor_question`, `hint_and_tutor`).
+- Up to 2 engineering days and 2 correction cycles, with independent content and code review. PR into `main` only (do not merge); keep PRs #40/#44 and all F3/F4 qualification holds unchanged.

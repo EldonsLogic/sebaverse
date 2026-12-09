@@ -13,6 +13,7 @@ urlpatterns = [
     path('api/alpha/start', views.start),
     path('api/alpha/navigate', views.navigate),
     path('api/alpha/action', views.action),
+    path('api/alpha/ask', views.ask),
     path('api/alpha/state', views.state),
     path('api/alpha/source', views.source),
     path('api/alpha/reset', views.reset),

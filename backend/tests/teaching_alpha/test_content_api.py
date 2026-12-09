@@ -30,7 +30,7 @@ M_TRANSFER = phase_index(MELTING, 'transfer')
 M_PRACTICE = phase_index(MELTING, 'practice')
 M_REASON = phase_index(MELTING, 'reason')
 ROW_FOR_PHASE = {'guided': 'first', 'transfer': 'transfer', 'practice': 'practice', 'reason': 'reason'}
-SUPPORT_VALUES = ('hint', 'after_explanation', 'fresh_unassisted')
+SUPPORT_VALUES = ('hint', 'tutor_question', 'hint_and_tutor', 'after_explanation', 'fresh_unassisted')
 
 
 def summary_rows(lesson_id):
@@ -61,7 +61,7 @@ def settings_override():
 # --- mirror of web/src/teaching_alpha/api.ts validators (feedback adds answer_kind and has_next) ---
 
 VIEW_KEYS = {'stage', 'revision', 'lesson', 'lesson_title', 'title', 'body', 'source_available', 'question',
-             'feedback', 'summary'}
+             'feedback', 'summary', 'tutor_reply'}
 QUESTION_KEYS = {'phase', 'prompt', 'answer_kind', 'choices', 'input', 'hint_allowed', 'hint_limit', 'hints',
                  'hint_used'}
 FEEDBACK_KEYS = {'correct', 'text', 'chosen_label', 'answer_kind', 'has_next'}
@@ -80,6 +80,7 @@ def check_view(view):
     assert _text(view['lesson_title'], 120) and _text(view['title'], 120)
     assert view['body'] is None or _text(view['body'])
     assert type(view['source_available']) is bool
+    assert view['tutor_reply'] is None or set(view['tutor_reply']) == {'kind', 'responder_mode', 'text', 'citations'}
     stage, question, feedback, summary = view['stage'], view['question'], view['feedback'], view['summary']
     if stage == 'explanation':
         assert question is None and feedback is None and summary is None
