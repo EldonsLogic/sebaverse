@@ -387,14 +387,14 @@ def test_mock_grounded_responder_receipt_and_zero_network(monkeypatch):
 def test_affixed_off_lesson_and_punctuated_cross_item_queries_hit_boundary():
     learner = Learner()
     learner.start(MELTING)
-    for query in ('تلج طعمه إيه؟', 'مية لونها إيه؟', 'الكتلة 230؟', 'درجة انصهار الحديد كام؟'):
+    for query in ('تلج طعمه إيه؟', 'مية لونها إيه؟', 'الكتلة 230؟', 'درجة انصهار الحديد كام؟', 'نقسم الكتلة على اتنين؟'):
         response = learner.ask(query)
         assert response.status_code == 200
         assert response.json()['tutor_reply']['kind'] == 'unsupported_boundary'
 
     f_learner = Learner()
     f_learner.start(FRACTIONS)
-    for query in ('إزاي أطرح كسور ليها نفس المقام؟', 'مقام ١/٤ + ١/٦'):
+    for query in ('إزاي أطرح كسور ليها نفس المقام؟', 'مقام ١/٤ + ١/٦', 'ممكن نضرب البسط والمقام؟'):
         response = f_learner.ask(query)
         assert response.status_code == 200
         assert response.json()['tutor_reply']['kind'] == 'unsupported_boundary'
