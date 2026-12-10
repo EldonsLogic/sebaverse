@@ -16,3 +16,6 @@ class Budget(models.Model):
     class Meta:
         constraints=[models.UniqueConstraint(fields=['learner','course','purpose'],name='usage_unique_budget'),
                      models.CheckConstraint(condition=Q(limit__gte=F('spent')+F('reserved')),name='usage_budget_conservation')]
+
+
+from .cost_models import CostBudget, CostReservation, CostUsageReceipt  # noqa: E402, F401
