@@ -13,3 +13,5 @@ Local model experiment is closed; evidence is on main, model/runtime directories
 Published implementation: draft PR #53 (https://github.com/EldonsLogic/sebaverse/pull/53), tested code commit `d3cfb209d852fa4f62b4f42c8728c8936a40989c`, remote SHA verified. Ordinary CI pending when this record was written; inspect actual checks before claiming readiness. No merge authorization.
 
 Current continuation: `codex/provider-transport-tests-2026-12-10` extends unmerged PR #53. Read `development/evidence/provider-transport-2026-12-10/README.md`. Simulated HTTP exchange (required injected fake connections, no default network/key handling) implemented; independent final review passed, backend 1516/15, new tests 41, resilience 118, tools 195. No runtime/session/UI activation or real calls. Query actual PR head/checks; do not infer live API readiness or merge authorization.
+
+Published dependent draft PR #54 (https://github.com/EldonsLogic/sebaverse/pull/54), base `codex/provider-offline-adapters-2026-12-10`, code `8ecc8a4be3f902b481d3355ad10326a81e2ac047`, remote verified. CI pending at record time; inspect final checks. No merge authorization.
