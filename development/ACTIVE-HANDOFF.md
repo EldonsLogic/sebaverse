@@ -19,3 +19,6 @@ Scripted tutoring remains the active/default runtime. No further local model run
 Backend 1516/15; resilience 118; new transport/composition tests 41, independently rerun; tools 195; document/economics/foundation + 14 foundation fixtures passed. Reviewer found cleanup deadline gap, root fixed it and reviewer verified. New composition test is owned by root. No runtime changes. Publish dependent PR against PR #53 branch, follow final CI; do not merge. Live-boundary items remain as above. Test evidence: `evidence/provider-transport-2026-12-10/README.md`.
 
 Published dependent draft PR #54 (https://github.com/EldonsLogic/sebaverse/pull/54), base `codex/provider-offline-adapters-2026-12-10`, code `8ecc8a4be3f902b481d3355ad10326a81e2ac047`, remote verified. CI pending at record time; inspect final checks. No merge authorization.
+
+## Scope steering: live evaluation budget
+Founder set Gemini free-tier-only (zero billed spend) and Anthropic USD 30 aggregate evaluation maximum on 10 December. Preserve this across sessions/processes; no reset or silent provider fallback. Actual credentials, account eligibility, price/model and content data terms still require verification before first call. Current work remains simulated; budget authorization does not validate lesson training/export rights or pass any phase gate.
