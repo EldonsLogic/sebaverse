@@ -132,3 +132,6 @@ Founder authorized (chat, 8 December 2026) implementing the bounded grounded-que
 
 ## 10 December 2026 — offline provider adapters
 Founder said “do the needful” after the explicit request to build Claude/Gemini adapters and tests with simulated responses, no keys, live calls disabled and no spending. Approves pure codecs and simulated accounting only on a feature branch. Live transport, runtime/UI activation, credentials, API evaluation, paid budget, provider content export and phase transitions remain separately gated. No merge authorization.
+
+## 10 December 2026 — simulated HTTP exchange continuation
+Founder said “continue” and “Continued” after the offline implementation report. This bounded continuation implements/tests transport behavior through injected fake connections only. No default network connection, credentials, actual API call, budget, model run, runtime/UI activation, merge or phase transition is authorized. Real HTTP/credential/session integration and live evaluation are not inferred.
