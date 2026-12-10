@@ -10,3 +10,6 @@
 
 ## Final pre-CI source checkpoint
 Source ledger and probe reviewed independently. Root strengthened outer-transaction dispatch refusal, authorization/source snapshot drift, budget-only rollback guard and synthetic receipt nonce binding; reviewer rechecked final files. Owner summary includes provider/model native token totals (not mixed-provider normalized totals); probe verifies cache-read/write aggregation. Local backend1604/15, tools195, newofflinecontracts8, system/migrationdrift/documentchecks pass. Actual PostgreSQL probe remains not run until CI. Commit containing this record is the exact local source snapshot. Next: find/open PR by branch name, inspect finalCI; no merge permission. No runtime/UI/client changes; no actualAPI/key/learner data.
+
+## Actual PostgreSQL CI result
+Draft PR #56 (https://github.com/EldonsLogic/sebaverse/pull/56), base #55. Source `451103e0b5e30e22c01506a68a1051a7bdf462b7` remote verified. Six checks passed: foundation48548119087/48548222395, dependencies48548119081/48548222329, skeleton48548119234/48548222455. The wrapper required all15 new named DB cases before passing; these are actual gated PostgreSQL checks, not local skips. No calls to any provider. This closing record changes docs only; inspect any subsequent records-head CI separately. All merges/production gates remain held.
