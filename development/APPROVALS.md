@@ -138,3 +138,6 @@ Founder said “continue” and “Continued” after the offline implementation
 
 ## 10 December 2026 — founder API evaluation ceiling
 Founder answered: “you have Gemini free api you can use it upon its spending limit, and there is $100 of claude api you can use up to 30% of them”. This sets Gemini billed-spend ceiling to zero (free-tier quota only, no paid fallback) and Anthropic aggregate evaluation ceiling to USD 30 from the stated USD 100 credit. It is a maximum, not a target or a new allowance each process/session. Actual provider balances/free-tier eligibility are not verified. Credential setup and exact content-export/data terms remain prerequisites; no secret was collected in chat. No actual API call made at this checkpoint.
+
+## 10 December 2026 — token tracking and quality-first optimization
+Founder requested solid token consumption tracking, token optimization and the lowest-capability/cost model that achieves the required highest-quality result. Implement bounded offline token normalization/versioned price arithmetic and prompt budget admission tests now. No benchmark result, real tariff, provider activation or model eligibility is invented. This preserves the earlier Gemini zero-billed and Claude USD 30 aggregate evaluation ceilings, all content/privacy gates and deterministic learning authority.

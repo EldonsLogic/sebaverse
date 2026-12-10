@@ -1,13 +1,11 @@
 # Current checkpoint — 10 December 2026
 
-- Remote main verified at `84d25dfd5e52d8c24f7c68df26e27e7c94ec60c9`. Scripted Arabic alpha remains default; no API/model invocation was added.
-- PR #53 remains unmerged at `167b69c41a7b330f4842c2cabf954dad2b5c8d8d`, six checks passed in the preceding unit. It contains offline codecs and simulated budget only.
-- Current branch `codex/provider-transport-tests-2026-12-10` extends PR #53, without history rewrite. New exchange requires injected fake connections; no default socket factory, authentication, environment key lookup or runtime wiring.
-- Final tests: backend 1516 passed/15 skipped; resilience 118 passed; new transport/composition 41 passed independently; tools 195 passed; document/economics/foundation and 14 foundation fixtures passed. No browser rerun because runtime/UI unchanged.
-- Independent review found late success after cleanup; fixed and rechecked. Live deadlines/cancellation still unverified; no hard-kill guarantee for synchronous injected operations.
-- No spending, keys, model calls or installs. Founder now authorizes an aggregate USD 30 Claude evaluation ceiling and Gemini free-tier-only (zero billed spend); actual balance/account eligibility unverified. Exact content-export rights/provider mode, real network transport, tariff/version, live scope/session integration and evaluation require separate decisions. Frontier APIs permitted in principle; open-weight hosting preferred long term.
-- Local-model rejection/cleanup complete; no further local models authorized. Untracked `.claude/` preserved untouched.
-- All scanner/parser/upload and F3/F4/F5 holds remain; PRs #40/#44/#51 unmerged. No phase readiness claim.
-- Next: inspect the stacked transport PR and actual CI; keep both it and PR #53 unmerged. Next live milestone is authenticated synthetic evaluation, after explicit provider/data/request/spend scope.
-
-Published dependent draft PR #54 (https://github.com/EldonsLogic/sebaverse/pull/54), base `codex/provider-offline-adapters-2026-12-10`, code `8ecc8a4be3f902b481d3355ad10326a81e2ac047`, remote verified. CI pending at record time; inspect final checks. No merge authorization.
+- Verified remote main: `84d25dfd5e52d8c24f7c68df26e27e7c94ec60c9`; scripted Arabic alpha unchanged. No live API requests or keys collected.
+- Open dependent PRs: #53 offline codecs/budget at `167b69c`, six checks passed; #54 simulated transport at `498c7fb40f167236c18691e76143fd95806b22ed`, six checks passed. Neither merged.
+- Active branch: `codex/token-accounting-2026-12-10`, based on #54. Pure price-versioned token quotes/reservations and prompt token admission implemented; no runtime/transport/UI wiring. New request/rights/routing policy in `evidence/token-accounting-2026-12-10/README.md`.
+- Final local verification: backend 1596 passed/15 skipped; resilience 198; new price/prompt tests 80 independently passed. Document/economics/foundation and 14 negative fixtures passed. Independent review caught and verified a zero-token-counter refusal fix. CI for this new checkpoint is pending publication; query actual branch/PR.
+- Existing durable learner/course/purpose quota foundation is synthetic/fixed; production daily/monthly limits, real tariff ledger/invoice reconciliation and spending dashboard remain unimplemented. No measured cache savings or qualified real-model routing claimed.
+- Founder evaluation cap: Claude USD 30 aggregate, Gemini free tier only/zero billed fallback. Actual balance/eligibility and exact provider/content terms unverified. Keys absent from session environment, without inspecting secret values.
+- Next: inspect stacked accounting PR against #54; no merge authorization. Actual authenticated API/session integration and synthetic live evaluation still require credential/data setup and reviewed configuration; caps must not reset across sessions.
+- Unrelated untracked `.claude/` preserved. Local-model cleanup complete; no further local models authorized.
+- Upload/scanner/parser and F3/F4/F5 qualification holds unchanged; #40/#44/#51 remain unmerged. No phase transition.

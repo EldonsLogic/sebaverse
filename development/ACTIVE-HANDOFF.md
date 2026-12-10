@@ -22,3 +22,9 @@ Published dependent draft PR #54 (https://github.com/EldonsLogic/sebaverse/pull/
 
 ## Scope steering: live evaluation budget
 Founder set Gemini free-tier-only (zero billed spend) and Anthropic USD 30 aggregate evaluation maximum on 10 December. Preserve this across sessions/processes; no reset or silent provider fallback. Actual credentials, account eligibility, price/model and content data terms still require verification before first call. Current work remains simulated; budget authorization does not validate lesson training/export rights or pass any phase gate.
+
+## Scope steering: token accounting
+Founder requested solid token tracking and quality-first optimization. New branch `codex/token-accounting-2026-12-10` extends transport checkpoint `498c7fb40f167236c18691e76143fd95806b22ed`. token_cost_accounting owns token_cost.py/test_token_cost.py; prompt_token_limits owns prompt_budget.py/test_prompt_budget.py. Root owns records/policy/integration and final reviewer is separate. Offline arithmetic and injected count admission only; no real tariffs/keys/calls. Current keys absent from session environment (only presence booleans inspected). No API evaluation has run.
+
+## Token unit final local result
+Pure helpers complete; no activation. Final backend 1596 passed/15 skipped, resilience 198, new cost/prompt tests 80 independently passed. Reviewer reproduced zero-counter bypass; root changed to count >=1, regression and independent recheck pass. Document/economics/foundation and 14 foundation fixtures passed. Full tools suite was 195 passed in preceding transport unit; no tools implementation changed here. #54 final six checks passed on `498c7fb`; publish current accounting branch as dependent PR against #54 and follow actual CI. Do not merge. Next agent can find its PR by branch name; final CI belongs to actual final commit, not guessed from local results. Root owns test integration/records; no other writer active.
