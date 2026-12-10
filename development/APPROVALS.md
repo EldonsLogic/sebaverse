@@ -132,3 +132,9 @@ Founder authorized (chat, 8 December 2026) implementing the bounded grounded-que
 
 ## 10 December 2026 — offline provider adapters
 Founder said “do the needful” after the explicit request to build Claude/Gemini adapters and tests with simulated responses, no keys, live calls disabled and no spending. Approves pure codecs and simulated accounting only on a feature branch. Live transport, runtime/UI activation, credentials, API evaluation, paid budget, provider content export and phase transitions remain separately gated. No merge authorization.
+
+## 10 December 2026 — simulated HTTP exchange continuation
+Founder said “continue” and “Continued” after the offline implementation report. This bounded continuation implements/tests transport behavior through injected fake connections only. No default network connection, credentials, actual API call, budget, model run, runtime/UI activation, merge or phase transition is authorized. Real HTTP/credential/session integration and live evaluation are not inferred.
+
+## 10 December 2026 — founder API evaluation ceiling
+Founder answered: “you have Gemini free api you can use it upon its spending limit, and there is $100 of claude api you can use up to 30% of them”. This sets Gemini billed-spend ceiling to zero (free-tier quota only, no paid fallback) and Anthropic aggregate evaluation ceiling to USD 30 from the stated USD 100 credit. It is a maximum, not a target or a new allowance each process/session. Actual provider balances/free-tier eligibility are not verified. Credential setup and exact content-export/data terms remain prerequisites; no secret was collected in chat. No actual API call made at this checkpoint.
