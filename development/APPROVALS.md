@@ -141,3 +141,6 @@ Founder answered: “you have Gemini free api you can use it upon its spending l
 
 ## 10 December 2026 — token tracking and quality-first optimization
 Founder requested solid token consumption tracking, token optimization and the lowest-capability/cost model that achieves the required highest-quality result. Implement bounded offline token normalization/versioned price arithmetic and prompt budget admission tests now. No benchmark result, real tariff, provider activation or model eligibility is invented. This preserves the earlier Gemini zero-billed and Claude USD 30 aggregate evaluation ceilings, all content/privacy gates and deterministic learning authority.
+
+## 10 December 2026 — durable synthetic usage continuation
+Founder instructed “continue working!” after the token accounting and remaining per-user integration report. Continue bounded durable synthetic usage/accounting on the feature stack, including migration/tests and existing ordinary security-gated PostgreSQL CI verification. No local native runtime or database setup, keys, actual API calls, real-person data, tariff activation, merges or phase transition. This does not authorize setting production plan allowances or new paid spend beyond the earlier explicit evaluation ceiling.

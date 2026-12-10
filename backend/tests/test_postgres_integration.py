@@ -77,6 +77,26 @@ print(json.dumps({"migrations": "applied", "postgres_family": 17, "psycopg_impl"
     resilience_result = json.loads(resilience.stdout)
     assert resilience_result['count'] == 14 and resilience_result['provider_calls'] == 'mock-only'
     assert resilience_result['transactions_over_dispatch'] is False
+    cost_cases = {
+        'migration-empty-roundtrip', 'authorization-scope', 'reserve-replay-conflict',
+        'dispatch-once', 'unknown-process-restart', 'settlement-replay',
+        'withdrawal-late-settlement', 'expiration-late-settlement', 'overage-block',
+        'reserve-contention', 'settlement-contention', 'release-before-dispatch',
+        'scoped-summary', 'database-constraints', 'migration-populated-refused',
+    }
+    cost_probe = subprocess.run(
+        [sys.executable, 'backend/tests/usage/cost_postgres_probe.py'], cwd=root, env=env,
+        capture_output=True, text=True, timeout=90,
+    )
+    if cost_probe.returncode:
+        stages = [line.removeprefix('cost_probe_case:') for line in cost_probe.stderr.splitlines()
+                  if line.startswith('cost_probe_case:')
+                  and line.removeprefix('cost_probe_case:') in cost_cases]
+        stage = stages[-1] if stages else 'unknown'
+        pytest.fail(f'Synthetic PostgreSQL cost ledger probe failed; stage {stage}; connection details withheld.')
+    cost_result = json.loads(cost_probe.stdout)
+    assert cost_result['count'] == 15 and set(cost_result['checks']) == cost_cases
+    assert cost_result['provider_calls'] == 'none'
     ingestion = subprocess.run(
         [sys.executable, "backend/tests/ingestion/postgres_probe.py"], cwd=root, env=env,
         capture_output=True, text=True, timeout=60,

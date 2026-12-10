@@ -1,30 +1,12 @@
 # Active handoff — 10 December 2026
 
-## Source and owner
-Root resumed at remote-verified `167b69c41a7b330f4842c2cabf954dad2b5c8d8d`, draft PR #53. Remote main remains `84d25dfd5e52d8c24f7c68df26e27e7c94ec60c9`. PR #53 remains open; six final checks passed in the preceding unit. Current branch `codex/provider-transport-tests-2026-12-10` extends that unmerged checkpoint. `.claude/` is unrelated untracked material; preserve untouched.
+- **Active branch:** `codex/durable-user-usage-2026-12-10` from `5f7fdf42583800622fcc2386f39de9af5206b2f8` (draft PR #55, six checks passed). Dependencies #54/#53 remain unmerged; remote main last verified `84d25dfd`.
+- **Founder scope:** “continue working!” after token-accounting completion. Continue a bounded durable synthetic usage ledger with existing PostgreSQL CI smoke, no local DB/native installs, actual API calls, keys or production quotas. R062/R067/R070/R075; no phase transition.
+- **Ownership:** durable_cost_ledger owns usage cost_models.py, cost_service.py, models.py import and migration0002; durable_cost_probe owns usage probe and unit tests. Root owns the PostgreSQL test wrapper and records/integration. Independent review required. `.claude/` untouched.
+- **Acceptance:** live permission before reservation/dispatch; typed per-learner/purpose period budget; durable idempotent holds/receipts; concurrent caps; unknown charges held across process restart; overage recorded/blocks; predispatch release only; safe summary. Synthetic usage only. No endpoints and no guardian/teacher financial-view policy assumed.
+- **Actual DB verification:** new probe uses the existing security-gated disposable PostgreSQL runtime through backend/tests/test_postgres_integration.py. Root will add a probe invocation only; tools/run_postgres_smoke.py, image pins, thresholds and source review bindings remain unchanged. Do not run DB locally.
+- **Limits:** one server-selected period bucket, not simultaneous daily/monthly/global plan enforcement; actual tariff registry/account authorization, authenticated provider transport, live usage and invoice/dashboard integration remain future. Claude USD30 aggregate and Gemini zero-billed/free-tier-only ceiling preserved, no spend so far.
+- **Next:** implement/review/migration checks; run local DB-free suite; publish dependent PR and follow actual CI. No merge, deployment, real users, model installs or qualification claims.
 
-## Current authorized unit
-Founder said “continue” / “Continued” after offline adapter completion. Root interprets this as continuing software preparation only: bounded HTTP exchange through explicitly injected simulated connections, no default network factory, credentials, live calls, paid spend, runtime wiring or UI activation. R062/R067/R070; no phase transition. Root owns handover/evidence; transport_engine owns only providers/transport.py; transport_tests owns only tests/resilience/test_provider_transport.py. Independent final review required.
-
-## Acceptance
-Default path refuses without dispatch. Exact host/path selection, bounded strict JSON, no redirect/retry, cooperative cancellation/total-deadline checks, conservative unknown-billing classification and close-on-exit tested with fake connections. A malicious/blocking injected connection is outside the trusted synchronous test boundary; this does not prove real network cancellation, latency or billing.
-
-## Next action
-Complete fake-connection tests and independent review, then publish a stacked PR/checkpoint. Keep PR #53 and its new dependent PR unmerged. Actual authenticated HTTP transport, provider/content eligibility, session integration, price/budget and live evaluation remain separate; keys are not requested.
-
-## Holds
-Scripted tutoring remains the active/default runtime. No further local model runs, uploads, deployments, external sends or real users. F3/F4/F5 and scanner/parser qualification holds unchanged. PRs #40/#44/#51 remain unmerged.
-
-## Final local checkpoint
-Backend 1516/15; resilience 118; new transport/composition tests 41, independently rerun; tools 195; document/economics/foundation + 14 foundation fixtures passed. Reviewer found cleanup deadline gap, root fixed it and reviewer verified. New composition test is owned by root. No runtime changes. Publish dependent PR against PR #53 branch, follow final CI; do not merge. Live-boundary items remain as above. Test evidence: `evidence/provider-transport-2026-12-10/README.md`.
-
-Published dependent draft PR #54 (https://github.com/EldonsLogic/sebaverse/pull/54), base `codex/provider-offline-adapters-2026-12-10`, code `8ecc8a4be3f902b481d3355ad10326a81e2ac047`, remote verified. CI pending at record time; inspect final checks. No merge authorization.
-
-## Scope steering: live evaluation budget
-Founder set Gemini free-tier-only (zero billed spend) and Anthropic USD 30 aggregate evaluation maximum on 10 December. Preserve this across sessions/processes; no reset or silent provider fallback. Actual credentials, account eligibility, price/model and content data terms still require verification before first call. Current work remains simulated; budget authorization does not validate lesson training/export rights or pass any phase gate.
-
-## Scope steering: token accounting
-Founder requested solid token tracking and quality-first optimization. New branch `codex/token-accounting-2026-12-10` extends transport checkpoint `498c7fb40f167236c18691e76143fd95806b22ed`. token_cost_accounting owns token_cost.py/test_token_cost.py; prompt_token_limits owns prompt_budget.py/test_prompt_budget.py. Root owns records/policy/integration and final reviewer is separate. Offline arithmetic and injected count admission only; no real tariffs/keys/calls. Current keys absent from session environment (only presence booleans inspected). No API evaluation has run.
-
-## Token unit final local result
-Pure helpers complete; no activation. Final backend 1596 passed/15 skipped, resilience 198, new cost/prompt tests 80 independently passed. Reviewer reproduced zero-counter bypass; root changed to count >=1, regression and independent recheck pass. Document/economics/foundation and 14 foundation fixtures passed. Full tools suite was 195 passed in preceding transport unit; no tools implementation changed here. #54 final six checks passed on `498c7fb`; publish current accounting branch as dependent PR against #54 and follow actual CI. Do not merge. Next agent can find its PR by branch name; final CI belongs to actual final commit, not guessed from local results. Root owns test integration/records; no other writer active.
+## Final pre-CI source checkpoint
+Source ledger and probe reviewed independently. Root strengthened outer-transaction dispatch refusal, authorization/source snapshot drift, budget-only rollback guard and synthetic receipt nonce binding; reviewer rechecked final files. Owner summary includes provider/model native token totals (not mixed-provider normalized totals); probe verifies cache-read/write aggregation. Local backend1604/15, tools195, newofflinecontracts8, system/migrationdrift/documentchecks pass. Actual PostgreSQL probe remains not run until CI. Commit containing this record is the exact local source snapshot. Next: find/open PR by branch name, inspect finalCI; no merge permission. No runtime/UI/client changes; no actualAPI/key/learner data.
