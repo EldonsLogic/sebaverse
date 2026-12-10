@@ -13,3 +13,8 @@ Review section 4 of the API proposal, then obtain the bounded mocked-transport i
 
 ## Holds
 PRs #40/#44/#51 and the remaining infrastructure stack remain unmerged. F3 is in progress; F4 is not passed. No upload, deployment, real-user or model-execution qualification is claimed.
+
+## Authorized offline implementation — 10 December
+Founder answered “do the needful” to the specific mocked-only adapter request. Branch: `codex/provider-offline-adapters-2026-12-10` from `a8b5aa9`. No credentials, live transport, teaching runtime wiring or paid calls. Root owns ledger/tests/docs; provider_codecs owns only `backend/modules/providers/offline.py`; provider_codec_tests owns only `backend/tests/resilience/test_offline_providers.py`. Requirements R062/R067/R070; isolated exception does not start/pass F4/F5. Acceptance: pure vendor codecs and single-process shared reservation behavior tested with authored responses, unchanged scripted alpha. Independent final review required.
+
+Implementation complete locally: 52 focused tests; final backend 1475 passed/15 skipped; tools 195 passed; document/foundation/economics and 14 foundation fixtures passed. Independent recheck verified both Gemini fixes, no remaining offline blockers. No teaching/UI/runtime changes. Next command: inspect feature PR and its actual CI; do not merge or enable live calls. Root retains record ownership through checkpoint publication.

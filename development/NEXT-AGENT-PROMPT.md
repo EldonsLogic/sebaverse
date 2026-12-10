@@ -7,3 +7,5 @@ Verified on 10 December: main `84d25dfd5e52d8c24f7c68df26e27e7c94ec60c9`; active
 Read section 4 of development/claude-gemini-adapter-proposal-2026-12-09.md for corrected implementation boundaries. Implementation/live evaluation remain separate decisions. No budget, keys, provider data-training permission or API call is authorized yet. Existing scripted alpha remains the runtime.
 
 Local model experiment is closed; evidence is on main, model/runtime directories deleted. Do not reinstall or run a model. Keep held infrastructure untouched; no force-push, direct main push, merge or deployment. Follow the handover-first protocol and preserve historical evidence.
+
+10 December implementation: founder authorized offline codecs/tests and simulated accounting. Current branch `codex/provider-offline-adapters-2026-12-10`; see `development/evidence/provider-offline-adapters-2026-12-10/README.md`. No runtime transport, session wiring or API activation. Preserve scripted mode and no-spend default. Review pending PR/checkpoint before proceeding.
