@@ -129,3 +129,6 @@ Founder authorized (chat, 8 December 2026) implementing the bounded grounded-que
 - `OfflineGroundedResponder` default (`scripted_offline`, **no model ran**); test-only `MockGroundedResponder`; explicit scripted/no-external-AI learner notice.
 - Stage-gated (`explain` and item-0 `guided` only), `MAX_ASKS=6`, live `_checked_scope`, `resolve_citation` re-verification, beyond-keyword-overlap intent checks, and honest `AttemptEvidence` (`tutor_question`, `hint_and_tutor`).
 - Up to 2 engineering days and 2 correction cycles, with independent content and code review. PR into `main` only (do not merge); keep PRs #40/#44 and all F3/F4 qualification holds unchanged.
+
+## 10 December 2026 — offline provider adapters
+Founder said “do the needful” after the explicit request to build Claude/Gemini adapters and tests with simulated responses, no keys, live calls disabled and no spending. Approves pure codecs and simulated accounting only on a feature branch. Live transport, runtime/UI activation, credentials, API evaluation, paid budget, provider content export and phase transitions remain separately gated. No merge authorization.

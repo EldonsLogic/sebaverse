@@ -1,9 +1,22 @@
-# Active handoff — 9 December 2026 (`main` `84d7db54` merged, PoC live locally)
+# Active handoff — 10 December 2026
 
-- **Merged `main`:** `84d7db544ffcb5be088eed5bcd782e1597a8eaf9` (PR #48 merged, guarded on `f0e18e4e66000a4d5b4a7c85fe79bcc1ff3a6a51`; PR #49 Ubuntu `2.39-0ubuntu8.13` repair merge SHA `05dcb2428b938b5bfa8b4e1fb0ce3fac7b702c3e`). `main` CI 3/3 **success** (`48325904262`, `48325904279`, `48325904378`).
-- **What is on `main` (scripted, no AI model runs):** `POST /api/alpha/ask` with `OfflineGroundedResponder` (`scripted_offline`, `retrieve_scoped` + `resolve_citation`, test-only `MockGroundedResponder`), stage-gated to `explain` and item-0 `guided`, honest `AttemptEvidence` (`tutor_question`, `hint_and_tutor`), and RTL Q&A UI with explicit scripted/no-external-AI notice.
-- **Verified on merged `main` (`84d7db54`):** `make alpha-build` (`index-CwUdQxdJ.js` / `index-CXO28w6S.css`); automated `make test-alpha` 291 passed (covers supported questions, unsupported boundaries, and assistance labels); backend 1423/15; `cd web && npx tsc --noEmit` exit 0; automated `alpha-smoke.mjs` 167/167 passed against `make alpha-serve` on `http://127.0.0.1:5175/`. Manual live HTTP checks on `http://127.0.0.1:5175/` verified `unsupported_boundary` (`citations=0`) and `guided_step` (`citations=1`, `scripted_offline`); earlier 4 ad-hoc script errors (`choice_id`/`item`/`answer`/`feedback['support']`) were script payload/key mistakes, not product failures, and lesson-end `summary` assistance labels were not manually verified via HTTP.
-- **Handover branch:** `codex/main-poc-handover-2026-12-09` (documentation-only PR into `main`; no direct push to `main`).
-- **Local-LLM 1.5B rejection record (docs-only PR `codex/local-llm-rejection-records-2026-12-09` from `main` `6b594a66`; opt-in PR #51 `37e52b44` kept unmerged):** only **1 of 24** held-out cases (`F-EX-1`) ran (`total_ms=16988.7`, `peak_rss=926547968`, `+696.8 MiB` host swap observed during run, `"cited_anchors": ["anchor"]` fail-closed); remaining **23 cases not run**. Candidate **rejected**; `scripted_offline` retained and verified live on `http://127.0.0.1:5175/` with `0` worker processes. Gitignored `work/local-llm-venv` (`261M`) and `work/local-llm-models` (`1.0G`) await founder cleanup decision. Evidence: `development/evidence/local-llm-1-5b-2026-12-09/`.
-- **Unmerged held branches preserved untouched:** PR #40 (`codex/pdf-worker-glibc-base-proposal-2026-12-06`), PR #44 (`codex/transfer-question-2026-12-08`), PRs #18–39, S2, ClamAV.
-- **Ownership:** no agent holds source ownership.
+## Reconciled source
+Remote main is `84d25dfd5e52d8c24f7c68df26e27e7c94ec60c9`; proposal branch starts at `8fd52dd2f2cc38b7579cbe0c2b2a18a9f9254a4b`. Both were checked directly with `git ls-remote`. Historical test counts remain in WORK-LOG/evidence; they are not fresh product validation.
+
+## Current bounded unit
+Root owns only CURRENT-STATE.md, ACTIVE-HANDOFF.md, NEXT-AGENT-PROMPT.md, WORK-LOG.md and the API proposal. Two concurrent read-only agents review budget/cancellation and tutoring scope. No implementation, live API requests, keys, paid spend, model installation or phase transition is authorized by this checkpoint.
+
+The prior handover's old main SHA and pending local-model cleanup statements were stale: PR #52 is merged and the two model/runtime directories have been deleted. `.claude/` is untracked founder/other-agent material and must remain untouched.
+
+## Next action
+Review section 4 of the API proposal, then obtain the bounded mocked-transport implementation decision. Live calls need a separate request/spend cap and data-terms decision. Do not interpret a supplied key as authorization to send content or spend.
+
+## Holds
+PRs #40/#44/#51 and the remaining infrastructure stack remain unmerged. F3 is in progress; F4 is not passed. No upload, deployment, real-user or model-execution qualification is claimed.
+
+## Authorized offline implementation — 10 December
+Founder answered “do the needful” to the specific mocked-only adapter request. Branch: `codex/provider-offline-adapters-2026-12-10` from `a8b5aa9`. No credentials, live transport, teaching runtime wiring or paid calls. Root owns ledger/tests/docs; provider_codecs owns only `backend/modules/providers/offline.py`; provider_codec_tests owns only `backend/tests/resilience/test_offline_providers.py`. Requirements R062/R067/R070; isolated exception does not start/pass F4/F5. Acceptance: pure vendor codecs and single-process shared reservation behavior tested with authored responses, unchanged scripted alpha. Independent final review required.
+
+Implementation complete locally: 52 focused tests; final backend 1475 passed/15 skipped; tools 195 passed; document/foundation/economics and 14 foundation fixtures passed. Independent recheck verified both Gemini fixes, no remaining offline blockers. No teaching/UI/runtime changes. Next command: inspect feature PR and its actual CI; do not merge or enable live calls. Root retains record ownership through checkpoint publication.
+
+Published implementation: draft PR #53 (https://github.com/EldonsLogic/sebaverse/pull/53), tested code commit `d3cfb209d852fa4f62b4f42c8728c8936a40989c`, remote SHA verified. Ordinary CI pending when this record was written; inspect actual checks before claiming readiness. No merge authorization.
