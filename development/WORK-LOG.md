@@ -162,3 +162,7 @@ Latest explicit founder testing continuation recorded inAPPROVALS. Added --diagn
 ## 11 December — operator diagnostic handover completed
 
 Consolidated CURRENT/ACTIVE/NEXT around finalcode83f6293 and its1832backend/173independentreview tests. Nativeusage and exactreply outcome remain distinct; no assertion weakened or tutoringqualityinferred. Private operationalresults/receipt pointers are localgitignored only. No further APIcall, ledgerreset, merge, deployment or gatechange. Nextscope is a source-grounded evaluation plan under existingbudget/privacy rules.
+
+## 11 December — offline grounded development evaluation pack
+
+Created eight original Arabic/English cases, semantic rubric, pure offline checker/CLI, frozen manifest and inactive live plan on codex/grounded-eval-pack-2026-12-11. Parallel content/module work and separate review caught and corrected prompt-label leakage. Independent 30 focused tests and full backend 1,862/15 pass. No live model evaluation, provider send, new spend, learner UI change or phase pass. See evidence/grounded-eval-pack-2026-12-11/README.md; next inspect dependent PR CI and resolve bounded live prerequisites.
