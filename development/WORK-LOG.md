@@ -158,3 +158,7 @@ Founder explicitly authorized one final schema verification withprivate receipt;
 ## Bounded operator recovery mode
 
 Latest explicit founder testing continuation recorded inAPPROVALS. Added --diagnose-live: one fixedprompt/max8 call, newUSD0.01 reservation only for exactlythree unknownUSD0.01entries; preserves history/cap60requests/USD30, singlefourthentry consumes. Mandatoryprivatecapture and offline --replay-last unchanged. No keyavailable/collected or actualcall by agent. Testsworker ownsledger+tests; responseworker onlysmoketests; rootrunner/CLI/tests/docs; independentreview. No actualprivateoperationaldata committed. Next operatorcommand backend/.venv/bin/python tools/provider_connection_smoke.py --diagnose-live ; share onlyJSON, no repeat. If private_receipt_saved true, inspect offline rather than generatingagain.
+
+## 11 December — operator diagnostic handover completed
+
+Consolidated CURRENT/ACTIVE/NEXT around finalcode83f6293 and its1832backend/173independentreview tests. Nativeusage and exactreply outcome remain distinct; no assertion weakened or tutoringqualityinferred. Private operationalresults/receipt pointers are localgitignored only. No further APIcall, ledgerreset, merge, deployment or gatechange. Nextscope is a source-grounded evaluation plan under existingbudget/privacy rules.
