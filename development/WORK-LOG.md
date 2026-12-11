@@ -130,3 +130,7 @@ Verified all 3 GitHub Actions Linux CI workflows passed on `agent/dispatch-provi
 - 10 December: PR #56 source451103e passed sixCIchecks, including all15 new PostgreSQL cost-ledger cases through skeleton48548119234/48548222455. No provider calls; dependent stack remains unmerged. Final records capture code evidence without claiming phase readiness.
 
 - 11 December: verified #56 final head88b743d all six checks passed. Continued on authenticated-provider-client branch with two concurrent workers and independent reviewer. Prepared disabled HTTPS auth factory and simulator provenance guard; final79 auth/transport tests, resilience238, backend1644/15, tools195 and docs pass. No key, request, spending, runtime or phase activation. Exact source hashes in evidence; publish stacked draft and follow actualCI.
+
+## 11 December 2026 — operator API connection preparation
+
+Branch codex/api-smoke-operator-2026-12-11 extends unmerged #57 (six prerequisite CI checks passed). Added default-inert fixed Anthropic connection check, hidden key prompt and shared OS-user USD30/60-request durable budget; USD0.01 hold precedes dispatch, unknown/crashed requests block. Parallel ownership and independent review recorded in evidence/api-smoke-operator-2026-12-11/README.md. Final backend1717/15; no actual API/key/spend, runtime changes or merge. Next: publish draft PR against #57 and inspect CI. Preserve whole-directory-loss and cooperative-timeout limitations.

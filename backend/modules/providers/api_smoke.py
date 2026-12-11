@@ -1,0 +1,230 @@
+"""Operator-only, one-request Anthropic connectivity check; disabled by default.
+
+No curriculum, learner data or answer keys are sent. This is not tutoring
+qualification. Only a native usage response is priced; uncertainty remains held.
+"""
+from datetime import datetime, timezone
+import json
+import math
+import os
+import pwd
+import sys
+from pathlib import Path
+import re
+import time
+
+from .authentication import make_authenticated_factory
+from .operator_budget import EvaluationLedger
+from .transport import _decode_object
+
+MODEL = 'claude-haiku-4-5'
+MODELS = {MODEL, 'claude-haiku-4-5-20251001'}
+PRICE_VERSION = 'haiku4.5-20261211'
+PRICE_UNTIL = datetime(2026, 12, 18, tzinfo=timezone.utc)
+HOLD = 10_000
+MAX_OUTPUT = 8
+_TIMEOUT = 15.0
+_MAX_BYTES = 65_536
+_ID = re.compile(r'[A-Za-z0-9._-]{1,96}')
+
+
+def _default_ledger():
+    # Shared by all checkouts for this OS account; no environment path override.
+    home = Path(pwd.getpwuid(os.geteuid()).pw_dir)
+    if sys.platform == 'darwin':
+        parent = home / 'Library/Application Support/Sebaverse'
+    else:
+        parent = home / '.local/share/sebaverse'
+    if parent.is_symlink():
+        raise ValueError('Unsafe evaluation directory')
+    parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    return EvaluationLedger(parent / 'provider-evaluation')
+
+
+def _usage(payload, http_request_id=None):
+    if (payload.get('type') != 'message' or payload.get('role') != 'assistant'
+            or payload.get('model') not in MODELS
+            or type(payload.get('id')) is not str or not _ID.fullmatch(payload['id'])):
+        raise ValueError('Unverified provider response')
+    raw = payload.get('usage')
+    if type(raw) is not dict:
+        raise ValueError('Unverified provider usage')
+    allowed = {'input_tokens', 'output_tokens', 'cache_creation_input_tokens',
+               'cache_read_input_tokens', 'cache_creation', 'server_tool_use',
+               'service_tier', 'inference_geo', 'speed'}
+    if any(field not in allowed for field in raw):
+        raise ValueError('Unknown usage dimension')
+    result = {'model': payload['model'], 'message_id': payload['id'], 'price_version': PRICE_VERSION}
+    if http_request_id is not None:
+        if type(http_request_id) is not str or not _ID.fullmatch(http_request_id):
+            raise ValueError('Unverified HTTP request ID')
+        result['request_id'] = http_request_id
+    fields = {'input_tokens': 'input_tokens', 'output_tokens': 'output_tokens',
+              'cache_read_tokens': 'cache_read_input_tokens', 'cache_write_tokens': 'cache_creation_input_tokens'}
+    for target, source in fields.items():
+        value = raw.get(source, 0 if target.startswith('cache_') else None)
+        if type(value) is not int or not 0 <= value <= 1_000_000:
+            raise ValueError('Unverified provider usage')
+        result[target] = value
+    # No server tools, cache creation, search, premium service tier or thinking
+    # requested. Unknown billable dimensions cannot be priced as zero.
+    for tier in (payload.get('service_tier'), raw.get('service_tier')):
+        if tier not in (None, 'standard'):
+            raise ValueError('Unsupported service tier')
+    if any(geo not in (None, 'global') for geo in (payload.get('inference_geo'), raw.get('inference_geo'))):
+        raise ValueError('Unsupported geographic pricing')
+    if raw.get('speed') not in (None, 'standard'):
+        raise ValueError('Unsupported speed pricing')
+    tools = raw.get('server_tool_use')
+    if tools is not None:
+        if type(tools) is not dict or any(
+            k not in {'web_search_requests', 'web_fetch_requests', 'code_execution_requests'}
+            or type(v) is not int or v != 0 for k, v in tools.items()
+        ):
+            raise ValueError('Unsupported usage dimension')
+    cache = raw.get('cache_creation')
+    if result['cache_write_tokens'] and cache is None:
+        raise ValueError('Cache duration unknown')
+    if cache is not None:
+        if type(cache) is not dict or any(k not in {'ephemeral_5m_input_tokens', 'ephemeral_1h_input_tokens'} for k in cache):
+            raise ValueError('Unsupported cache pricing')
+        hour = cache.get('ephemeral_1h_input_tokens', 0)
+        if type(hour) is not int or hour != 0:
+            raise ValueError('Unsupported cache pricing')
+        five = cache.get('ephemeral_5m_input_tokens', 0)
+        if type(five) is not int or five != result['cache_write_tokens']:
+            raise ValueError('Unsupported cache pricing')
+    weighted = (result['input_tokens'] * 1_000_000 + result['output_tokens'] * 5_000_000
+                + result['cache_read_tokens'] * 100_000 + result['cache_write_tokens'] * 1_250_000)
+    return result, (weighted + 999_999) // 1_000_000
+
+
+def price_review_current(now=None):
+    now = datetime.now(timezone.utc) if now is None else now
+    return (isinstance(now, datetime) and now.tzinfo is not None and now.utcoffset() is not None
+            and datetime(2026, 12, 11, tzinfo=timezone.utc) <= now < PRICE_UNTIL)
+
+
+def run_smoke(*, live=False, key_reader=None, connection_factory=None, ledger=None,
+              clock=time.monotonic, now=None):
+    """One opt-in call; injected readers/connections are for offline tests only."""
+    base = {'model': MODEL, 'reserved_micro_usd': HOLD, 'max_output_tokens': MAX_OUTPUT}
+    if live is not True:
+        return {**base, 'status': 'dry_run'}
+    if not price_review_current(now):
+        return {**base, 'status': 'failed', 'reason': 'price_review_required'}
+    try:
+        key = os.environ.get('ANTHROPIC_API_KEY') if key_reader is None else key_reader()
+        options = {}
+        if connection_factory is not None:
+            def connect(host, *, timeout, context):
+                return connection_factory(host, timeout)
+            options['connection_type'] = connect
+        factory = make_authenticated_factory('anthropic', MODEL, enabled=True,
+            environ={'ANTHROPIC_API_KEY': key}, **options)
+    except Exception:
+        return {**base, 'status': 'failed', 'reason': 'credential_unavailable'}
+
+    reservation = None
+    connection = response = None
+    settled = False
+    reason = 'budget_unavailable'
+    result = None
+    try:
+        ledger = _default_ledger() if ledger is None else ledger
+        reservation = ledger.reserve(HOLD)  # Durable before any connection/send.
+        reason = 'transport_unverified'
+        start = clock()
+        if type(start) not in (int, float) or not math.isfinite(start):
+            raise ValueError('Invalid evaluation clock')
+        deadline = start + _TIMEOUT
+        def remaining():
+            left = deadline - clock()
+            if not math.isfinite(left) or left <= 0:
+                raise TimeoutError('Evaluation deadline')
+            return left
+        connection = factory('api.anthropic.com', remaining())
+        body = json.dumps({'model': MODEL, 'max_tokens': MAX_OUTPUT,
+            'messages': [{'role': 'user', 'content': 'Reply exactly OK.'}]}, separators=(',', ':')).encode()
+        connection.request('POST', '/v1/messages', body=body)
+        remaining()
+        response = connection.getresponse()
+        remaining()
+        if type(response.status) is not int or response.status != 200:
+            raise ValueError('Unverified HTTP status')
+        content_type = response.getheader('Content-Type', '')
+        if type(content_type) is not str or content_type.split(';', 1)[0].strip().lower() != 'application/json':
+            raise ValueError('Unverified response format')
+        headers = response.getheaders()
+        lengths = [v for k, v in headers if k.lower() == 'content-length']
+        transfers = [v for k, v in headers if k.lower() == 'transfer-encoding']
+        declared = response.getheader('Content-Length')
+        if len(lengths) > 1 or len(transfers) > 1 or (declared is not None and transfers):
+            raise ValueError('Ambiguous response framing')
+        if transfers and transfers[0].strip().lower() != 'chunked':
+            raise ValueError('Unsupported response framing')
+        expected_length = None
+        if declared is not None:
+            if type(declared) is not str or not re.fullmatch(r'[0-9]{1,6}', declared):
+                raise ValueError('Invalid response length')
+            expected_length = int(declared)
+            if expected_length > _MAX_BYTES:
+                raise ValueError('Oversized response')
+        data = bytearray()
+        read = getattr(response, 'read1', response.read)
+        while True:
+            connection.timeout = remaining()
+            if connection.sock is not None:
+                connection.sock.settimeout(remaining())
+            part = read(min(4096, _MAX_BYTES - len(data) + 1))
+            remaining()
+            if type(part) is not bytes or len(data) + len(part) > _MAX_BYTES:
+                raise ValueError('Unverified response size')
+            if not part:
+                break
+            data.extend(part)
+        if expected_length is not None and len(data) != expected_length:
+            raise ValueError('Truncated response')
+        reason = 'response_unverified'
+        payload = _decode_object(bytes(data))
+        usage, cost = _usage(payload, response.getheader('request-id'))
+        if any(key in value for value in usage.values() if type(value) is str):
+            raise ValueError('Credential-like response metadata')
+        ledger.settle(reservation, cost, usage)
+        settled = True
+        content = payload.get('content')
+        valid_text = (type(content) is list and bool(content)
+                      and all(type(p) is dict and set(p) == {'type', 'text'}
+                              and p['type'] == 'text' and type(p['text']) is str for p in content))
+        expected = (valid_text and ''.join(p['text'] for p in content) == 'OK'
+                    and payload.get('stop_reason') == 'end_turn'
+                    and usage['output_tokens'] <= MAX_OUTPUT
+                    and usage['input_tokens'] + usage['cache_read_tokens'] + usage['cache_write_tokens'] <= 1024)
+        result = {**base, 'status': 'passed' if expected else 'unexpected_output',
+                  'cost_micro_usd': cost, 'input_tokens': usage['input_tokens'],
+                  'output_tokens': usage['output_tokens'], 'usage_origin': 'provider_reported'}
+    except KeyboardInterrupt:
+        reason = 'interrupted'
+    except Exception:
+        pass
+    finally:
+        if reservation is not None and not settled:
+            try:
+                ledger.mark_unknown(reservation)
+            except Exception:
+                reason = 'budget_reconciliation_required'
+        for resource in (response, connection):
+            try:
+                if resource is not None:
+                    resource.close()
+            except Exception:
+                pass
+    # Late completions retain their accounted cost but are not an interactive pass.
+    if result is not None:
+        try:
+            remaining()
+        except Exception:
+            result['status'] = 'late_completion'
+        return result
+    return {**base, 'status': 'failed', 'reason': reason,
+            'billing': 'unknown' if reservation is not None and not settled else 'not_dispatched'}

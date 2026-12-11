@@ -1,0 +1,384 @@
+import io
+import json
+import socket
+from datetime import datetime, timezone
+
+import pytest
+
+from modules.providers import api_smoke
+from modules.providers.operator_budget import EvaluationLedger, EvaluationLedgerError
+
+
+MODEL = "claude-haiku-4-5"
+KEY = "synthetic-smoke-credential-only"
+QUOTED_DATE = datetime(2026, 12, 11, 12, tzinfo=timezone.utc)
+RESERVATION = "synthetic-reservation"
+
+
+@pytest.fixture(autouse=True)
+def forbid_network(monkeypatch):
+    monkeypatch.setattr(socket, "socket", forbidden)
+    monkeypatch.setattr(socket, "create_connection", forbidden)
+
+
+def forbidden(*args, **kwargs):
+    pytest.fail("Smoke test attempted an unexpected operation")
+
+
+def message(**changes):
+    return {
+        "id": "msg_fixture",
+        "type": "message",
+        "role": "assistant",
+        "model": MODEL,
+        "content": [{"type": "text", "text": "OK"}],
+        "stop_reason": "end_turn",
+        "stop_sequence": None,
+        "usage": {"input_tokens": 10, "output_tokens": 1},
+        **changes,
+    }
+
+
+class FakeResponse(io.BytesIO):
+    def __init__(self, body, *, status=200, request_id=None):
+        super().__init__(body)
+        self.status = status
+        self.request_id = request_id
+
+    def getheader(self, name, default=None):
+        return {
+            "content-type": "application/json",
+            "content-length": str(len(self.getvalue())),
+            "request-id": self.request_id,
+        }.get(name.lower(), default)
+
+    def getheaders(self):
+        headers = [
+            ("Content-Type", self.getheader("Content-Type")),
+            ("Content-Length", self.getheader("Content-Length")),
+        ]
+        if self.request_id is not None:
+            headers.append(("request-id", self.getheader("request-id")))
+        return headers
+
+    def read1(self, size=-1):
+        return self.read(size)
+
+
+class FakeConnection:
+    sock = None
+
+    def __init__(self, response, events):
+        self.response = response
+        self.events = events
+        self.requests = []
+        self.closed = False
+
+    def request(self, method, path, body=None, headers=None):
+        self.events.append("dispatch")
+        self.requests.append((method, path, json.loads(body), headers))
+
+    def getresponse(self):
+        if isinstance(self.response, Exception):
+            raise self.response
+        return self.response
+
+    def close(self):
+        self.closed = True
+
+
+class FakeLedger:
+    def __init__(self, events):
+        self.events = events
+        self.reserved = []
+        self.unknown = []
+        self.settled = []
+
+    def reserve(self, cost):
+        self.events.append("reserve")
+        self.reserved.append(cost)
+        return RESERVATION
+
+    def mark_unknown(self, reservation):
+        self.unknown.append(reservation)
+
+    def settle(self, reservation, cost, usage):
+        self.settled.append((reservation, cost, usage))
+
+
+@pytest.fixture
+def fake_smoke():
+    events = []
+    ledger = FakeLedger(events)
+
+    def run(response, **changes):
+        connection = FakeConnection(response, events)
+
+        def connect(host, timeout):
+            assert host == "api.anthropic.com"
+            assert timeout > 0
+            connection.timeout = timeout
+            events.append("connect")
+            return connection
+
+        options = {
+            "live": True,
+            "key_reader": lambda: KEY,
+            "connection_factory": connect,
+            "ledger": ledger,
+            "now": QUOTED_DATE,
+            **changes,
+        }
+        return api_smoke.run_smoke(**options), connection
+
+    return run, ledger, events
+
+
+def test_dry_run_reveals_budget_without_accessing_live_dependencies():
+    result = api_smoke.run_smoke(
+        key_reader=forbidden, connection_factory=forbidden, ledger=object(), clock=forbidden
+    )
+
+    assert result["status"] == "dry_run"
+    assert result["model"] == MODEL
+    assert result["reserved_micro_usd"] == 10_000
+    assert result["max_output_tokens"] == 8
+
+
+def test_live_sends_one_fixed_request_and_settles_native_usage(fake_smoke):
+    run, ledger, events = fake_smoke
+    result, connection = run(
+        FakeResponse(json.dumps(message(model="claude-haiku-4-5-20251001")).encode())
+    )
+
+    assert events == ["reserve", "connect", "dispatch"]
+    assert connection.closed
+    assert len(connection.requests) == 1
+    assert result["status"] == "passed"
+    method, path, body, headers = connection.requests[0]
+    assert headers["x-api-key"] == KEY
+    assert headers["anthropic-version"] == "2023-06-01"
+    assert (method, path) == ("POST", "/v1/messages")
+    assert body == {
+        "model": MODEL,
+        "max_tokens": 8,
+        "messages": [{"role": "user", "content": "Reply exactly OK."}],
+    }
+    assert ledger.reserved == [10_000]
+    assert ledger.unknown == []
+    assert len(ledger.settled) == 1
+    reservation, cost, usage = ledger.settled[0]
+    assert (reservation, cost) == (RESERVATION, 15)
+    assert usage == {
+        "model": "claude-haiku-4-5-20251001",
+        "message_id": "msg_fixture",
+        "price_version": "haiku4.5-20261211",
+        "input_tokens": 10,
+        "output_tokens": 1,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+    }
+    assert KEY not in repr(result)
+
+
+@pytest.mark.parametrize(
+    "response",
+    [
+        lambda: FakeResponse(b"not json"),
+        lambda: FakeResponse(b'{"model":"a","model":"b"}'),
+        lambda: FakeResponse(b" " * (65_536 + 1)),
+        lambda: FakeResponse(b"{}", status=302),
+        lambda: FakeResponse(json.dumps(message(model="other-model")).encode()),
+        lambda: FakeResponse(
+            json.dumps(message(usage={"input_tokens": True, "output_tokens": 1})).encode()
+        ),
+        lambda: FakeResponse(
+            json.dumps(message(usage={
+                "input_tokens": 10,
+                "output_tokens": 1,
+                "provider_surcharge_tokens": 3,
+            })).encode()
+        ),
+        lambda: TimeoutError(KEY),
+    ],
+    ids=[
+        "malformed", "duplicate-key", "oversized", "redirect", "model",
+        "usage", "unknown-usage", "timeout",
+    ],
+)
+def test_unverified_live_response_retains_reservation_and_closes(fake_smoke, response):
+    run, ledger, events = fake_smoke
+    result, connection = run(response())
+
+    assert events == ["reserve", "connect", "dispatch"]
+    assert connection.closed
+    assert ledger.reserved == [10_000]
+    assert result["status"] != "passed"
+    assert ledger.unknown == [RESERVATION]
+    assert ledger.settled == []
+    assert KEY not in repr(result)
+
+
+def test_bad_credential_prevents_reservation_and_dispatch(fake_smoke):
+    run, ledger, events = fake_smoke
+    raw_key = f"{KEY}\n"
+    result, _ = run(object(), key_reader=lambda: raw_key)
+
+    assert events == []
+    assert ledger.reserved == []
+    assert KEY not in repr(result)
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        message(content=[{"type": "text", "text": "unexpected body"}]),
+        message(content=[{"type": "text", "text": " OK "}]),
+        message(stop_reason="max_tokens"),
+    ],
+    ids=["unexpected-text", "extra-whitespace", "output-limit"],
+)
+def test_unsuccessful_reply_with_valid_usage_is_still_charged(fake_smoke, body):
+    run, ledger, events = fake_smoke
+    result, connection = run(FakeResponse(json.dumps(body).encode()))
+
+    assert events == ["reserve", "connect", "dispatch"]
+    assert connection.closed
+    assert ledger.unknown == []
+    assert len(ledger.settled) == 1
+    assert ledger.settled[0][:2] == (RESERVATION, 15)
+    assert result["status"] == "unexpected_output"
+    assert "unexpected body" not in repr(result)
+
+
+
+def test_expired_price_prevents_credential_access_and_dispatch(fake_smoke):
+    run, ledger, events = fake_smoke
+    result, _ = run(
+        object(),
+        key_reader=forbidden,
+        now=datetime(2026, 12, 19, tzinfo=timezone.utc),
+    )
+
+    assert result["status"] != "passed"
+    assert events == []
+    assert ledger.reserved == []
+
+
+def test_failed_reservation_prevents_connecting(fake_smoke):
+    run, _, events = fake_smoke
+
+    class ExhaustedLedger:
+        def reserve(self, cost):
+            raise EvaluationLedgerError(KEY)
+
+    result, connection = run(object(), ledger=ExhaustedLedger())
+
+    assert result["status"] != "passed"
+    assert events == []
+    assert connection.requests == []
+    assert KEY not in repr(result)
+
+
+
+def test_smoke_receipt_persists_with_real_budget_ledger(fake_smoke, tmp_path):
+    run, _, events = fake_smoke
+    directory = tmp_path / "smoke-budget"
+    ledger = EvaluationLedger(directory)
+    body = message(usage={
+        "input_tokens": 10,
+        "output_tokens": 1,
+        "cache_creation_input_tokens": 1,
+        "cache_read_input_tokens": 1,
+        "cache_creation": {"ephemeral_5m_input_tokens": 1, "ephemeral_1h_input_tokens": 0},
+    })
+
+    response = FakeResponse(json.dumps(body).encode(), request_id="req_fixture")
+    result, _ = run(response, ledger=ledger)
+
+    assert result["status"] == "passed"
+    assert events == ["connect", "dispatch"]
+    reopened = EvaluationLedger(directory).snapshot()
+    assert reopened["requests"] == 1
+    assert reopened["spent_micro_usd"] == 17
+    assert reopened["held_micro_usd"] == 0
+    stored_json = (directory / "ledger.json").read_text()
+    usage = json.loads(stored_json)["entries"][0]["usage"]
+    assert usage["message_id"] == "msg_fixture"
+    assert usage["request_id"] == "req_fixture"
+    assert KEY not in stored_json
+
+
+def test_late_completion_keeps_reconciled_cost(fake_smoke):
+    run, ledger, _ = fake_smoke
+    seconds = 0
+
+    class SlowSettlement:
+        reserve = ledger.reserve
+        mark_unknown = ledger.mark_unknown
+
+        def settle(self, *args):
+            nonlocal seconds
+            ledger.settle(*args)
+            seconds = 60
+
+    result, connection = run(
+        FakeResponse(json.dumps(message()).encode()),
+        ledger=SlowSettlement(),
+        clock=lambda: seconds,
+    )
+
+    assert connection.closed
+    assert result["status"] == "late_completion"
+    assert result["cost_micro_usd"] == 15
+    assert ledger.unknown == []
+    assert len(ledger.settled) == 1
+
+
+def test_truncated_declared_body_retains_unknown(fake_smoke):
+    run, ledger, _ = fake_smoke
+    response = FakeResponse(json.dumps(message()).encode())
+    original = response.getheader
+    response.getheader = lambda name, default=None: str(len(response.getvalue()) + 4) if name.lower() == 'content-length' else original(name, default)
+    result, _ = run(response)
+    assert result['status'] == 'failed'
+    assert ledger.unknown == [RESERVATION]
+    assert ledger.settled == []
+
+
+def test_provider_exceeding_output_limit_is_charged_not_passed(fake_smoke):
+    run, ledger, _ = fake_smoke
+    result, _ = run(FakeResponse(json.dumps(message(usage={'input_tokens': 10, 'output_tokens': 9})).encode()))
+    assert result['status'] == 'unexpected_output'
+    assert ledger.settled[0][1] == 55
+
+
+def test_premium_service_tier_is_not_priced_as_standard(fake_smoke):
+    run, ledger, _ = fake_smoke
+    result, _ = run(FakeResponse(json.dumps(message(service_tier='priority')).encode()))
+    assert result['status'] == 'failed'
+    assert ledger.unknown == [RESERVATION]
+
+
+@pytest.mark.parametrize('extra', [{'inference_geo': 'us'}, {'cache_creation': {'ephemeral_1h_input_tokens': False}}])
+def test_unpriced_geo_or_invalid_cache_metadata_holds_budget(fake_smoke, extra):
+    run, ledger, _ = fake_smoke
+    result, _ = run(FakeResponse(json.dumps(message(usage={'input_tokens': 10, 'output_tokens': 1, **extra})).encode()))
+    assert result['status'] == 'failed'
+    assert ledger.unknown == [RESERVATION]
+
+
+def test_cache_write_without_duration_is_not_priced_as_five_minutes(fake_smoke):
+    run, ledger, _ = fake_smoke
+    result, _ = run(FakeResponse(json.dumps(message(usage={'input_tokens': 10, 'output_tokens': 1, 'cache_creation_input_tokens': 1})).encode()))
+    assert result['status'] == 'failed'
+    assert ledger.unknown == [RESERVATION]
+    assert ledger.settled == []
+
+
+@pytest.mark.parametrize('speed,passed', [('standard', True), ('fast', False)])
+def test_speed_tier_is_checked_before_pricing(fake_smoke, speed, passed):
+    run, ledger, _ = fake_smoke
+    result, _ = run(FakeResponse(json.dumps(message(usage={'input_tokens': 10, 'output_tokens': 1, 'speed': speed})).encode()))
+    assert (result['status'] == 'passed') is passed
+    assert bool(ledger.settled) is passed
