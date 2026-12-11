@@ -130,3 +130,35 @@ Verified all 3 GitHub Actions Linux CI workflows passed on `agent/dispatch-provi
 - 10 December: PR #56 source451103e passed sixCIchecks, including all15 new PostgreSQL cost-ledger cases through skeleton48548119234/48548222455. No provider calls; dependent stack remains unmerged. Final records capture code evidence without claiming phase readiness.
 
 - 11 December: verified #56 final head88b743d all six checks passed. Continued on authenticated-provider-client branch with two concurrent workers and independent reviewer. Prepared disabled HTTPS auth factory and simulator provenance guard; final79 auth/transport tests, resilience238, backend1644/15, tools195 and docs pass. No key, request, spending, runtime or phase activation. Exact source hashes in evidence; publish stacked draft and follow actualCI.
+
+## 11 December 2026 — operator API connection preparation
+
+Branch codex/api-smoke-operator-2026-12-11 extends unmerged #57 (six prerequisite CI checks passed). Added default-inert fixed Anthropic connection check, hidden key prompt and shared OS-user USD30/60-request durable budget; USD0.01 hold precedes dispatch, unknown/crashed requests block. Parallel ownership and independent review recorded in evidence/api-smoke-operator-2026-12-11/README.md. Final backend1717/15; no actual API/key/spend, runtime changes or merge. Next: publish draft PR against #57 and inspect CI. Preserve whole-directory-loss and cooperative-timeout limitations.
+
+## Safe API diagnostics follow-up
+
+Expose fixed failure stages and validated numeric HTTP status without raw response bodies, headers or exception strings. Non200 remains unresolved billing; existing hold/refusal behavior unchanged. Root owns source, separate worker owns six added tests; independent review verified32 focused tests. Full backend1723/15, tools195 and document checks pass. PR58 original head3a0c636 all6CIpass; inspect correction CI after push. Private operational details remain outside public Git. No API request or accounting reset by this change.
+
+## Read-only API access diagnostic
+
+Added explicit --check-access: one authenticated GET /v1/models?limit=1 using hidden TTY input, verified TLS, no request/response body, no inference or ledger access. Only safe numeric HTTP status/error category emitted. New module and CLI/tests independently reviewed,27focusedtests passed. Root has not invoked a real authenticated check. User may run backend/.venv/bin/python tools/provider_connection_smoke.py --check-access and share only the resulting JSON. No existing budget record reset or runtime change.
+
+## Explicit one-time diagnostic retry
+
+Added optional --live --retry-unknown-once within the existing evaluation ceiling. Allows one new10000-microUSD reservation only when the ledger has exactly one unknown10000 hold. Preserves original hold, same30USD/60-request cap; transaction locking and second entry make allowance single-use. No automatic retry, reset or historical billing claim. Root owns implementation/CLI+integrationtests; separate worker owns ledger tests, independent review. No actual provider request/ledger mutation by agent. Next operator output should be safe JSON only.
+
+## Native response compatibility correction
+
+Accept documented optional output_tokens_details (inclusive subset, not additional billed tokens), Haiku4.5 no-geo sentinel and null/empty text citations. Reject malformed breakdown/US/fast/premium/unknown billable fields. Added fixed validation_detail codes without raw bodies/exception values. Independent49 focused tests pass. Exact previous response was not retained; no historical cause/charge claim or ledger settlement. No further live requests or retry allowance added. Preserve unresolved holds; existing one-time allowance remains consumed when used. Next: review final CI and reconcile billing evidence before any further inference attempt.
+
+## Authorized final verification preparation
+
+Founder explicitly authorized one final schema verification withprivate receipt; seeAPPROVALS. New --live --verify-schema-once requires exactlytwo unknownUSD0.01 entries, reserves thirdUSD0.01 and permanentlyconsumes path. Captures boundedparsedJSON under privateOSuser ledgerdirectory, no-follow/exclusive0600; refuses keyecho anywhere in decodedvalues/keys/headerid. No rawmetadata output or Gitreceipt. --replay-last is offline and never settles/writes usage. Some failures (HTTPnon200, malformed/unsafe/oversize body) cannot yield a receipt; no automaticretry. No agent-run actualkey/API/ledgermutation. Code/testownership: ledgerworker onlyoperator_budget+tests; responseworker onlytest_api_smoke; rootrunner/CLI+tests/docs; separateindependentreviewer. Prior905a274 all6CIpass. Nextoperatorcommand: backend/.venv/bin/python tools/provider_connection_smoke.py --live --verify-schema-once . Onfailure do not generateagain; use --replay-last and localprivateevidence. Preserve all earlierholds.
+
+## Bounded operator recovery mode
+
+Latest explicit founder testing continuation recorded inAPPROVALS. Added --diagnose-live: one fixedprompt/max8 call, newUSD0.01 reservation only for exactlythree unknownUSD0.01entries; preserves history/cap60requests/USD30, singlefourthentry consumes. Mandatoryprivatecapture and offline --replay-last unchanged. No keyavailable/collected or actualcall by agent. Testsworker ownsledger+tests; responseworker onlysmoketests; rootrunner/CLI/tests/docs; independentreview. No actualprivateoperationaldata committed. Next operatorcommand backend/.venv/bin/python tools/provider_connection_smoke.py --diagnose-live ; share onlyJSON, no repeat. If private_receipt_saved true, inspect offline rather than generatingagain.
+
+## 11 December — operator diagnostic handover completed
+
+Consolidated CURRENT/ACTIVE/NEXT around finalcode83f6293 and its1832backend/173independentreview tests. Nativeusage and exactreply outcome remain distinct; no assertion weakened or tutoringqualityinferred. Private operationalresults/receipt pointers are localgitignored only. No further APIcall, ledgerreset, merge, deployment or gatechange. Nextscope is a source-grounded evaluation plan under existingbudget/privacy rules.

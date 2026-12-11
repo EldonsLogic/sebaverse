@@ -147,3 +147,12 @@ Founder instructed “continue working!” after the token accounting and remain
 
 ## 11 December 2026 — authenticated transport preparation continuation
 Founder requested “can you continue working”. Continue bounded provider client implementation/tests on the feature stack, with all actual network requests and credential collection disabled. Prepare environment-key/TLS handling with injected fake connections. This is not live API activation or a phase transition; preserve USD 30 aggregate Claude maximum and Gemini zero-billed policy. Existing qualification and merge holds remain.
+
+## 11 December 2026 — bounded operator connection-check preparation
+Continue toward a useful API test under the earlier explicit USD30 Anthropic evaluation maximum. Prepare an operator-only, dry-run-default tool whose explicit --live mode sends one new generic “Reply exactly OK.” prompt (no curriculum/child/private data), max8 output tokens, USD0.01 conservative hold, persistent budget, no retries or provider fallback. Agent execution remains offline/fake-response tests only; no real key collection or API call occurred. Gemini is not activated. This is connectivity/accounting preparation, not tutoring evaluation, product/phase qualification or merge authority.
+
+## 11 December — one final schema verification with private receipt
+Founder explicitly selected “Authorize one final attempt with a private receipt” after the bounded-attempt decision. Same generic prompt/max8tokens, preserve existing holds and reserve anotherUSD0.01 within existingUSD30total. One operator invocation only, no automaticretry. Private boundedreceipt/offline replay; no keyinchat/Git, no newproduction/provider/phase authority. Implementation itself makes no realAPI request.
+
+## 11 December — bounded operator recovery continuation
+Founder explicitly said “feel free to test man we wanna get this working”. Continue diagnostics within the existingUSD30maximum; prepare one additional operator-invoked request with private capture, no automaticretry, reset, newglobalbudget or agentsecretcollection. All existing holds stayreserved. Bound new recovery path to oneUSD0.01 reservation with exactlythree priorunknownUSD0.01holds. This is scoped recovery continuation, not unlimited attempts, productionauthority or a gatepass.
