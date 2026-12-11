@@ -129,6 +129,8 @@ def run_smoke(*, live=False, key_reader=None, connection_factory=None, ledger=No
     connection = response = None
     settled = False
     reason = 'budget_unavailable'
+    stage = 'budget'
+    http_status = None
     result = None
     try:
         ledger = _default_ledger() if ledger is None else ledger
@@ -143,15 +145,23 @@ def run_smoke(*, live=False, key_reader=None, connection_factory=None, ledger=No
             if not math.isfinite(left) or left <= 0:
                 raise TimeoutError('Evaluation deadline')
             return left
+        stage = 'connection_setup'
         connection = factory('api.anthropic.com', remaining())
         body = json.dumps({'model': MODEL, 'max_tokens': MAX_OUTPUT,
             'messages': [{'role': 'user', 'content': 'Reply exactly OK.'}]}, separators=(',', ':')).encode()
+        stage = 'request_send'
         connection.request('POST', '/v1/messages', body=body)
         remaining()
+        stage = 'response_headers'
         response = connection.getresponse()
         remaining()
-        if type(response.status) is not int or response.status != 200:
+        if type(response.status) is not int or not 100 <= response.status <= 599:
             raise ValueError('Unverified HTTP status')
+        if response.status != 200:
+            reason = 'provider_http_error'
+            http_status = response.status
+            raise ValueError('Provider refused request')
+        stage = 'response_body'
         content_type = response.getheader('Content-Type', '')
         if type(content_type) is not str or content_type.split(';', 1)[0].strip().lower() != 'application/json':
             raise ValueError('Unverified response format')
@@ -186,10 +196,12 @@ def run_smoke(*, live=False, key_reader=None, connection_factory=None, ledger=No
         if expected_length is not None and len(data) != expected_length:
             raise ValueError('Truncated response')
         reason = 'response_unverified'
+        stage = 'usage_validation'
         payload = _decode_object(bytes(data))
         usage, cost = _usage(payload, response.getheader('request-id'))
         if any(key in value for value in usage.values() if type(value) is str):
             raise ValueError('Credential-like response metadata')
+        stage = 'settlement'
         ledger.settle(reservation, cost, usage)
         settled = True
         content = payload.get('content')
@@ -226,5 +238,8 @@ def run_smoke(*, live=False, key_reader=None, connection_factory=None, ledger=No
         except Exception:
             result['status'] = 'late_completion'
         return result
-    return {**base, 'status': 'failed', 'reason': reason,
+    diagnostic = {'stage': stage}
+    if http_status is not None:
+        diagnostic['http_status'] = http_status
+    return {**base, **diagnostic, 'status': 'failed', 'reason': reason,
             'billing': 'unknown' if reservation is not None and not settled else 'not_dispatched'}

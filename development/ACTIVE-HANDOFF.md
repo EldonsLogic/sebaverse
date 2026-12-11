@@ -8,3 +8,7 @@ No real key or provider request has run. The only actual command executed was de
 The operator's explicit --live invocation may consume the already approved evaluation budget; the agent has not invoked it. Hidden TTY input temporarily populates only the CLI process environment; warning/fallback echo refuses. No child data/curriculum transmitted. Actual source rights review for tutoring content, full quality evaluation and production authority remain separate.
 
 Next: finish final checks, commit/push this unit and open a draft PR targeting #57; inspect actual CI before reporting it green. No merge authorization. See evidence/api-smoke-operator-2026-12-11/README.md for acceptance, tests and remaining limits. The earlier authenticated-factory unit is preserved in Git and evidence/provider-authentication-2026-12-11/.
+
+## Safe API diagnostics follow-up
+
+Expose fixed failure stages and validated numeric HTTP status without raw response bodies, headers or exception strings. Non200 remains unresolved billing; existing hold/refusal behavior unchanged. Root owns source, separate worker owns six added tests; independent review verified32 focused tests. Full backend1723/15, tools195 and document checks pass. PR58 original head3a0c636 all6CIpass; inspect correction CI after push. Private operational details remain outside public Git. No API request or accounting reset by this change.

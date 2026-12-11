@@ -11,3 +11,7 @@ The explicit --live command is optional and uses the already approved Claude USD
 Next useful product work: use a successful operator connection result, if the founder runs it, to prepare a bounded source-grounded evaluation coordinator with native usage, permitted authored content and a fixed acceptance set. Connectivity is not tutoring quality. Do not enable UI model calls, imply a quality benchmark, spend the full ceiling as a target, or auto-select Gemini paid fallback. Gemini remains free-tier-only and not activated.
 
 Local 1.5B experiment remains rejected/deleted; no reinstall. Scripted alpha unchanged. Keep #40/#44/#51, uploads/scanner/parser/F3/F4/F5 and real-data holds unchanged. No force push, direct main push, merge, deployment or secret upload. Checkpoint after bounded work and record actual tests, failures, skips and exact source ownership.
+
+## Safe API diagnostics follow-up
+
+Expose fixed failure stages and validated numeric HTTP status without raw response bodies, headers or exception strings. Non200 remains unresolved billing; existing hold/refusal behavior unchanged. Root owns source, separate worker owns six added tests; independent review verified32 focused tests. Full backend1723/15, tools195 and document checks pass. PR58 original head3a0c636 all6CIpass; inspect correction CI after push. Private operational details remain outside public Git. No API request or accounting reset by this change.

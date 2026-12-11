@@ -51,3 +51,7 @@ The command prompts privately if needed. Never paste a key in chat, command argu
 - `backend/tests/resilience/test_provider_smoke_command.py`: `b96b2ea0ca92582f84b861c21345c3e4fe13cef8987d8baffa3c024bb2f911c6`
 
 Final root verification: resilience311 passed in2.63s; tools195 passed in4.363s (printed npm timeout is an intentional negative fixture). validate_project, model_economics and check_foundation all exit0; git diff --check clean. Tools suite includes foundation negative fixtures. No migration or web change in this unit.
+
+## Diagnostic correction
+
+The original generic failure reason covered too many stages. Add fixed stage labels and a validated numeric HTTP status for non200 responses. Never expose response bodies, raw headers or exception values; do not release unresolved holds. Six synthetic negative cases cover400/401/429, invalid statuses and response-header timeout. Separate test author and read-only reviewer verified32 focused tests; full backend1723 passed/15 skipped in14.33s; tools195 passed; artifact/economics/foundation and whitespace checks pass. No real provider request or ledger reset was performed by this correction. CI on this delta must be checked after publication. The original hash list above identifies the original snapshot.

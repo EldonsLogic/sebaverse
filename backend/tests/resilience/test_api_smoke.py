@@ -382,3 +382,60 @@ def test_speed_tier_is_checked_before_pricing(fake_smoke, speed, passed):
     result, _ = run(FakeResponse(json.dumps(message(usage={'input_tokens': 10, 'output_tokens': 1, 'speed': speed})).encode()))
     assert (result['status'] == 'passed') is passed
     assert bool(ledger.settled) is passed
+
+
+@pytest.mark.parametrize("status", [400, 401, 429])
+def test_http_failure_exposes_only_status_and_safe_diagnostics(fake_smoke, status):
+    run, ledger, _ = fake_smoke
+    response = FakeResponse(KEY.encode(), status=status, request_id=f"req_{KEY}")
+    response.getheader = forbidden
+    response.getheaders = forbidden
+    response.read = forbidden
+    response.read1 = forbidden
+
+    result, connection = run(response)
+
+    assert result["status"] == "failed"
+    assert result["stage"] == "response_headers"
+    assert result["reason"] == "provider_http_error"
+    assert result["http_status"] == status
+    assert result["billing"] == "unknown"
+    assert KEY not in repr(result)
+    assert connection.closed
+    assert response.closed
+    assert ledger.unknown == [RESERVATION]
+    assert ledger.settled == []
+
+
+@pytest.mark.parametrize("status", [True, 700])
+def test_invalid_http_status_does_not_appear_in_diagnostics(fake_smoke, status):
+    run, ledger, _ = fake_smoke
+    response = FakeResponse(KEY.encode(), status=status)
+    response.read = forbidden
+    response.read1 = forbidden
+
+    result, connection = run(response)
+
+    assert result["status"] == "failed"
+    assert result["stage"] == "response_headers"
+    assert result["reason"] == "transport_unverified"
+    assert "http_status" not in result
+    assert connection.closed
+    assert ledger.unknown == [RESERVATION]
+    assert ledger.settled == []
+
+
+def test_header_timeout_reports_stage_without_raw_exception(fake_smoke):
+    run, ledger, events = fake_smoke
+
+    result, connection = run(TimeoutError(KEY))
+
+    assert events == ["reserve", "connect", "dispatch"]
+    assert result["status"] == "failed"
+    assert result["stage"] == "response_headers"
+    assert result["billing"] == "unknown"
+    assert "http_status" not in result
+    assert KEY not in repr(result)
+    assert connection.closed
+    assert ledger.unknown == [RESERVATION]
+    assert ledger.settled == []

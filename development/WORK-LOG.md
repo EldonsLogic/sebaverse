@@ -134,3 +134,7 @@ Verified all 3 GitHub Actions Linux CI workflows passed on `agent/dispatch-provi
 ## 11 December 2026 — operator API connection preparation
 
 Branch codex/api-smoke-operator-2026-12-11 extends unmerged #57 (six prerequisite CI checks passed). Added default-inert fixed Anthropic connection check, hidden key prompt and shared OS-user USD30/60-request durable budget; USD0.01 hold precedes dispatch, unknown/crashed requests block. Parallel ownership and independent review recorded in evidence/api-smoke-operator-2026-12-11/README.md. Final backend1717/15; no actual API/key/spend, runtime changes or merge. Next: publish draft PR against #57 and inspect CI. Preserve whole-directory-loss and cooperative-timeout limitations.
+
+## Safe API diagnostics follow-up
+
+Expose fixed failure stages and validated numeric HTTP status without raw response bodies, headers or exception strings. Non200 remains unresolved billing; existing hold/refusal behavior unchanged. Root owns source, separate worker owns six added tests; independent review verified32 focused tests. Full backend1723/15, tools195 and document checks pass. PR58 original head3a0c636 all6CIpass; inspect correction CI after push. Private operational details remain outside public Git. No API request or accounting reset by this change.
