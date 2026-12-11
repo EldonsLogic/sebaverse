@@ -130,6 +130,14 @@ def run_exchange(
     """Run one exchange and return untrusted, strictly parsed JSON."""
     if connection_factory is None:
         raise TransportError('disabled', 'not_billed')
+    # This runner only emits fixture provenance. A live client needs its own
+    # dispatch, accounting and native receipt coordinator before activation.
+    try:
+        origin = getattr(connection_factory, 'origin', 'simulated')
+    except Exception:
+        origin = None
+    if type(origin) is not str or origin != 'simulated':
+        raise TransportError('disabled', 'not_billed')
 
     try:
         _check_selection(provider, model)
