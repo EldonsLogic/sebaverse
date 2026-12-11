@@ -1,4 +1,6 @@
-# Proposed isolated live evaluation — not activated
+# Isolated live evaluation — authorized, not yet run
+
+Status: the founder explicitly authorized this isolated plan on 11 December 2026. The separate grant and reviewed runner enforce its scope. No real evaluation has run during preparation. Earlier prerequisites below describe the controls that the implementation must satisfy; they are not permission for other content or phase progression.
 
 Purpose: inspect whether an eligible small hosted model can give grounded explanations and minimal hints, refuse missing evidence and resist source instructions. This is synthetic engineering evaluation, not a learner study, comparative-provider result, mastery assessment or F5 phase pass.
 

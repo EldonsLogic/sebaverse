@@ -534,3 +534,141 @@ def test_concurrent_operator_diagnostics_have_one_winner(tmp_path):
 
     assert sum(result is not None for result in results) == 1
     assert ledger.snapshot()["requests"] == 4
+
+
+def test_scope_preserves_legacy_unknown_holds_and_survives_restart(tmp_path):
+    directory = tmp_path / "operator"
+    ledger = EvaluationLedger(directory)
+    original = ledger.reserve(10_000)
+    ledger.mark_unknown(original)
+    path = directory / "ledger.json"
+    initial = json.loads(path.read_bytes())["entries"][0]
+    ledger.open_scope("pack-v1", allow_prior_unknown=True)
+    assert (directory / "scope-pack-v1.json").stat().st_mode & 0o777 == 0o600
+
+    reopened = EvaluationLedger(directory)
+    reopened.open_scope("pack-v1", allow_prior_unknown=True)
+    attempt = reopened.reserve_scoped(8_000, "pack-v1", expected_index=0)
+    reopened.save_private_response(attempt, b'{"id":"msg_scope"}')
+    reopened.settle(attempt, 120, _receipt("msg_scope"))
+    assert reopened.scope_snapshot("pack-v1") == {
+        "attempts": 1, "spent_micro_usd": 120, "held_micro_usd": 0,
+        "remaining_micro_usd": 249_880, "blocked": False,
+    }
+    assert json.loads(path.read_bytes())["entries"][0] == initial
+    entries = reopened.scope_entries("pack-v1")
+    assert [entry["id"] for entry in entries] == [attempt]
+    entries[0]["usage"]["model"] = "changed"
+    assert reopened.scope_entries("pack-v1")[0]["usage"]["model"] == _receipt()["model"]
+    assert reopened.load_private_response(attempt) == b'{"id":"msg_scope"}'
+    with pytest.raises(EvaluationLedgerError, match="attempt index changed"):
+        reopened.reserve_scoped(8_000, "pack-v1", expected_index=0)
+    with pytest.raises(EvaluationLedgerError, match="Conflicting"):
+        reopened.open_scope("pack-v1", max_attempts=7, allow_prior_unknown=True)
+
+
+@pytest.mark.parametrize(("limit", "cost", "attempts"), [(250_000, 10_000, 8), (100, 100, 1)])
+def test_scope_attempt_and_cost_limits(tmp_path, limit, cost, attempts):
+    ledger = EvaluationLedger(tmp_path / "operator")
+    ledger.open_scope("pack", max_cost_micro_usd=limit)
+    for index in range(attempts):
+        attempt = ledger.reserve_scoped(cost, "pack", expected_index=index)
+        ledger.settle(attempt, cost, _receipt(f"msg_scope_{index}"))
+    assert ledger.scope_snapshot("pack")["blocked"]
+    with pytest.raises(EvaluationLedgerError, match="exhausted or blocked"):
+        ledger.reserve_scoped(1, "pack")
+
+
+def test_scope_new_uncertainty_blocks_resumes_and_new_scopes(tmp_path):
+    directory = tmp_path / "operator"
+    ledger = EvaluationLedger(directory)
+    ledger.open_scope("pack")
+    attempt = ledger.reserve_scoped(10_000, "pack")
+    with pytest.raises(EvaluationLedgerError, match="unresolved"):
+        ledger.open_scope("other", allow_prior_unknown=True)
+    ledger.mark_unknown(attempt)
+    reopened = EvaluationLedger(directory)
+    reopened.open_scope("pack")
+    assert reopened.scope_snapshot("pack")["blocked"]
+    with pytest.raises(EvaluationLedgerError, match="exhausted or blocked"):
+        reopened.reserve_scoped(10_000, "pack")
+    with pytest.raises(EvaluationLedgerError, match="unresolved"):
+        reopened.open_scope("other", allow_prior_unknown=True)
+    with pytest.raises(EvaluationLedgerError, match="Diagnostic retry unavailable"):
+        reopened.reserve(10_000, diagnostic_retry=True)
+
+
+def test_scope_does_not_ignore_global_overage(tmp_path):
+    ledger = EvaluationLedger(tmp_path / "operator")
+    earlier = ledger.reserve(100)
+    ledger.mark_unknown(earlier)
+    with pytest.raises(EvaluationLedgerError, match="unresolved"):
+        ledger.open_scope("pack")
+    ledger.open_scope("pack", allow_prior_unknown=True)
+    ledger.settle(earlier, 101, _receipt("msg_overage"))
+    assert ledger.scope_snapshot("pack")["blocked"]
+    with pytest.raises(EvaluationLedgerError, match="exhausted or blocked"):
+        ledger.reserve_scoped(10_000, "pack")
+
+
+def test_scope_grant_only_allows_legacy_unknowns_pinned_when_opened(tmp_path):
+    ledger = EvaluationLedger(tmp_path / "operator")
+    ledger.open_scope("pack", allow_prior_unknown=True)
+    ledger.mark_unknown(ledger.reserve(10_000))
+    assert ledger.scope_snapshot("pack")["blocked"]
+    with pytest.raises(EvaluationLedgerError, match="exhausted or blocked"):
+        ledger.reserve_scoped(10_000, "pack")
+
+
+@pytest.mark.parametrize("problem", ["missing", "corrupt", "baseline", "symlink", "permissions"])
+def test_scope_grant_fail_closed(tmp_path, problem):
+    directory = tmp_path / "operator"
+    ledger = EvaluationLedger(directory)
+    ledger.mark_unknown(ledger.reserve(10_000))
+    ledger.open_scope("pack", allow_prior_unknown=True)
+    ledger.reserve_scoped(10_000, "pack")
+    grant = directory / "scope-pack.json"
+    if problem == "missing":
+        grant.unlink()
+    elif problem == "corrupt":
+        grant.write_bytes(grant.read_bytes().replace(b'"max_attempts":8', b'"max_attempts":7'))
+    elif problem == "baseline":
+        state_path = directory / "ledger.json"
+        state = json.loads(state_path.read_bytes())
+        state["entries"][0]["reserved"] -= 1
+        state_path.write_text(json.dumps(state))
+    elif problem == "symlink":
+        alternate = tmp_path / "grant"
+        grant.rename(alternate)
+        grant.symlink_to(alternate)
+    else:
+        grant.chmod(0o644)
+    with pytest.raises(EvaluationLedgerError):
+        ledger.open_scope("pack", allow_prior_unknown=True)
+    with pytest.raises(EvaluationLedgerError):
+        ledger.reserve_scoped(10_000, "pack")
+    assert ledger.snapshot()["requests"] == 2
+
+
+def test_scope_expected_index_stops_concurrent_case_replay(tmp_path):
+    directory = tmp_path / "operator"
+    ledger = EvaluationLedger(directory)
+    ledger.open_scope("pack")
+
+    def run(_):
+        reopened = EvaluationLedger(directory)
+        try:
+            attempt = reopened.reserve_scoped(10_000, "pack", expected_index=0)
+        except EvaluationLedgerError as error:
+            assert str(error) == "Evaluation attempt index changed"
+            return None
+        reopened.settle(attempt, 100, _receipt("msg_unique"))
+        return attempt
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(run, range(2)))
+    assert sum(result is not None for result in results) == 1
+    assert ledger.scope_snapshot("pack")["attempts"] == 1
+    for index in (True, -1, 8, "1"):
+        with pytest.raises(EvaluationLedgerError, match="Invalid evaluation attempt index"):
+            ledger.reserve_scoped(10_000, "pack", expected_index=index)
