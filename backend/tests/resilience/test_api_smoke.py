@@ -547,3 +547,116 @@ def test_validation_detail_is_fixed_and_never_echoes_unknown_field(fake_smoke):
     assert result['stage'] == 'usage_validation'
     assert KEY not in repr(result)
     assert ledger.unknown == [RESERVATION]
+
+
+@pytest.fixture
+def verification_ledger(tmp_path):
+    directory = tmp_path / "private-receipts"
+    ledger = EvaluationLedger(directory)
+    first = ledger.reserve(10_000)
+    ledger.mark_unknown(first)
+    second = ledger.reserve(10_000, diagnostic_retry=True)
+    ledger.mark_unknown(second)
+    return ledger, directory
+
+
+def test_final_verification_preserves_prior_holds_and_replays_offline(
+    fake_smoke, verification_ledger
+):
+    run, _, events = fake_smoke
+    ledger, directory = verification_ledger
+    response = FakeResponse(json.dumps(message()).encode(), request_id="req_final")
+
+    result, _ = run(response, ledger=ledger, final_verification=True)
+
+    assert result["status"] == "passed"
+    assert result["private_receipt_saved"] is True
+    snapshot = ledger.snapshot()
+    assert snapshot["requests"] == 3
+    assert snapshot["held_micro_usd"] == 20_000
+    assert snapshot["spent_micro_usd"] == 15
+    reservation, data = ledger.load_latest_response()
+    assert json.loads(data)["reservation"] == reservation
+    assert json.loads(data)["request_id"] == "req_final"
+    receipt = directory / f".response-{reservation}.json"
+    assert receipt.stat().st_mode & 0o777 == 0o600
+    assert KEY.encode() not in data
+    with pytest.raises(EvaluationLedgerError):
+        ledger.save_private_response(reservation, b"replacement")
+    before = (directory / "ledger.json").read_bytes()
+    assert api_smoke.replay_latest(ledger=ledger) == {
+        "status": "replay_validated", "cost_micro_usd": 15,
+        "input_tokens": 10, "output_tokens": 1, "ledger_changed": False,
+    }
+    assert events == ["connect", "dispatch"]
+    assert (directory / "ledger.json").read_bytes() == before
+    assert ledger.load_latest_response() == (reservation, data)
+
+
+def test_final_verification_captures_before_usage_validation(fake_smoke, verification_ledger):
+    run, _, _ = fake_smoke
+    ledger, _ = verification_ledger
+    body = message(usage={"input_tokens": 10, "output_tokens": 1, "unverified_tokens": 2})
+
+    result, _ = run(
+        FakeResponse(json.dumps(body).encode()), ledger=ledger, final_verification=True
+    )
+
+    assert result["status"] == "failed"
+    assert result["private_receipt_saved"] is True
+    assert result["stage"] == "usage_validation"
+    assert ledger.snapshot()["held_micro_usd"] == 30_000
+    _, data = ledger.load_latest_response()
+    assert json.loads(data)["response"] == body
+    assert api_smoke.replay_latest(ledger=ledger)["status"] == "failed"
+
+
+@pytest.mark.parametrize(
+    ("extra", "request_id"),
+    [
+        ({"metadata": [{"nested": [{"value": f"prefix {KEY} suffix"}]}]}, None),
+        ({"metadata": [{f"key_{KEY}": 1}]}, None),
+        ({}, f"req_{KEY}"),
+    ],
+    ids=["nested-value", "nested-key", "request-id"],
+)
+def test_final_verification_does_not_capture_secret_echo(
+    fake_smoke, verification_ledger, extra, request_id
+):
+    run, _, _ = fake_smoke
+    ledger, directory = verification_ledger
+    response = FakeResponse(json.dumps(message(**extra)).encode(), request_id=request_id)
+
+    result, _ = run(response, ledger=ledger, final_verification=True)
+
+    assert result["status"] == "failed"
+    assert result["private_receipt_saved"] is False
+    assert result["stage"] == "private_receipt"
+    assert KEY not in repr(result)
+    assert ledger.snapshot()["held_micro_usd"] == 30_000
+    assert list(directory.glob(".response-*.json")) == []
+    assert KEY.encode() not in (directory / "ledger.json").read_bytes()
+
+
+@pytest.mark.parametrize(
+    "tamper",
+    [
+        {"reservation": "other-reservation"},
+        {"model": "other-model"},
+        {"response": message(model="other-model")},
+    ],
+    ids=["reservation", "wrapper-model", "response-model"],
+)
+def test_replay_rejects_unbound_receipt_without_changing_ledger(verification_ledger, tamper):
+    ledger, directory = verification_ledger
+    reservation = ledger.reserve(10_000, final_verification=True)
+    ledger.save_private_response(reservation, json.dumps({
+        "version": 1, "reservation": reservation, "model": MODEL,
+        "response": message(), "request_id": None, **tamper,
+    }).encode())
+    before = (directory / "ledger.json").read_bytes()
+
+    assert api_smoke.replay_latest(ledger=ledger) == {
+        "status": "failed", "reason": "private_receipt_unverified", "ledger_changed": False,
+    }
+    assert (directory / "ledger.json").read_bytes() == before

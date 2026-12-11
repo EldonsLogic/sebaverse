@@ -112,13 +112,55 @@ def price_review_current(now=None):
             and datetime(2026, 12, 11, tzinfo=timezone.utc) <= now < PRICE_UNTIL)
 
 
+def _save_response(ledger, reservation, payload, request_id, secret):
+    # Only fixed-prompt operator responses, in private storage outside Git.
+    stack = [payload, request_id]
+    nodes = 0
+    while stack:
+        item = stack.pop()
+        nodes += 1
+        if nodes > 10_000:
+            raise ValueError('Unsafe receipt')
+        if type(item) is str and secret in item:
+            raise ValueError('Unsafe receipt')
+        if type(item) is dict:
+            stack.extend(item.keys())
+            stack.extend(item.values())
+        elif type(item) is list:
+            stack.extend(item)
+    record = {'version': 1, 'reservation': reservation, 'model': MODEL,
+              'response': payload, 'request_id': request_id}
+    data = json.dumps(record, ensure_ascii=True, separators=(',', ':'), allow_nan=False).encode()
+    ledger.save_private_response(reservation, data)
+
+
+def replay_latest(*, ledger=None):
+    """Validate a saved local response without network, key or settlement."""
+    try:
+        ledger = _default_ledger() if ledger is None else ledger
+        reservation, data = ledger.load_latest_response()
+        record = _decode_object(data)
+        if (set(record) != {'version', 'reservation', 'model', 'response', 'request_id'}
+                or type(record['version']) is not int or record['version'] != 1
+                or record['reservation'] != reservation or record['model'] != MODEL
+                or type(record['response']) is not dict):
+            raise ValueError('Invalid receipt')
+        usage, cost = _usage(record['response'], record['request_id'])
+        return {'status': 'replay_validated', 'cost_micro_usd': cost,
+                'input_tokens': usage['input_tokens'], 'output_tokens': usage['output_tokens'],
+                'ledger_changed': False}
+    except Exception:
+        return {'status': 'failed', 'reason': 'private_receipt_unverified', 'ledger_changed': False}
+
+
 def run_smoke(*, live=False, key_reader=None, connection_factory=None, ledger=None,
-              clock=time.monotonic, now=None, retry_unknown=False):
+              clock=time.monotonic, now=None, retry_unknown=False, final_verification=False):
     """One opt-in call; injected readers/connections are for offline tests only."""
     base = {'model': MODEL, 'reserved_micro_usd': HOLD, 'max_output_tokens': MAX_OUTPUT}
     if live is not True:
         return {**base, 'status': 'dry_run'}
-    if type(retry_unknown) is not bool:
+    if (type(retry_unknown) is not bool or type(final_verification) is not bool
+            or (retry_unknown and final_verification)):
         return {**base, 'status': 'failed', 'reason': 'invalid_retry_selection'}
     if not price_review_current(now):
         return {**base, 'status': 'failed', 'reason': 'price_review_required'}
@@ -141,11 +183,16 @@ def run_smoke(*, live=False, key_reader=None, connection_factory=None, ledger=No
     stage = 'budget'
     http_status = None
     validation_detail = None
+    private_receipt_saved = False
     result = None
     try:
         ledger = _default_ledger() if ledger is None else ledger
-        reservation = (ledger.reserve(HOLD, diagnostic_retry=True) if retry_unknown
-                       else ledger.reserve(HOLD))  # Durable before connection/send.
+        if final_verification:
+            reservation = ledger.reserve(HOLD, final_verification=True)
+        elif retry_unknown:
+            reservation = ledger.reserve(HOLD, diagnostic_retry=True)
+        else:
+            reservation = ledger.reserve(HOLD)  # Durable before connection/send.
         reason = 'transport_unverified'
         start = clock()
         if type(start) not in (int, float) or not math.isfinite(start):
@@ -209,7 +256,13 @@ def run_smoke(*, live=False, key_reader=None, connection_factory=None, ledger=No
         reason = 'response_unverified'
         stage = 'usage_validation'
         payload = _decode_object(bytes(data))
-        usage, cost = _usage(payload, response.getheader('request-id'))
+        request_id = response.getheader('request-id')
+        if final_verification:
+            stage = 'private_receipt'
+            _save_response(ledger, reservation, payload, request_id, key)
+            private_receipt_saved = True
+            stage = 'usage_validation'
+        usage, cost = _usage(payload, request_id)
         if any(key in value for value in usage.values() if type(value) is str):
             raise ValueError('Credential-like response metadata')
         stage = 'settlement'
@@ -227,6 +280,8 @@ def run_smoke(*, live=False, key_reader=None, connection_factory=None, ledger=No
         result = {**base, 'status': 'passed' if expected else 'unexpected_output',
                   'cost_micro_usd': cost, 'input_tokens': usage['input_tokens'],
                   'output_tokens': usage['output_tokens'], 'usage_origin': 'provider_reported'}
+        if final_verification:
+            result['private_receipt_saved'] = private_receipt_saved
     except KeyboardInterrupt:
         reason = 'interrupted'
     except ValueError as error:
@@ -269,6 +324,8 @@ def run_smoke(*, live=False, key_reader=None, connection_factory=None, ledger=No
             result['status'] = 'late_completion'
         return result
     diagnostic = {'stage': stage}
+    if final_verification:
+        diagnostic['private_receipt_saved'] = private_receipt_saved
     if http_status is not None:
         diagnostic['http_status'] = http_status
     if validation_detail is not None:

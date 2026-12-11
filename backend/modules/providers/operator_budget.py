@@ -18,6 +18,7 @@ CAP_MICRO_USD = 30_000_000
 MAX_REQUESTS = 60
 MAX_RESERVATION_MICRO_USD = 1_000_000
 _MAX_BYTES = 65_536
+_MAX_RESPONSE_BYTES = 131_072
 _HEADER = {"version": 1, "cap_micro_usd": CAP_MICRO_USD, "max_requests": MAX_REQUESTS}
 _ENTRY_KEYS = {"id", "reserved", "status", "cost", "usage"}
 _ID = re.compile(r"[0-9a-f]{32}")
@@ -236,12 +237,14 @@ class EvaluationLedger:
             except FileNotFoundError:
                 pass
 
-    def reserve(self, amount_micro_usd, *, diagnostic_retry=False):
+    def reserve(self, amount_micro_usd, *, diagnostic_retry=False, final_verification=False):
         _require(
             _integer(amount_micro_usd, 1, MAX_RESERVATION_MICRO_USD),
             "Invalid evaluation reservation amount",
         )
         _require(type(diagnostic_retry) is bool, "Invalid diagnostic retry selection")
+        _require(type(final_verification) is bool, "Invalid final verification selection")
+        _require(not (diagnostic_retry and final_verification), "Conflicting evaluation selections")
         with self._transaction() as (directory_fd, lock_fd, marker, entries):
             state = _snapshot(entries)
             if diagnostic_retry:
@@ -251,8 +254,15 @@ class EvaluationLedger:
                          and entries[0]["status"] == "unknown"
                          and entries[0]["reserved"] == 10_000,
                          "Diagnostic retry unavailable")
+            if final_verification:
+                _require(
+                    amount_micro_usd == 10_000 and len(entries) == 2
+                    and all(entry["status"] == "unknown" and entry["reserved"] == 10_000
+                            for entry in entries),
+                    "Final verification unavailable",
+                )
             _require(
-                (diagnostic_retry or not state["blocked"])
+                (diagnostic_retry or final_verification or not state["blocked"])
                 and len(entries) < MAX_REQUESTS
                 and amount_micro_usd <= state["remaining_micro_usd"],
                 "Evaluation budget exhausted",
@@ -305,3 +315,39 @@ class EvaluationLedger:
     def snapshot(self):
         with self._transaction() as (_, _, _, entries):
             return _snapshot(entries)
+
+    def save_private_response(self, reservation_id, data: bytes):
+        """Persist pre-sanitized response bytes once, before settling the hold."""
+        _require(
+            type(data) is bytes and 0 < len(data) <= _MAX_RESPONSE_BYTES,
+            "Invalid evaluation response size",
+        )
+        with self._transaction() as (directory_fd, _, _, entries):
+            entry = self._entry(entries, reservation_id)
+            _require(entry["status"] != "settled", "Evaluation reservation already settled")
+            fd = os.open(
+                f".response-{reservation_id}.json", os.O_WRONLY | os.O_NOFOLLOW
+                | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=directory_fd,
+            )
+            with os.fdopen(fd, "wb") as handle:
+                os.fchmod(handle.fileno(), 0o600)
+                _check_file(handle.fileno())
+                handle.write(data)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.fsync(directory_fd)
+
+    def load_latest_response(self):
+        """Load only the response associated with the most recent reservation."""
+        with self._transaction() as (directory_fd, _, _, entries):
+            _require(entries, "No evaluation reservation")
+            reservation_id = entries[-1]["id"]
+            fd = os.open(
+                f".response-{reservation_id}.json", os.O_RDONLY | _READ_FLAGS,
+                dir_fd=directory_fd,
+            )
+            with os.fdopen(fd, "rb") as handle:
+                _check_file(handle.fileno())
+                data = handle.read(_MAX_RESPONSE_BYTES + 1)
+            _require(0 < len(data) <= _MAX_RESPONSE_BYTES, "Invalid evaluation response size")
+            return reservation_id, data

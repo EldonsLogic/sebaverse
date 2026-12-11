@@ -136,3 +136,29 @@ def test_diagnostic_retry_is_forwarded_only_when_explicit(command, monkeypatch):
     monkeypatch.setattr(command, 'run_smoke', run)
     assert command.main(['--live', '--retry-unknown-once']) == 0
     assert calls == [{'live': True, 'retry_unknown': True}]
+
+
+@pytest.mark.parametrize('args', [['--verify-schema-once'], ['--check-access', '--verify-schema-once'], ['--live', '--retry-unknown-once', '--verify-schema-once']])
+def test_final_verification_requires_exclusive_live_selection(command, args):
+    with pytest.raises(SystemExit) as stopped:
+        command.main(args)
+    assert stopped.value.code == 2
+
+
+def test_final_verification_forwarded_only_when_explicit(command, monkeypatch):
+    monkeypatch.setenv('ANTHROPIC_API_KEY', 'synthetic-final-cli-credential')
+    calls = []
+    def run(**kwargs):
+        calls.append(kwargs)
+        return {'status': 'passed'}
+    monkeypatch.setattr(command, 'run_smoke', run)
+    assert command.main(['--live', '--verify-schema-once']) == 0
+    assert calls == [{'live': True, 'final_verification': True}]
+
+
+def test_replay_never_prompts_reads_key_or_dispatches(command, monkeypatch):
+    monkeypatch.setattr(command.getpass, 'getpass', lambda *a: pytest.fail('Key prompted'))
+    monkeypatch.setattr(command, 'run_smoke', lambda **k: pytest.fail('API dispatched'))
+    monkeypatch.setattr(command, 'check_access', lambda **k: pytest.fail('Access dispatched'))
+    monkeypatch.setattr(command, 'replay_latest', lambda: {'status': 'replay_validated', 'ledger_changed': False})
+    assert command.main(['--replay-last']) == 0

@@ -86,3 +86,13 @@ Primary references inspected11December:
 The org-report sentinel documentation and fixed older-model pricing support the narrow inference, but no historical Messages body was saved. Therefore do not claim a particular field caused a previous failure or reconstruct a usage receipt. Added safe fixed validation_detail labels for future diagnosis. Root owns implementation and one redaction regression; test worker added compatibility cases, independent reviewer verified49 focusedtests pass. Existing holds, cap and retry consumption unchanged. No further provider request or new retry allowance.
 
 Final schema correction verification:1774backend passed/15skipped in19.27s; independent49API tests passed. Artifact/economics/foundation checks pass; no web/build/dependency/migration change. No additional livecall, retryallowance or historical receipt reconstruction. Next requires a bounded execution choice before further inference verification.
+
+## Authorized final verification and private replay
+
+Founder explicitly chose the onefinalverification option after the attempt-budget checkpoint. SameUSD30 aggregate ceiling, thirdUSD0.01 reservation, fixedgenericprompt/max8output. Exactlytwo prior unknownUSD0.01entries are required, all stayunchanged. Transactionlock/singlethirdentry prevents duplicate or repeatedallowance; no reset or automaticretry.
+
+Explicit --live --verify-schema-once saves parsed200JSON before usagevalidation to the private OSuser ledger directory, exclusive/no-follow/0600 and fsynced. Payloadnode/bytebounds apply. Every decodedstring/key and HTTPrequest-ID is checked for the fullcredential substring; credential echo refuses capture instead of writing it. Response/log/path notprinted or committed. Not everyfailure producesreceipt: HTTPnon200, malformed/truncatedJSON, oversizeddata, secret echo and filesystemerrors remainfailclosed. Private receipt is localhost evidence, not cryptographicvendorbilling proof.
+
+--replay-last reads latestboundfile, validates reservation/model/wrapper/usage and emits only token/costsummary; no key/network/newrequest/settlement. It can support offline repair without further modelspend. Independent review found noblocker; response57tests, ledger73tests and CLI21tests use only temporaryfixtures/fakeconnections. Prior905a274 allsixGitHubchecks passed (skeleton48871314235/48871325575). No actualkey/API invocation by agent.
+
+Final private-receipt preparation checks: full backend1810 passed/15skipped in16.18s; independent combined151tests passed in2.68s. Document/economics/foundation and whitespace checks pass. --help only executed, not --live/--verify-schema-once/--replay-last on actualledger. LatestCI must be checked separately; preceding905a274 sixchecks green.

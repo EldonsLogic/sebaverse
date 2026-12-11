@@ -10,7 +10,7 @@ import warnings
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'backend'))
 from modules.providers.api_access_check import check_access
-from modules.providers.api_smoke import _default_ledger, price_review_current, run_smoke
+from modules.providers.api_smoke import _default_ledger, price_review_current, run_smoke, replay_latest
 
 
 class SafeParser(argparse.ArgumentParser):
@@ -25,12 +25,18 @@ def main(argv=None):
     group.add_argument('--status', action='store_true', help='Show the persistent operator budget without a provider call.')
     group.add_argument('--check-access', action='store_true', help='Check the API key with one Models GET; no inference or budget changes.')
     parser.add_argument('--retry-unknown-once', action='store_true', help='With --live only: preserve the initial unknown hold and reserve one additional USD0.01 attempt.')
+    group.add_argument('--replay-last', action='store_true', help='Validate the latest private response offline without settlement.')
+    parser.add_argument('--verify-schema-once', action='store_true', help='With --live: one authorized final attempt, keeping both prior holds and saving a private response.')
     args = parser.parse_args(argv)
+    if args.verify_schema_once and (not args.live or args.retry_unknown_once):
+        parser.error('Final verification requires --live and no retry option')
     if args.retry_unknown_once and not args.live:
         parser.error('Retry requires --live')
     prompted = False
     try:
-        if args.status:
+        if args.replay_last:
+            result = replay_latest()
+        elif args.status:
             result = {'status': 'budget', **_default_ledger().snapshot()}
         elif args.live and not price_review_current():
             result = {'status': 'failed', 'reason': 'price_review_required'}
@@ -47,6 +53,8 @@ def main(argv=None):
                 prompted = True
             if args.check_access:
                 result = check_access(enabled=True)
+            elif args.verify_schema_once:
+                result = run_smoke(live=True, final_verification=True)
             elif args.retry_unknown_once:
                 result = run_smoke(live=True, retry_unknown=True)
             else:
@@ -59,7 +67,7 @@ def main(argv=None):
         if prompted:
             os.environ.pop('ANTHROPIC_API_KEY', None)
     print(json.dumps(result, ensure_ascii=True, sort_keys=True))
-    return 0 if result.get('status') in {'dry_run', 'budget', 'passed'} else 1
+    return 0 if result.get('status') in {'dry_run', 'budget', 'passed', 'replay_validated'} else 1
 
 
 if __name__ == '__main__':

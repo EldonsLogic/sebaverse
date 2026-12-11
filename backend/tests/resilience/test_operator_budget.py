@@ -299,3 +299,145 @@ def test_retry_refuses_non_smoke_initial_hold(tmp_path):
         ledger.reserve(10_000, diagnostic_retry=True)
     assert ledger.snapshot()['held_micro_usd'] == 100
     assert ledger.snapshot()['requests'] == 1
+
+
+def _two_attempts(ledger):
+    first = ledger.reserve(10_000)
+    ledger.mark_unknown(first)
+    return first, ledger.reserve(10_000, diagnostic_retry=True)
+
+
+def test_final_verification_keeps_both_unknown_holds(tmp_path):
+    directory = tmp_path / "operator"
+    ledger = EvaluationLedger(directory)
+    _, second = _two_attempts(ledger)
+    ledger.mark_unknown(second)
+    path = directory / "ledger.json"
+    before = json.loads(path.read_bytes())["entries"]
+
+    latest = EvaluationLedger(directory).reserve(10_000, final_verification=True)
+
+    assert json.loads(path.read_bytes())["entries"][:2] == before
+    assert latest not in {entry["id"] for entry in before}
+    assert ledger.snapshot() == {
+        "spent_micro_usd": 0, "held_micro_usd": 30_000, "remaining_micro_usd": 29_970_000,
+        "requests": 3, "blocked": True,
+    }
+    ledger.mark_unknown(latest)
+    with pytest.raises(EvaluationLedgerError, match="Final verification unavailable"):
+        ledger.reserve(10_000, final_verification=True)
+
+
+@pytest.mark.parametrize("state", ["empty", "sole_unknown", "second_held", "second_settled"])
+def test_final_verification_requires_two_unknown_holds(tmp_path, state):
+    ledger = EvaluationLedger(tmp_path / "operator")
+    if state == "sole_unknown":
+        ledger.mark_unknown(ledger.reserve(10_000))
+    elif state != "empty":
+        _, second = _two_attempts(ledger)
+        if state == "second_settled":
+            ledger.settle(second, 100, _receipt("msg_retry"))
+    before = ledger.snapshot()
+    with pytest.raises(EvaluationLedgerError, match="Final verification unavailable"):
+        ledger.reserve(10_000, final_verification=True)
+    assert ledger.snapshot() == before
+
+
+@pytest.mark.parametrize(("amount", "diagnostic_retry", "final_verification"), [
+    (10_000, False, False), (10_000, False, 1), (10_000, False, "true"),
+    (10_000, False, None), (10_000, True, True), (9_999, False, True),
+    (10_001, False, True),
+])
+def test_final_verification_requires_exact_selection(tmp_path, amount, diagnostic_retry, final_verification):
+    ledger = EvaluationLedger(tmp_path / "operator")
+    _, second = _two_attempts(ledger)
+    ledger.mark_unknown(second)
+    before = ledger.snapshot()
+    with pytest.raises(EvaluationLedgerError):
+        ledger.reserve(amount, diagnostic_retry=diagnostic_retry, final_verification=final_verification)
+    assert ledger.snapshot() == before
+
+
+def test_concurrent_final_verifications_have_one_winner(tmp_path):
+    directory = tmp_path / "operator"
+    ledger = EvaluationLedger(directory)
+    _, second = _two_attempts(ledger)
+    ledger.mark_unknown(second)
+
+    def try_final(_):
+        try:
+            return EvaluationLedger(directory).reserve(10_000, final_verification=True)
+        except EvaluationLedgerError as error:
+            assert str(error) == "Final verification unavailable"
+            return None
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(try_final, range(2)))
+
+    assert sum(result is not None for result in results) == 1
+    assert ledger.snapshot()["requests"] == 3
+
+
+def test_private_response_is_durable_owner_only_and_never_overwritten(tmp_path):
+    directory = tmp_path / "operator"
+    ledger = EvaluationLedger(directory)
+    reservation = ledger.reserve(10_000)
+    ledger.mark_unknown(reservation)
+    data = b'{"id":"msg_test"}' + b" " * (131_072 - len(b'{"id":"msg_test"}'))
+    ledger.save_private_response(reservation, data)
+    response_path = directory / f".response-{reservation}.json"
+    assert response_path.stat().st_mode & 0o777 == 0o600
+
+    with pytest.raises(EvaluationLedgerError):
+        ledger.save_private_response(reservation, b"{}")
+
+    reopened = EvaluationLedger(directory)
+    assert reopened.load_latest_response() == (reservation, data)
+    reopened.settle(reservation, 100, _receipt("msg_test"))
+    assert reopened.load_latest_response() == (reservation, data)
+    ledger.reserve(10_000)
+    with pytest.raises(EvaluationLedgerError):
+        reopened.load_latest_response()
+
+
+@pytest.mark.parametrize("data", [b"", b" " * 131_073, "{}"])
+def test_invalid_private_response_size_or_type_is_rejected(tmp_path, data):
+    directory = tmp_path / "operator"
+    ledger = EvaluationLedger(directory)
+    reservation = ledger.reserve(10_000)
+    with pytest.raises(EvaluationLedgerError, match="Invalid evaluation response size"):
+        ledger.save_private_response(reservation, data)
+    assert not (directory / f".response-{reservation}.json").exists()
+
+
+def test_private_response_requires_known_unsettled_reservation(tmp_path):
+    ledger = EvaluationLedger(tmp_path / "operator")
+    reservation = ledger.reserve(10_000)
+    with pytest.raises(EvaluationLedgerError, match="Unknown evaluation reservation"):
+        ledger.save_private_response("a" * 32, b"{}")
+    ledger.settle(reservation, 100, _receipt())
+    with pytest.raises(EvaluationLedgerError, match="already settled"):
+        ledger.save_private_response(reservation, b"{}")
+
+
+@pytest.mark.parametrize("violation", ["symlink", "mode", "hardlink", "oversize", "empty"])
+def test_private_response_load_rejects_unsafe_file(tmp_path, violation):
+    directory = tmp_path / "operator"
+    ledger = EvaluationLedger(directory)
+    reservation = ledger.reserve(10_000)
+    ledger.save_private_response(reservation, b"{}")
+    path = directory / f".response-{reservation}.json"
+    alternate = tmp_path / "alternate"
+    if violation == "symlink":
+        path.rename(alternate)
+        path.symlink_to(alternate)
+    elif violation == "mode":
+        path.chmod(0o644)
+    elif violation == "hardlink":
+        os.link(path, alternate)
+    elif violation == "oversize":
+        path.write_bytes(b" " * 131_073)
+    else:
+        path.write_bytes(b"")
+    with pytest.raises(EvaluationLedgerError):
+        ledger.load_latest_response()
