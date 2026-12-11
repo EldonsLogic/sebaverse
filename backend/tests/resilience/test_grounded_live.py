@@ -238,3 +238,17 @@ def test_unreadable_scope_totals_are_unknown_instead_of_zero(rig, monkeypatch):
     assert report['attempted'] == 8
     assert report['cost_micro_usd'] is None and report['held_micro_usd'] is None
     assert KEY not in json.dumps(report)
+
+
+def test_reservation_wait_cannot_send_after_grant_expiry(rig, monkeypatch):
+    ledger, connections, _, run = rig
+    timer = {'now': 0.0}
+    reserve = ledger.reserve_scoped
+    def slow_reserve(*args, **kwargs):
+        value = reserve(*args, **kwargs)
+        timer['now'] = 2.0
+        return value
+    monkeypatch.setattr(ledger, 'reserve_scoped', slow_reserve)
+    report = run(now=datetime(2026, 12, 12, 23, 59, 59, tzinfo=timezone.utc), clock=lambda: timer['now'])
+    assert report['status'] == 'stopped' and not connections
+    assert report['billing_unknown'] == 1 and report['not_run'] == 7

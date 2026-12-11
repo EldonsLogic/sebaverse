@@ -166,3 +166,7 @@ Consolidated CURRENT/ACTIVE/NEXT around finalcode83f6293 and its1832backend/173i
 ## 11 December — offline grounded development evaluation pack
 
 Created eight original Arabic/English cases, semantic rubric, pure offline checker/CLI, frozen manifest and inactive live plan on codex/grounded-eval-pack-2026-12-11. Parallel content/module work and separate review caught and corrected prompt-label leakage. Independent 30 focused tests and full backend 1,862/15 pass. No live model evaluation, provider send, new spend, learner UI change or phase pass. See evidence/grounded-eval-pack-2026-12-11/README.md; next inspect dependent PR CI and resolve bounded live prerequisites.
+
+## 11 December — authorized grounded runner prepared
+
+Implemented the scoped eight-case operator runner and private replay on codex/grounded-live-eval-2026-12-11. Separate pinned grant preserves original rights and old holds. Independent review corrected expiry/cleanup and replay/accounting distinctions. Final backend 1,900/15, tools 195 and focused 124 plus root expiry regression pass. Only offline CLI planning ran; actual provider execution remains not run. Publish closing draft PR against #59, inspect CI and then give the operator the one-shot command. Evidence: development/evidence/grounded-live-eval-2026-12-11/.

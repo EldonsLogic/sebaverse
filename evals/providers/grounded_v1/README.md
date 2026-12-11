@@ -35,3 +35,9 @@ Unknown or duplicate case IDs refuse. Missing cases remain `not_run`. Candidate 
 All sources have `external_evaluation: false`. No hosted response or live quality score is produced by this unit. The learner app continues using the scripted responder. Do not reinterpret a dry run or the engineering tests as an F3/F4/F5 pass.
 
 The next proposed bounded experiment is recorded in `live-evaluation-plan.md`. It needs its applicable phase/content/provider execution decision and a reviewed coordinator before activation. The existing USD 30 evaluation ceiling is an outer spending limit, not authorization to bypass those controls. Keep earlier unknown usage holds reserved and private operator receipts outside public Git.
+
+## Authorized isolated runner
+
+The founder separately authorized the bounded live plan on 11 December 2026. `external-evaluation-grant.json` pins the exact original synthetic snapshot, provider/model, manifest, limits and expiry. Original source rights remain unchanged; the live runner verifies the separate grant before any key or ledger access. This does not authorize user uploads, learner UI activation or a phase pass.
+
+The reviewed command is `backend/.venv/bin/python tools/eval_grounded_tutor_live.py`. Default mode is an offline plan. Its explicit `--live` mode prompts privately, reserves against the shared ledger and runs at most eight cases once; `--replay` reads private responses without network or settlement. Once a batch has started, do not repeat `--live`. Replayed content checks are labelled separately from live operational outcomes. Actual execution/results are not implied by this preparation.
