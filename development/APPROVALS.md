@@ -144,3 +144,6 @@ Founder requested solid token consumption tracking, token optimization and the l
 
 ## 10 December 2026 — durable synthetic usage continuation
 Founder instructed “continue working!” after the token accounting and remaining per-user integration report. Continue bounded durable synthetic usage/accounting on the feature stack, including migration/tests and existing ordinary security-gated PostgreSQL CI verification. No local native runtime or database setup, keys, actual API calls, real-person data, tariff activation, merges or phase transition. This does not authorize setting production plan allowances or new paid spend beyond the earlier explicit evaluation ceiling.
+
+## 11 December 2026 — authenticated transport preparation continuation
+Founder requested “can you continue working”. Continue bounded provider client implementation/tests on the feature stack, with all actual network requests and credential collection disabled. Prepare environment-key/TLS handling with injected fake connections. This is not live API activation or a phase transition; preserve USD 30 aggregate Claude maximum and Gemini zero-billed policy. Existing qualification and merge holds remain.

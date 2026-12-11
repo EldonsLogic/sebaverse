@@ -1,10 +1,10 @@
-# Current checkpoint — 10 December 2026
+# Current checkpoint — 11 December 2026
 
-- Verified remote main remains `84d25dfd5e52d8c24f7c68df26e27e7c94ec60c9`; scripted alpha unchanged. Open #53/#54/#55 dependency stack, each last verified six CI checks passed, unmerged.
-- Active branch: `codex/durable-user-usage-2026-12-10` from #55 `5f7fdf42583800622fcc2386f39de9af5206b2f8`. Adds synthetic per-learner/purpose period cost budgets, persistent reservations/receipts, native token/cost summaries and migration rollback guard. No API endpoints or live provider calls.
-- Local final checks: backend 1604 passed/15 skipped, tools 195 passed; eight new DB-free contracts; Django system/migration drift checks clean. Independent final review verified scope/dispatch/receipt/rollback fixes. Actual 15-case PostgreSQL probe passed in both CI runs on `451103e0b5e30e22c01506a68a1051a7bdf462b7`; all six checks passed. No local DB was run.
-- Existing gated PostgreSQL test wrapper invokes the new probe; tools/run_postgres_smoke.py unchanged (SHA256 `1c76368f90bd0581de9bb073d260a239f1a1840294ce97272f63b8fa789ef23d`). No native pin, review binding, threshold or image changes.
-- Single backend-selected period budget only: simultaneous daily/monthly/global-plan enforcement, production tariff registry, actual bill reconciliation and dashboard remain pending. Summaries owner-only; no parent/teacher financial permission implied.
-- Founder API ceiling: Claude USD30 aggregate, Gemini zero-billed/free-tier-only; no spending so far. Keys absent in session environment. Account/provider/content eligibility and authenticated live integration not enabled.
-- Next: review draft PR #56 (https://github.com/EldonsLogic/sebaverse/pull/56), base #55; no merge authorization. Code `451103e` passed all checks; query any later records-only head separately. Held upload/scanner/parser/F3/F4/F5 gates unchanged, #40/#44/#51 unmerged. No local model runs.
-- `.claude/` untracked unrelated material preserved; no other writer currently owns source. Handover/evidence details in `evidence/durable-user-usage-2026-12-10/README.md`.
+- Verified remote main remains `84d25dfd5e52d8c24f7c68df26e27e7c94ec60c9`. Provider stack #53–#56 is unmerged. #56 final records head `88b743d2f09252fb19eea4acb4a6650befbe5e09` passed all six CI checks, including the 15 PostgreSQL cost-ledger cases.
+- Active branch `codex/authenticated-provider-client-2026-12-11` extends #56. Adds disabled-by-default authenticated HTTPS factory and an explicit simulator provenance guard; no actual requests, key collection, runtime/UI activation or provider evaluation.
+- Local final tests: backend 1644 passed/15 skipped; resilience 238; independent auth/transport 79 passed; tools 195. Artifact/economics/foundation checks pass. Independent reviewer verified origin-type and disabled-path regression corrections.
+- TLS verifies certificates/hostnames and avoids SSLKEYLOGFILE creation. Keys are environment-only and never put in URLs/logs/repr/evidence; tests use fake mappings/connections. No real TLS handshake or provider authentication tested.
+- Native API receipt production, dispatch-to-vendor-request binding, complete deadline/cancellation, durable global evaluation cap and live terms/content eligibility remain prerequisites. This factory is not an evaluator and simulated accounting cannot settle real vendor charges.
+- Founder ceilings: Claude USD 30 aggregate, Gemini free-tier-only/zero billed fallback; zero spent. Keys absent in prior environment presence check; no secret-file searches or local model runs.
+- Next: publish stacked draft PR against #56, inspect actual final CI and review before any merge. Actual model/price/account availability still unverified. No F3/F4/F5 or upload/scanner/parser qualification changes.
+- `.claude/` unrelated untracked material preserved. No active writer other than root; detailed evidence in `evidence/provider-authentication-2026-12-11/README.md`.
