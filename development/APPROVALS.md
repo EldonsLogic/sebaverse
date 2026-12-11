@@ -159,3 +159,6 @@ Founder explicitly said “feel free to test man we wanna get this working”. C
 
 ## 11 December — grounded evaluation preparation continuation
 Founder said “proceed” after the source-grounded evaluation next-step report. This bounded continuation authors synthetic development cases and an offline prompt/checker harness, without new API calls, external content grants, learner activation, merge or phase progression. The separate inactive live plan preserves the existing spending ceiling and requires its applicable execution decision.
+
+## 11 December — isolated eight-case live evaluation authorized
+Founder explicitly selected “Authorize the bounded eight-case evaluation” in response to the reviewed plan `evals/providers/grounded_v1/live-evaluation-plan.md`. This authorizes implementing and running only the reviewed original synthetic excerpts outside the normal DEV-017 phase sequence, maximum eight generation calls and USD 0.25 within the existing USD 30 aggregate ceiling. Preserve previous holds, stop on new billing uncertainty, no automatic retries or fallback. No learner UI activation, user-uploaded content, F5 pass, deployment or additional provider is included. Keep source rights unchanged; bind a separate grant to the reviewed snapshot. No count-token API is authorized by this decision.

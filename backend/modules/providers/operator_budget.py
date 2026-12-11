@@ -11,6 +11,7 @@ import re
 import stat
 import time
 from contextlib import contextmanager
+from hashlib import sha256
 from pathlib import Path
 from uuid import uuid4
 
@@ -22,6 +23,13 @@ _MAX_RESPONSE_BYTES = 131_072
 _HEADER = {"version": 1, "cap_micro_usd": CAP_MICRO_USD, "max_requests": MAX_REQUESTS}
 _ENTRY_KEYS = {"id", "reserved", "status", "cost", "usage"}
 _ID = re.compile(r"[0-9a-f]{32}")
+_SCOPE_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,79}")
+_SCOPE_MAX_ATTEMPTS = 8
+_SCOPE_MAX_COST = 250_000
+_SCOPE_KEYS = {
+    "scope", "max_attempts", "max_cost_micro_usd", "allow_prior_unknown",
+    "baseline_entry_ids", "allowed_prior_unknown_ids", "baseline_sha256",
+}
 _RECEIPT_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,95}")
 _STRING_FIELDS = {"model", "message_id", "price_version"}
 _REQUIRED_COUNTS = {"input_tokens", "output_tokens"}
@@ -92,7 +100,9 @@ def _validate(state):
     ids = set()
     receipts = set()
     for entry in entries:
-        _require(type(entry) is dict and entry.keys() == _ENTRY_KEYS)
+        _require(type(entry) is dict and _ENTRY_KEYS <= entry.keys() <= _ENTRY_KEYS | {"scope"})
+        if "scope" in entry:
+            _require(_matches(entry["scope"], _SCOPE_ID))
         entry_id, reserved, status, cost, usage = (entry[key] for key in (
             "id", "reserved", "status", "cost", "usage",
         ))
@@ -144,6 +154,101 @@ def _open_lock(directory_fd):
         return os.open("ledger.lock", flags | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=directory_fd)
     except FileExistsError:
         return os.open("ledger.lock", flags, dir_fd=directory_fd)
+
+
+def _scope_filename(scope_id):
+    _require(_matches(scope_id, _SCOPE_ID), "Invalid evaluation scope ID")
+    return f"scope-{scope_id}.json"
+
+
+def _baseline_digest(entries):
+    immutable = [[entry["id"], entry["reserved"], entry.get("scope")] for entry in entries]
+    return sha256(json.dumps(immutable, separators=(",", ":")).encode()).hexdigest()
+
+
+def _read_scope(directory_fd, scope_id, entries, *, missing_ok=False):
+    try:
+        fd = os.open(_scope_filename(scope_id), os.O_RDONLY | _READ_FLAGS, dir_fd=directory_fd)
+    except FileNotFoundError:
+        _require(
+            missing_ok and all(entry.get("scope") != scope_id for entry in entries),
+            "Evaluation scope grant is missing",
+        )
+        return None
+    with os.fdopen(fd, "rb") as handle:
+        _check_file(handle.fileno())
+        raw = handle.read(_MAX_BYTES + 1)
+    message = "Malformed evaluation scope grant"
+    _require(len(raw) <= _MAX_BYTES, message)
+    try:
+        envelope = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_keys)
+        _require(type(envelope) is dict and envelope.keys() == {"grant", "sha256"}, message)
+        grant = envelope["grant"]
+        _require(envelope["sha256"] == sha256(_grant_bytes(grant)).hexdigest(), message)
+    except (ValueError, RecursionError):
+        raise EvaluationLedgerError(message) from None
+    _require(type(grant) is dict and grant.keys() == _SCOPE_KEYS, message)
+    _require(
+        grant["scope"] == scope_id
+        and _integer(grant["max_attempts"], 1, _SCOPE_MAX_ATTEMPTS)
+        and _integer(grant["max_cost_micro_usd"], 1, _SCOPE_MAX_COST)
+        and type(grant["allow_prior_unknown"]) is bool,
+        message,
+    )
+    baseline_ids = grant["baseline_entry_ids"]
+    allowed = grant["allowed_prior_unknown_ids"]
+    _require(type(baseline_ids) is list and type(allowed) is list, message)
+    baseline = entries[:len(baseline_ids)]
+    _require(baseline_ids == [entry["id"] for entry in baseline], message)
+    _require(grant["baseline_sha256"] == _baseline_digest(baseline), message)
+    _require(all(entry.get("scope") != scope_id for entry in baseline), message)
+    legacy = {entry["id"] for entry in baseline if "scope" not in entry}
+    _require(
+        all(_matches(entry_id, _ID) for entry_id in allowed)
+        and len(set(allowed)) == len(allowed)
+        and set(allowed) <= legacy
+        and (grant["allow_prior_unknown"] or not allowed),
+        message,
+    )
+    return grant
+
+
+def _grant_bytes(grant):
+    return json.dumps(grant, separators=(",", ":"), sort_keys=True, allow_nan=False).encode()
+
+
+def _write_private(directory_fd, filename, data):
+    fd = os.open(
+        filename, os.O_WRONLY | os.O_NOFOLLOW | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=directory_fd,
+    )
+    with os.fdopen(fd, "wb") as handle:
+        os.fchmod(handle.fileno(), 0o600)
+        _check_file(handle.fileno())
+        handle.write(data)
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.fsync(directory_fd)
+
+
+def _scope_totals(grant, entries):
+    scoped = [entry for entry in entries if entry.get("scope") == grant["scope"]]
+    scope = _snapshot(scoped)
+    global_totals = _snapshot(entries)
+    remaining = max(0, grant["max_cost_micro_usd"] - scope["spent_micro_usd"] - scope["held_micro_usd"])
+    allowed = set(grant["allowed_prior_unknown_ids"])
+    unresolved = any(
+        entry["status"] == "held" or (entry["status"] == "unknown" and entry["id"] not in allowed)
+        for entry in entries
+    )
+    overage = any(entry["status"] == "settled" and entry["cost"] > entry["reserved"] for entry in entries)
+    return {
+        "attempts": len(scoped), "spent_micro_usd": scope["spent_micro_usd"],
+        "held_micro_usd": scope["held_micro_usd"], "remaining_micro_usd": remaining,
+        "blocked": (
+            unresolved or overage or remaining == 0 or len(scoped) >= grant["max_attempts"]
+            or global_totals["remaining_micro_usd"] == 0 or len(entries) >= MAX_REQUESTS
+        ),
+    }
 
 
 class EvaluationLedger:
@@ -265,6 +370,7 @@ class EvaluationLedger:
                 _require(
                     amount_micro_usd == 10_000 and len(entries) == selection + 1
                     and all(entry["status"] == "unknown" and entry["reserved"] == 10_000
+                            and "scope" not in entry
                             for entry in entries),
                     alternatives[selection],
                 )
@@ -281,6 +387,79 @@ class EvaluationLedger:
             })
             self._write(directory_fd, lock_fd, marker, entries)
             return reservation_id
+
+    def open_scope(
+        self, scope_id, *, max_attempts=_SCOPE_MAX_ATTEMPTS,
+        max_cost_micro_usd=_SCOPE_MAX_COST, allow_prior_unknown=False,
+    ):
+        """Pin a campaign's limits and preexisting legacy unknown holds."""
+        filename = _scope_filename(scope_id)
+        _require(
+            _integer(max_attempts, 1, _SCOPE_MAX_ATTEMPTS)
+            and _integer(max_cost_micro_usd, 1, _SCOPE_MAX_COST)
+            and type(allow_prior_unknown) is bool,
+            "Invalid evaluation scope limits",
+        )
+        config = {
+            "scope": scope_id, "max_attempts": max_attempts, "max_cost_micro_usd": max_cost_micro_usd,
+            "allow_prior_unknown": allow_prior_unknown,
+        }
+        with self._transaction() as (directory_fd, lock_fd, marker, entries):
+            existing = _read_scope(directory_fd, scope_id, entries, missing_ok=True)
+            if existing is not None:
+                _require(all(existing[key] == value for key, value in config.items()),
+                         "Conflicting evaluation scope limits")
+                return
+            unknown = [entry for entry in entries if entry["status"] == "unknown"]
+            _require(
+                all(entry["status"] != "held" for entry in entries)
+                and (not unknown or (allow_prior_unknown and all("scope" not in entry for entry in unknown))),
+                "Evaluation scope blocked by unresolved reservations",
+            )
+            grant = {
+                **config,
+                "baseline_entry_ids": [entry["id"] for entry in entries],
+                "allowed_prior_unknown_ids": [entry["id"] for entry in unknown],
+                "baseline_sha256": _baseline_digest(entries),
+            }
+            if not marker:
+                self._write(directory_fd, lock_fd, marker, entries)
+            envelope = {"grant": grant, "sha256": sha256(_grant_bytes(grant)).hexdigest()}
+            _write_private(directory_fd, filename, _grant_bytes(envelope))
+
+    def reserve_scoped(self, amount_micro_usd, scope_id, *, expected_index=None):
+        """Reserve one paid attempt against both the scope and global limits."""
+        _require(_integer(amount_micro_usd, 1, MAX_RESERVATION_MICRO_USD),
+                 "Invalid evaluation reservation amount")
+        _require(expected_index is None or _integer(expected_index, 0, _SCOPE_MAX_ATTEMPTS - 1),
+                 "Invalid evaluation attempt index")
+        with self._transaction() as (directory_fd, lock_fd, marker, entries):
+            grant = _read_scope(directory_fd, scope_id, entries)
+            totals = _scope_totals(grant, entries)
+            _require(expected_index is None or expected_index == totals["attempts"],
+                     "Evaluation attempt index changed")
+            _require(
+                not totals["blocked"] and amount_micro_usd <= totals["remaining_micro_usd"]
+                and amount_micro_usd <= _snapshot(entries)["remaining_micro_usd"],
+                "Evaluation scope exhausted or blocked",
+            )
+            reservation_id = uuid4().hex
+            entries.append({
+                "id": reservation_id, "reserved": amount_micro_usd, "status": "held",
+                "cost": None, "usage": None, "scope": scope_id,
+            })
+            self._write(directory_fd, lock_fd, marker, entries)
+            return reservation_id
+
+    def scope_snapshot(self, scope_id):
+        with self._transaction() as (directory_fd, _, _, entries):
+            return _scope_totals(_read_scope(directory_fd, scope_id, entries), entries)
+
+    def scope_entries(self, scope_id):
+        with self._transaction() as (directory_fd, _, _, entries):
+            _read_scope(directory_fd, scope_id, entries)
+            # Every transaction decodes a fresh copy, including nested receipt fields.
+            return [entry for entry in entries if entry.get("scope") == scope_id]
 
     @staticmethod
     def _entry(entries, reservation_id):
@@ -332,29 +511,25 @@ class EvaluationLedger:
         with self._transaction() as (directory_fd, _, _, entries):
             entry = self._entry(entries, reservation_id)
             _require(entry["status"] != "settled", "Evaluation reservation already settled")
-            fd = os.open(
-                f".response-{reservation_id}.json", os.O_WRONLY | os.O_NOFOLLOW
-                | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=directory_fd,
-            )
-            with os.fdopen(fd, "wb") as handle:
-                os.fchmod(handle.fileno(), 0o600)
-                _check_file(handle.fileno())
-                handle.write(data)
-                handle.flush()
-                os.fsync(handle.fileno())
-            os.fsync(directory_fd)
+            _write_private(directory_fd, f".response-{reservation_id}.json", data)
 
     def load_latest_response(self):
         """Load only the response associated with the most recent reservation."""
         with self._transaction() as (directory_fd, _, _, entries):
             _require(entries, "No evaluation reservation")
             reservation_id = entries[-1]["id"]
-            fd = os.open(
-                f".response-{reservation_id}.json", os.O_RDONLY | _READ_FLAGS,
-                dir_fd=directory_fd,
-            )
-            with os.fdopen(fd, "rb") as handle:
-                _check_file(handle.fileno())
-                data = handle.read(_MAX_RESPONSE_BYTES + 1)
-            _require(0 < len(data) <= _MAX_RESPONSE_BYTES, "Invalid evaluation response size")
-            return reservation_id, data
+            return reservation_id, self._read_response(directory_fd, reservation_id)
+
+    def load_private_response(self, reservation_id):
+        with self._transaction() as (directory_fd, _, _, entries):
+            self._entry(entries, reservation_id)
+            return self._read_response(directory_fd, reservation_id)
+
+    @staticmethod
+    def _read_response(directory_fd, reservation_id):
+        fd = os.open(f".response-{reservation_id}.json", os.O_RDONLY | _READ_FLAGS, dir_fd=directory_fd)
+        with os.fdopen(fd, "rb") as handle:
+            _check_file(handle.fileno())
+            data = handle.read(_MAX_RESPONSE_BYTES + 1)
+        _require(0 < len(data) <= _MAX_RESPONSE_BYTES, "Invalid evaluation response size")
+        return data

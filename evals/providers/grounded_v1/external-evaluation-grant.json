@@ -1,0 +1,18 @@
+{
+  "authority": "Founder explicitly authorized the isolated eight-case evaluation on 11 December 2026; no F5 pass or learner activation.",
+  "content_scope": "Original synthetic excerpts in this exact snapshot only; no uploaded or learner content.",
+  "expires_utc": "2026-12-13T00:00:00Z",
+  "grant_id": "grounded-v1-anthropic-20261211",
+  "input_overhead_margin_tokens": 2048,
+  "manifest_sha256": "e764abd2e1b5eab4cd21504d7aed90f3ee4098d4df1ab09693c05efe1695e292",
+  "max_calls": 8,
+  "max_cost_micro_usd": 250000,
+  "max_output_tokens": 180,
+  "max_request_bytes": 8192,
+  "model": "claude-haiku-4-5",
+  "per_request_hold_micro_usd": 20000,
+  "price_version": "haiku4.5-20261211",
+  "provider": "anthropic",
+  "snapshot_sha256": "a021ce89b3a52a55e92c3d5df27b3aef4660b18919c92300b63693591fe0eaaf",
+  "version": 1
+}
