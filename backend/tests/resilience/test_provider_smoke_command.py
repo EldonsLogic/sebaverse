@@ -162,3 +162,21 @@ def test_replay_never_prompts_reads_key_or_dispatches(command, monkeypatch):
     monkeypatch.setattr(command, 'check_access', lambda **k: pytest.fail('Access dispatched'))
     monkeypatch.setattr(command, 'replay_latest', lambda: {'status': 'replay_validated', 'ledger_changed': False})
     assert command.main(['--replay-last']) == 0
+
+
+def test_operator_diagnostic_forwards_one_explicit_live_call(command, monkeypatch):
+    monkeypatch.setenv('ANTHROPIC_API_KEY', 'synthetic-operator-recovery-key')
+    calls = []
+    def run(**kwargs):
+        calls.append(kwargs)
+        return {'status': 'passed'}
+    monkeypatch.setattr(command, 'run_smoke', run)
+    assert command.main(['--diagnose-live']) == 0
+    assert calls == [{'live': True, 'operator_diagnostic': True}]
+
+
+@pytest.mark.parametrize('args', [['--diagnose-live', '--live'], ['--diagnose-live', '--verify-schema-once'], ['--diagnose-live', '--retry-unknown-once']])
+def test_operator_diagnostic_cannot_mix_with_other_modes(command, args):
+    with pytest.raises(SystemExit) as stopped:
+        command.main(args)
+    assert stopped.value.code == 2

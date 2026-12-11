@@ -660,3 +660,57 @@ def test_replay_rejects_unbound_receipt_without_changing_ledger(verification_led
         "status": "failed", "reason": "private_receipt_unverified", "ledger_changed": False,
     }
     assert (directory / "ledger.json").read_bytes() == before
+
+
+def test_operator_diagnostic_captures_once_and_preserves_prior_holds(
+    fake_smoke, verification_ledger
+):
+    run, _, events = fake_smoke
+    ledger, directory = verification_ledger
+    previous = ledger.reserve(10_000, final_verification=True)
+    ledger.mark_unknown(previous)
+    ledger_path = directory / "ledger.json"
+    prior_entries = json.loads(ledger_path.read_bytes())["entries"]
+
+    response = FakeResponse(json.dumps(message()).encode(), request_id="req_diagnostic")
+    result, _ = run(response, ledger=ledger, operator_diagnostic=True)
+
+    assert result["status"] == "passed"
+    assert result["private_receipt_saved"] is True
+    snapshot = ledger.snapshot()
+    assert snapshot["requests"] == 4
+    assert snapshot["held_micro_usd"] == 30_000
+    assert snapshot["spent_micro_usd"] == 15
+    saved_state = ledger_path.read_bytes()
+    assert json.loads(saved_state)["entries"][:3] == prior_entries
+    reservation, data = ledger.load_latest_response()
+    assert json.loads(data)["reservation"] == reservation
+    assert json.loads(data)["request_id"] == "req_diagnostic"
+
+    repeat, connection = run(object(), ledger=ledger, operator_diagnostic=True)
+
+    assert repeat["status"] == "failed"
+    assert repeat["reason"] == "budget_unavailable"
+    assert connection.requests == []
+    assert events == ["connect", "dispatch"]
+    assert ledger_path.read_bytes() == saved_state
+    assert ledger.load_latest_response() == (reservation, data)
+
+
+@pytest.mark.parametrize(
+    "flags",
+    [
+        {"operator_diagnostic": 1},
+        {"operator_diagnostic": True, "retry_unknown": True},
+        {"operator_diagnostic": True, "final_verification": True},
+    ],
+)
+def test_operator_diagnostic_requires_exclusive_boolean_selection(fake_smoke, flags):
+    run, ledger, events = fake_smoke
+
+    result, connection = run(object(), key_reader=forbidden, **flags)
+
+    assert result["status"] == "failed"
+    assert events == []
+    assert ledger.reserved == []
+    assert connection.requests == []

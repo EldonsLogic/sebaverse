@@ -154,13 +154,13 @@ def replay_latest(*, ledger=None):
 
 
 def run_smoke(*, live=False, key_reader=None, connection_factory=None, ledger=None,
-              clock=time.monotonic, now=None, retry_unknown=False, final_verification=False):
+              clock=time.monotonic, now=None, retry_unknown=False, final_verification=False, operator_diagnostic=False):
     """One opt-in call; injected readers/connections are for offline tests only."""
     base = {'model': MODEL, 'reserved_micro_usd': HOLD, 'max_output_tokens': MAX_OUTPUT}
     if live is not True:
         return {**base, 'status': 'dry_run'}
-    if (type(retry_unknown) is not bool or type(final_verification) is not bool
-            or (retry_unknown and final_verification)):
+    if (any(type(flag) is not bool for flag in (retry_unknown, final_verification, operator_diagnostic))
+            or sum((retry_unknown, final_verification, operator_diagnostic)) > 1):
         return {**base, 'status': 'failed', 'reason': 'invalid_retry_selection'}
     if not price_review_current(now):
         return {**base, 'status': 'failed', 'reason': 'price_review_required'}
@@ -187,7 +187,9 @@ def run_smoke(*, live=False, key_reader=None, connection_factory=None, ledger=No
     result = None
     try:
         ledger = _default_ledger() if ledger is None else ledger
-        if final_verification:
+        if operator_diagnostic:
+            reservation = ledger.reserve(HOLD, operator_diagnostic=True)
+        elif final_verification:
             reservation = ledger.reserve(HOLD, final_verification=True)
         elif retry_unknown:
             reservation = ledger.reserve(HOLD, diagnostic_retry=True)
@@ -257,7 +259,7 @@ def run_smoke(*, live=False, key_reader=None, connection_factory=None, ledger=No
         stage = 'usage_validation'
         payload = _decode_object(bytes(data))
         request_id = response.getheader('request-id')
-        if final_verification:
+        if final_verification or operator_diagnostic:
             stage = 'private_receipt'
             _save_response(ledger, reservation, payload, request_id, key)
             private_receipt_saved = True
@@ -280,7 +282,7 @@ def run_smoke(*, live=False, key_reader=None, connection_factory=None, ledger=No
         result = {**base, 'status': 'passed' if expected else 'unexpected_output',
                   'cost_micro_usd': cost, 'input_tokens': usage['input_tokens'],
                   'output_tokens': usage['output_tokens'], 'usage_origin': 'provider_reported'}
-        if final_verification:
+        if final_verification or operator_diagnostic:
             result['private_receipt_saved'] = private_receipt_saved
     except KeyboardInterrupt:
         reason = 'interrupted'
@@ -324,7 +326,7 @@ def run_smoke(*, live=False, key_reader=None, connection_factory=None, ledger=No
             result['status'] = 'late_completion'
         return result
     diagnostic = {'stage': stage}
-    if final_verification:
+    if final_verification or operator_diagnostic:
         diagnostic['private_receipt_saved'] = private_receipt_saved
     if http_status is not None:
         diagnostic['http_status'] = http_status

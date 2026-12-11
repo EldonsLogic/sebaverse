@@ -237,32 +237,39 @@ class EvaluationLedger:
             except FileNotFoundError:
                 pass
 
-    def reserve(self, amount_micro_usd, *, diagnostic_retry=False, final_verification=False):
+    def reserve(
+        self, amount_micro_usd, *, diagnostic_retry=False, final_verification=False,
+        operator_diagnostic=False,
+    ):
         _require(
             _integer(amount_micro_usd, 1, MAX_RESERVATION_MICRO_USD),
             "Invalid evaluation reservation amount",
         )
         _require(type(diagnostic_retry) is bool, "Invalid diagnostic retry selection")
         _require(type(final_verification) is bool, "Invalid final verification selection")
-        _require(not (diagnostic_retry and final_verification), "Conflicting evaluation selections")
+        _require(type(operator_diagnostic) is bool, "Invalid operator diagnostic selection")
+        selections = (diagnostic_retry, final_verification, operator_diagnostic)
+        _require(sum(selections) <= 1, "Conflicting evaluation selections")
+        explicit = any(selections)
         with self._transaction() as (directory_fd, lock_fd, marker, entries):
             state = _snapshot(entries)
-            if diagnostic_retry:
-                # One operator-selected retry of the initial uncertain attempt.
-                # Keep that hold intact; len==1 makes this allowance single-use.
-                _require(amount_micro_usd == 10_000 and len(entries) == 1
-                         and entries[0]["status"] == "unknown"
-                         and entries[0]["reserved"] == 10_000,
-                         "Diagnostic retry unavailable")
-            if final_verification:
+            if explicit:
+                alternatives = (
+                    "Diagnostic retry unavailable",
+                    "Final verification unavailable",
+                    "Operator diagnostic unavailable",
+                )
+                selection = selections.index(True)
+                # The prior attempts must all be uncertain and their holds stay intact.
+                # The exact count makes each allowance single-use.
                 _require(
-                    amount_micro_usd == 10_000 and len(entries) == 2
+                    amount_micro_usd == 10_000 and len(entries) == selection + 1
                     and all(entry["status"] == "unknown" and entry["reserved"] == 10_000
                             for entry in entries),
-                    "Final verification unavailable",
+                    alternatives[selection],
                 )
             _require(
-                (diagnostic_retry or final_verification or not state["blocked"])
+                (explicit or not state["blocked"])
                 and len(entries) < MAX_REQUESTS
                 and amount_micro_usd <= state["remaining_micro_usd"],
                 "Evaluation budget exhausted",

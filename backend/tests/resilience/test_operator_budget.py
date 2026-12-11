@@ -441,3 +441,96 @@ def test_private_response_load_rejects_unsafe_file(tmp_path, violation):
         path.write_bytes(b"")
     with pytest.raises(EvaluationLedgerError):
         ledger.load_latest_response()
+
+
+def _three_attempts(ledger):
+    first, second = _two_attempts(ledger)
+    ledger.mark_unknown(second)
+    third = ledger.reserve(10_000, final_verification=True)
+    return first, second, third
+
+
+def test_operator_diagnostic_keeps_all_prior_holds_and_is_single_use(tmp_path):
+    directory = tmp_path / "operator"
+    ledger = EvaluationLedger(directory)
+    _, _, third = _three_attempts(ledger)
+    ledger.mark_unknown(third)
+    path = directory / "ledger.json"
+    before = json.loads(path.read_bytes())["entries"]
+    reopened = EvaluationLedger(directory)
+
+    with pytest.raises(EvaluationLedgerError, match="exhausted"):
+        reopened.reserve(10_000)
+    fourth = reopened.reserve(10_000, operator_diagnostic=True)
+
+    assert json.loads(path.read_bytes())["entries"][:3] == before
+    assert fourth not in {entry["id"] for entry in before}
+    assert reopened.snapshot() == {
+        "spent_micro_usd": 0, "held_micro_usd": 40_000, "remaining_micro_usd": 29_960_000,
+        "requests": 4, "blocked": True,
+    }
+    reopened.mark_unknown(fourth)
+    with pytest.raises(EvaluationLedgerError, match="Operator diagnostic unavailable"):
+        reopened.reserve(10_000, operator_diagnostic=True)
+
+
+@pytest.mark.parametrize("state", ["empty", "two_unknown", "third_held", "third_settled", "wrong_hold"])
+def test_operator_diagnostic_requires_three_unknown_smoke_holds(tmp_path, state):
+    directory = tmp_path / "operator"
+    ledger = EvaluationLedger(directory)
+    if state == "two_unknown":
+        _, second = _two_attempts(ledger)
+        ledger.mark_unknown(second)
+    elif state != "empty":
+        _, _, third = _three_attempts(ledger)
+        if state == "third_settled":
+            ledger.settle(third, 100, _receipt("msg_third"))
+        elif state == "wrong_hold":
+            ledger.mark_unknown(third)
+            path = directory / "ledger.json"
+            saved = json.loads(path.read_bytes())
+            saved["entries"][1]["reserved"] = 9_999
+            path.write_text(json.dumps(saved))
+    before = ledger.snapshot()
+    with pytest.raises(EvaluationLedgerError, match="Operator diagnostic unavailable"):
+        ledger.reserve(10_000, operator_diagnostic=True)
+    assert ledger.snapshot() == before
+
+
+@pytest.mark.parametrize(("amount", "options"), [
+    (9_999, {"operator_diagnostic": True}),
+    (10_001, {"operator_diagnostic": True}),
+    (10_000, {"operator_diagnostic": 1}),
+    (10_000, {"operator_diagnostic": "true"}),
+    (10_000, {"operator_diagnostic": None}),
+    (10_000, {"operator_diagnostic": True, "diagnostic_retry": True}),
+    (10_000, {"operator_diagnostic": True, "final_verification": True}),
+])
+def test_operator_diagnostic_requires_exact_selection(tmp_path, amount, options):
+    ledger = EvaluationLedger(tmp_path / "operator")
+    _, _, third = _three_attempts(ledger)
+    ledger.mark_unknown(third)
+    before = ledger.snapshot()
+    with pytest.raises(EvaluationLedgerError):
+        ledger.reserve(amount, **options)
+    assert ledger.snapshot() == before
+
+
+def test_concurrent_operator_diagnostics_have_one_winner(tmp_path):
+    directory = tmp_path / "operator"
+    ledger = EvaluationLedger(directory)
+    _, _, third = _three_attempts(ledger)
+    ledger.mark_unknown(third)
+
+    def attempt(_):
+        try:
+            return EvaluationLedger(directory).reserve(10_000, operator_diagnostic=True)
+        except EvaluationLedgerError as error:
+            assert str(error) == "Operator diagnostic unavailable"
+            return None
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(attempt, range(2)))
+
+    assert sum(result is not None for result in results) == 1
+    assert ledger.snapshot()["requests"] == 4

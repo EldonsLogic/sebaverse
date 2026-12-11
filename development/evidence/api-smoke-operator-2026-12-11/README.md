@@ -96,3 +96,9 @@ Explicit --live --verify-schema-once saves parsed200JSON before usagevalidation 
 --replay-last reads latestboundfile, validates reservation/model/wrapper/usage and emits only token/costsummary; no key/network/newrequest/settlement. It can support offline repair without further modelspend. Independent review found noblocker; response57tests, ledger73tests and CLI21tests use only temporaryfixtures/fakeconnections. Prior905a274 allsixGitHubchecks passed (skeleton48871314235/48871325575). No actualkey/API invocation by agent.
 
 Final private-receipt preparation checks: full backend1810 passed/15skipped in16.18s; independent combined151tests passed in2.68s. Document/economics/foundation and whitespace checks pass. --help only executed, not --live/--verify-schema-once/--replay-last on actualledger. LatestCI must be checked separately; preceding905a274 sixchecks green.
+
+## Bounded operator recovery continuation
+
+Explicit founder testing continuation recorded inAPPROVALS. --diagnose-live prepares one newUSD0.01 reservation within the unchangedUSD30/60request cap, only for exactlythree previousunknownUSD0.01holds. Their rows remainuntouched; one fourthentry consumes the recovery allowance. Fixedgenericprompt/max8, mandatoryprivatecapture, no automaticretry and no ledgerreset. No agentkey/API invocation. Separateledgerworker87tests, responseworker61tests and rootCLI25tests pass; final review/checks follow. Actual operational details remain private outsideGit.
+
+Final recovery verification: independent173focused tests passed in2.71s; rootfullbackend1832 passed/15skipped in14.34s. Artifact/economics/foundation/whitespace checks pass. No agentactualkey/providerrequest or realledger mutation. No web/dependency/migration changes. Publishcheckpoint then inspect newCI separately.
