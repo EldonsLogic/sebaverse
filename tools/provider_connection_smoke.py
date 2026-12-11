@@ -9,6 +9,7 @@ import sys
 import warnings
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'backend'))
+from modules.providers.api_access_check import check_access
 from modules.providers.api_smoke import _default_ledger, price_review_current, run_smoke
 
 
@@ -22,6 +23,7 @@ def main(argv=None):
     group = parser.add_mutually_exclusive_group()
     group.add_argument('--live', action='store_true', help='Make exactly one billed Anthropic request, using the approved evaluation budget.')
     group.add_argument('--status', action='store_true', help='Show the persistent operator budget without a provider call.')
+    group.add_argument('--check-access', action='store_true', help='Check the API key with one Models GET; no inference or budget changes.')
     args = parser.parse_args(argv)
     prompted = False
     try:
@@ -30,7 +32,7 @@ def main(argv=None):
         elif args.live and not price_review_current():
             result = {'status': 'failed', 'reason': 'price_review_required'}
         else:
-            if args.live and not os.environ.get('ANTHROPIC_API_KEY'):
+            if (args.live or args.check_access) and not os.environ.get('ANTHROPIC_API_KEY'):
                 if not sys.stdin.isatty() or not sys.stderr.isatty():
                     result = {'status': 'failed', 'reason': 'interactive_key_required'}
                     print(json.dumps(result))
@@ -40,7 +42,7 @@ def main(argv=None):
                     key = getpass.getpass('Anthropic API key (hidden; kept only for this process): ')
                 os.environ['ANTHROPIC_API_KEY'] = key
                 prompted = True
-            result = run_smoke(live=args.live)
+            result = check_access(enabled=True) if args.check_access else run_smoke(live=args.live)
     except (KeyboardInterrupt, EOFError):
         result = {'status': 'failed', 'reason': 'operator_cancelled'}
     except Exception:

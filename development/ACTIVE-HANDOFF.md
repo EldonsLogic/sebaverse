@@ -12,3 +12,7 @@ Next: finish final checks, commit/push this unit and open a draft PR targeting #
 ## Safe API diagnostics follow-up
 
 Expose fixed failure stages and validated numeric HTTP status without raw response bodies, headers or exception strings. Non200 remains unresolved billing; existing hold/refusal behavior unchanged. Root owns source, separate worker owns six added tests; independent review verified32 focused tests. Full backend1723/15, tools195 and document checks pass. PR58 original head3a0c636 all6CIpass; inspect correction CI after push. Private operational details remain outside public Git. No API request or accounting reset by this change.
+
+## Read-only API access diagnostic
+
+Added explicit --check-access: one authenticated GET /v1/models?limit=1 using hidden TTY input, verified TLS, no request/response body, no inference or ledger access. Only safe numeric HTTP status/error category emitted. New module and CLI/tests independently reviewed,27focusedtests passed. Root has not invoked a real authenticated check. User may run backend/.venv/bin/python tools/provider_connection_smoke.py --check-access and share only the resulting JSON. No existing budget record reset or runtime change.

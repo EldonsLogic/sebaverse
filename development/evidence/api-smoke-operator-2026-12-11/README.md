@@ -55,3 +55,11 @@ Final root verification: resilience311 passed in2.63s; tools195 passed in4.363s 
 ## Diagnostic correction
 
 The original generic failure reason covered too many stages. Add fixed stage labels and a validated numeric HTTP status for non200 responses. Never expose response bodies, raw headers or exception values; do not release unresolved holds. Six synthetic negative cases cover400/401/429, invalid statuses and response-header timeout. Separate test author and read-only reviewer verified32 focused tests; full backend1723 passed/15 skipped in14.33s; tools195 passed; artifact/economics/foundation and whitespace checks pass. No real provider request or ledger reset was performed by this correction. CI on this delta must be checked after publication. The original hash list above identifies the original snapshot.
+
+## Read-only access check
+
+--check-access performs one authenticated GET /v1/models?limit=1, not a Messages inference request. Official endpoint inspected11December: https://platform.claude.com/docs/en/api/models . Fixed host/TLS verification, hidden key prompt, mutually exclusive CLI mode, no retry/redirect, response body/headers unread and no ledger import/access. Return only safe status/error categories. This diagnoses current access, not a historical billing outcome or model-specific generation permission. Agent ran only mocked tests, no real key/authenticated request. Separate test author15cases plus root2CLIcases; independent27focusedtests passed. Existing unknown holds remain intact. Cooperative socket timeout, no hard DNS/process-kill guarantee.
+
+User command: backend/.venv/bin/python tools/provider_connection_smoke.py --check-access . Share only output JSON. No --live retry is implied.
+
+Final access-check regression:1740 backend tests passed/15 skipped in14.27s; documentation/economics/foundation checks and git diff --check pass. No web/dependency/migration changes. New CI will run after push; no pass inferred.

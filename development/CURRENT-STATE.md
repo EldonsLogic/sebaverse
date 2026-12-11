@@ -6,4 +6,5 @@
 - Hidden interactive key input only when requested; no key in arguments/logs/files. Price review valid 11–18 December UTC. No retries, provider fallback, curriculum/child content, runtime/UI integration or quality claims.
 - Independent offline review verified fixes for crash holds, billing dimensions, cache duration, response IDs, exact reply, CLI flags and price check before key entry. Final local results and hashes live in evidence/api-smoke-operator-2026-12-11/README.md.
 - PR58 original head3a0c636 passed six checks. Diagnostic follow-up adds fixed failure stages and validated HTTP status; full backend1723/15 and independent32 focused tests pass. No holds released, no accounting rules changed; new CI must be inspected after push. No merge authorization.
+- Next diagnostic: explicit --check-access performs one Models GET, no inference/ledger access;27 focused tests independently passed. No real key/check used by agent.
 - Scripted alpha and upload/scanner/parser/F3/F4/F5 holds unchanged. Gemini free-tier-only/not activated, local models rejected/deleted. Untracked `.claude/` untouched.

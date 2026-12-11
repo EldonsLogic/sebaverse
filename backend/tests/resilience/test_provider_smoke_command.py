@@ -95,3 +95,26 @@ def test_expired_tariff_never_prompts_for_a_key(command, monkeypatch, capsys):
     monkeypatch.setattr(command, 'run_smoke', lambda **k: pytest.fail('Expired price dispatched'))
     assert command.main(['--live']) == 1
     assert 'price_review_required' in capsys.readouterr().out
+
+
+def test_access_check_uses_hidden_key_without_ledger_or_inference(command, monkeypatch, capsys):
+    fake = 'synthetic-access-check-key'
+    monkeypatch.setattr(command.sys, 'stdin', SimpleNamespace(isatty=lambda: True))
+    monkeypatch.setattr(command.sys, 'stderr', SimpleNamespace(isatty=lambda: True))
+    monkeypatch.setattr(command.getpass, 'getpass', lambda *a: fake)
+    monkeypatch.setattr(command, '_default_ledger', lambda: pytest.fail('Ledger opened'))
+    monkeypatch.setattr(command, 'run_smoke', lambda **k: pytest.fail('Inference invoked'))
+    def check(**kwargs):
+        assert kwargs == {'enabled': True}
+        assert command.os.environ['ANTHROPIC_API_KEY'] == fake
+        return {'status': 'passed', 'http_status': 200}
+    monkeypatch.setattr(command, 'check_access', check)
+    assert command.main(['--check-access']) == 0
+    assert 'ANTHROPIC_API_KEY' not in command.os.environ
+    assert fake not in capsys.readouterr().out
+
+
+def test_access_check_cannot_combine_with_inference(command):
+    with pytest.raises(SystemExit) as stopped:
+        command.main(['--check-access', '--live'])
+    assert stopped.value.code == 2
