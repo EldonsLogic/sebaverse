@@ -454,3 +454,96 @@ def test_explicit_retry_preserves_initial_unknown_and_settles_only_new_attempt(f
     assert ledger.snapshot()['blocked']
     with pytest.raises(EvaluationLedgerError):
         ledger.reserve(10_000, diagnostic_retry=True)
+
+
+@pytest.mark.parametrize("details", [None, {"thinking_tokens": 1}])
+def test_output_breakdown_does_not_add_to_total_cost(fake_smoke, details):
+    run, ledger, _ = fake_smoke
+    body = message(usage={
+        "input_tokens": 10,
+        "output_tokens": 2,
+        "output_tokens_details": details,
+    })
+
+    result, _ = run(FakeResponse(json.dumps(body).encode()))
+
+    assert result["status"] == "passed"
+    assert result["cost_micro_usd"] == 20
+    assert ledger.settled[0][1] == 20
+    assert ledger.unknown == []
+
+
+@pytest.mark.parametrize(
+    "details",
+    [
+        {"thinking_tokens": True},
+        {"thinking_tokens": -1},
+        {"thinking_tokens": 2},
+        {"thinking_tokens": 0, "extra_tokens": 0},
+    ],
+    ids=["boolean", "negative", "above-total", "extra-field"],
+)
+def test_unverified_output_breakdown_retains_reservation(fake_smoke, details):
+    run, ledger, _ = fake_smoke
+    body = message(usage={
+        "input_tokens": 10,
+        "output_tokens": 1,
+        "output_tokens_details": details,
+    })
+
+    result, _ = run(FakeResponse(json.dumps(body).encode()))
+
+    assert result["status"] == "failed"
+    assert ledger.settled == []
+    assert ledger.unknown == [RESERVATION]
+
+
+@pytest.mark.parametrize("geo", [None, "global", "not_available", "us", ""])
+def test_only_standard_pricing_geographies_can_settle(fake_smoke, geo):
+    run, ledger, _ = fake_smoke
+    body = message(usage={
+        "input_tokens": 10, "output_tokens": 1, "inference_geo": geo,
+    })
+
+    result, _ = run(FakeResponse(json.dumps(body).encode()))
+
+    if geo in (None, "global", "not_available"):
+        assert result["status"] == "passed"
+        assert ledger.settled[0][1] == 15
+        assert ledger.unknown == []
+    else:
+        assert result["status"] == "failed"
+        assert ledger.settled == []
+        assert ledger.unknown == [RESERVATION]
+
+
+@pytest.mark.parametrize(
+    ("metadata", "status"),
+    [
+        ({"citations": None}, "passed"),
+        ({"citations": []}, "passed"),
+        ({"citations": [{"type": "synthetic_citation"}]}, "unexpected_output"),
+        ({"unexpected_field": None}, "unexpected_output"),
+    ],
+)
+def test_only_empty_citations_are_allowed_and_usage_is_still_settled(
+    fake_smoke, metadata, status
+):
+    run, ledger, _ = fake_smoke
+    body = message(content=[{"type": "text", "text": "OK", **metadata}])
+
+    result, _ = run(FakeResponse(json.dumps(body).encode()))
+
+    assert result["status"] == status
+    assert ledger.settled[0][1] == 15
+    assert ledger.unknown == []
+
+
+def test_validation_detail_is_fixed_and_never_echoes_unknown_field(fake_smoke):
+    run, ledger, _ = fake_smoke
+    body = message(usage={'input_tokens': 10, 'output_tokens': 1, KEY: 1})
+    result, _ = run(FakeResponse(json.dumps(body).encode()))
+    assert result['validation_detail'] == 'unsupported_usage_fields'
+    assert result['stage'] == 'usage_validation'
+    assert KEY not in repr(result)
+    assert ledger.unknown == [RESERVATION]

@@ -51,7 +51,7 @@ def _usage(payload, http_request_id=None):
         raise ValueError('Unverified provider usage')
     allowed = {'input_tokens', 'output_tokens', 'cache_creation_input_tokens',
                'cache_read_input_tokens', 'cache_creation', 'server_tool_use',
-               'service_tier', 'inference_geo', 'speed'}
+               'service_tier', 'inference_geo', 'speed', 'output_tokens_details'}
     if any(field not in allowed for field in raw):
         raise ValueError('Unknown usage dimension')
     result = {'model': payload['model'], 'message_id': payload['id'], 'price_version': PRICE_VERSION}
@@ -66,12 +66,19 @@ def _usage(payload, http_request_id=None):
         if type(value) is not int or not 0 <= value <= 1_000_000:
             raise ValueError('Unverified provider usage')
         result[target] = value
+    details = raw.get('output_tokens_details')
+    if details is not None:
+        if (type(details) is not dict or set(details) != {'thinking_tokens'}
+                or type(details['thinking_tokens']) is not int
+                or not 0 <= details['thinking_tokens'] <= result['output_tokens']):
+            raise ValueError('Invalid output token breakdown')
+    # The breakdown is included in the authoritative output total, never added.
     # No server tools, cache creation, search, premium service tier or thinking
     # requested. Unknown billable dimensions cannot be priced as zero.
     for tier in (payload.get('service_tier'), raw.get('service_tier')):
         if tier not in (None, 'standard'):
             raise ValueError('Unsupported service tier')
-    if any(geo not in (None, 'global') for geo in (payload.get('inference_geo'), raw.get('inference_geo'))):
+    if any(geo not in (None, 'global', 'not_available') for geo in (payload.get('inference_geo'), raw.get('inference_geo'))):
         raise ValueError('Unsupported geographic pricing')
     if raw.get('speed') not in (None, 'standard'):
         raise ValueError('Unsupported speed pricing')
@@ -133,6 +140,7 @@ def run_smoke(*, live=False, key_reader=None, connection_factory=None, ledger=No
     reason = 'budget_unavailable'
     stage = 'budget'
     http_status = None
+    validation_detail = None
     result = None
     try:
         ledger = _default_ledger() if ledger is None else ledger
@@ -209,8 +217,9 @@ def run_smoke(*, live=False, key_reader=None, connection_factory=None, ledger=No
         settled = True
         content = payload.get('content')
         valid_text = (type(content) is list and bool(content)
-                      and all(type(p) is dict and set(p) == {'type', 'text'}
-                              and p['type'] == 'text' and type(p['text']) is str for p in content))
+                      and all(type(p) is dict and {'type', 'text'} <= set(p) <= {'type', 'text', 'citations'}
+                              and p['type'] == 'text' and type(p['text']) is str
+                              and p.get('citations') in (None, []) for p in content))
         expected = (valid_text and ''.join(p['text'] for p in content) == 'OK'
                     and payload.get('stop_reason') == 'end_turn'
                     and usage['output_tokens'] <= MAX_OUTPUT
@@ -220,6 +229,24 @@ def run_smoke(*, live=False, key_reader=None, connection_factory=None, ledger=No
                   'output_tokens': usage['output_tokens'], 'usage_origin': 'provider_reported'}
     except KeyboardInterrupt:
         reason = 'interrupted'
+    except ValueError as error:
+        if stage == 'usage_validation':
+            # Only local fixed messages are mapped. Never print provider data,
+            # unknown field names, exception values or body fragments.
+            validation_detail = {
+                'Unverified provider response': 'message_identity',
+                'Unverified provider usage': 'token_counts',
+                'Unknown usage dimension': 'unsupported_usage_fields',
+                'Unverified HTTP request ID': 'http_request_id',
+                'Unsupported service tier': 'service_tier',
+                'Unsupported geographic pricing': 'geographic_pricing',
+                'Unsupported speed pricing': 'speed_pricing',
+                'Unsupported usage dimension': 'server_tools',
+                'Cache duration unknown': 'cache_duration',
+                'Unsupported cache pricing': 'cache_pricing',
+                'Invalid output token breakdown': 'output_token_breakdown',
+                'Credential-like response metadata': 'unsafe_metadata',
+            }.get(str(error), 'invalid_response_json')
     except Exception:
         pass
     finally:
@@ -244,5 +271,7 @@ def run_smoke(*, live=False, key_reader=None, connection_factory=None, ledger=No
     diagnostic = {'stage': stage}
     if http_status is not None:
         diagnostic['http_status'] = http_status
+    if validation_detail is not None:
+        diagnostic['validation_detail'] = validation_detail
     return {**base, **diagnostic, 'status': 'failed', 'reason': reason,
             'billing': 'unknown' if reservation is not None and not settled else 'not_dispatched'}

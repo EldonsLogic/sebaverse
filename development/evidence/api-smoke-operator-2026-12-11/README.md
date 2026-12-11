@@ -71,3 +71,18 @@ Optional --live --retry-unknown-once is one new operator-selected request within
 Separate worker added12 ledger cases and repeated concurrency10times; root added CLI/API wiring tests. Independent review found original hold amount was not checked; root added it and a regression. Final review/checks below. This amends the original no-manual-retry tool behavior explicitly; no automatic retries were added.
 
 Final retry verification: independent99 focused tests pass after correction; root final full backend1758 passed/15 skipped in15.15s; tools195 passed in5.083s (npmtimeout is intentionalfixture). Document/economics/foundation and whitespace checks pass. No browser/dependency/migration changes. No real retry or ledger mutation by agent. CI on published delta must be inspected separately.
+
+## Native schema compatibility — evidence, not a historical diagnosis
+
+Official SDK Usage includes optional output_tokens_details, whose thinking_tokens are included in authoritative output_tokens. TextBlock includes nullable citations. Earlier strict fixtures omitted these supported forms. Correct parser to accept absent/null/exact validated breakdown and absent/null/empty citations. Add not_available no-geo sentinel only for already allowlistedHaiku4.5; US/fast/paid tiers/tool usage/unknown billable fields remain refused. Cache count explicitnull remains conservative refusal, not silentlyzero. No copied SDK code/dependency.
+
+Primary references inspected11December:
+- https://raw.githubusercontent.com/anthropics/anthropic-sdk-python/main/src/anthropic/types/usage.py
+- https://raw.githubusercontent.com/anthropics/anthropic-sdk-python/main/src/anthropic/types/output_tokens_details.py
+- https://raw.githubusercontent.com/anthropics/anthropic-sdk-python/main/src/anthropic/types/text_block.py
+- https://platform.claude.com/docs/en/manage-claude/data-residency
+- https://platform.claude.com/docs/en/manage-claude/usage-cost-api
+
+The org-report sentinel documentation and fixed older-model pricing support the narrow inference, but no historical Messages body was saved. Therefore do not claim a particular field caused a previous failure or reconstruct a usage receipt. Added safe fixed validation_detail labels for future diagnosis. Root owns implementation and one redaction regression; test worker added compatibility cases, independent reviewer verified49 focusedtests pass. Existing holds, cap and retry consumption unchanged. No further provider request or new retry allowance.
+
+Final schema correction verification:1774backend passed/15skipped in19.27s; independent49API tests passed. Artifact/economics/foundation checks pass; no web/build/dependency/migration change. No additional livecall, retryallowance or historical receipt reconstruction. Next requires a bounded execution choice before further inference verification.

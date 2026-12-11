@@ -146,3 +146,7 @@ Added explicit --check-access: one authenticated GET /v1/models?limit=1 using hi
 ## Explicit one-time diagnostic retry
 
 Added optional --live --retry-unknown-once within the existing evaluation ceiling. Allows one new10000-microUSD reservation only when the ledger has exactly one unknown10000 hold. Preserves original hold, same30USD/60-request cap; transaction locking and second entry make allowance single-use. No automatic retry, reset or historical billing claim. Root owns implementation/CLI+integrationtests; separate worker owns ledger tests, independent review. No actual provider request/ledger mutation by agent. Next operator output should be safe JSON only.
+
+## Native response compatibility correction
+
+Accept documented optional output_tokens_details (inclusive subset, not additional billed tokens), Haiku4.5 no-geo sentinel and null/empty text citations. Reject malformed breakdown/US/fast/premium/unknown billable fields. Added fixed validation_detail codes without raw bodies/exception values. Independent49 focused tests pass. Exact previous response was not retained; no historical cause/charge claim or ledger settlement. No further live requests or retry allowance added. Preserve unresolved holds; existing one-time allowance remains consumed when used. Next: review final CI and reconcile billing evidence before any further inference attempt.
