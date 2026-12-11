@@ -63,3 +63,11 @@ The original generic failure reason covered too many stages. Add fixed stage lab
 User command: backend/.venv/bin/python tools/provider_connection_smoke.py --check-access . Share only output JSON. No --live retry is implied.
 
 Final access-check regression:1740 backend tests passed/15 skipped in14.27s; documentation/economics/foundation checks and git diff --check pass. No web/dependency/migration changes. New CI will run after push; no pass inferred.
+
+## Explicit diagnostic retry allowance
+
+Optional --live --retry-unknown-once is one new operator-selected request within the existing cap, not an automatic retry or new allowance. It requires exactly one existingunknownUSD0.01 hold and reserves a separateUSD0.01. Original record remains untouched. The second entry consumes this path permanently, even when the new result settles successfully; concurrent invocations admit one winner. Empty/held/settled/multiple entries, wrong original/new amount and nonboolean selection refuse. SameUSD30/60request ceiling and permission/data boundaries apply. Existing normal mode stays blocked until reconciliation. No real key/ledger/provider request by agent.
+
+Separate worker added12 ledger cases and repeated concurrency10times; root added CLI/API wiring tests. Independent review found original hold amount was not checked; root added it and a regression. Final review/checks below. This amends the original no-manual-retry tool behavior explicitly; no automatic retries were added.
+
+Final retry verification: independent99 focused tests pass after correction; root final full backend1758 passed/15 skipped in15.15s; tools195 passed in5.083s (npmtimeout is intentionalfixture). Document/economics/foundation and whitespace checks pass. No browser/dependency/migration changes. No real retry or ledger mutation by agent. CI on published delta must be inspected separately.

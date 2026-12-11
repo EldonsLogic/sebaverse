@@ -16,3 +16,7 @@ Expose fixed failure stages and validated numeric HTTP status without raw respon
 ## Read-only API access diagnostic
 
 Added explicit --check-access: one authenticated GET /v1/models?limit=1 using hidden TTY input, verified TLS, no request/response body, no inference or ledger access. Only safe numeric HTTP status/error category emitted. New module and CLI/tests independently reviewed,27focusedtests passed. Root has not invoked a real authenticated check. User may run backend/.venv/bin/python tools/provider_connection_smoke.py --check-access and share only the resulting JSON. No existing budget record reset or runtime change.
+
+## Explicit one-time diagnostic retry
+
+Added optional --live --retry-unknown-once within the existing evaluation ceiling. Allows one new10000-microUSD reservation only when the ledger has exactly one unknown10000 hold. Preserves original hold, same30USD/60-request cap; transaction locking and second entry make allowance single-use. No automatic retry, reset or historical billing claim. Root owns implementation/CLI+integrationtests; separate worker owns ledger tests, independent review. No actual provider request/ledger mutation by agent. Next operator output should be safe JSON only.

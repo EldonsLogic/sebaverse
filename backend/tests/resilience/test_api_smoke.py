@@ -439,3 +439,18 @@ def test_header_timeout_reports_stage_without_raw_exception(fake_smoke):
     assert connection.closed
     assert ledger.unknown == [RESERVATION]
     assert ledger.settled == []
+
+
+def test_explicit_retry_preserves_initial_unknown_and_settles_only_new_attempt(fake_smoke, tmp_path):
+    run, _, _ = fake_smoke
+    ledger = EvaluationLedger(tmp_path / 'retry-ledger')
+    first = ledger.reserve(10_000)
+    ledger.mark_unknown(first)
+    result, _ = run(FakeResponse(json.dumps(message()).encode()), ledger=ledger, retry_unknown=True)
+    assert result['status'] == 'passed'
+    assert ledger.snapshot()['held_micro_usd'] == 10_000
+    assert ledger.snapshot()['spent_micro_usd'] == 15
+    assert ledger.snapshot()['requests'] == 2
+    assert ledger.snapshot()['blocked']
+    with pytest.raises(EvaluationLedgerError):
+        ledger.reserve(10_000, diagnostic_retry=True)

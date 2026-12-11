@@ -24,7 +24,10 @@ def main(argv=None):
     group.add_argument('--live', action='store_true', help='Make exactly one billed Anthropic request, using the approved evaluation budget.')
     group.add_argument('--status', action='store_true', help='Show the persistent operator budget without a provider call.')
     group.add_argument('--check-access', action='store_true', help='Check the API key with one Models GET; no inference or budget changes.')
+    parser.add_argument('--retry-unknown-once', action='store_true', help='With --live only: preserve the initial unknown hold and reserve one additional USD0.01 attempt.')
     args = parser.parse_args(argv)
+    if args.retry_unknown_once and not args.live:
+        parser.error('Retry requires --live')
     prompted = False
     try:
         if args.status:
@@ -42,7 +45,12 @@ def main(argv=None):
                     key = getpass.getpass('Anthropic API key (hidden; kept only for this process): ')
                 os.environ['ANTHROPIC_API_KEY'] = key
                 prompted = True
-            result = check_access(enabled=True) if args.check_access else run_smoke(live=args.live)
+            if args.check_access:
+                result = check_access(enabled=True)
+            elif args.retry_unknown_once:
+                result = run_smoke(live=True, retry_unknown=True)
+            else:
+                result = run_smoke(live=args.live)
     except (KeyboardInterrupt, EOFError):
         result = {'status': 'failed', 'reason': 'operator_cancelled'}
     except Exception:

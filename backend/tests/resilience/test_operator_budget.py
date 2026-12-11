@@ -209,3 +209,93 @@ def test_lock_wait_is_bounded(tmp_path):
             ledger.reserve(10_000)
         assert time.monotonic() - started < 3
     assert ledger.snapshot()["requests"] == 1
+
+
+@pytest.mark.parametrize("retry_outcome", ["settled", "unknown"])
+def test_diagnostic_retry_keeps_original_unknown_hold(tmp_path, retry_outcome):
+    directory = tmp_path / "operator"
+    ledger = EvaluationLedger(directory)
+    original = ledger.reserve(10_000)
+    ledger.mark_unknown(original)
+    path = directory / "ledger.json"
+    original_entry = json.loads(path.read_bytes())["entries"][0]
+
+    retry = EvaluationLedger(directory).reserve(10_000, diagnostic_retry=True)
+
+    assert retry != original
+    assert json.loads(path.read_bytes())["entries"][0] == original_entry
+    assert ledger.snapshot() == {
+        "spent_micro_usd": 0, "held_micro_usd": 20_000, "remaining_micro_usd": 29_980_000,
+        "requests": 2, "blocked": True,
+    }
+    with pytest.raises(EvaluationLedgerError):
+        ledger.reserve(10_000, diagnostic_retry=True)
+    if retry_outcome == "settled":
+        ledger.settle(retry, 100, _receipt("msg_retry"))
+        assert ledger.snapshot()["held_micro_usd"] == 10_000
+    else:
+        ledger.mark_unknown(retry)
+        assert ledger.snapshot()["held_micro_usd"] == 20_000
+
+    reopened = EvaluationLedger(directory)
+    with pytest.raises(EvaluationLedgerError):
+        reopened.reserve(10_000, diagnostic_retry=True)
+    with pytest.raises(EvaluationLedgerError):
+        reopened.reserve(10_000)
+    assert reopened.snapshot()["requests"] == 2
+
+
+@pytest.mark.parametrize("prior_state", ["empty", "held", "settled"])
+def test_diagnostic_retry_requires_one_unknown_request(tmp_path, prior_state):
+    ledger = EvaluationLedger(tmp_path / "operator")
+    if prior_state != "empty":
+        reservation_id = ledger.reserve(10_000)
+        if prior_state == "settled":
+            ledger.settle(reservation_id, 100, _receipt())
+    before = ledger.snapshot()
+    with pytest.raises(EvaluationLedgerError):
+        ledger.reserve(10_000, diagnostic_retry=True)
+    assert ledger.snapshot() == before
+
+
+@pytest.mark.parametrize(("amount", "retry_flag"), [
+    (10_000, False), (10_000, 1), (10_000, "true"), (10_000, None),
+    (9_999, True), (10_001, True),
+])
+def test_diagnostic_retry_requires_exact_flag_and_amount(tmp_path, amount, retry_flag):
+    ledger = EvaluationLedger(tmp_path / "operator")
+    ledger.mark_unknown(ledger.reserve(10_000))
+    before = ledger.snapshot()
+    with pytest.raises(EvaluationLedgerError):
+        ledger.reserve(amount, diagnostic_retry=retry_flag)
+    assert ledger.snapshot() == before
+
+
+def test_concurrent_diagnostic_retries_have_one_winner(tmp_path):
+    directory = tmp_path / "operator"
+    ledger = EvaluationLedger(directory)
+    ledger.mark_unknown(ledger.reserve(10_000))
+
+    def try_retry(_):
+        try:
+            return EvaluationLedger(directory).reserve(10_000, diagnostic_retry=True)
+        except EvaluationLedgerError as error:
+            assert str(error) == "Diagnostic retry unavailable"
+            return None
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(try_retry, range(2)))
+
+    assert sum(result is not None for result in results) == 1
+    assert ledger.snapshot()["requests"] == 2
+    assert ledger.snapshot()["held_micro_usd"] == 20_000
+
+
+def test_retry_refuses_non_smoke_initial_hold(tmp_path):
+    ledger = EvaluationLedger(tmp_path / 'non-smoke')
+    initial = ledger.reserve(100)
+    ledger.mark_unknown(initial)
+    with pytest.raises(EvaluationLedgerError):
+        ledger.reserve(10_000, diagnostic_retry=True)
+    assert ledger.snapshot()['held_micro_usd'] == 100
+    assert ledger.snapshot()['requests'] == 1

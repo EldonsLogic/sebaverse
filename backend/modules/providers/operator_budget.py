@@ -236,15 +236,25 @@ class EvaluationLedger:
             except FileNotFoundError:
                 pass
 
-    def reserve(self, amount_micro_usd):
+    def reserve(self, amount_micro_usd, *, diagnostic_retry=False):
         _require(
             _integer(amount_micro_usd, 1, MAX_RESERVATION_MICRO_USD),
             "Invalid evaluation reservation amount",
         )
+        _require(type(diagnostic_retry) is bool, "Invalid diagnostic retry selection")
         with self._transaction() as (directory_fd, lock_fd, marker, entries):
             state = _snapshot(entries)
+            if diagnostic_retry:
+                # One operator-selected retry of the initial uncertain attempt.
+                # Keep that hold intact; len==1 makes this allowance single-use.
+                _require(amount_micro_usd == 10_000 and len(entries) == 1
+                         and entries[0]["status"] == "unknown"
+                         and entries[0]["reserved"] == 10_000,
+                         "Diagnostic retry unavailable")
             _require(
-                not state["blocked"] and amount_micro_usd <= state["remaining_micro_usd"],
+                (diagnostic_retry or not state["blocked"])
+                and len(entries) < MAX_REQUESTS
+                and amount_micro_usd <= state["remaining_micro_usd"],
                 "Evaluation budget exhausted",
             )
             reservation_id = uuid4().hex

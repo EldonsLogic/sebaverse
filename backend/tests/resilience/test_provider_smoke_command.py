@@ -118,3 +118,21 @@ def test_access_check_cannot_combine_with_inference(command):
     with pytest.raises(SystemExit) as stopped:
         command.main(['--check-access', '--live'])
     assert stopped.value.code == 2
+
+
+@pytest.mark.parametrize('args', [['--retry-unknown-once'], ['--check-access', '--retry-unknown-once'], ['--status', '--retry-unknown-once']])
+def test_diagnostic_retry_requires_live(command, args):
+    with pytest.raises(SystemExit) as stopped:
+        command.main(args)
+    assert stopped.value.code == 2
+
+
+def test_diagnostic_retry_is_forwarded_only_when_explicit(command, monkeypatch):
+    monkeypatch.setenv('ANTHROPIC_API_KEY', 'synthetic-command-test-key')
+    calls = []
+    def run(**kwargs):
+        calls.append(kwargs)
+        return {'status': 'passed'}
+    monkeypatch.setattr(command, 'run_smoke', run)
+    assert command.main(['--live', '--retry-unknown-once']) == 0
+    assert calls == [{'live': True, 'retry_unknown': True}]

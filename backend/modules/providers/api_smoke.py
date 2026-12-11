@@ -106,11 +106,13 @@ def price_review_current(now=None):
 
 
 def run_smoke(*, live=False, key_reader=None, connection_factory=None, ledger=None,
-              clock=time.monotonic, now=None):
+              clock=time.monotonic, now=None, retry_unknown=False):
     """One opt-in call; injected readers/connections are for offline tests only."""
     base = {'model': MODEL, 'reserved_micro_usd': HOLD, 'max_output_tokens': MAX_OUTPUT}
     if live is not True:
         return {**base, 'status': 'dry_run'}
+    if type(retry_unknown) is not bool:
+        return {**base, 'status': 'failed', 'reason': 'invalid_retry_selection'}
     if not price_review_current(now):
         return {**base, 'status': 'failed', 'reason': 'price_review_required'}
     try:
@@ -134,7 +136,8 @@ def run_smoke(*, live=False, key_reader=None, connection_factory=None, ledger=No
     result = None
     try:
         ledger = _default_ledger() if ledger is None else ledger
-        reservation = ledger.reserve(HOLD)  # Durable before any connection/send.
+        reservation = (ledger.reserve(HOLD, diagnostic_retry=True) if retry_unknown
+                       else ledger.reserve(HOLD))  # Durable before connection/send.
         reason = 'transport_unverified'
         start = clock()
         if type(start) not in (int, float) or not math.isfinite(start):
