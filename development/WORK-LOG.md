@@ -186,3 +186,7 @@ Founder authorized exact patch/scoped review. Applied Django5.2.20, refreshed ac
 ## 12 December — bounded v2 runner preparation
 
 After repair8870157 passed six hosted checks, implemented separate v2 grant/manifest/request hashes and explicit CLI version with shared dispatch/replay. Originalv1 requests and allowance preserved. Safe numeric HTTP errors stop with held uncertainty; socket cap30s retained. Independent worker tests44 and fullbackend1918/15, tools199/docchecks pass. No new live request. Integration review/closingCI pending; root grant/records, operator_eval_budget runtime/CLI, api_smoke_tests tests, operator_smoke_review review.
+
+## 12 December — offline semantic review checkpoint
+
+Operator cohort allowance consumed; root verified saved receipt bindings/native accounting with read-only APIs. Two independent AI reviewers and root assessed actual meaning against sources/rubric privately. All operational/response/review evidence remains owner-only under ignored work/. No new API or ledger mutation, source change, educator approval or learning pass. Prepared the bounded next content decision; preserve original outcomes and all holds. Prior398d137 closingCI was6/6success.
