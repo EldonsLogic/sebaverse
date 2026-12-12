@@ -1,5 +1,6 @@
 # Active handoff — 12 December 2026
 
+Draft PR #62: https://github.com/EldonsLogic/sebaverse/pull/62. Reviewed/tested source299aad836036c013ee4ea1babc94eed9941aafd7 is pushed and remote-verified. Closing ordinary CI must be checked on the latest head before operator invocation; this checkpoint changes records only.
 Branch codex/grounded-v2-runner-2026-12-12 builds on PR61 repair8870157. All six hosted predecessor checks passed; native/image pre-use and real PostgreSQL smoke succeeded. Exact Django5.2.20 patch and only two bound source hashes across105 records were independently reviewed; dates/expiry/findings/thresholds preserved. Historical F1 evidence remains unchanged through explicit current-audit selection. No merge authorization.
 
 The founder clarified that the pasted evaluation result remains valid and authorized doing the necessary work. Separate v2 external-evaluation-grant.json (SHA b327ad6b7a1a369296164a886f25217e2bc49a35889bdc5b1f738ec173b50dd9) authorizes the same original eight synthetic cases at USD0.25 inside USD30, maximum384 output. Expiry14December2026 00:00UTC. The original offline proposal and v1 authority remain separate. No live v2 invocation occurred.

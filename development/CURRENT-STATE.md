@@ -1,5 +1,6 @@
 # Current checkpoint — 12 December 2026
 
+Draft PR #62: https://github.com/EldonsLogic/sebaverse/pull/62. Reviewed/tested source299aad836036c013ee4ea1babc94eed9941aafd7 is pushed and remote-verified. Closing ordinary CI must be checked on the latest head before operator invocation; this checkpoint changes records only.
 - Active `codex/grounded-v2-runner-2026-12-12`, based on PR #61/8870157. Predecessor passed all six hosted runs including actual native/image gate and PostgreSQL smoke. No merge authorized; main last verified84d25dfd.
 - Founder authorized continuing the bounded repair. V2 runner now selects a separate exact grant/snapshot/request hashes:8calls, maximum384 output, USD0.25 inside existing USD30, no automatic retry; expiry14December00UTC. No new real call, key or ledger mutation.
 - Original v1 pack/grant/request bytes and oldholds preserved. Shared dispatch/replay uses explicit version selection; default remainsv1. Safe numeric HTTPerror status stops with uncertainty held; error body never read/exposed.
