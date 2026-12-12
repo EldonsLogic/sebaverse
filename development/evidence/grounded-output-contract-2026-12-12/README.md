@@ -1,0 +1,13 @@
+# Offline grounded output-contract correction — 12 December 2026
+
+R019/R062/R069/R070/R076. This bounded correction prepares a versioned request contract without new API calls, ledger writes or rights changes. Threat: malformed or incomplete model output prevents safe tutoring, while an otherwise valid reply can offer unsupported help. Budget: one offline implementation/test/review unit, no new dependency or spend. Actual private operational and semantic notes remain only in gitignored work/; public records contain no private account, response or usage data.
+
+Root authored the pure request builder; a separate worker owned only its tests; an independent read-only reviewer inspected the contract. Seven focused tests pass: exact nested strict schema, shared grammar shape, hidden-field exclusion, source instruction isolation, conservative size arithmetic, independent schema copies and snapshot changes. Tests also prove the original v1 prompt snapshot, grant hash and runtime body remain unchanged at 180 tokens without output_config. No fence-stripping or retroactive score change is introduced.
+
+V2 uses the existing original synthetic cases, a provider JSON-schema request, shorter text/missing-information instructions and a proposed 384-token ceiling. It remains offline and explicitly dispatch_authorized=false. Provider documentation supports the feature shape, not actual API compatibility or quality on this account. Truncation/refusal exceptions, compilation cost/latency and semantic review remain explicit. The next proposed eight-call experiment is a combined repair on disclosed cases, not an independent model benchmark.
+
+No v2 grant, live runner activation, new model, learner UI integration or phase pass is included. Preserve old unknown holds and v1 evidence. Before further sends, obtain the scoped execution decision for the reviewed v2 proposal and adapt/review the coordinator. Reuse the existing USD 30 outer ceiling; do not reset it. All original research and frozen v1 artifacts remain intact.
+
+Final local checks: backend 1,907 passed/15 skipped in 15.11 seconds; independent focused 7 passed in0.04s; tools 195 passed. An initial targeted command preceded creation of the worker-owned test file and exited 4/no tests; it was rerun after creation and passed. The final v2 manifest matches all five files. Default frozen v1 runtime/grant were verified unchanged; there were no new live requests or settlements. Document/economics/foundation and final new CI follow.
+
+Closing artifact, economics, foundation and whitespace checks passed. Private outcome/review files are confirmed Git-ignored and owner-only. No private operational data is included in the public commit. Actual new CI must be checked after publication.

@@ -125,11 +125,11 @@ Verified all 3 GitHub Actions Linux CI workflows passed on `agent/dispatch-provi
 
 - 10 December token scope: founder requested solid per-user token/spend tracking and smallest qualified model routing. Implemented simulated category-aware quotes with explicit versioned fictional tariffs, conservative reservation, exact prompt counter admission and static prefix fingerprint; no silent trimming/cache-discount assumptions. Two independent workers and separate reviewer; zero-counter admission defect corrected/rechecked. New focused80, resilience198, backend1596/15, doc/foundation checks pass. Policy records production daily/monthly ledger/dashboard and measured routing still pending. #54 six checks passed at498c7fb. Publish new stacked PR, keep all unmerged and no live calls.
 
-- 10 December durable usage continuation: separate source/probe workers plus read-only reviewer added synthetic per-user period money accounts/holds/receipts and15 new gated PostgreSQL cases. Existing native wrapper/pins unchanged. Root fixed dispatch atomic boundary, scope-generation/source drift, receipt nonce and reverse guard. Local backend1604/15/tools195, system/migrationchecks and independentreview pass; realDB cases pending publication/CI. No live API/model/keys/spend or phase pass; all stack PRs remain unmerged.
+- 10 December durable usage continuation: separate source/probe workers plus read-only reviewer added synthetic per-user period money accounts/holds/receipts and15 new gated PostgreSQL cases. Existing native wrapper/pins unchanged. Root fixed dispatch atomic boundary, scope-generation/source drift, receipt nonce and reverse guard. Local backend1604/15/tools 195, system/migrationchecks and independentreview pass; realDB cases pending publication/CI. No live API/model/keys/spend or phase pass; all stack PRs remain unmerged.
 
 - 10 December: PR #56 source451103e passed sixCIchecks, including all15 new PostgreSQL cost-ledger cases through skeleton48548119234/48548222455. No provider calls; dependent stack remains unmerged. Final records capture code evidence without claiming phase readiness.
 
-- 11 December: verified #56 final head88b743d all six checks passed. Continued on authenticated-provider-client branch with two concurrent workers and independent reviewer. Prepared disabled HTTPS auth factory and simulator provenance guard; final79 auth/transport tests, resilience238, backend1644/15, tools195 and docs pass. No key, request, spending, runtime or phase activation. Exact source hashes in evidence; publish stacked draft and follow actualCI.
+- 11 December: verified #56 final head88b743d all six checks passed. Continued on authenticated-provider-client branch with two concurrent workers and independent reviewer. Prepared disabled HTTPS auth factory and simulator provenance guard; final79 auth/transport tests, resilience238, backend1644/15, tools 195 and docs pass. No key, request, spending, runtime or phase activation. Exact source hashes in evidence; publish stacked draft and follow actualCI.
 
 ## 11 December 2026 — operator API connection preparation
 
@@ -137,7 +137,7 @@ Branch codex/api-smoke-operator-2026-12-11 extends unmerged #57 (six prerequisit
 
 ## Safe API diagnostics follow-up
 
-Expose fixed failure stages and validated numeric HTTP status without raw response bodies, headers or exception strings. Non200 remains unresolved billing; existing hold/refusal behavior unchanged. Root owns source, separate worker owns six added tests; independent review verified32 focused tests. Full backend1723/15, tools195 and document checks pass. PR58 original head3a0c636 all6CIpass; inspect correction CI after push. Private operational details remain outside public Git. No API request or accounting reset by this change.
+Expose fixed failure stages and validated numeric HTTP status without raw response bodies, headers or exception strings. Non200 remains unresolved billing; existing hold/refusal behavior unchanged. Root owns source, separate worker owns six added tests; independent review verified32 focused tests. Full backend1723/15, tools 195 and document checks pass. PR58 original head3a0c636 all6CIpass; inspect correction CI after push. Private operational details remain outside public Git. No API request or accounting reset by this change.
 
 ## Read-only API access diagnostic
 
@@ -153,7 +153,7 @@ Accept documented optional output_tokens_details (inclusive subset, not addition
 
 ## Authorized final verification preparation
 
-Founder explicitly authorized one final schema verification withprivate receipt; seeAPPROVALS. New --live --verify-schema-once requires exactlytwo unknownUSD0.01 entries, reserves thirdUSD0.01 and permanentlyconsumes path. Captures boundedparsedJSON under privateOSuser ledgerdirectory, no-follow/exclusive0600; refuses keyecho anywhere in decodedvalues/keys/headerid. No rawmetadata output or Gitreceipt. --replay-last is offline and never settles/writes usage. Some failures (HTTPnon200, malformed/unsafe/oversize body) cannot yield a receipt; no automaticretry. No agent-run actualkey/API/ledgermutation. Code/testownership: ledgerworker onlyoperator_budget+tests; responseworker onlytest_api_smoke; rootrunner/CLI+tests/docs; separateindependentreviewer. Prior905a274 all6CIpass. Nextoperatorcommand: backend/.venv/bin/python tools/provider_connection_smoke.py --live --verify-schema-once . Onfailure do not generateagain; use --replay-last and localprivateevidence. Preserve all earlierholds.
+Founder explicitly authorized one final schema verification withprivate receipt; seeAPPROVALS. New --live --verify-schema-once requires exactlytwo unknownUSD0.01 entries, reserves thirdUSD0.01 and permanentlyconsumes path. Captures boundedparsedJSON under privateOSuser ledgerdirectory, no-follow/exclusive0600; refuses keyecho anywhere in decodedvalues/keys/headerid. No rawmetadata output or Gitreceipt. --replay-last is offline and never settles/writes usage. Some failures (HTTPnon200, malformed/unsafe/oversize body) cannot yield a receipt; no automaticretry. No agent-run actualkey/API/ledgermutation. Code/testownership: ledgerworker onlyoperator_budget+tests; responseworker onlytest_api_smoke; rootrunner/CLI+tests/docs; separateindependentreviewer. Prior905a274 all6CIpass. Nextoperatorcommand: backend/.venv/bin/python tools/provider_connection_smoke.py --live --verify-schema-once . Onfailure do not generateagain; use --replay-last and localprivateevidence. Preserve all earlier holds.
 
 ## Bounded operator recovery mode
 
@@ -170,3 +170,7 @@ Created eight original Arabic/English cases, semantic rubric, pure offline check
 ## 11 December — authorized grounded runner prepared
 
 Implemented the scoped eight-case operator runner and private replay on codex/grounded-live-eval-2026-12-11. Separate pinned grant preserves original rights and old holds. Independent review corrected expiry/cleanup and replay/accounting distinctions. Final backend 1,900/15, tools 195 and focused 124 plus root expiry regression pass. Only offline CLI planning ran; actual provider execution remains not run. Publish closing draft PR against #59, inspect CI and then give the operator the one-shot command. Evidence: development/evidence/grounded-live-eval-2026-12-11/.
+
+## 12 December — offline v2 response contract
+
+Prepared provider JSON Schema, concise/missing-data policy and proposed 384 output on a new branch while preserving the frozen v1 evaluator/grant. Parallel independent tests and read-only review verified7 focused checks; full backend 1,907 passed/15 skipped and tools 195 pass. Actual operational/semantic notes remain private and ignored. No new API, grant, spend, learner activation or phase pass. Next is the reviewed v2 execution decision, not another v1 invocation.
