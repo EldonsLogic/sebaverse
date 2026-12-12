@@ -182,3 +182,7 @@ PR #61 dependency CI reported seven Django advisories (four other checks passed)
 ## 12 December — authorized compatible security repair
 
 Founder authorized exact patch/scoped review. Applied Django5.2.20, refreshed actual current audit/license metadata while preserving historical F1 files, and independently verified only two authorized hashes changed in105 scoped records. Backend1907/15; tools199; dependency12; static/doc/migration/installed-Python checks pass. Full local dependency check blocked by existing npm mismatch; hosted CI pending. No new provider request or phase pass.
+
+## 12 December — bounded v2 runner preparation
+
+After repair8870157 passed six hosted checks, implemented separate v2 grant/manifest/request hashes and explicit CLI version with shared dispatch/replay. Originalv1 requests and allowance preserved. Safe numeric HTTP errors stop with held uncertainty; socket cap30s retained. Independent worker tests44 and fullbackend1918/15, tools199/docchecks pass. No new live request. Integration review/closingCI pending; root grant/records, operator_eval_budget runtime/CLI, api_smoke_tests tests, operator_smoke_review review.
