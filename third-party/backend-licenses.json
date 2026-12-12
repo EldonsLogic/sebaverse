@@ -1,7 +1,7 @@
 {
-  "date": "2026-11-11",
+  "date": "2026-12-12",
   "evidence_type": "Observed official registry metadata; exact notices inventoried after wheel install",
-  "backend_lock_sha256": "d1e092337983f825a4a0def578872720903745d7fbb1eecffa09315632cdaaa4",
+  "backend_lock_sha256": "7f65398f76a941cc967defaed9a217e13c84e6a447b65c56a93df460c7e165e0",
   "packages": [
     {
       "name": "asgiref",
@@ -98,8 +98,8 @@
     },
     {
       "name": "django",
-      "version": "5.2.19",
-      "source": "https://pypi.org/pypi/django/5.2.19/json",
+      "version": "5.2.20",
+      "source": "https://pypi.org/pypi/django/5.2.20/json",
       "requires_python": ">=3.10",
       "license_expression": "BSD-3-Clause",
       "license": null,
@@ -122,24 +122,24 @@
       "wheel_available": true,
       "all_files_yanked": false,
       "locked_wheel_sha256": [
-        "sha256:5965d974a5218a2b68a11dd1276434707f23886525c23f0598eccedaf4f4ca00"
+        "sha256:3b06f7a4843dea6bc14e33daf2044a40dc6df8c2105765ea03a29c64b61be0e0"
       ],
       "review": "Metadata inspected before installation; no source build allowed. Full installed notice-file inventory follows wheel install.",
       "installed_here": true,
-      "installed_version": "5.2.19",
+      "installed_version": "5.2.20",
       "installed_notice_files": [
         {
-          "path": "django-5.2.19.dist-info/licenses/AUTHORS",
-          "sha256": "cd00119a418a78ef201aae1fbda4747658568a264bb145ebc1deb41521212629",
-          "bytes": 43981
+          "path": "django-5.2.20.dist-info/licenses/AUTHORS",
+          "sha256": "32769bcf330ea05f48578d28e005ee69b8d2ddb1bf76457fd579726d6f5d4546",
+          "bytes": 44026
         },
         {
-          "path": "django-5.2.19.dist-info/licenses/LICENSE",
+          "path": "django-5.2.20.dist-info/licenses/LICENSE",
           "sha256": "b846415d1b514e9c1dff14a22deb906d794bc546ca6129f950a18cd091e2a669",
           "bytes": 1552
         },
         {
-          "path": "django-5.2.19.dist-info/licenses/LICENSE.python",
+          "path": "django-5.2.20.dist-info/licenses/LICENSE.python",
           "sha256": "765e2b1e339fef8d3e9f12892e7e072a8be309996a0be43ffc5796398ec4e7d4",
           "bytes": 14256
         },

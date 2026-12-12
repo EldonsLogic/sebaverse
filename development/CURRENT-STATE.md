@@ -1,10 +1,9 @@
-# Current checkpoint — 11 December 2026
+# Current checkpoint — 12 December 2026
 
-- Active branch: `codex/grounded-live-eval-2026-12-11`, based on PR #59 head `1b65ddd` (six checks passed). Provider stack remains unmerged; main last verified `84d25dfd`. No merge authorization.
-- Founder explicitly authorized the isolated eight-case original-synthetic evaluation: USD 0.25 sublimit inside USD 30, old holds preserved, stop on new uncertainty. A separate pinned grant permits only the reviewed snapshot; original rights flags remain false. No learner UI activation or F5 pass.
-- Scoped ledger, native-usage runner, private response capture/replay and hidden-key CLI are implemented. Maximum eight calls, 180 output tokens, USD 0.02 holds; serialized byte/framing admission is conservative, not exact tokenization or a vendor hard billing cap. No retries or fallback.
-- Final backend: 1,900 passed/15 skipped; tools: 195 passed; independent scoped-ledger/runner/CLI: 124 passed, plus a final root expiry regression. Exact source hashes and evidence are under `development/evidence/grounded-live-eval-2026-12-11/`.
-- Review corrections cover grant expiry across waits, late cleanup, content-only replay, unresolved billing and unknown totals. All semantic review remains required; no real learning/educator/model-quality pass is implied.
-- Default CLI was run offline: eight not run, zero attempted. No real API/key/ledger mutation by agents. Final document checks, dependent draft PR and actual CI must be verified before asking the operator to run --live once.
-- Prior private operator context stays in gitignored `work/api-connection-private-note.md`; preserve all receipts/unknown holds. No local model reinstall. Gemini remains inactive/free-tier-only.
-- `.claude/` is untouched. Upload/scanner/parser/F3/F4/F5 holds remain. Read ACTIVE-HANDOFF/NEXT-AGENT-PROMPT before continuing; grants expire on 13 December UTC and rates on 18 December UTC.
+- Branch `codex/grounded-output-contract-2026-12-12` / draft PR #61; based on #60, no merge authorization. Main last verified `84d25dfd`. Preserve .claude/.
+- Founder authorized exact Django 5.2.20 repair and scoped binding review. Patch applied; independent review supports only two changed hashes across 105 scoped records. Dates/expiries/findings/thresholds unchanged. Historical F1 evidence retained; current audit/notice evidence refreshed.
+- Backend 1,907 passed/15 skipped; tools 199 passed; 12 dependency tests; static dependency, migration drift, installed Python compatibility and documentation checks pass. Full local dependency check blocked by host npm10.9.9 vs pinned10.8.2; no toolchain change. New hosted CI pending before next work.
+- Earlier PR #61 head80b94db: four passed/two failed (seven Django advisories); exact patched graph audit has zero findings. See evidence/django-security-patch-2026-12-12/.
+- Offline v2 builder uses provider JSON Schema, concise/missing-data instructions and proposed384 output; frozen v1 remains unchanged. No new live grant/dispatch or learner activation. Private operational notes stay gitignored.
+- Next: verify hosted CI on repair, then prepare reviewed v2 coordinator/grant under the bounded eight-call/.25USD proposal and existing30USD ceiling; preserve old holds and never re-use v1 allowance. User clarified actual evaluation results remain valid.
+- No local model, Gemini activation, upload/scanner/parser qualification or F3/F4/F5 pass.
