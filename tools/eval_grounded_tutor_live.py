@@ -22,13 +22,15 @@ def main(argv=None):
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--live', action='store_true', help='Run the authorized batch once, at most eight requests.')
     mode.add_argument('--replay', action='store_true', help='Inspect private saved responses offline, without settlement.')
+    parser.add_argument('--version', choices=('v1', 'v2'), help='Select the frozen request contract (default: v1).')
     args = parser.parse_args(argv)
+    selection = {} if args.version is None else {'version': args.version}
     prompted = False
     try:
         if args.replay:
-            report = replay_evaluation()
+            report = replay_evaluation(**selection)
         elif args.live:
-            report = preflight_evaluation()
+            report = preflight_evaluation(**selection)
             if report.get('status') == 'ready':
                 if not os.environ.get('ANTHROPIC_API_KEY'):
                     if not sys.stdin.isatty() or not sys.stderr.isatty():
@@ -40,9 +42,9 @@ def main(argv=None):
                         os.environ['ANTHROPIC_API_KEY'] = key
                         prompted = True
                 if report.get('status') == 'ready':
-                    report = run_evaluation(live=True)
+                    report = run_evaluation(live=True, **selection)
         else:
-            report = run_evaluation()
+            report = run_evaluation(**selection)
     except (KeyboardInterrupt, EOFError):
         report = {'status': 'failed', 'reason': 'operator_cancelled'}
     except Exception:

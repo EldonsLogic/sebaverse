@@ -1,6 +1,7 @@
 """Operator-only, frozen synthetic grounded evaluation and offline replay."""
 
 from datetime import datetime, timedelta, timezone
+from functools import partial
 from hashlib import sha256
 import json
 import math
@@ -9,18 +10,23 @@ from pathlib import Path
 import re
 import time
 
-from .api_smoke import MODEL, PRICE_VERSION, _default_ledger, _usage, price_review_current
+from .api_smoke import MODEL, PRICE_UNTIL, PRICE_VERSION, _default_ledger, _usage, price_review_current
 from .authentication import make_authenticated_factory
 from .grounded_eval import build_request, evaluate_reply, load_pack
+from .grounded_prompt_v2 import prepare_preview
 from .transport import _decode_object
 
 
 _ROOT = Path(__file__).resolve().parents[3]
 _DIRECTORY = _ROOT / 'evals/providers/grounded_v1'
 _GRANT_SHA = 'e0fc574351dca0b87230200795770ca15e1dcc5e7cef2aa65bffb20bf108ec5a'
+_V2_DIRECTORY = _ROOT / 'evals/providers/grounded_v2'
+_V2_GRANT_SHA = 'b327ad6b7a1a369296164a886f25217e2bc49a35889bdc5b1f738ec173b50dd9'
+_CASE_FILE = 'evals/providers/grounded_v1/cases.json'
 _MAX_RESPONSE = 65_536
 _CASE_TIMEOUT = 15
 _BATCH_TIMEOUT = 150
+_SOCKET_TIMEOUT = 30
 
 
 def _require(condition):
@@ -44,25 +50,58 @@ def _file(path, limit=262_144):
     return data
 
 
-def _prepare(pack_path, grant_path):
-    grant_data = _file(_DIRECTORY / 'external-evaluation-grant.json' if grant_path is None else grant_path)
-    _require(_digest(grant_data) == _GRANT_SHA)
+def _grant_sha(version):
+    return {'v1': _GRANT_SHA, 'v2': _V2_GRANT_SHA}.get(version) if type(version) is str else None
+
+
+def _prepare(pack_path, grant_path, *, version='v1'):
+    expected_sha = _grant_sha(version)
+    _require(expected_sha is not None)
+    directory = _DIRECTORY if version == 'v1' else _V2_DIRECTORY
+    grant_data = _file(directory / 'external-evaluation-grant.json' if grant_path is None else grant_path)
+    _require(_digest(grant_data) == expected_sha)
     grant = _decode_object(grant_data)
-    manifest_data = _file(_DIRECTORY / 'manifest.json')
+    _require(type(grant['version']) is int and grant['version'] == (1 if version == 'v1' else 2))
+    manifest_name = 'manifest.json' if version == 'v1' else 'execution-manifest.json'
+    manifest_data = _file(directory / manifest_name)
     _require(_digest(manifest_data) == grant['manifest_sha256'])
     manifest = _decode_object(manifest_data)
     for path, digest in manifest['files'].items():
         _require(_digest(_file(_ROOT / path)) == digest)
 
-    pack_path = _DIRECTORY / 'cases.json' if pack_path is None else pack_path
-    _require(_digest(_file(pack_path)) == manifest['files']['evals/providers/grounded_v1/cases.json'])
+    pack_path = _ROOT / _CASE_FILE if pack_path is None else pack_path
+    _require(_digest(_file(pack_path)) == manifest['files'][_CASE_FILE])
     pack = load_pack(pack_path)
+    if version == 'v1':
+        bodies = _v1_bodies(pack, grant)
+    else:
+        _require(grant['case_timeout_seconds'] == 45 and grant['batch_timeout_seconds'] == 360
+                 and grant['max_output_tokens'] == 384)
+        preview = prepare_preview(pack_path)
+        snapshot = _json({'pack': pack, 'requests': preview['requests']}, sorted_keys=True)
+        _require(_digest(snapshot) == preview['snapshot_sha256'] == grant['snapshot_sha256'])
+        native = [preview['requests'][case['id']] for case in pack['cases']]
+        _require(all(request['model'] == grant['model'] and request['max_tokens'] == grant['max_output_tokens']
+                     for request in native))
+        bodies = [_json(request, sorted_keys=True) for request in native]
+        _require({
+            case['id']: _digest(body) for case, body in zip(pack['cases'], bodies, strict=True)
+        } == grant['request_sha256'])
+    _require(grant['provider'] == 'anthropic' and grant['model'] == MODEL
+             and grant['price_version'] == PRICE_VERSION and len(bodies) == grant['max_calls'] == 8)
+    for body in bodies:
+        # Conservative planning estimate, not measured tokenization or a vendor guarantee.
+        input_estimate = len(body) + grant['input_overhead_margin_tokens']
+        cost_estimate = input_estimate + 5 * grant['max_output_tokens']
+        _require(len(body) <= grant['max_request_bytes']
+                 and cost_estimate <= grant['per_request_hold_micro_usd'])
+    return grant, pack['cases'], bodies
+
+
+def _v1_bodies(pack, grant):
     requests = [build_request(case) for case in pack['cases']]
     snapshot = _json({'pack': pack, 'requests': requests}, sorted_keys=True)
     _require(_digest(snapshot) == grant['snapshot_sha256'])
-    _require(grant['provider'] == 'anthropic' and grant['model'] == MODEL
-             and grant['price_version'] == PRICE_VERSION
-             and len(requests) == grant['max_calls'] == 8)
     bodies = []
     for request in requests:
         _require(request['max_output_tokens'] == grant['max_output_tokens'])
@@ -72,16 +111,11 @@ def _prepare(pack_path, grant_path):
                 'context': request['context'], 'learner_prompt': request['learner_prompt'],
             }).decode()}],
         })
-        # Conservative planning estimate, not measured tokenization or a vendor guarantee.
-        input_estimate = len(body) + grant['input_overhead_margin_tokens']
-        cost_estimate = input_estimate + 5 * grant['max_output_tokens']
-        _require(len(body) <= grant['max_request_bytes']
-                 and cost_estimate <= grant['per_request_hold_micro_usd'])
         bodies.append(body)
-    return grant, pack['cases'], bodies
+    return bodies
 
 
-def _report(status, rows=(), *, scope=None, **extra):
+def _report(status, rows=(), *, scope=None, version='v1', **extra):
     passed = sum(row['status'] == 'mechanical_pass' for row in rows)
     failed = sum(row['status'] == 'mechanical_fail' for row in rows)
     operational_failed = sum(row['status'] == 'operational_failed' for row in rows)
@@ -91,7 +125,7 @@ def _report(status, rows=(), *, scope=None, **extra):
     return {
         'status': status, 'cases': list(rows), 'semantic_review': 'required',
         'provider': 'anthropic', 'requested_model': MODEL, 'price_version': PRICE_VERSION,
-        'evaluation_grant_sha256': _GRANT_SHA,
+        'evaluation_grant_sha256': _grant_sha(version),
         'total': len(rows), 'attempted': attempted,
         'mechanical_passed': passed, 'mechanical_failed': failed,
         'not_run': len(rows) - attempted, 'billing_unknown': unknown,
@@ -129,9 +163,9 @@ def _read_response(response, connection, remaining):
     data = bytearray()
     read = getattr(response, 'read1', None) or response.read
     while True:
-        connection.timeout = remaining()
+        connection.timeout = min(_SOCKET_TIMEOUT, remaining())
         if connection.sock is not None:
-            connection.sock.settimeout(remaining())
+            connection.sock.settimeout(min(_SOCKET_TIMEOUT, remaining()))
         part = read(min(4096, _MAX_RESPONSE - len(data) + 1))
         remaining()
         _require(type(part) is bytes and len(data) + len(part) <= _MAX_RESPONSE)
@@ -209,14 +243,14 @@ def _tick(clock):
     return stamp
 
 
-def _call_case(case, body, grant, ledger, factory, secret, clock, index, batch_deadline):
+def _call_case(case, body, grant, ledger, factory, secret, clock, index, batch_deadline, case_timeout):
     connection = response = reservation = None
     settled = False
     reason = 'budget_unavailable'
     row = {'case_id': case['id'], 'status': 'not_run', 'semantic_review': 'required'}
     try:
         start = _tick(clock)
-        deadline = min(start + _CASE_TIMEOUT, batch_deadline)
+        deadline = min(start + case_timeout, batch_deadline)
 
         def remaining():
             left = deadline - _tick(clock)
@@ -229,15 +263,19 @@ def _call_case(case, body, grant, ledger, factory, secret, clock, index, batch_d
             grant['per_request_hold_micro_usd'], grant['grant_id'], expected_index=index,
         )
         reason = 'transport_unverified'
-        connection = factory('api.anthropic.com', remaining())
+        connection = factory('api.anthropic.com', min(_SOCKET_TIMEOUT, remaining()))
         remaining()
         connection.request('POST', '/v1/messages', body=body)
-        connection.timeout = remaining()
+        connection.timeout = min(_SOCKET_TIMEOUT, remaining())
         if connection.sock is not None:
-            connection.sock.settimeout(remaining())
+            connection.sock.settimeout(min(_SOCKET_TIMEOUT, remaining()))
         response = connection.getresponse()
         remaining()
-        _require(type(response.status) is int and response.status == 200)
+        _require(type(response.status) is int and 100 <= response.status <= 599)
+        if response.status != 200:
+            reason = 'provider_http_error'
+            row['http_status'] = response.status
+            raise ValueError('Provider returned an unsuccessful status')
         payload = _read_response(response, connection, remaining)
         request_id = response.getheader('request-id')
         reason = 'private_receipt_unverified'
@@ -287,14 +325,14 @@ def _call_case(case, body, grant, ledger, factory, secret, clock, index, batch_d
 
 
 def _expiry(grant, now):
-    expires = datetime.fromisoformat(grant['expires_utc'].replace('Z', '+00:00'))
+    expires = min(datetime.fromisoformat(grant['expires_utc'].replace('Z', '+00:00')), PRICE_UNTIL)
     return expires if price_review_current(now) and now < expires else None
 
 
-def preflight_evaluation(*, now=None):
+def preflight_evaluation(*, now=None, version='v1'):
     """Validate the frozen grant and price window without credential or budget access."""
     try:
-        grant, _, _ = _prepare(None, None)
+        grant, _, _ = _prepare(None, None, version=version)
     except Exception:
         return {'status': 'failed', 'reason': 'grant_unverified'}
     now = datetime.now(timezone.utc) if now is None else now
@@ -303,25 +341,28 @@ def preflight_evaluation(*, now=None):
     return {'status': 'ready'}
 
 
-def run_evaluation(*, live=False, pack_path=None, grant_path=None, key_reader=None,
+def run_evaluation(*, live=False, version='v1', pack_path=None, grant_path=None, key_reader=None,
                    connection_factory=None, ledger=None, clock=time.monotonic, now=None):
     """Plan a frozen evaluation, or explicitly dispatch its single authorized batch."""
+    report = partial(_report, version=version)
     try:
-        grant, cases, bodies = _prepare(pack_path, grant_path)
+        grant, cases, bodies = _prepare(pack_path, grant_path, version=version)
     except Exception:
-        return _report('failed', reason='grant_unverified')
+        return report('failed', reason='grant_unverified')
     rows = [{'case_id': case['id'], 'status': 'not_run', 'semantic_review': 'required'} for case in cases]
     if live is not True:
-        return _report('dry_run', rows)
+        return report('dry_run', rows)
     now = datetime.now(timezone.utc) if now is None else now
     expiry = _expiry(grant, now)
     if expiry is None:
-        return _report('failed', rows, reason='grant_expired_or_price_unreviewed')
+        return report('failed', rows, reason='grant_expired_or_price_unreviewed')
+    case_timeout = grant['case_timeout_seconds'] if version == 'v2' else _CASE_TIMEOUT
+    batch_timeout = grant['batch_timeout_seconds'] if version == 'v2' else _BATCH_TIMEOUT
     try:
         started = _tick(clock)
-        batch_deadline = min(started + _BATCH_TIMEOUT, started + (expiry - now).total_seconds())
+        batch_deadline = min(started + batch_timeout, started + (expiry - now).total_seconds())
     except (Exception, KeyboardInterrupt):
-        return _report('failed', rows, reason='clock_unavailable')
+        return report('failed', rows, reason='clock_unavailable')
     try:
         key = os.environ.get('ANTHROPIC_API_KEY') if key_reader is None else key_reader()
         options = {}
@@ -333,7 +374,7 @@ def run_evaluation(*, live=False, pack_path=None, grant_path=None, key_reader=No
             'anthropic', MODEL, enabled=True, environ={'ANTHROPIC_API_KEY': key}, **options,
         )
     except (Exception, KeyboardInterrupt):
-        return _report('failed', rows, reason='credential_unavailable')
+        return report('failed', rows, reason='credential_unavailable')
     try:
         ledger = _default_ledger() if ledger is None else ledger
         scope = grant['grant_id']
@@ -341,22 +382,22 @@ def run_evaluation(*, live=False, pack_path=None, grant_path=None, key_reader=No
                           max_cost_micro_usd=grant['max_cost_micro_usd'], allow_prior_unknown=True)
         _require(ledger.scope_snapshot(scope)['attempts'] == 0)
     except (Exception, KeyboardInterrupt):
-        return _report('failed', rows, reason='budget_unavailable')
+        return report('failed', rows, reason='budget_unavailable')
 
     def result(status, **extra):
-        return _report(status, rows, scope=_scope_summary(ledger, scope), **extra)
+        return report(status, rows, scope=_scope_summary(ledger, scope), **extra)
 
     for index, (case, body) in enumerate(zip(cases, bodies, strict=True)):
         try:
             elapsed = _tick(clock) - started
-            if elapsed < 0 or elapsed >= _BATCH_TIMEOUT:
+            if elapsed < 0 or elapsed >= batch_timeout:
                 return result('stopped', reason='batch_deadline')
             if now + timedelta(seconds=elapsed) >= expiry:
                 return result('stopped', reason='grant_expired_or_price_unreviewed')
         except (Exception, KeyboardInterrupt):
             return result('stopped', reason='batch_deadline')
         row, reason = _call_case(
-            case, body, grant, ledger, factory, key, clock, index, batch_deadline,
+            case, body, grant, ledger, factory, key, clock, index, batch_deadline, case_timeout,
         )
         rows[index] = row
         if reason is not None:
@@ -364,15 +405,16 @@ def run_evaluation(*, live=False, pack_path=None, grant_path=None, key_reader=No
     return result('completed')
 
 
-def replay_evaluation(*, pack_path=None, grant_path=None, ledger=None):
+def replay_evaluation(*, version='v1', pack_path=None, grant_path=None, ledger=None):
     """Verify recorded results offline with no dispatch or settlement."""
     try:
-        grant, cases, bodies = _prepare(pack_path, grant_path)
+        grant, cases, bodies = _prepare(pack_path, grant_path, version=version)
         ledger = _default_ledger() if ledger is None else ledger
         entries = ledger.scope_entries(grant['grant_id'])
         _require(len(entries) <= len(cases))
     except (Exception, KeyboardInterrupt):
-        return _report('failed', reason='replay_unavailable', ledger_changed=False, content_only=True)
+        return _report('failed', version=version, reason='replay_unavailable',
+                       ledger_changed=False, content_only=True)
 
     rows = []
     for index, (case, body) in enumerate(zip(cases, bodies, strict=True)):
@@ -403,5 +445,5 @@ def replay_evaluation(*, pack_path=None, grant_path=None, ledger=None):
                 }
                 row.update(status='billing_unknown', billing='unknown', mechanical_checks_passed=None)
         rows.append(row)
-    return _report('replay_completed', rows, ledger_changed=False, content_only=True,
+    return _report('replay_completed', rows, version=version, ledger_changed=False, content_only=True,
                    scope=_scope_summary(ledger, grant['grant_id']))
