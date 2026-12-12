@@ -1,5 +1,6 @@
 # Current checkpoint — 12 December 2026
 
+**CI blocker:** PR #61 has 4 passed/2 failed checks at 80b94db: seven Django advisories. Exact 5.2.20 repair is prepared in development/evidence/django-security-patch-2026-12-12/ (patched backend 1,907/15; fresh audit clean), not adopted. All 105 scoped review bindings are untouched; a scoped binding-review decision is required before adoption. Local venv is 5.2.20, committed pins 5.2.19; do not claim synchronized dependency readiness. V2 execution decision remains pending.
 - Active branch: `codex/grounded-output-contract-2026-12-12`, based on live-runner PR #60 head `b387af7` (six checks passed). Provider stack remains unmerged; main last verified `84d25dfd`. No merge authorization.
 - Added an offline v2 request builder using the provider JSON-schema feature, short-text instructions, explicit missing-information refusal and a proposed 384-token ceiling. Same original synthetic v1 cases and strict local evaluator; v1 source, grant, request bodies and results are not rewritten.
 - All actual operational/semantic notes remain private under gitignored work/. Read them locally before interpreting results or planning another run. No private account, response or usage data is published.

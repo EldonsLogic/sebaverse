@@ -1,5 +1,6 @@
 # Active handoff — 12 December 2026
 
+**CI blocker:** PR #61 has 4 passed/2 failed checks at 80b94db: seven Django advisories. Exact 5.2.20 repair is prepared in development/evidence/django-security-patch-2026-12-12/ (patched backend 1,907/15; fresh audit clean), not adopted. All 105 scoped review bindings are untouched; a scoped binding-review decision is required before adoption. Local venv is 5.2.20, committed pins 5.2.19; do not claim synchronized dependency readiness. V2 execution decision remains pending.
 Resume `codex/grounded-output-contract-2026-12-12` from PR #60 head `b387af7` (all six checks passed). Provider branches remain unmerged; main last verified `84d25dfd`. There is no merge authorization. Preserve untracked `.claude/` and all private receipts/unknown holds.
 
 Private operational context is in gitignored `work/grounded-v1-private-outcome.json`, `work/grounded-v1-semantic-review.md` and `work/api-connection-private-note.md`. Read locally only as needed, never publish those files or account/response data. Original strict v1 outcomes remain unchanged; independent semantic notes are AI-only, not educator approval. No additional live call or settlement occurred in this unit.

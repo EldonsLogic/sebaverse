@@ -174,3 +174,7 @@ Implemented the scoped eight-case operator runner and private replay on codex/gr
 ## 12 December — offline v2 response contract
 
 Prepared provider JSON Schema, concise/missing-data policy and proposed 384 output on a new branch while preserving the frozen v1 evaluator/grant. Parallel independent tests and read-only review verified7 focused checks; full backend 1,907 passed/15 skipped and tools 195 pass. Actual operational/semantic notes remain private and ignored. No new API, grant, spend, learner activation or phase pass. Next is the reviewed v2 execution decision, not another v1 invocation.
+
+## 12 December — CI security patch preparation
+
+PR #61 dependency CI reported seven Django advisories (four other checks passed). Prepared exact compatible 5.2.20 patch, independently verified release/rights/graph; patched backend 1,907 passed/15 skipped and fresh exact-graph audit clean. Saved patch rather than adopting it because the prior no-rebind instruction applies to 105 scoped bindings. No security review changes. Local venv remains patched, committed dependency pins restored; explicit drift recorded. See django-security-patch-2026-12-12 evidence. V2 remains offline and its execution decision pending.
