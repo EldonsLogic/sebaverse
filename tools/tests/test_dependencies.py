@@ -1,5 +1,6 @@
 """Dependency evidence fails closed on drift, unreviewed sources and advisories."""
 from pathlib import Path
+import hashlib
 import importlib.util
 import json
 import shutil
@@ -18,6 +19,8 @@ class DependencyEvidenceTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         snapshot='third-party/dependency-snapshot.json' if (ROOT/'third-party/dependency-snapshot.json').is_file() else 'development/evidence/f1-dependency-snapshot.json'
         manifest = json.loads((ROOT / snapshot).read_text())
+        self.snapshot = snapshot
+        self.backend_audit = manifest.get('backend_audit', dependencies.LEGACY_BACKEND_AUDIT)
         paths = list(manifest['sha256']) + [snapshot, 'development/dependency-scope.json']
         for file in paths:
             p = self.root / file
@@ -55,12 +58,47 @@ class DependencyEvidenceTests(unittest.TestCase):
         self.assertTrue(any('Unexpected web artifact' in e for e in self.errors()))
 
     def test_python_advisory_blocks_gate(self):
-        self.change('development/evidence/f1-backend-audit.json', lambda d: d['dependencies'][0].update(vulns=[{'id':'TEST-ADVISORY'}]))
+        self.change(self.backend_audit, lambda d: d['dependencies'][0].update(vulns=[{'id':'TEST-ADVISORY'}]))
         self.assertTrue(any('Unresolved backend advisory' in e for e in self.errors()))
 
     def test_incomplete_audit_coverage_rejected(self):
-        self.change('development/evidence/f1-backend-audit.json', lambda d: d['dependencies'].pop())
-        self.assertTrue(any('exact locked graph' in e for e in self.errors()))
+        self.change(self.backend_audit, lambda d: d['dependencies'].pop())
+        digest = hashlib.sha256((self.root / self.backend_audit).read_bytes()).hexdigest()
+        self.change(self.snapshot, lambda d: d['sha256'].update({self.backend_audit: digest}))
+        self.assertIn('Backend audit does not cover the exact locked graph', self.errors())
+
+    def test_explicit_audit_selected_without_rewriting_historical_report(self):
+        alternate = 'development/evidence/alternate-backend-audit.json'
+        current = (self.root / self.backend_audit).read_bytes()
+        (self.root / alternate).write_bytes(current)
+        self.change(self.backend_audit, lambda d: d['dependencies'].pop())
+        historical_hash = hashlib.sha256((self.root / self.backend_audit).read_bytes()).hexdigest()
+
+        def select(d):
+            d['backend_audit'] = alternate
+            d['sha256'][alternate] = hashlib.sha256(current).hexdigest()
+            d['sha256'][self.backend_audit] = historical_hash
+
+        self.change(self.snapshot, select)
+        self.assertEqual([], self.errors())
+
+    def test_missing_selected_audit_rejected(self):
+        (self.root / self.backend_audit).unlink()
+        self.assertTrue(any('evidence unavailable' in e for e in self.errors()))
+
+    def test_unpinned_audit_path_rejected(self):
+        self.change(self.snapshot, lambda d: d.update(backend_audit='development/evidence/unpinned.json'))
+        self.assertTrue(any('missing from the evidence hashes' in e for e in self.errors()))
+
+    def test_outside_audit_path_rejected_even_when_pinned(self):
+        for path in ('../outside.json', str(self.root / 'absolute.json')):
+            with self.subTest(path=path):
+                def select(d):
+                    d['backend_audit'] = path
+                    d['sha256'][path] = '0' * 64
+
+                self.change(self.snapshot, select)
+                self.assertEqual(['Backend audit path is outside the dependency snapshot'], self.errors())
 
     def test_npm_advisory_blocks_gate(self):
         self.change('development/evidence/f1-web-audit.json', lambda d: d['metadata']['vulnerabilities'].update(total=1))

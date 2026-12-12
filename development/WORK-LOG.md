@@ -178,3 +178,7 @@ Prepared provider JSON Schema, concise/missing-data policy and proposed 384 outp
 ## 12 December — CI security patch preparation
 
 PR #61 dependency CI reported seven Django advisories (four other checks passed). Prepared exact compatible 5.2.20 patch, independently verified release/rights/graph; patched backend 1,907 passed/15 skipped and fresh exact-graph audit clean. Saved patch rather than adopting it because the prior no-rebind instruction applies to 105 scoped bindings. No security review changes. Local venv remains patched, committed dependency pins restored; explicit drift recorded. See django-security-patch-2026-12-12 evidence. V2 remains offline and its execution decision pending.
+
+## 12 December — authorized compatible security repair
+
+Founder authorized exact patch/scoped review. Applied Django5.2.20, refreshed actual current audit/license metadata while preserving historical F1 files, and independently verified only two authorized hashes changed in105 scoped records. Backend1907/15; tools199; dependency12; static/doc/migration/installed-Python checks pass. Full local dependency check blocked by existing npm mismatch; hosted CI pending. No new provider request or phase pass.

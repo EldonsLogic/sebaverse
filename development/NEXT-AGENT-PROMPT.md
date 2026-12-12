@@ -1,6 +1,6 @@
 # Continue the versioned response-contract repair
 
-**CI blocker:** PR #61 has 4 passed/2 failed checks at 80b94db: seven Django advisories. Exact 5.2.20 repair is prepared in development/evidence/django-security-patch-2026-12-12/ (patched backend 1,907/15; fresh audit clean), not adopted. All 105 scoped review bindings are untouched; a scoped binding-review decision is required before adoption. Local venv is 5.2.20, committed pins 5.2.19; do not claim synchronized dependency readiness. V2 execution decision remains pending.
+Verify new PR #61 repair CI first: exact Django5.2.20 patch and two-hash scoped binding refresh are authorized, independently reviewed and applied, with dates/expiries/thresholds unchanged. Local Python lock/runtime synchronized; host npm differs, so hosted dependency/native/PostgreSQL evidence is required before next work. See django-security-patch-2026-12-12 evidence. Preserve old holds and original evaluation results; no new call has run.
 Read AGENTS, CURRENT-STATE, QUALITY-BAR and ACTIVE-HANDOFF; query R019/R062/R069/R070/R076 and the relevant task. Reconcile actual Git/remote, preserve `.claude/`, private receipts and old holds. No merge is authorized.
 
 Branch `codex/grounded-output-contract-2026-12-12` extends #60/`b387af7` (six checks passed). Find its dependent draft PR by branch and inspect actual CI. Read evidence/grounded-output-contract-2026-12-12/README.md and evals/providers/grounded_v2/{README,proposal,manifest}. V2 is offline only, no grant or live integration.
