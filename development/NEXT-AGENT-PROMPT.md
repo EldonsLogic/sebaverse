@@ -1,9 +1,12 @@
-# Continue from the offline semantic review checkpoint
+# Continue the authorized v3 content repair
 
-Read AGENTS/CURRENT-STATE/QUALITY-BAR/ACTIVE-HANDOFF, query R076 and any task touched, reconcile actualGit/remote. Active codex/grounded-review-checkpoint-2026-12-12 builds on398d137/PR62 (six checks passed); no product source changed after reviewed299aad8. No merge authorized.
+Draft PR #64: https://github.com/EldonsLogic/sebaverse/pull/64. Reviewed/tested source `d23955660e4ce35af80544da3f3b7774a0fe0064` is pushed and remote-verified. Closing CI must be inspected on the latest head; this checkpoint changes records only.
+Read AGENTS/CURRENT-STATE/QUALITY-BAR/ACTIVE-HANDOFF; query task/requirement briefs and reconcile actual Git/remote. Branch `codex/grounded-content-repair-2026-12-12` starts at `ab5dbac`; no merge authority. Preserve `.claude/` and all owner-private receipts.
 
-STOP: both v1/v2 live allowances consumed. Do not rerun --live, reset scopes, clear unknown holds, republish private responses or infer a teaching pass from valid JSON/citationIDs. Read owner-private work/grounded-v2-private-outcome.json, grounded-v2-semantic-review.md and grounded-v2-language-review.md locally; these contain the actual operational/semantic state. AI reviews are not educator review or learning evidence.
+Read `development/evidence/grounded-v3-preparation-2026-12-15/README.md`. Founder authorized bounded option A. V3 content/policy/runner/grant passed independent AI preparation review after a neutral source-ID correction; final focused 54, backend 1,928/15, tools 199 and document/static checks pass. Actual closing CI is still pending at this checkpoint. Do not claim live model performance.
 
-Read the concrete next option at development/evidence/grounded-content-next-decision-2026-12-12/README.md. A bounded content-repair cohort requires its new founder choice, independent source/case/policy review and separately pinned grant. No v3 implementation/content/grant/call has started. Keep original packs and result counts unchanged.
+Before operator use, verify exact remote head and all applicable checks. Security reviews: 70 expire 15 December at 17:05:45 Cairo; do not re-date/extend or bypass a refusal. This branch's CI fetches KEV live; do not import another branch's pin assumptions.
 
-This records-only checkpoint needs docs/economics/foundation checks and actual closingCI, not another live test. Preserve .claude/, old holds, scripted learner runtime and all upload/scanner/parser/F3/F4/F5 restrictions. Checkpoint/log before agent switch.
+V3 scope `grounded-v3-anthropic-20261215`: eight calls, max 384 output, USD 0.25 within USD 30, no retry, expiry 17 December 00:00 UTC. Grant is separately pinned; old versions/holds/results untouched. Once closing review/CI pass, operator command is `backend/.venv/bin/python tools/eval_grounded_tutor_live.py --version v3 --live` once, hidden key only. No real v3 request has run. Stop on uncertainty; use offline replay rather than repeat.
+
+After actual responses, create a private anonymized semantic-review packet with fresh reviewers, source/citation remapping and no provider/version/pricing/prior-result metadata. Apply the frozen rubric; ambiguity is not a pass. A repeated semantic blocker requires the next decision, not another cohort. Keep learner runtime scripted and all upload/scanner/parser/F3/F4/F5 restrictions.

@@ -1,9 +1,11 @@
-# Current checkpoint — 12 December 2026
+# Current checkpoint — 15 December 2026
 
-- Active codex/grounded-review-checkpoint-2026-12-12, based on PR62/398d137. All six closing checks passed on398d137, including native/image gate and PostgreSQL smoke. No merge authorization; main last verified84d25dfd.
-- Operator cohort allowance consumed: never repeat --version v2 --live, reset its scope, discard old holds or reuse v1 authority. Original outcomes remain unchanged. Learner runtime remains scripted.
-- Root verified the saved receipt bindings/accounting offline; two independent AI reviewers assessed meaning, hint support and bilingual clarity. These are not human educator validation or evidence of learning. No new API call or ledger mutation.
-- Private evidence only: work/grounded-v2-private-review-packet.json, grounded-v2-private-outcome.json, grounded-v2-semantic-review.md and grounded-v2-language-review.md, all owner-only/ignored. Read locally before next decision; never publish responses/usage/account data.
-- Next decision prepared at evidence/grounded-content-next-decision-2026-12-12/README.md: one independently reviewed content-repair cohort, at most8calls/USD0.25 inside existingUSD30, or hold. It is not authorized; no v3 code/content/grant/calls started.
-- Product source remains reviewed299aad8; backend1918/15, focused44, tools199 and all six hosted checks passed on its records head398d137. This unit changes records only; closing docs/checkpoint CI pending.
-- Preserve untracked .claude/, all original v1/v2 evidence and all upload/scanner/parser/F3/F4/F5 restrictions. No local model or Gemini activation.
+Draft PR #64: https://github.com/EldonsLogic/sebaverse/pull/64. Reviewed/tested source `d23955660e4ce35af80544da3f3b7774a0fe0064` is pushed and remote-verified. Closing CI must be inspected on the latest head; this checkpoint changes records only.
+- Active branch: `codex/grounded-content-repair-2026-12-12`, based on `ab5dbac` (six earlier CI checks passed). No merge authority; preserve `.claude/`.
+- Founder authorized the bounded v3 content repair: eight original synthetic cases, maximum 384 output tokens, USD 0.25 inside the existing USD 30, fixed Haiku 4.5 and no retries. Old results and holds are unchanged.
+- New gross/net/component-mass cases and one-question hint policy passed independent AI preparation review after a revealing source-ID correction. This is not educator approval or measured model quality.
+- Separate v3 grant, manifest and eight request hashes are pinned; expiry is 17 December 00:00 UTC. V1/v2 are consumed and must not be rerun. No new API call, key or ledger mutation occurred.
+- Final backend: 1,928 passed/15 skipped; focused: 54 passed; tools: 199 passed. Static dependency and document/foundation checks pass. Closing hosted CI pending before operator use.
+- Dated controls: 70 existing synthetic-security rows expire today at 17:05:45 Cairo; dates/thresholds were not extended. CI on this branch fetches KEV live. Report any actual expiry failure rather than renewing silently.
+- Next inspect `evidence/grounded-v3-preparation-2026-12-15/README.md`, close actual CI, then provide the single hidden-key operator command with `--version v3 --live`. Semantic review is required after that cohort.
+- Learner remains scripted; private v1/v2 artifacts stay ignored. All upload/scanner/parser/F3/F4/F5 restrictions remain; no local model or Gemini activation.

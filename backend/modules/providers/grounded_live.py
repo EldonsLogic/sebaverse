@@ -18,10 +18,9 @@ from .transport import _decode_object
 
 
 _ROOT = Path(__file__).resolve().parents[3]
-_DIRECTORY = _ROOT / 'evals/providers/grounded_v1'
 _GRANT_SHA = 'e0fc574351dca0b87230200795770ca15e1dcc5e7cef2aa65bffb20bf108ec5a'
-_V2_DIRECTORY = _ROOT / 'evals/providers/grounded_v2'
 _V2_GRANT_SHA = 'b327ad6b7a1a369296164a886f25217e2bc49a35889bdc5b1f738ec173b50dd9'
+_V3_GRANT_SHA = '8396d0f7ebb75996b28be46590da1fffb9d1bdc2b1a90a0904eb0f0a54e5a994'
 _CASE_FILE = 'evals/providers/grounded_v1/cases.json'
 _MAX_RESPONSE = 65_536
 _CASE_TIMEOUT = 15
@@ -51,17 +50,19 @@ def _file(path, limit=262_144):
 
 
 def _grant_sha(version):
-    return {'v1': _GRANT_SHA, 'v2': _V2_GRANT_SHA}.get(version) if type(version) is str else None
+    if type(version) is not str:
+        return None
+    return {'v1': _GRANT_SHA, 'v2': _V2_GRANT_SHA, 'v3': _V3_GRANT_SHA}.get(version)
 
 
 def _prepare(pack_path, grant_path, *, version='v1'):
     expected_sha = _grant_sha(version)
     _require(expected_sha is not None)
-    directory = _DIRECTORY if version == 'v1' else _V2_DIRECTORY
+    directory = _ROOT / 'evals/providers' / f'grounded_{version}'
     grant_data = _file(directory / 'external-evaluation-grant.json' if grant_path is None else grant_path)
     _require(_digest(grant_data) == expected_sha)
     grant = _decode_object(grant_data)
-    _require(type(grant['version']) is int and grant['version'] == (1 if version == 'v1' else 2))
+    _require(type(grant['version']) is int and grant['version'] == int(version[1:]))
     manifest_name = 'manifest.json' if version == 'v1' else 'execution-manifest.json'
     manifest_data = _file(directory / manifest_name)
     _require(_digest(manifest_data) == grant['manifest_sha256'])
@@ -69,15 +70,21 @@ def _prepare(pack_path, grant_path, *, version='v1'):
     for path, digest in manifest['files'].items():
         _require(_digest(_file(_ROOT / path)) == digest)
 
-    pack_path = _ROOT / _CASE_FILE if pack_path is None else pack_path
-    _require(_digest(_file(pack_path)) == manifest['files'][_CASE_FILE])
+    case_file = 'evals/providers/grounded_v3/cases.json' if version == 'v3' else _CASE_FILE
+    pack_path = _ROOT / case_file if pack_path is None else pack_path
+    _require(_digest(_file(pack_path)) == manifest['files'][case_file])
     pack = load_pack(pack_path)
     if version == 'v1':
         bodies = _v1_bodies(pack, grant)
     else:
         _require(grant['case_timeout_seconds'] == 45 and grant['batch_timeout_seconds'] == 360
                  and grant['max_output_tokens'] == 384)
-        preview = prepare_preview(pack_path)
+        if version == 'v3':
+            from .grounded_prompt_v3 import prepare_preview as prepare_v3_preview
+
+            preview = prepare_v3_preview(pack_path)
+        else:
+            preview = prepare_preview(pack_path)
         snapshot = _json({'pack': pack, 'requests': preview['requests']}, sorted_keys=True)
         _require(_digest(snapshot) == preview['snapshot_sha256'] == grant['snapshot_sha256'])
         native = [preview['requests'][case['id']] for case in pack['cases']]
@@ -356,8 +363,8 @@ def run_evaluation(*, live=False, version='v1', pack_path=None, grant_path=None,
     expiry = _expiry(grant, now)
     if expiry is None:
         return report('failed', rows, reason='grant_expired_or_price_unreviewed')
-    case_timeout = grant['case_timeout_seconds'] if version == 'v2' else _CASE_TIMEOUT
-    batch_timeout = grant['batch_timeout_seconds'] if version == 'v2' else _BATCH_TIMEOUT
+    case_timeout = _CASE_TIMEOUT if version == 'v1' else grant['case_timeout_seconds']
+    batch_timeout = _BATCH_TIMEOUT if version == 'v1' else grant['batch_timeout_seconds']
     try:
         started = _tick(clock)
         batch_deadline = min(started + batch_timeout, started + (expiry - now).total_seconds())
