@@ -1,11 +1,9 @@
 # Current checkpoint — 15 December 2026
 
-Draft PR #64: https://github.com/EldonsLogic/sebaverse/pull/64. Reviewed/tested source `d23955660e4ce35af80544da3f3b7774a0fe0064` is pushed and remote-verified. Closing CI must be inspected on the latest head; this checkpoint changes records only.
-- Active branch: `codex/grounded-content-repair-2026-12-12`, based on `ab5dbac` (six earlier CI checks passed). No merge authority; preserve `.claude/`.
-- Founder authorized the bounded v3 content repair: eight original synthetic cases, maximum 384 output tokens, USD 0.25 inside the existing USD 30, fixed Haiku 4.5 and no retries. Old results and holds are unchanged.
-- New gross/net/component-mass cases and one-question hint policy passed independent AI preparation review after a revealing source-ID correction. This is not educator approval or measured model quality.
-- Separate v3 grant, manifest and eight request hashes are pinned; expiry is 17 December 00:00 UTC. V1/v2 are consumed and must not be rerun. No new API call, key or ledger mutation occurred.
-- Final backend: 1,928 passed/15 skipped; focused: 54 passed; tools: 199 passed. Static dependency and document/foundation checks pass. Closing hosted CI pending before operator use.
-- Dated controls: 70 existing synthetic-security rows expire today at 17:05:45 Cairo; dates/thresholds were not extended. CI on this branch fetches KEV live. Report any actual expiry failure rather than renewing silently.
-- Next inspect `evidence/grounded-v3-preparation-2026-12-15/README.md`, close actual CI, then provide the single hidden-key operator command with `--version v3 --live`. Semantic review is required after that cohort.
-- Learner remains scripted; private v1/v2 artifacts stay ignored. All upload/scanner/parser/F3/F4/F5 restrictions remain; no local model or Gemini activation.
+- Active `codex/synthetic-review-assessment-2026-12-15`, based on `49aeb58`. Founder approved the bounded fresh review and, after applicable checks pass, one fixed-v3-case Haiku 5.5 comparison. No merge authority.
+- Fresh CI run 49582553138 actually refused stale review time before PostgreSQL. Its current inventories, scans, symbols and KEV were captured; no database was started.
+- Independent assessment supports six fresh scoped dispositions. Ninety-nine old rows are retired with exact history/hashes: 92 obsolete versions, five scanner-unmatched without a fixed claim, two ended by published fixes. All 24 current matches and five fixes remain visible.
+- Proposed active records passed two independent reviews. No policy code, threshold, source binding, image pin or new exception changed. Current data and the Cyrus historical publisher-severity caveat are preserved.
+- Local checks: 199 foundation/negative tests, documents and static dependencies pass. Hosted replay on the proposed records remains pending; do not start model-comparison implementation before it passes.
+- V1/v2/v3 evaluation scopes are consumed; private blinded results/adjudication remain ignored. No extra API call or ledger mutation. Learner runtime remains scripted.
+- Next inspect `evidence/synthetic-review-assessment-2026-12-15/README.md`, verify pushed source and actual CI, then prepare the separately granted candidate under the approved eight-call/USD 0.25 within USD 30 bounds. Preserve `.claude/` and all upload/scanner/parser/F3/F4/F5 restrictions.

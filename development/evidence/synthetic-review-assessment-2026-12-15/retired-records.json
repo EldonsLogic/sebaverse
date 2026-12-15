@@ -1,0 +1,1204 @@
+{
+  "historical_review_source": {
+    "commit": "49aeb5892f11b80631fcded253d24d5760d75e96",
+    "path": "infra/security-reviewed-findings.json",
+    "sha256": "cf445bc1b23b08e6582c3d4627b588e1c14a3a01431a0e38bf23d7873ad8d034",
+    "retirement_ledger": "development/evidence/synthetic-review-assessment-2026-12-15/retired-records.json"
+  },
+  "meaning": "Inactive review records, not finding suppression, remediation or general safety claims. Exact historic rows/dates remain in cited Git commit. All raw current matches remain in scanner evidence.",
+  "records": [
+    {
+      "prior_index": 0,
+      "report": "image-cves.json",
+      "id": "CVE-2025-60876",
+      "package": "busybox",
+      "version": "1.37.0-r31",
+      "prior_review_sha256": "7935e64ffda219f202b9c7754932ee98905709222f152e67b349deb91b8dcad6",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.37.0-r32"
+      ]
+    },
+    {
+      "prior_index": 1,
+      "report": "image-cves.json",
+      "id": "CVE-2025-60876",
+      "package": "busybox-binsh",
+      "version": "1.37.0-r31",
+      "prior_review_sha256": "3acb6a157afb49fe05dd5fb6dbcc65c4f29e8d96707283a8a11631fc64c3630b",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.37.0-r32"
+      ]
+    },
+    {
+      "prior_index": 2,
+      "report": "image-cves.json",
+      "id": "CVE-2025-60876",
+      "package": "ssl_client",
+      "version": "1.37.0-r31",
+      "prior_review_sha256": "de33f485a35b55af51996b3381d33c15cf9f1371ae92ee06f368d44f3957a1a5",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.37.0-r32"
+      ]
+    },
+    {
+      "prior_index": 4,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112314",
+      "package": "libgssapi-krb5-2",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "d080b164880a219fdbd965d92b87d15ef744bbd6db42abdce371d9d364694db0",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 5,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112314",
+      "package": "libk5crypto3",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "a4c18bd2a02b129e19db22176a2e98209f7cdd638ef5b4aeb945be24133e604d",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 6,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112314",
+      "package": "libkrb5-3",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "03d03d31cebdd3362f070f2a7640d67463b8ff8c6a7727ae7b10446a85b0cb95",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 7,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112314",
+      "package": "libkrb5support0",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "1813b635c4a21fa6f4e81fa42bd7b9bb0c1b306c09dfffe9dc07ce407b0768cb",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 8,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112321",
+      "package": "libgssapi-krb5-2",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "fd2992181bfe025a468fc98b9f28e2999277c7fbf9fe09d9fc1cf8796e35815d",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 9,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112321",
+      "package": "libk5crypto3",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "faac9e75fdc8efc8bf7eb29334cbf47cc4bc164eceaf7efc08fdd4620a41cca3",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 10,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112321",
+      "package": "libkrb5-3",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "f74c4d500216e6298a013d966c753eb2ff94ce6cffdfbcb387d9afbab2f34ba4",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 11,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112321",
+      "package": "libkrb5support0",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "806a4be7b2c128d95e1622a5626d1ff1dd8c51f90704fc471290267a49650769",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 12,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112322",
+      "package": "libgssapi-krb5-2",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "c85fc67ae1b5bc528410ba974d27207e640edeef3ffdd7887eb86b9ec10787ca",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 13,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112322",
+      "package": "libk5crypto3",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "688320e2949e85c7a943a3631239c4158f1dee35874303326c2ba235815e2d12",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 14,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112322",
+      "package": "libkrb5-3",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "c38bb190afe91e0574e9646406635ffdc8f8750933d4708456e991357b416c30",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 15,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112322",
+      "package": "libkrb5support0",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "e51f3dfe9e6ff178a71b90d7ca6d4af33bdb70c693dcc752dfbf7cb7bfe3b650",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 16,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112319",
+      "package": "libgssapi-krb5-2",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "d3e121ebe2b709d5ae096d78a6d1633f3ceb52268df1734fcc3345c5af206c4f",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 17,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112319",
+      "package": "libk5crypto3",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "642b1fdae5f3df732b96351e03ba07f9c6ff546cf110a01b37258def47ed692f",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 18,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112319",
+      "package": "libkrb5-3",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "9b24115688f9f9374e7fbc8b8e2547dbaf8182e34506aa8346b0da8d17e2513f",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 19,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112319",
+      "package": "libkrb5support0",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "2e381576b1277e6047cea4c09eb4770e6728d2f4ce7e707f07a1e8579d78385c",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 20,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112320",
+      "package": "libgssapi-krb5-2",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "6b59af70801f1ce3fd4083b91316e50d863cfd77fbb5f73cc9285893c2761a43",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 21,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112320",
+      "package": "libk5crypto3",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "884bb236e6878613b410f011f3355680902b703e38dd604a8c64b5fdd7d71ed6",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 22,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112320",
+      "package": "libkrb5-3",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "5a0a084aa31b4f119034d04a6283fcf7aa096993f5f400ef3592661d8cfbe138",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 23,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112320",
+      "package": "libkrb5support0",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "8737e003c4b982697d79d20153a555264fe33ff19921d68bcc1117eea7bfd291",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 24,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112316",
+      "package": "libgssapi-krb5-2",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "6269339fde9ad5407b007ea0cff44aa8fa59ea0bc2ba10a59b95992f0ec7220e",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 25,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112316",
+      "package": "libk5crypto3",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "136baea3f3ce87727bb00cde3d84bc6e815236a36cbc731b5391f51fd2e43747",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 26,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112316",
+      "package": "libkrb5-3",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "313ea287af3871e99aceebb4f1697829420c8a1700fc8ef995bb1a8f32880a4f",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 27,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112316",
+      "package": "libkrb5support0",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "fae175528175f402e1c116d00ed9a9b3fb0fe833bd9ecea01f9928ae60855970",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 28,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112315",
+      "package": "libgssapi-krb5-2",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "b3c73ea35a3c6bf0ea3f8fac86866530f9b0cb971594423f00f46c7e6f569e67",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 29,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112315",
+      "package": "libk5crypto3",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "afc38b38722daa4399e580d8faeae87773a36ceb75627ef552d36d8c75c4e42a",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 30,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112315",
+      "package": "libkrb5-3",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "69d207ef91e6a1f62da7131e7b1b453f12724ae8fa9b1025056c4cf900e4435d",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 31,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112315",
+      "package": "libkrb5support0",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "5328138cf650852cceeda5dcfa77d567503c6c45b6e0b09989d7a3faba200f79",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 32,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-119079",
+      "package": "libgssapi-krb5-2",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "bc59ce327ca050fa8cc136f0e215a3908d4eaa198616dd1ad024f309375e7531",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 33,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-119079",
+      "package": "libk5crypto3",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "b5742fd22ba796b5e64c9bce321f16edf22b111b8597bc9935eb5e69c2d1057b",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 34,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-119079",
+      "package": "libkrb5-3",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "04e06813af27cf0fe47f49b459cc5da883db5fdc672c256df6c4770c5e69f045",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 35,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-119079",
+      "package": "libkrb5support0",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "cfcd68a8078ac29c169bb30e10f4019141a7dd47699ef9988e93d17c12921f49",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 36,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112323",
+      "package": "libgssapi-krb5-2",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "31079c0db581cd802cb30999d78f8d19fc8b786dc852693798f91e44c78b8e28",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 37,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112323",
+      "package": "libk5crypto3",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "54ef6d429f376bcf79dd3509368b55bc73d1423edeeaa4e78f4e852c10b178da",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 38,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112323",
+      "package": "libkrb5-3",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "a0a463b02eedc90586a3a35619a64fd257d3a0e40af9c1e0921d8a94d8e65a37",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 39,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112323",
+      "package": "libkrb5support0",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "c26a836829ca4fae98b79b920a11ef8e1cad129add30ab758baa1a07d5c43ba7",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 40,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112317",
+      "package": "libgssapi-krb5-2",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "6d2316e86490809a6814fb2b645691c53f6ecdbe2ff5aaaa3fbe3817f825dd74",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 41,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112317",
+      "package": "libk5crypto3",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "1dc061f71641ea3b210e3df6b6df70f5886f6832a9fd0a67c939ba2f8aeec3f6",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 42,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112317",
+      "package": "libkrb5-3",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "26637b8d5769655453e7851e02f824e653a490245e1703d447cfca32d07b669a",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 43,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112317",
+      "package": "libkrb5support0",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "f8bafaf7c79ea01c31fd6a0830a3ba81201acb884fb4d2c4b131c5d5ffb0a6a1",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 44,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112318",
+      "package": "libgssapi-krb5-2",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "3be4a81f62a484f8f361baabfc21c19af0e360cf497a19a4029598ad26a7a056",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 45,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112318",
+      "package": "libk5crypto3",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "596e1d070c3b70f3a3785adb798294bb05c26aac6a3b131fc9661c479e009130",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 46,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112318",
+      "package": "libkrb5-3",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "01cb5cf2e14bf7f4557eb2762ffab906e38c22b5c885385198afe6c042132f67",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 47,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-112318",
+      "package": "libkrb5support0",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "b4f03c6edb8b62ee0cbb300727b172d4e727b96deab61f446d7012927fe68f2a",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 48,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-107708",
+      "package": "libgssapi-krb5-2",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "ff81bb6d4234869c45bf9006b7b8a05c08d58a931d14e72b5139fb19e1cba5a6",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 49,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-107708",
+      "package": "libk5crypto3",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "c45590f75d907a8f553da41a3ab553ac73ee80fa3961f918ce0eedde8e21ff4d",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 50,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-107708",
+      "package": "libkrb5-3",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "97a59cd9d10be8bc4500dc4a1f414c3754d19c7831a328afb481ba1680d4375b",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 51,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-107708",
+      "package": "libkrb5support0",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "3cfdefe4539f40a762bd73a815c63f5fe258b538343c88f4855c1d1e19edf5a8",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 52,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-107778",
+      "package": "libgssapi-krb5-2",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "19ff65d9ebad1f7d49ebe40764aeaae113ffb1b7666dc13463e81855492cce24",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 53,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-107778",
+      "package": "libk5crypto3",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "c2b7dcbcac8a6d7113ce92a5caa39aea72886ecd57343fdcc9991749db4e4593",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 54,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-107778",
+      "package": "libkrb5-3",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "ed10a5eaeb321860a329754ef547281ec7770d86fd7486ee909db7800491059b",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 55,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-107778",
+      "package": "libkrb5support0",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "500db8f57c7495a96dd76ad9dec82ba6f32829e45396322f5b843a88a149f4ef",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 56,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-107161",
+      "package": "libsasl2-2",
+      "version": "2.1.28+dfsg1-5ubuntu3.1",
+      "prior_review_sha256": "43c74b3b6d9f27c1fcb1d315905268ef121a9b1b89dfaf61a6c4ff6c035268bf",
+      "reason": "review_ended_released_fix_no_renewal",
+      "current_inventory_versions": [
+        "2.1.28+dfsg1-5ubuntu3.1"
+      ]
+    },
+    {
+      "prior_index": 57,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-100290",
+      "package": "libc6",
+      "version": "2.39-0ubuntu8.12",
+      "prior_review_sha256": "451898f27dc59d27765c92fd7c56957bb058f943aa6859aeebcaa22a70808160",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "2.39-0ubuntu8.13"
+      ]
+    },
+    {
+      "prior_index": 58,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-115819",
+      "package": "libc6",
+      "version": "2.39-0ubuntu8.12",
+      "prior_review_sha256": "9be029274c898a5d5d736596f90c0fdf681712d5535d94520dfd14020ddc6515",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "2.39-0ubuntu8.13"
+      ]
+    },
+    {
+      "prior_index": 60,
+      "report": "system-native-cves.json",
+      "id": "CVE-2016-20013",
+      "package": "libc6",
+      "version": "2.39-0ubuntu8.12",
+      "prior_review_sha256": "f7bc7179faced1a9e8d4bba0f83fccb2e9a050fd086008e514b9079570476751",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "2.39-0ubuntu8.13"
+      ]
+    },
+    {
+      "prior_index": 61,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-95692",
+      "package": "libssl3t64",
+      "version": "3.0.13-0ubuntu3.16",
+      "prior_review_sha256": "239aa276daab51de0ec8b66a266fbc4d7c57bb5ab2a24938bad2645c6c86f3d2",
+      "reason": "scanner_unmatched_same_version_risk_not_declared_fixed",
+      "current_inventory_versions": [
+        "3.0.13-0ubuntu3.16"
+      ],
+      "historical_rationale_retained": "Version non-applicability candidate: upstream excludes OpenSSL 3.0. Confirm Ubuntu build lineage for the exact scanned binary; source-specific disposition remains separate from CMS issue CVE-2026-107496. Operational decision relies on no QUIC/AES-GCM-SIV/TLS certificate workload, not an unproven Ubuntu source-backport exemption. Controls are bound to exact source/locks and artifact; internal network, no init scripts/URLs/real data, clean service/plugin environment, explicit non-TLS non-GSS SCRAM, fixed synthetic SQL and resource/time bounds. Re-review upon scope/source/version change; this is dependency risk review, not phase/production approval."
+    },
+    {
+      "prior_index": 65,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-88822",
+      "package": "libssl3t64",
+      "version": "3.0.13-0ubuntu3.16",
+      "prior_review_sha256": "64c88fa0d0264aac177a3cc0b7ec89592f082c448e2cc2685839e9e27d45eb80",
+      "reason": "scanner_unmatched_same_version_risk_not_declared_fixed",
+      "current_inventory_versions": [
+        "3.0.13-0ubuntu3.16"
+      ],
+      "historical_rationale_retained": "Version non-applicability candidate: upstream advisory explicitly excludes OpenSSL 3.0; captured package is 3.0.13-based. Ubuntu still Needs evaluation. Verify distribution source/build lineage has not introduced QUIC support before accepting exact artifact/version only. Operational decision relies on no QUIC/AES-GCM-SIV/TLS certificate workload, not an unproven Ubuntu source-backport exemption. Controls are bound to exact source/locks and artifact; internal network, no init scripts/URLs/real data, clean service/plugin environment, explicit non-TLS non-GSS SCRAM, fixed synthetic SQL and resource/time bounds. Re-review upon scope/source/version change; this is dependency risk review, not phase/production approval."
+    },
+    {
+      "prior_index": 66,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-95691",
+      "package": "libssl3t64",
+      "version": "3.0.13-0ubuntu3.16",
+      "prior_review_sha256": "cbd6429f4bf560105069eb69a5886170f2b5188d5be0fb31ef4094a8e89c415b",
+      "reason": "scanner_unmatched_same_version_risk_not_declared_fixed",
+      "current_inventory_versions": [
+        "3.0.13-0ubuntu3.16"
+      ],
+      "historical_rationale_retained": "Version non-applicability candidate: upstream excludes OpenSSL 3.0. Confirm actual distribution build lacks the affected QUIC implementation; otherwise held. Do not describe every OpenSSL finding as false positive. Operational decision relies on no QUIC/AES-GCM-SIV/TLS certificate workload, not an unproven Ubuntu source-backport exemption. Controls are bound to exact source/locks and artifact; internal network, no init scripts/URLs/real data, clean service/plugin environment, explicit non-TLS non-GSS SCRAM, fixed synthetic SQL and resource/time bounds. Re-review upon scope/source/version change; this is dependency risk review, not phase/production approval."
+    },
+    {
+      "prior_index": 68,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-88823",
+      "package": "libssl3t64",
+      "version": "3.0.13-0ubuntu3.16",
+      "prior_review_sha256": "c46056c30253be28f43215ef60b9f16e3073fa5e3ea1421e1455814b023830e2",
+      "reason": "scanner_unmatched_same_version_risk_not_declared_fixed",
+      "current_inventory_versions": [
+        "3.0.13-0ubuntu3.16"
+      ],
+      "historical_rationale_retained": "Version non-applicability candidate: upstream excludes OpenSSL 3.0; captured 3.0.13-based package requires distribution feature/backport confirmation. Ubuntu Needs evaluation is retained; no blanket scanner suppression. Operational decision relies on no QUIC/AES-GCM-SIV/TLS certificate workload, not an unproven Ubuntu source-backport exemption. Controls are bound to exact source/locks and artifact; internal network, no init scripts/URLs/real data, clean service/plugin environment, explicit non-TLS non-GSS SCRAM, fixed synthetic SQL and resource/time bounds. Re-review upon scope/source/version change; this is dependency risk review, not phase/production approval."
+    },
+    {
+      "prior_index": 69,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-107496",
+      "package": "libssl3t64",
+      "version": "3.0.13-0ubuntu3.16",
+      "prior_review_sha256": "9825c4af77e738b56d97c998b00c3b5251d64bcaee60e376d7c89f17019b5e76",
+      "reason": "review_ended_released_fix_no_renewal",
+      "current_inventory_versions": [
+        "3.0.13-0ubuntu3.16"
+      ]
+    },
+    {
+      "prior_index": 70,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-107364",
+      "package": "libgssapi-krb5-2",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "53bac70908271ac3f57e587926e97a015d6b388c26a68a2d758c5297ed5128b3",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 71,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-107364",
+      "package": "libk5crypto3",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "fd0e307ba8438511da231b27a5c7d633927923511ee89953935aa9f484ce522e",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 72,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-107364",
+      "package": "libkrb5-3",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "9a5e96875443a0d8815101bdcbdfe42f5a879db4ae0e7b9861cb00288b417e50",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 73,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-107364",
+      "package": "libkrb5support0",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "b2eaa01515e83bd19e664c7c370750199b3683ee7d44116915dc353984f76f07",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 74,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-107884",
+      "package": "libgssapi-krb5-2",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "9811ac6f4e9dd1e37a3c49b3c2c451b138ceb2dc7ec3a369d2ffa81fa83262fa",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 75,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-107884",
+      "package": "libk5crypto3",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "d42f3192f73c4377648288013e9d46a9653bf5ae4458ed405cd7f66ca97919b8",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 76,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-107884",
+      "package": "libkrb5-3",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "ae765d8c63f12297871d7305fa7e60dce2612cf61dd3886b35a3a305ead83cde",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 77,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-107884",
+      "package": "libkrb5support0",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "df2f3c5c3cfda0a1f56c00bac3b7746410d7719d067429034dc6a090da9d09bd",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 78,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-111423",
+      "package": "libgssapi-krb5-2",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "4c4343eab4db2c8ed4093cb9143bf23588ffa3bfd2394c203007ba1c22956e2d",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 79,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-111423",
+      "package": "libk5crypto3",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "7a3dedef26f978a10a4987d1e3346c194d8f1841f39ff51d8e4eaf77c0342b7e",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 80,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-111423",
+      "package": "libkrb5-3",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "82062d15105208d755eedab0c76a7e46d721083740174bed4333ca7fd8f4906c",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 81,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-111423",
+      "package": "libkrb5support0",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "8c76b3a3e289d5b7b65c3eb52ccbc4b4baf44cd07ca9bffb2b88daf8a687fd29",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 82,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-118380",
+      "package": "libgssapi-krb5-2",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "3aec4d119f0025d6e4e44fb43cecc85b69491fd5ca6d738ac9c3efd934c8cf72",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 83,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-118380",
+      "package": "libk5crypto3",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "60c17487d1561ab41d080e81c1d4e2e92905a3c441636cc776a800305c72e083",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 84,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-118380",
+      "package": "libkrb5-3",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "2c9c286c0672b0b0a5bd036a23bc98ceaae0d7584856472a74b1ddede6cae27f",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 85,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-118380",
+      "package": "libkrb5support0",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "caae0135e7afc8f65999f3f132f22b4202452be1c798885f09cccebdff44579c",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 86,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-71199",
+      "package": "libgssapi-krb5-2",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "d76993237805ba1241b9202808af19b167ddbc84ef9da4c884004e0ce156ce8b",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 87,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-71199",
+      "package": "libk5crypto3",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "b0d21bcc4de73bb19b9e37970cd64da051c02a5c136624ba1dfbf620252a0d66",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 88,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-71199",
+      "package": "libkrb5-3",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "56fe0a0bc073e5eb3a6353d88dda7ef5f7189c04f114510013a5c58fe09754c7",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 89,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-71199",
+      "package": "libkrb5support0",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "8e86a23c3c2398b2af64dcb2d087374e805b2e949d6cc0da134dd38affb8562f",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 90,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-71200",
+      "package": "libgssapi-krb5-2",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "868aa59e43f2171140eb422e8b65b001e5c115bf6178e274f87824de2328ec96",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 91,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-71200",
+      "package": "libk5crypto3",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "c5866b5ae69d87b8d752258bba47490941033a3e87801b7da5d6b60d9a272b4d",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 92,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-71200",
+      "package": "libkrb5-3",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "d8c848b6ee5b1bdcd2f72badab4db6e5a4636e22315aee79c9caf513f05f5ea1",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 93,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-71200",
+      "package": "libkrb5support0",
+      "version": "1.20.1-6ubuntu2.10",
+      "prior_review_sha256": "f2556c51c95d39b5b6fd15ac0115d8ccc7ee8e08b25fbd204ba3e1f05747f7fa",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "1.20.1-6ubuntu2.12"
+      ]
+    },
+    {
+      "prior_index": 94,
+      "report": "image-cves.json",
+      "id": "CVE-2026-107496",
+      "package": "libcrypto3",
+      "version": "3.5.9-r0",
+      "prior_review_sha256": "d47ef4b21460e659650422e990b18120814de7967e4f8fbce28c3e9adde2b7db",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "3.5.10-r0"
+      ]
+    },
+    {
+      "prior_index": 95,
+      "report": "image-cves.json",
+      "id": "CVE-2026-107496",
+      "package": "libssl3",
+      "version": "3.5.9-r0",
+      "prior_review_sha256": "a72f19a39412926f09f2cadc9ed7731d14cacc8c33af171076f165f917b044ed",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "3.5.10-r0"
+      ]
+    },
+    {
+      "prior_index": 96,
+      "report": "image-cves.json",
+      "id": "CVE-2026-88822",
+      "package": "libcrypto3",
+      "version": "3.5.9-r0",
+      "prior_review_sha256": "0d8f6fa6891b863c8bfc645c2e6f580d1dc7fbaf6addd300a9caf2aff3e3254c",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "3.5.10-r0"
+      ]
+    },
+    {
+      "prior_index": 97,
+      "report": "image-cves.json",
+      "id": "CVE-2026-88822",
+      "package": "libssl3",
+      "version": "3.5.9-r0",
+      "prior_review_sha256": "273a3e946c1bb9fbcf54ef5af3512fbf8cb327d47ce32410f506161cb0b2d9da",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "3.5.10-r0"
+      ]
+    },
+    {
+      "prior_index": 98,
+      "report": "image-cves.json",
+      "id": "CVE-2026-88823",
+      "package": "libcrypto3",
+      "version": "3.5.9-r0",
+      "prior_review_sha256": "45b616e3c6242e2ab13f7f6fd2441d2ac7610af687b18f1fa4460ffadf8087d5",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "3.5.10-r0"
+      ]
+    },
+    {
+      "prior_index": 99,
+      "report": "image-cves.json",
+      "id": "CVE-2026-88823",
+      "package": "libssl3",
+      "version": "3.5.9-r0",
+      "prior_review_sha256": "0c1c5d9ed2d8d4d94f3b042cd7019fddff27ca90392ca4a9de23657cb7fdbc46",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "3.5.10-r0"
+      ]
+    },
+    {
+      "prior_index": 100,
+      "report": "image-cves.json",
+      "id": "CVE-2026-95691",
+      "package": "libcrypto3",
+      "version": "3.5.9-r0",
+      "prior_review_sha256": "077f8b930bfab010da0405fac8bbfaab3490d65e90a8d9c016eb0b2a434de26d",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "3.5.10-r0"
+      ]
+    },
+    {
+      "prior_index": 101,
+      "report": "image-cves.json",
+      "id": "CVE-2026-95691",
+      "package": "libssl3",
+      "version": "3.5.9-r0",
+      "prior_review_sha256": "7a0650da7e930fad79a674e77a177112980d274620b005041134492d6ae92160",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "3.5.10-r0"
+      ]
+    },
+    {
+      "prior_index": 102,
+      "report": "image-cves.json",
+      "id": "CVE-2026-95692",
+      "package": "libcrypto3",
+      "version": "3.5.9-r0",
+      "prior_review_sha256": "14db43c6f07753bdec0ff350a6a8a880ce72bb54efc1b84cef4afbaa6c7320c5",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "3.5.10-r0"
+      ]
+    },
+    {
+      "prior_index": 103,
+      "report": "image-cves.json",
+      "id": "CVE-2026-95692",
+      "package": "libssl3",
+      "version": "3.5.9-r0",
+      "prior_review_sha256": "d1aed9567fb61197f4caab899b1f4f937288d8c651b655a6f4e85c5aa8341c9e",
+      "reason": "old_version_absent_from_current_inventory_current_findings_retained",
+      "current_inventory_versions": [
+        "3.5.10-r0"
+      ]
+    },
+    {
+      "prior_index": 104,
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-129483",
+      "package": "libsasl2-2",
+      "version": "2.1.28+dfsg1-5ubuntu3.1",
+      "prior_review_sha256": "5f476578f625b1d85fdafa15af36e446dc54f36a8884063b22d56d61b78fd49c",
+      "reason": "scanner_unmatched_same_version_risk_not_declared_fixed",
+      "current_inventory_versions": [
+        "2.1.28+dfsg1-5ubuntu3.1"
+      ],
+      "historical_rationale_retained": "Ubuntu priority/Grype Medium while publisher CVSS is Critical: preserve both observations. Affected mechanism is Cyrus SRP server; this fixed synthetic workload is libpq client required SCRAM, no Cyrus SRP server/LDAP/Kerberos service or untrusted peer. Scoped applicability inference only; package not fixed. No severity exemption for this native finding; future High/Critical/unknown/KEV classification blocks."
+    }
+  ]
+}
