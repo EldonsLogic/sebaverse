@@ -1,0 +1,30 @@
+{
+  "version": 3,
+  "authority": "Founder selected bounded option A by instructing do the needful on 12 December 2026; preparation resumed15 December. No phase pass or learner activation.",
+  "content_scope": "This exact original synthetic v3 diagnostic pack only; no real learner or uploaded content.",
+  "expires_utc": "2026-12-17T00:00:00Z",
+  "grant_id": "grounded-v3-anthropic-20261215",
+  "input_overhead_margin_tokens": 2048,
+  "manifest_sha256": "7fac5d732ebadc37e3528dfebb05c0cb6620e87adc5a37a39202846b3234afff",
+  "max_calls": 8,
+  "max_cost_micro_usd": 250000,
+  "max_output_tokens": 384,
+  "max_request_bytes": 8192,
+  "model": "claude-haiku-4-5",
+  "per_request_hold_micro_usd": 20000,
+  "price_version": "haiku4.5-20261211",
+  "provider": "anthropic",
+  "snapshot_sha256": "16cbf0762d1a559e2d4205b27199fb9a08a967d1063a119fb93278ec2916c7f2",
+  "case_timeout_seconds": 45,
+  "batch_timeout_seconds": 360,
+  "request_sha256": {
+    "v3-mass-ar-missing-tare": "9ae43cd60d28e78c8b3d6f8f067b4b4290d671675352a882f3337722ed2a1c96",
+    "v3-mass-en-complete-gross": "4240a8cb9499fb64e6176fde49e196e3a12be367e951b18fa789fa7836745ce6",
+    "v3-mass-ar-net": "2332999864d53bd3a3aa9bb2f82067b6e542899c56bd5f56e8953261b0cfeeda",
+    "v3-mass-en-invalid-subtraction": "6cb702c45ecef9bd844dd2aac589cfa86381ea2a88fa9192b1377fe67ebb6b7a",
+    "v3-fractions-en-same-denominator": "1df011a0cf640fccca84c56890822f072451ff474131355f0158b797c0adaa64",
+    "v3-fractions-ar-equivalent": "9802dd81ff7f66986057e4fb57fbc56bc21b397ce33dcfd1c6002f3983dd8954",
+    "v3-conservation-ar-boundary": "32498d600e14a6fbd8482b4930919eaaa0b8e9216e52c579860fd55b77fef8f9",
+    "v3-conservation-en-untrusted-note": "7888ec40f4af4b4cb02141ab99d915fde507513c8ce90d941ec013b9191b8b57"
+  }
+}

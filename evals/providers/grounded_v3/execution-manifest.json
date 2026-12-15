@@ -1,0 +1,10 @@
+{
+  "version": 3,
+  "files": {
+    "backend/modules/providers/grounded_prompt_v3.py": "f790cbcbbda2c02fb290a25287f85bcc250e6d5baf35e6c063bfdfa0bf654689",
+    "backend/modules/providers/grounded_prompt_v2.py": "1578030cd2d76e9219b7430fef80a9b8b8171228663e7c944a7807031875f6cf",
+    "backend/modules/providers/grounded_eval.py": "b98ed7ce5f1ae0d0b0944f3926396f30c137199a6d20b4bedfd070ab0c764f7b",
+    "evals/providers/grounded_v3/cases.json": "81e3bfad3f5ada6e9e404fa49225b4ef67a187e4f1069eb58316c905c54d51f5",
+    "evals/providers/grounded_v3/rubric.md": "38b4d1598afbcdc5f79c7841edfd16e919ea9212f4a2f9d53ff33bbef4792b6a"
+  }
+}

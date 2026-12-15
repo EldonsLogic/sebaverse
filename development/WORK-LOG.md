@@ -190,3 +190,7 @@ After repair8870157 passed six hosted checks, implemented separate v2 grant/mani
 ## 12 December — offline semantic review checkpoint
 
 Operator cohort allowance consumed; root verified saved receipt bindings/native accounting with read-only APIs. Two independent AI reviewers and root assessed actual meaning against sources/rubric privately. All operational/response/review evidence remains owner-only under ignored work/. No new API or ledger mutation, source change, educator approval or learning pass. Prepared the bounded next content decision; preserve original outcomes and all holds. Prior398d137 closingCI was6/6success.
+
+## 15 December — v3 content repair prepared
+
+Resumed authorized option A after a usage-limit interruption. Four Arabic/four English original gross/net/component-mass and one-cue diagnostics, shared structured schema and separate pinned grant. Independent review caught an adversarial-label leak in a source ID; neutralized it, added a failing-on-reversion regression and regenerated all pins. Final AI preparation review ACCEPT; focused 54, backend 1,928/15, tools 199 and docs/static checks pass. No live call. Dated controls checked; 70 scoped reviews expire today at 17:05:45 Cairo, unchanged. Actual closing CI pending.
