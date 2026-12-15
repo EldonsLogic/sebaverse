@@ -198,3 +198,7 @@ Resumed authorized option A after a usage-limit interruption. Four Arabic/four E
 ## 15 December — blinded offline review and dated hold
 
 Root verified saved v3 bindings/native accounting offline. Two fresh efficient-model agents reviewed anonymous shuffled packets with source/citation remapping and no provider/version/prior-result/price metadata; private adjudication saved. No new API or ledger write, no source/score rewrite, educator approval or learning claim. Dated audit confirmed70review rows expired; no extension. Prepared separate bounded current-evidence assessment and frozen-case current-model comparison options. Prior `cd8be10` had six passes before expiry; actual newCI remains to be observed.
+
+## 15 December — fresh synthetic evidence assessment
+
+Authorized assessment used actual failed run 49582553138 and independently reconciled all 105 old reviews. Proposed six current scoped dispositions and 99 retirements preserve exact history, all 24 raw findings, five fixes and the Cyrus publisher-severity caveat. Two independent reviewers accepted; 199 foundation/negative tests and docs/static checks pass. No policy, threshold, binding, runtime or provider change. Fresh hosted replay remains mandatory before the separately authorized fixed-case model comparison.
