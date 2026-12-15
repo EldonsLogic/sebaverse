@@ -1,5 +1,6 @@
 # Active handoff — 15 December 2026
 
+Draft PR #64: https://github.com/EldonsLogic/sebaverse/pull/64. Reviewed/tested source `d23955660e4ce35af80544da3f3b7774a0fe0064` is pushed and remote-verified. Closing CI must be inspected on the latest head; this checkpoint changes records only.
 Resume `codex/grounded-content-repair-2026-12-12` from review checkpoint `ab5dbac`, whose six ordinary checks passed. No merge authorization; preserve `.claude/` and all private receipts. Founder selected bounded option A by “do the needful” after the reviewed content-repair decision; today's continuation preserves that scope.
 
 V3 preparation is complete: four Egyptian Arabic/four English original cases, six hints/two refusals, explicit gross/net/tare assumptions and one unresolved cue per hint. Root added the generic policy, exact manifest/grant and integration records. api_smoke_tests authored cases/rubric, operator_eval_budget extended only the fixed runner/CLI selector, operator_smoke_review authored independent tests and reviewed content/code. Two initial turns hit usage limits; they were not final acceptance. Resumed integrated review returned ACCEPT after a revealing handout source-ID label was removed and a meaningful regression added. AI review does not constitute educator validation.

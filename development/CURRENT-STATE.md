@@ -1,5 +1,6 @@
 # Current checkpoint — 15 December 2026
 
+Draft PR #64: https://github.com/EldonsLogic/sebaverse/pull/64. Reviewed/tested source `d23955660e4ce35af80544da3f3b7774a0fe0064` is pushed and remote-verified. Closing CI must be inspected on the latest head; this checkpoint changes records only.
 - Active branch: `codex/grounded-content-repair-2026-12-12`, based on `ab5dbac` (six earlier CI checks passed). No merge authority; preserve `.claude/`.
 - Founder authorized the bounded v3 content repair: eight original synthetic cases, maximum 384 output tokens, USD 0.25 inside the existing USD 30, fixed Haiku 4.5 and no retries. Old results and holds are unchanged.
 - New gross/net/component-mass cases and one-question hint policy passed independent AI preparation review after a revealing source-ID correction. This is not educator approval or measured model quality.
