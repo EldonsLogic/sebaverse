@@ -213,3 +213,6 @@ Candidate sourcefe5c969 has four hosted passes and two native pre-use failures o
 
 ## Exact package assessment checkpoint — 16 December
 Downloaded the exact Alpine krb5-libs 1.22.4-r0 APK as data and verified its pinned-key RSA signature and metadata. Evidence: development/evidence/krb5-repair-assessment-2026-12-16/. No recipe change, build, package execution or model dispatch. Next: exact existing-image dependency/ABI and notice comparison, independent review, bounded replacement and full CI. Preserve all current holds.
+
+## Exact repair preparation — 16 December
+Prepared the seventh pinned APK and bound recipe/manifest, with prior artifact receipt explicitly historical. Signed architecture guard plus synthetic negative cases added. Tools 204 and focused PostgreSQL 28 passed; document/economics/foundation and whitespace checks passed. Independent preparation accepted; ELF data comparison shows matching dynamic libraries/exports and checked provider imports, not PostgreSQL runtime proof. Next push reviewed preparation, follow complete CI and record actual scan/database/browser/cleanup outcomes before V4. No threshold/date/review-condition changes or model call. Evidence: development/evidence/krb5-repair-assessment-2026-12-16/.

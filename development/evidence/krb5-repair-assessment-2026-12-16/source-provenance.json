@@ -8,5 +8,12 @@
     "CVE-2026-137717",
     "CVE-2026-144714",
     "CVE-2026-144713"
-  ]
+  ],
+  "build_patch": {
+    "path": "main/krb5/autoconf-2.73.patch",
+    "sha512": "9ace8b2fba6d33d2ff5a3d8ddc6548c7683046642832b32777688b5caddf003631108dd97641d6bcd0af2845d3825f293a90a15287a5e86a92e29227c4561839",
+    "matches_recipe": true,
+    "scope": "upstream build configuration version extraction, not shared-library payload; inspected as data only",
+    "upstream_commit": "b7290e0cab5b7e39cd4aa7c098beb18a886d4a1d"
+  }
 }

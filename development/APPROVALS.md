@@ -177,3 +177,6 @@ Founder selected “Authorize the bounded fresh review” for the105-row current
 
 ## 16 December — advisor substitution for this checkpoint
 Founder selected “Use the available reviewer this time” after being told Claude CLI was signed out for the newly required Opus checkpoint. This permits the available independent read-only advisor for the current fixed-case comparison, not an API-key collection or additional generation budget. Existing comparison/hold/phase limits remain.
+
+## 16 December — exact maintained Kerberos repair continuation
+After the prepared exact krb5-libs 1.22.4-r0 replacement assessment and checkpoint, founder instructed “continue”. Proceed with the bounded same-parent/same-method replacement and unchanged full checks on the existing feature branch. Preserve the preceding six package pins, all vulnerability thresholds and scoped review conditions. No isolated model-comparison exception, merge, new dependency, different tool route or security waiver is inferred. The original AUTH-033 identifies the base method; this continuation is the authority for the one added repair APK.

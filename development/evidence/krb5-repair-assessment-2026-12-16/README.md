@@ -19,3 +19,15 @@ Checkpoint document, economics and foundation checks passed; these do not clear 
 ## Independent notice assessment
 
 The reviewer inspected the exact source NOTICE and GSSAPI LICENSE. They permit commercial use and binary redistribution subject to retaining applicable copyright notices, conditions and disclaimers. Both unmodified texts are preserved under notices/ and must accompany a distributed OCI archive. Documentation-only CC BY-SA content is outside this APK payload. This is a recorded engineering rights assessment, not legal advice or clearance of export controls. The Alpine build-only autoconf patch terms and actual ELF closure remain to check before adoption. Existing Ubuntu/parser notice assets are separate and unchanged.
+
+## Current preparation status (supersedes the initial assessment-only status)
+
+The founder continuation advances the prepared exact repair. The active recipe now includes seven pinned APKs; only krb5-libs is added to replace its installed prior version. The same parent and all six existing package pins remain unchanged. Proposal/runtime-source hashes bind the changed recipe and manifest; previous build receipt/digest are explicitly historical. No new artifact has yet been built.
+
+The checksum-pinned Alpine patch was read as data and changes only Autoconf compatibility and version extraction. It contains upstream contribution provenance; upstream release notices are preserved. No source build or patch execution occurs in this repair. The APK verifier now optionally checks the signed architecture; five synthetic cases include wrong, absent and duplicate architecture refusal and legacy compatibility. Focused PostgreSQL test discovery passed 28 tests. Independent preparation review accepted the recipe/bindings without gate changes; ELF review and fresh artifact-bound CI are still required. No existing security-review dates or conditions were changed.
+
+## Data-only ELF result
+
+All 14 prior Kerberos ELF objects were recovered by exact per-path SHA-256 against the current image SBOM. Candidate SONAMEs, DT_NEEDED and 1,600 dynamic exports match the prior objects under the checked binding/type/visibility/data-size/version metadata. All six external providers were recovered by exact current-file hashes; checked versioned strong imports resolve. No PostgreSQL reverse consumer was recovered, so application compatibility and runtime behavior remain unverified until CI. The saved analysis script uses retained ignored artifacts and its historical parser path; both analysis sources are preserved here for inspection, not installed as production tools. See elf-assessment.json for exact identities and limitations.
+
+Final local checks before CI: all 204 tools tests passed; focused PostgreSQL discovery passed 28; document/economics/foundation checks and whitespace validation passed. The tools suite emits an expected refusal fixture about an npm metadata timeout while exiting successfully. No actual rebuilt image test has run locally.
