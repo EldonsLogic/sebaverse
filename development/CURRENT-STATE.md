@@ -1,9 +1,9 @@
-# Current checkpoint — 15 December 2026
+# Current checkpoint — 16 December 2026
 
-- Active `codex/synthetic-review-assessment-2026-12-15`, based on `49aeb58`. Founder approved the bounded fresh review and, after applicable checks pass, one fixed-v3-case Haiku 5.5 comparison. No merge authority.
-- Fresh CI run 49582553138 actually refused stale review time before PostgreSQL. Its current inventories, scans, symbols and KEV were captured; no database was started.
-- Independent assessment supports six fresh scoped dispositions. Ninety-nine old rows are retired with exact history/hashes: 92 obsolete versions, five scanner-unmatched without a fixed claim, two ended by published fixes. All 24 current matches and five fixes remain visible.
-- Proposed active records passed two independent reviews. No policy code, threshold, source binding, image pin or new exception changed. Current data and the Cyrus historical publisher-severity caveat are preserved.
-- Local checks: 199 foundation/negative tests, documents and static dependencies pass. Hosted replay on the proposed records remains pending; do not start model-comparison implementation before it passes.
-- V1/v2/v3 evaluation scopes are consumed; private blinded results/adjudication remain ignored. No extra API call or ledger mutation. Learner runtime remains scripted.
-- Next inspect `evidence/synthetic-review-assessment-2026-12-15/README.md`, verify pushed source and actual CI, then prepare the separately granted candidate under the approved eight-call/USD 0.25 within USD 30 bounds. Preserve `.claude/` and all upload/scanner/parser/F3/F4/F5 restrictions.
+- Active `codex/haiku55-comparison-2026-12-15`, based on `4991710` (six prerequisite security/DB/browser checks passed). No merge authority; preserve `.claude/`.
+- Approved fixed-v3 Haiku 5.5 preparation is complete: exact teaching cases/policy/rubric retained; separate native price/profile and explicit disabled thinking, medium effort and global routing. No candidate call has run.
+- V4 grant pins eight requests, 384 output tokens and USD 0.25 inside the existing USD 30; old holds/results unchanged. Expiry17December00:00UTC, reviewed tariff18December00:00UTC.
+- Final backend1,948 passed/15 skipped; candidate20 and foundation199 passed. Documents/static checks pass. Independent source review accepted after malformed-content fix. Actual closing CI pending before operator invocation.
+- Founder explicitly allowed the available read-only reviewer for this checkpoint after Claude CLI was signed out. Source ownership, regression evidence and tested hashes are in `evidence/haiku55-comparison-2026-12-16/`.
+- Next verify pushed head and actual CI, then provide `tools/eval_grounded_tutor_live.py --version v4 --live` once, hidden key only. After responses, use blinded review; do not repeat consumed scopes.
+- Vault status/decision/log notes updated. Private earlier outcomes stay ignored; learner remains scripted; all upload/scanner/parser/F3/F4/F5 restrictions remain.

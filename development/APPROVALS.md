@@ -174,3 +174,6 @@ Founder instructed “do the needful” after the concrete next content-repair q
 
 ## 15 December — fresh synthetic review and fixed-case candidate authorized
 Founder selected “Authorize the bounded fresh review” for the105-row current-evidence assessment and independently justified dispositions (no automatic date extensions, exceptions or relaxed checks). Founder also selected “Authorize the bounded model comparison”: unchanged frozen v3 cases/policy/rubric, one Haiku5.5 cohort, maximum8calls/USD0.25 inside existingUSD30, old holds/results preserved. Prepare/review explicit native thinking/usage/tariff settings, tests and a separate grant; no live command before all applicable checks pass. Both scopes follow development/evidence/grounded-next-decisions-2026-12-15/README.md. No merge or production authority.
+
+## 16 December — advisor substitution for this checkpoint
+Founder selected “Use the available reviewer this time” after being told Claude CLI was signed out for the newly required Opus checkpoint. This permits the available independent read-only advisor for the current fixed-case comparison, not an API-key collection or additional generation budget. Existing comparison/hold/phase limits remain.

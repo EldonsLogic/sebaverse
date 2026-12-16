@@ -202,3 +202,7 @@ Root verified saved v3 bindings/native accounting offline. Two fresh efficient-m
 ## 15 December — fresh synthetic evidence assessment
 
 Authorized assessment used actual failed run 49582553138 and independently reconciled all 105 old reviews. Proposed six current scoped dispositions and 99 retirements preserve exact history, all 24 raw findings, five fixes and the Cyrus publisher-severity caveat. Two independent reviewers accepted; 199 foundation/negative tests and docs/static checks pass. No policy, threshold, binding, runtime or provider change. Fresh hosted replay remains mandatory before the separately authorized fixed-case model comparison.
+
+## 16 December — fixed-case current-model comparison prepared
+
+Implemented exact v3-content Haiku5.5 requests with explicit configuration, separate native pricing/grant and preserved old scopes. Available read-only advisor substitution approved; malformed-content settlement edge case fixed with regressions. Independent candidate20 tests, fullbackend1,948/15 and foundation199 pass. No live candidate request. Source hashes/handover saved; actual closingCI pending. Vault status/decisions/log updated.

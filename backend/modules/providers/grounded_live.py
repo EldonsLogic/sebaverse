@@ -20,6 +20,7 @@ from .transport import _decode_object
 _ROOT = Path(__file__).resolve().parents[3]
 _GRANT_SHA = 'e0fc574351dca0b87230200795770ca15e1dcc5e7cef2aa65bffb20bf108ec5a'
 _V2_GRANT_SHA = 'b327ad6b7a1a369296164a886f25217e2bc49a35889bdc5b1f738ec173b50dd9'
+_V4_GRANT_SHA = 'b93dee5720c90c4932ade65ff16946943a9662421cf0e07067a9ab87f6ff2aa2'
 _V3_GRANT_SHA = '8396d0f7ebb75996b28be46590da1fffb9d1bdc2b1a90a0904eb0f0a54e5a994'
 _CASE_FILE = 'evals/providers/grounded_v1/cases.json'
 _MAX_RESPONSE = 65_536
@@ -49,10 +50,28 @@ def _file(path, limit=262_144):
     return data
 
 
+def _model(version):
+    return 'claude-haiku-5-5' if version == 'v4' else MODEL
+
+
+def _price_version(version):
+    if version == 'v4':
+        from .haiku55_usage import PRICE_VERSION as candidate_price
+        return candidate_price
+    return PRICE_VERSION
+
+
+def _native_receipt(payload, request_id, grant):
+    if grant['model'] == 'claude-haiku-5-5':
+        from .haiku55_usage import _usage as candidate_usage
+        return candidate_usage(payload, request_id)
+    return _usage(payload, request_id)
+
+
 def _grant_sha(version):
     if type(version) is not str:
         return None
-    return {'v1': _GRANT_SHA, 'v2': _V2_GRANT_SHA, 'v3': _V3_GRANT_SHA}.get(version)
+    return {'v1': _GRANT_SHA, 'v2': _V2_GRANT_SHA, 'v3': _V3_GRANT_SHA, 'v4': _V4_GRANT_SHA}.get(version)
 
 
 def _prepare(pack_path, grant_path, *, version='v1'):
@@ -70,7 +89,7 @@ def _prepare(pack_path, grant_path, *, version='v1'):
     for path, digest in manifest['files'].items():
         _require(_digest(_file(_ROOT / path)) == digest)
 
-    case_file = 'evals/providers/grounded_v3/cases.json' if version == 'v3' else _CASE_FILE
+    case_file = 'evals/providers/grounded_v3/cases.json' if version in {'v3', 'v4'} else _CASE_FILE
     pack_path = _ROOT / case_file if pack_path is None else pack_path
     _require(_digest(_file(pack_path)) == manifest['files'][case_file])
     pack = load_pack(pack_path)
@@ -79,7 +98,10 @@ def _prepare(pack_path, grant_path, *, version='v1'):
     else:
         _require(grant['case_timeout_seconds'] == 45 and grant['batch_timeout_seconds'] == 360
                  and grant['max_output_tokens'] == 384)
-        if version == 'v3':
+        if version == 'v4':
+            from .grounded_haiku55 import prepare_preview as prepare_v4_preview
+            preview = prepare_v4_preview(pack_path)
+        elif version == 'v3':
             from .grounded_prompt_v3 import prepare_preview as prepare_v3_preview
 
             preview = prepare_v3_preview(pack_path)
@@ -94,8 +116,8 @@ def _prepare(pack_path, grant_path, *, version='v1'):
         _require({
             case['id']: _digest(body) for case, body in zip(pack['cases'], bodies, strict=True)
         } == grant['request_sha256'])
-    _require(grant['provider'] == 'anthropic' and grant['model'] == MODEL
-             and grant['price_version'] == PRICE_VERSION and len(bodies) == grant['max_calls'] == 8)
+    _require(grant['provider'] == 'anthropic' and grant['model'] == _model(version)
+             and grant['price_version'] == _price_version(version) and len(bodies) == grant['max_calls'] == 8)
     for body in bodies:
         # Conservative planning estimate, not measured tokenization or a vendor guarantee.
         input_estimate = len(body) + grant['input_overhead_margin_tokens']
@@ -131,7 +153,7 @@ def _report(status, rows=(), *, scope=None, version='v1', **extra):
     unavailable_amount = None if attempted else 0
     return {
         'status': status, 'cases': list(rows), 'semantic_review': 'required',
-        'provider': 'anthropic', 'requested_model': MODEL, 'price_version': PRICE_VERSION,
+        'provider': 'anthropic', 'requested_model': _model(version), 'price_version': _price_version(version),
         'evaluation_grant_sha256': _grant_sha(version),
         'total': len(rows), 'attempted': attempted,
         'mechanical_passed': passed, 'mechanical_failed': failed,
@@ -232,6 +254,14 @@ def _scored(case, payload, usage, cost, body, grant):
             'input_tokens', 'output_tokens', 'cache_read_tokens', 'cache_write_tokens',
         )},
     }
+    if grant['model'] == 'claude-haiku-5-5':
+        details = payload.get('usage', {}).get('output_tokens_details') or {}
+        thinking = details.get('thinking_tokens', 0) > 0 or (
+            type(content) is list and any(type(b) is dict and b.get('type') in
+                                         ('thinking', 'redacted_thinking') for b in content))
+        if thinking:
+            row.update(status='operational_failed', mechanical_checks_passed=None,
+                       reason='unexpected_thinking')
     if over_tokens:
         row['reason'] = 'token_bound_exceeded'
     return row
@@ -288,7 +318,7 @@ def _call_case(case, body, grant, ledger, factory, secret, clock, index, batch_d
         reason = 'private_receipt_unverified'
         _capture(ledger, _receipt_binding(grant, reservation, case, body), payload, request_id, secret)
         reason = 'usage_unverified'
-        usage, cost = _usage(payload, request_id)
+        usage, cost = _native_receipt(payload, request_id, grant)
         reason = 'settlement_unverified'
         ledger.settle(reservation, cost, usage)
         settled = True
@@ -331,9 +361,13 @@ def _call_case(case, body, grant, ledger, factory, secret, clock, index, batch_d
     return row, reason
 
 
-def _expiry(grant, now):
-    expires = min(datetime.fromisoformat(grant['expires_utc'].replace('Z', '+00:00')), PRICE_UNTIL)
-    return expires if price_review_current(now) and now < expires else None
+def _expiry(grant, now, version='v1'):
+    if version == 'v4':
+        from .haiku55_usage import PRICE_UNTIL as until, price_review_current as current
+    else:
+        until, current = PRICE_UNTIL, price_review_current
+    expires = min(datetime.fromisoformat(grant['expires_utc'].replace('Z', '+00:00')), until)
+    return expires if current(now) and now < expires else None
 
 
 def preflight_evaluation(*, now=None, version='v1'):
@@ -343,7 +377,7 @@ def preflight_evaluation(*, now=None, version='v1'):
     except Exception:
         return {'status': 'failed', 'reason': 'grant_unverified'}
     now = datetime.now(timezone.utc) if now is None else now
-    if _expiry(grant, now) is None:
+    if _expiry(grant, now, version) is None:
         return {'status': 'failed', 'reason': 'grant_expired_or_price_unreviewed'}
     return {'status': 'ready'}
 
@@ -360,7 +394,7 @@ def run_evaluation(*, live=False, version='v1', pack_path=None, grant_path=None,
     if live is not True:
         return report('dry_run', rows)
     now = datetime.now(timezone.utc) if now is None else now
-    expiry = _expiry(grant, now)
+    expiry = _expiry(grant, now, version)
     if expiry is None:
         return report('failed', rows, reason='grant_expired_or_price_unreviewed')
     case_timeout = _CASE_TIMEOUT if version == 'v1' else grant['case_timeout_seconds']
@@ -378,7 +412,7 @@ def run_evaluation(*, live=False, version='v1', pack_path=None, grant_path=None,
                 return connection_factory(host, timeout)
             options['connection_type'] = connect
         factory = make_authenticated_factory(
-            'anthropic', MODEL, enabled=True, environ={'ANTHROPIC_API_KEY': key}, **options,
+            'anthropic', grant['model'], enabled=True, environ={'ANTHROPIC_API_KEY': key}, **options,
         )
     except (Exception, KeyboardInterrupt):
         return report('failed', rows, reason='credential_unavailable')
@@ -435,7 +469,7 @@ def replay_evaluation(*, version='v1', pack_path=None, grant_path=None, ledger=N
                     'response', 'request_id',
                 } and all(record[key] == value for key, value in binding.items()))
                 _require(type(record['response']) is dict)
-                usage, cost = _usage(record['response'], record['request_id'])
+                usage, cost = _native_receipt(record['response'], record['request_id'], grant)
                 if entry['status'] == 'settled':
                     _require(entry['usage'] == usage and entry['cost'] == cost)
                 row = _scored(case, record['response'], usage, cost, body, grant)

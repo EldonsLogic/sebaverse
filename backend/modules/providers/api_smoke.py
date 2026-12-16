@@ -41,9 +41,9 @@ def _default_ledger():
     return EvaluationLedger(parent / 'provider-evaluation')
 
 
-def _usage(payload, http_request_id=None):
-    if (payload.get('type') != 'message' or payload.get('role') != 'assistant'
-            or payload.get('model') not in MODELS
+def _native_usage(payload, http_request_id, *, models, price_version, geographies):
+    if (type(payload) is not dict or payload.get('type') != 'message' or payload.get('role') != 'assistant'
+            or type(payload.get('model')) is not str or payload['model'] not in models
             or type(payload.get('id')) is not str or not _ID.fullmatch(payload['id'])):
         raise ValueError('Unverified provider response')
     raw = payload.get('usage')
@@ -54,7 +54,7 @@ def _usage(payload, http_request_id=None):
                'service_tier', 'inference_geo', 'speed', 'output_tokens_details'}
     if any(field not in allowed for field in raw):
         raise ValueError('Unknown usage dimension')
-    result = {'model': payload['model'], 'message_id': payload['id'], 'price_version': PRICE_VERSION}
+    result = {'model': payload['model'], 'message_id': payload['id'], 'price_version': price_version}
     if http_request_id is not None:
         if type(http_request_id) is not str or not _ID.fullmatch(http_request_id):
             raise ValueError('Unverified HTTP request ID')
@@ -78,7 +78,7 @@ def _usage(payload, http_request_id=None):
     for tier in (payload.get('service_tier'), raw.get('service_tier')):
         if tier not in (None, 'standard'):
             raise ValueError('Unsupported service tier')
-    if any(geo not in (None, 'global', 'not_available') for geo in (payload.get('inference_geo'), raw.get('inference_geo'))):
+    if any(geo not in geographies for geo in (payload.get('inference_geo'), raw.get('inference_geo'))):
         raise ValueError('Unsupported geographic pricing')
     if raw.get('speed') not in (None, 'standard'):
         raise ValueError('Unsupported speed pricing')
@@ -101,9 +101,21 @@ def _usage(payload, http_request_id=None):
         five = cache.get('ephemeral_5m_input_tokens', 0)
         if type(five) is not int or five != result['cache_write_tokens']:
             raise ValueError('Unsupported cache pricing')
-    weighted = (result['input_tokens'] * 1_000_000 + result['output_tokens'] * 5_000_000
-                + result['cache_read_tokens'] * 100_000 + result['cache_write_tokens'] * 1_250_000)
-    return result, (weighted + 999_999) // 1_000_000
+    return result
+
+
+def _price_usage(usage, *, input_rate, output_rate, cache_read_rate, cache_write_rate):
+    """Return the rounded-up micro-USD charge using rates per million tokens."""
+    weighted = (usage['input_tokens'] * input_rate + usage['output_tokens'] * output_rate
+                + usage['cache_read_tokens'] * cache_read_rate + usage['cache_write_tokens'] * cache_write_rate)
+    return (weighted + 999_999) // 1_000_000
+
+
+def _usage(payload, http_request_id=None):
+    result = _native_usage(payload, http_request_id, models=MODELS, price_version=PRICE_VERSION,
+                           geographies=(None, 'global', 'not_available'))
+    return result, _price_usage(result, input_rate=1_000_000, output_rate=5_000_000,
+                                cache_read_rate=100_000, cache_write_rate=1_250_000)
 
 
 def price_review_current(now=None):
