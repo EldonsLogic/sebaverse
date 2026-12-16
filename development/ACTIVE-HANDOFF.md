@@ -16,3 +16,6 @@ Vault notes are current under SecondBrain/01-Projects/Sebaverse. Keep `.claude/`
 
 ## Actual closing CI failure — 16 December
 Both skeleton runs49803339409/49803452323 failed image pre-use on three new High krb5-libs1.22.3-r0 findings with1.22.4-r0 reported fixed. Other four checks passed. Database/browser did not run. V4 source/tests remain accepted locally; no live candidate call. Two separate proposed choices are in development/evidence/haiku55-ci-scope-decision-2026-12-16.md: an explicitly isolated no-DB operator evaluation exception, and one exact maintained-package repair assessment. Do not silently lower gates, run an image or add the APK.
+
+## Exact package assessment checkpoint — 16 December
+Downloaded the exact Alpine krb5-libs 1.22.4-r0 APK as data and verified its pinned-key RSA signature and metadata. Evidence: development/evidence/krb5-repair-assessment-2026-12-16/. No recipe change, build, package execution or model dispatch. Next: exact existing-image dependency/ABI and notice comparison, independent review, bounded replacement and full CI. Preserve all current holds.

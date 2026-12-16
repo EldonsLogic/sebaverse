@@ -210,3 +210,6 @@ Implemented exact v3-content Haiku5.5 requests with explicit configuration, sepa
 ## 16 December — full CI database-image hold
 
 Candidate sourcefe5c969 has four hosted passes and two native pre-use failures on three new High krb5-libs findings; PostgreSQL/browser skipped. Static CLI/provider import inspection supports a proposed isolated synthetic-operator scope, while the image remains blocked. Official package metadata confirms the reported fixed1.22.4-r0 version; artifact rights/signature/dependency checks remain pending. Two separate scoped choices prepared; no candidate dispatch or package change.
+
+## Exact package assessment checkpoint — 16 December
+Downloaded the exact Alpine krb5-libs 1.22.4-r0 APK as data and verified its pinned-key RSA signature and metadata. Evidence: development/evidence/krb5-repair-assessment-2026-12-16/. No recipe change, build, package execution or model dispatch. Next: exact existing-image dependency/ABI and notice comparison, independent review, bounded replacement and full CI. Preserve all current holds.

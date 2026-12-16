@@ -12,3 +12,6 @@ Keep actual prior response/usage/account data private under ignored work/. Maint
 
 ## CI scope decisions pending
 Actual full CI onfe5c969: four passed, two failed before PostgreSQL on three new High krb5-libs1.22.3-r0 findings (fixed1.22.4-r0 reported). Read development/evidence/haiku55-ci-scope-decision-2026-12-16.md. Do not dispatch V4 until founder either authorizes the isolated no-DB operator exception or fullCI is repaired. The exact-package repair assessment is a separate choice; no APK fetch/build/installation has started. No thresholds or review dates changed.
+
+## Exact package assessment checkpoint — 16 December
+Downloaded the exact Alpine krb5-libs 1.22.4-r0 APK as data and verified its pinned-key RSA signature and metadata. Evidence: development/evidence/krb5-repair-assessment-2026-12-16/. No recipe change, build, package execution or model dispatch. Next: exact existing-image dependency/ABI and notice comparison, independent review, bounded replacement and full CI. Preserve all current holds.
