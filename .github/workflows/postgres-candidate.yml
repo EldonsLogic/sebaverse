@@ -92,6 +92,7 @@ jobs:
           path: |
             work/f2-security/*.json
             work/f2-security/*.tar
+            development/evidence/krb5-repair-assessment-2026-12-16/notices/
             work/f2-security/postgres-entrypoint-source.txt
             work/f2-security/candidate-archives/*/copyright
             work/f2-security/native-root/

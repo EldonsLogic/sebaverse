@@ -31,3 +31,15 @@ The checksum-pinned Alpine patch was read as data and changes only Autoconf comp
 All 14 prior Kerberos ELF objects were recovered by exact per-path SHA-256 against the current image SBOM. Candidate SONAMEs, DT_NEEDED and 1,600 dynamic exports match the prior objects under the checked binding/type/visibility/data-size/version metadata. All six external providers were recovered by exact current-file hashes; checked versioned strong imports resolve. No PostgreSQL reverse consumer was recovered, so application compatibility and runtime behavior remain unverified until CI. The saved analysis script uses retained ignored artifacts and its historical parser path; both analysis sources are preserved here for inspection, not installed as production tools. See elf-assessment.json for exact identities and limitations.
 
 Final local checks before CI: all 204 tools tests passed; focused PostgreSQL discovery passed 28; document/economics/foundation checks and whitespace validation passed. The tools suite emits an expected refusal fixture about an npm metadata timeout while exiting successfully. No actual rebuilt image test has run locally.
+
+## Initial actual CI result and packaging correction
+
+Commit b613a5c static remediation run 49833945737 succeeded: its new image has 46 packages and three Medium matches, with the three former High Kerberos findings absent. This workflow records static findings; its success does not authorize database use. Skeleton run 49833945766 separately passed the native/image pre-use gate and entered actual PostgreSQL smoke testing. Final outcomes are pending.
+
+The initial static workflow archive upload omitted the exact-release notices despite their presence in the same source checkout. The artifact packaging is corrected to bundle the preserved notice folder alongside the OCI archive in the same upload. Triggers, permissions, retention, checks and image contents remain unchanged. The initial artifact omission is recorded rather than claiming the notices accompanied it.
+
+The actual old/new Syft APK inventory comparison has 45 APK packages on both sides, no additions/removals, and exactly one version change: krb5-libs 1.22.3-r0 → 1.22.4-r0. The full catalog total is 46 because it includes another component type. Raw static Grype has exactly three Medium CVE-2025-60876 matches on busybox, busybox-binsh and ssl_client, and no Kerberos or High matches. An independent read-only review accepted this conclusion and the notice-packaging delta; actual bundled artifact contents remain to verify.
+
+## Complete checks on repair source
+
+All seven runs on b613a5c succeeded: push/PR foundation (49833945687/49833966676), dependencies (49833945721/49833966530), skeleton (49833945766/49833966777), and static remediation (49833945737). Skeleton completed actual native/image pre-use, PostgreSQL migration/readiness/teardown, browser and final regressions. The final notice-upload-only delta will receive its own CI; no runtime source changes follow b613a5c. No phase or real-data clearance is inferred.

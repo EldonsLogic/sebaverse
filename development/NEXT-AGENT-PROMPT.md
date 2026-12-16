@@ -18,3 +18,6 @@ Downloaded the exact Alpine krb5-libs 1.22.4-r0 APK as data and verified its pin
 
 ## Exact repair preparation — 16 December
 Prepared the seventh pinned APK and bound recipe/manifest, with prior artifact receipt explicitly historical. Signed architecture guard plus synthetic negative cases added. Tools 204 and focused PostgreSQL 28 passed; document/economics/foundation and whitespace checks passed. Independent preparation accepted; ELF data comparison shows matching dynamic libraries/exports and checked provider imports, not PostgreSQL runtime proof. Next push reviewed preparation, follow complete CI and record actual scan/database/browser/cleanup outcomes before V4. No threshold/date/review-condition changes or model call. Evidence: development/evidence/krb5-repair-assessment-2026-12-16/.
+
+## Repair source accepted by actual checks — 16 December
+All seven CI runs on b613a5c passed, including actual native/image pre-use, PostgreSQL and browser/teardown. Static scan has three Medium BusyBox findings and zero High; actual APK inventory changes only krb5-libs. Final change only bundles exact release notices in the existing static OCI artifact; follow that head CI and verify archive entries. Model comparison still unused; its existing grant expires 17 December 00:00 UTC.
