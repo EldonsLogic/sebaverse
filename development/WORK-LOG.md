@@ -206,3 +206,7 @@ Authorized assessment used actual failed run 49582553138 and independently recon
 ## 16 December — fixed-case current-model comparison prepared
 
 Implemented exact v3-content Haiku5.5 requests with explicit configuration, separate native pricing/grant and preserved old scopes. Available read-only advisor substitution approved; malformed-content settlement edge case fixed with regressions. Independent candidate20 tests, fullbackend1,948/15 and foundation199 pass. No live candidate request. Source hashes/handover saved; actual closingCI pending. Vault status/decisions/log updated.
+
+## 16 December — full CI database-image hold
+
+Candidate sourcefe5c969 has four hosted passes and two native pre-use failures on three new High krb5-libs findings; PostgreSQL/browser skipped. Static CLI/provider import inspection supports a proposed isolated synthetic-operator scope, while the image remains blocked. Official package metadata confirms the reported fixed1.22.4-r0 version; artifact rights/signature/dependency checks remain pending. Two separate scoped choices prepared; no candidate dispatch or package change.

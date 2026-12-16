@@ -9,3 +9,6 @@ Founder approved this model comparison and the available reviewer substitution f
 After applicable CI passes, give operator `backend/.venv/bin/python tools/eval_grounded_tutor_live.py --version v4 --live` once, hidden key only. Stop on uncertainty; offline replay never settles. Never repeat v1/v2/v3, reset scopes or clear old holds. New actual responses need fresh blinded semantic review; no model eligibility/learning claim from mechanics.
 
 Keep actual prior response/usage/account data private under ignored work/. Maintain vault decisions/log with concise path links. Keep learner scripted and all upload/scanner/parser/F3/F4/F5 restrictions.
+
+## CI scope decisions pending
+Actual full CI onfe5c969: four passed, two failed before PostgreSQL on three new High krb5-libs1.22.3-r0 findings (fixed1.22.4-r0 reported). Read development/evidence/haiku55-ci-scope-decision-2026-12-16.md. Do not dispatch V4 until founder either authorizes the isolated no-DB operator exception or fullCI is repaired. The exact-package repair assessment is a separate choice; no APK fetch/build/installation has started. No thresholds or review dates changed.

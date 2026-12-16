@@ -13,3 +13,6 @@ Final checks: fullbackend1,948 passed/15 skipped (15.33s), newcandidate20, tools
 Next publish the exact reviewed branch in a dependent draft, verify remoteSHA, then follow all CI to completion. After acceptance, operator command is `backend/.venv/bin/python tools/eval_grounded_tutor_live.py --version v4 --live` once using a hidden key. Stop on new billing uncertainty; old versions/scopes stay consumed. After actual replies, create anonymized private packets for fresh semantic review against the exact v3 rubric. No automatic fallback or extra cohort.
 
 Vault notes are current under SecondBrain/01-Projects/Sebaverse. Keep `.claude/`, private outcome/response files and all upload/scanner/parser/F3/F4/F5 restrictions. No worktrees were created.
+
+## Actual closing CI failure — 16 December
+Both skeleton runs49803339409/49803452323 failed image pre-use on three new High krb5-libs1.22.3-r0 findings with1.22.4-r0 reported fixed. Other four checks passed. Database/browser did not run. V4 source/tests remain accepted locally; no live candidate call. Two separate proposed choices are in development/evidence/haiku55-ci-scope-decision-2026-12-16.md: an explicitly isolated no-DB operator evaluation exception, and one exact maintained-package repair assessment. Do not silently lower gates, run an image or add the APK.
