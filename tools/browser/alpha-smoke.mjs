@@ -1413,7 +1413,7 @@ async function groundedTutorJourney() {
       await stage(page, 'summary');
       assert.equal(await page.locator('[data-alpha-ask]').count(), 0, 'No Q&A on summary');
       await summaryChecks(page, await state(page), {
-        first: { correct: true, support: 'tutor_question' },
+        first: { correct: true, support: 'hint_and_tutor' },
         practice: { correct: true, support: 'after_explanation' },
       }, `${width}-ask-guided-tutor-question`);
     }
