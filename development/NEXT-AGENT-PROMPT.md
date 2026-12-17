@@ -24,3 +24,6 @@ All seven CI runs on b613a5c passed, including actual native/image pre-use, Post
 
 ## Final repair and approved renewal — 17 December
 Repair head d54d4b7 passed all seven CI runs; both exact notice files verified inside the final OCI artifact ZIP. Source/ELF/packaging independent reviews accepted; later independent log review unavailable (reviewer usage limit), so root verified actual outcomes. Founder approved replacing the expired unused comparison window through 18 December 00:00 UTC, same frozen requests/eight calls/USD 0.25 within USD 30. Original grant preserved, new hash pinned, both private scopes verified unused. Renewal review accepted; 21 focused tests and dry run pass. Follow renewal checkpoint CI, then operator runs the V4 live command once with a hidden key. No agent key access, model call, merge or phase pass.
+
+## Current renewal CI blocker — 17 December
+842cdba has four passing checks and two failed skeleton runs (50023376432/50023385904): pinned busybox-1.37.0-r32.apk returns HTTP 404 before image build. Other six APKs remain HTTP 200; same BusyBox on official alternate host/cache bypass also 404. No version/pin/gate change or API call. Recommend explicit isolated-provider comparison exception; plan: evidence/haiku55-renewal-ci-disposition-2026-12-17.md. Prior d54d4b7 seven-pass result remains historical, not current full-CI acceptance.
