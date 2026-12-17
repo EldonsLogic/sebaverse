@@ -189,3 +189,6 @@ Founder instructed “can you continue working please” in response to the expl
 
 ## 17 December — fresh policy diagnostic authorized
 Founder instructed “do the needful” after the concrete fresh eight-call/USD 0.25 within USD 30 recommendation, conditional on current pricing checks and preserving the database hold. New scope only; no reuse of V4, retries, merge or learner activation. Provider-only isolated execution follows development/evidence/policy-diagnostic-activation-2026-12-17/README.md. Grant expires 18 December 00:00 UTC; current tariff cutoff unchanged.
+
+## 17 December — bounded stronger-model comparison selected
+Founder instructed “CONTINUE” after recommendation to compare a stronger model on exact frozen V5 cases/policy instead of another prompt-tuning cycle. Prepare Sonnet5.5 using current vendor-supported settings and retain eight-call/USD0.25 maximum within USD30, no retries; consumed scopes and database/learner/phase holds remain. Necessary model-specific thinking mode and tariff are independently reviewed before hidden-key operator dispatch. Source: development/evidence/sonnet55-comparison-2026-12-17/README.md. No learner activation, merge or image repair authority.

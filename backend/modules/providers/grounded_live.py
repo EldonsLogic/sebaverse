@@ -20,6 +20,7 @@ from .transport import _decode_object
 _ROOT = Path(__file__).resolve().parents[3]
 _GRANT_SHA = 'e0fc574351dca0b87230200795770ca15e1dcc5e7cef2aa65bffb20bf108ec5a'
 _V2_GRANT_SHA = 'b327ad6b7a1a369296164a886f25217e2bc49a35889bdc5b1f738ec173b50dd9'
+_V6_GRANT_SHA = '05581127b28cba0604bc6a853eed7deaf131dad5234ffe98101394fe8870b5d0'
 _V5_GRANT_SHA = 'bb04d66fbd99cc86cff5d30ec743868abd521119bb9fdbe5ba1f33b228e43e6f'
 _V4_GRANT_SHA = '76d8e52be746eaedbd57919f95eeca0aef0d98e061d44cabdb15c583a4e8e9cf'
 _V3_GRANT_SHA = '8396d0f7ebb75996b28be46590da1fffb9d1bdc2b1a90a0904eb0f0a54e5a994'
@@ -52,10 +53,15 @@ def _file(path, limit=262_144):
 
 
 def _model(version):
+    if version == 'v6':
+        return 'claude-sonnet-5-5'
     return 'claude-haiku-5-5' if version in {'v4', 'v5'} else MODEL
 
 
 def _price_version(version):
+    if version == 'v6':
+        from .sonnet55_usage import PRICE_VERSION as candidate_price
+        return candidate_price
     if version in {'v4', 'v5'}:
         from .haiku55_usage import PRICE_VERSION as candidate_price
         return candidate_price
@@ -63,6 +69,9 @@ def _price_version(version):
 
 
 def _native_receipt(payload, request_id, grant):
+    if grant['model'] == 'claude-sonnet-5-5':
+        from .sonnet55_usage import _usage as candidate_usage
+        return candidate_usage(payload, request_id)
     if grant['model'] == 'claude-haiku-5-5':
         from .haiku55_usage import _usage as candidate_usage
         return candidate_usage(payload, request_id)
@@ -73,7 +82,7 @@ def _grant_sha(version):
     if type(version) is not str:
         return None
     return {'v1': _GRANT_SHA, 'v2': _V2_GRANT_SHA, 'v3': _V3_GRANT_SHA,
-            'v4': _V4_GRANT_SHA, 'v5': _V5_GRANT_SHA}.get(version)
+            'v4': _V4_GRANT_SHA, 'v5': _V5_GRANT_SHA, 'v6': _V6_GRANT_SHA}.get(version)
 
 
 def _prepare(pack_path, grant_path, *, version='v1'):
@@ -91,7 +100,7 @@ def _prepare(pack_path, grant_path, *, version='v1'):
     for path, digest in manifest['files'].items():
         _require(_digest(_file(_ROOT / path)) == digest)
 
-    case_file = ('evals/providers/policy_candidate_diagnostic/cases.json' if version == 'v5'
+    case_file = ('evals/providers/policy_candidate_diagnostic/cases.json' if version in {'v5', 'v6'}
                  else 'evals/providers/grounded_v3/cases.json' if version in {'v3', 'v4'} else _CASE_FILE)
     pack_path = _ROOT / case_file if pack_path is None else pack_path
     _require(_digest(_file(pack_path)) == manifest['files'][case_file])
@@ -101,7 +110,10 @@ def _prepare(pack_path, grant_path, *, version='v1'):
     else:
         _require(grant['case_timeout_seconds'] == 45 and grant['batch_timeout_seconds'] == 360
                  and grant['max_output_tokens'] == 384)
-        if version == 'v5':
+        if version == 'v6':
+            from .grounded_sonnet55 import prepare_preview as prepare_v6_preview
+            preview = prepare_v6_preview(pack_path)
+        elif version == 'v5':
             from .grounded_policy_candidate import prepare_preview as prepare_v5_preview
             preview = prepare_v5_preview(pack_path)
         elif version == 'v4':
@@ -127,7 +139,8 @@ def _prepare(pack_path, grant_path, *, version='v1'):
     for body in bodies:
         # Conservative planning estimate, not measured tokenization or a vendor guarantee.
         input_estimate = len(body) + grant['input_overhead_margin_tokens']
-        cost_estimate = input_estimate + 5 * grant['max_output_tokens']
+        cost_estimate = (2 * input_estimate + 10 * grant['max_output_tokens'] if version == 'v6'
+                         else input_estimate + 5 * grant['max_output_tokens'])
         _require(len(body) <= grant['max_request_bytes']
                  and cost_estimate <= grant['per_request_hold_micro_usd'])
     return grant, pack['cases'], bodies
@@ -260,7 +273,7 @@ def _scored(case, payload, usage, cost, body, grant):
             'input_tokens', 'output_tokens', 'cache_read_tokens', 'cache_write_tokens',
         )},
     }
-    if grant['model'] == 'claude-haiku-5-5':
+    if grant['model'] in {'claude-haiku-5-5', 'claude-sonnet-5-5'}:
         details = payload.get('usage', {}).get('output_tokens_details') or {}
         thinking = details.get('thinking_tokens', 0) > 0 or (
             type(content) is list and any(type(b) is dict and b.get('type') in
@@ -368,7 +381,9 @@ def _call_case(case, body, grant, ledger, factory, secret, clock, index, batch_d
 
 
 def _expiry(grant, now, version='v1'):
-    if version in {'v4', 'v5'}:
+    if version == 'v6':
+        from .sonnet55_usage import PRICE_UNTIL as until, price_review_current as current
+    elif version in {'v4', 'v5'}:
         from .haiku55_usage import PRICE_UNTIL as until, price_review_current as current
     else:
         until, current = PRICE_UNTIL, price_review_current
@@ -417,7 +432,10 @@ def run_evaluation(*, live=False, version='v1', pack_path=None, grant_path=None,
             def connect(host, *, timeout, context):
                 return connection_factory(host, timeout)
             options['connection_type'] = connect
-        factory = make_authenticated_factory(
+        factory_builder = make_authenticated_factory
+        if version == 'v6':
+            from .sonnet55_authentication import make_authenticated_factory as factory_builder
+        factory = factory_builder(
             'anthropic', grant['model'], enabled=True, environ={'ANTHROPIC_API_KEY': key}, **options,
         )
     except (Exception, KeyboardInterrupt):
