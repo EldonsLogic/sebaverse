@@ -183,3 +183,6 @@ After the prepared exact krb5-libs 1.22.4-r0 replacement assessment and checkpoi
 
 ## 17 December — unused comparison renewal authorized
 Founder instructed “then proceed with it” after the recommendation to renew the unused comparison until 18 December 00:00 UTC (02:00 Cairo). Same exact eight cases/requests/model/settings, eight calls, USD 0.25 inside existing USD 30, all old holds and no automatic retries. Preserve the expired original grant; activate a new scope identity for this replacement unused window, not an additional cohort. Source: development/evidence/haiku55-unused-grant-renewal-2026-12-17.md. No merge, learner activation or phase pass.
+
+## 17 December — isolated provider comparison authorized
+Founder instructed “can you continue working please” in response to the explicit recommended isolated-comparison choice. Proceed with the existing renewed eight-case Haiku 5.5 comparison despite the unrelated BusyBox download failure. This is an exception only to the former full-CI prerequisite: provider tests/review, frozen grant, eight calls/USD 0.25 within USD 30, 18 December 00:00 UTC expiry and no retry remain. Database CI stays failed; no image repair, merge, learner activation or qualification is authorized. Operator hidden-key entry remains required.

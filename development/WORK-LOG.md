@@ -225,3 +225,6 @@ Repair head d54d4b7 passed all seven CI runs; both exact notice files verified i
 
 ## Current renewal CI blocker — 17 December
 842cdba has four passing checks and two failed skeleton runs (50023376432/50023385904): pinned busybox-1.37.0-r32.apk returns HTTP 404 before image build. Other six APKs remain HTTP 200; same BusyBox on official alternate host/cache bypass also 404. No version/pin/gate change or API call. Recommend explicit isolated-provider comparison exception; plan: evidence/haiku55-renewal-ci-disposition-2026-12-17.md. Prior d54d4b7 seven-pass result remains historical, not current full-CI acceptance.
+
+## 17 December — isolated provider comparison authorized
+Founder instructed “can you continue working please” in response to the explicit recommended isolated-comparison choice. Proceed with the existing renewed eight-case Haiku 5.5 comparison despite the unrelated BusyBox download failure. This is an exception only to the former full-CI prerequisite: provider tests/review, frozen grant, eight calls/USD 0.25 within USD 30, 18 December 00:00 UTC expiry and no retry remain. Database CI stays failed; no image repair, merge, learner activation or qualification is authorized. Operator hidden-key entry remains required.
