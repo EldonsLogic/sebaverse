@@ -25,3 +25,6 @@ Prepared the seventh pinned APK and bound recipe/manifest, with prior artifact r
 
 ## Repair source accepted by actual checks — 16 December
 All seven CI runs on b613a5c passed, including actual native/image pre-use, PostgreSQL and browser/teardown. Static scan has three Medium BusyBox findings and zero High; actual APK inventory changes only krb5-libs. Final change only bundles exact release notices in the existing static OCI artifact; follow that head CI and verify archive entries. Model comparison still unused; its existing grant expires 17 December 00:00 UTC.
+
+## Final repair and approved renewal — 17 December
+Repair head d54d4b7 passed all seven CI runs; both exact notice files verified inside the final OCI artifact ZIP. Source/ELF/packaging independent reviews accepted; later independent log review unavailable (reviewer usage limit), so root verified actual outcomes. Founder approved replacing the expired unused comparison window through 18 December 00:00 UTC, same frozen requests/eight calls/USD 0.25 within USD 30. Original grant preserved, new hash pinned, both private scopes verified unused. Renewal review accepted; 21 focused tests and dry run pass. Follow renewal checkpoint CI, then operator runs the V4 live command once with a hidden key. No agent key access, model call, merge or phase pass.

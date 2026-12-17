@@ -43,3 +43,9 @@ The actual old/new Syft APK inventory comparison has 45 APK packages on both sid
 ## Complete checks on repair source
 
 All seven runs on b613a5c succeeded: push/PR foundation (49833945687/49833966676), dependencies (49833945721/49833966530), skeleton (49833945766/49833966777), and static remediation (49833945737). Skeleton completed actual native/image pre-use, PostgreSQL migration/readiness/teardown, browser and final regressions. The final notice-upload-only delta will receive its own CI; no runtime source changes follow b613a5c. No phase or real-data clearance is inferred.
+
+## Final verification — 17 December 2026
+
+Final packaging head d54d4b768a3b776bba4543231522a7f0c0068392 passed all seven runs: foundation 49835153079/49835170801, dependencies 49835153106/49835171013, skeleton 49835153122/49835170637, static remediation 49835153042. Both committed notice files were read directly from the final uploaded ZIP and byte-compared; the same artifact contains work/f2-security/postgres-derived.oci.tar. ZIP identity, paths and notice hashes are in final-artifact-verification.json. The archived image was not extracted or executed locally.
+
+The final independent source/ELF/packaging reviews accepted preparation. A follow-up independent log review was unavailable because the reviewer hit its usage limit; the root verified actual GitHub results, earlier PostgreSQL/browser/teardown log and final archive contents. This is synthetic diagnostic acceptance, not a new phase or real-data approval.

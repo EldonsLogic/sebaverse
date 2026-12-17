@@ -262,3 +262,16 @@ def test_v4_refuses_v3_grant_without_reading_key_or_connecting(monkeypatch):
     assert report["reason"] == "grant_unverified"
     assert report["attempted"] == 0
 
+
+
+def test_v4_expired_original_cannot_replace_renewed_grant(monkeypatch):
+    monkeypatch.setattr(live, "_default_ledger", forbidden)
+    report = live.run_evaluation(
+        version="v4", live=True,
+        grant_path=GRANT.with_name("expired-grant-20261216.json"),
+        now=datetime(2026, 12, 17, 12, tzinfo=timezone.utc),
+        key_reader=forbidden, connection_factory=forbidden,
+    )
+    assert report["status"] == "failed"
+    assert report["reason"] == "grant_unverified"
+    assert report["attempted"] == 0

@@ -180,3 +180,6 @@ Founder selected “Use the available reviewer this time” after being told Cla
 
 ## 16 December — exact maintained Kerberos repair continuation
 After the prepared exact krb5-libs 1.22.4-r0 replacement assessment and checkpoint, founder instructed “continue”. Proceed with the bounded same-parent/same-method replacement and unchanged full checks on the existing feature branch. Preserve the preceding six package pins, all vulnerability thresholds and scoped review conditions. No isolated model-comparison exception, merge, new dependency, different tool route or security waiver is inferred. The original AUTH-033 identifies the base method; this continuation is the authority for the one added repair APK.
+
+## 17 December — unused comparison renewal authorized
+Founder instructed “then proceed with it” after the recommendation to renew the unused comparison until 18 December 00:00 UTC (02:00 Cairo). Same exact eight cases/requests/model/settings, eight calls, USD 0.25 inside existing USD 30, all old holds and no automatic retries. Preserve the expired original grant; activate a new scope identity for this replacement unused window, not an additional cohort. Source: development/evidence/haiku55-unused-grant-renewal-2026-12-17.md. No merge, learner activation or phase pass.

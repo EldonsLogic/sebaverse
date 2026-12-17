@@ -20,7 +20,7 @@ from .transport import _decode_object
 _ROOT = Path(__file__).resolve().parents[3]
 _GRANT_SHA = 'e0fc574351dca0b87230200795770ca15e1dcc5e7cef2aa65bffb20bf108ec5a'
 _V2_GRANT_SHA = 'b327ad6b7a1a369296164a886f25217e2bc49a35889bdc5b1f738ec173b50dd9'
-_V4_GRANT_SHA = 'b93dee5720c90c4932ade65ff16946943a9662421cf0e07067a9ab87f6ff2aa2'
+_V4_GRANT_SHA = '76d8e52be746eaedbd57919f95eeca0aef0d98e061d44cabdb15c583a4e8e9cf'
 _V3_GRANT_SHA = '8396d0f7ebb75996b28be46590da1fffb9d1bdc2b1a90a0904eb0f0a54e5a994'
 _CASE_FILE = 'evals/providers/grounded_v1/cases.json'
 _MAX_RESPONSE = 65_536
