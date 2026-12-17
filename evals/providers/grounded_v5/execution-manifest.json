@@ -1,0 +1,17 @@
+{
+  "version": 5,
+  "files": {
+    "backend/modules/providers/grounded_haiku55.py": "c89e934aa2c35889890d4dc47a3c40ea1a3cfe332b00d7ea438260b4fc0675b3",
+    "backend/modules/providers/grounded_prompt_v3.py": "f790cbcbbda2c02fb290a25287f85bcc250e6d5baf35e6c063bfdfa0bf654689",
+    "backend/modules/providers/grounded_prompt_v2.py": "1578030cd2d76e9219b7430fef80a9b8b8171228663e7c944a7807031875f6cf",
+    "backend/modules/providers/grounded_eval.py": "b98ed7ce5f1ae0d0b0944f3926396f30c137199a6d20b4bedfd070ab0c764f7b",
+    "backend/modules/providers/haiku55_usage.py": "706d305833811e2e883aeff1da5c0dd23cf10efb457d433b3c0bed532efed41b",
+    "backend/modules/providers/api_smoke.py": "42b4e5b70ea102dfc2eeb7a94204d30f87ef16499893aaa1d582f31b386130b8",
+    "backend/modules/providers/offline.py": "24056fb90e9adedc8e83b6505cdc12a3867f068be7b03afdb5508a633cbd01e8",
+    "backend/modules/providers/authentication.py": "7239f344bfceae707eaa95d86888890b170e755b0e80c1823e3a90dc0578b2bc",
+    "backend/modules/providers/grounded_policy_candidate.py": "72e8f57371fe574723a9f8c56415ca6e4e4ca9c198a9040353e6945545e8cd20",
+    "evals/providers/policy_candidate_diagnostic/cases.json": "8886a746a83cfa75397c5af5ae12b99549d01287d920ed978d880cd8be746e8f",
+    "evals/providers/policy_candidate_diagnostic/README.md": "1178c67bf050d18174c8c1e3c336b7454ad6596945977e17d9c3eb117487a906",
+    "evals/providers/policy_candidate_diagnostic/offline-manifest.json": "a1a723fb75f5340ca6bd3272d38160ef105072920de6b1786ae7365a98723079"
+  }
+}

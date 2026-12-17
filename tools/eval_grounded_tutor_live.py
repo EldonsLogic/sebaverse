@@ -22,7 +22,7 @@ def main(argv=None):
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--live', action='store_true', help='Run the authorized batch once, at most eight requests.')
     mode.add_argument('--replay', action='store_true', help='Inspect private saved responses offline, without settlement.')
-    parser.add_argument('--version', choices=('v1', 'v2', 'v3', 'v4'), help='Select the frozen request contract (default: v1).')
+    parser.add_argument('--version', choices=('v1', 'v2', 'v3', 'v4', 'v5'), help='Select the frozen request contract (default: v1).')
     args = parser.parse_args(argv)
     selection = {} if args.version is None else {'version': args.version}
     prompted = False

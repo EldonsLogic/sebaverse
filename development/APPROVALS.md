@@ -186,3 +186,6 @@ Founder instructed “then proceed with it” after the recommendation to renew 
 
 ## 17 December — isolated provider comparison authorized
 Founder instructed “can you continue working please” in response to the explicit recommended isolated-comparison choice. Proceed with the existing renewed eight-case Haiku 5.5 comparison despite the unrelated BusyBox download failure. This is an exception only to the former full-CI prerequisite: provider tests/review, frozen grant, eight calls/USD 0.25 within USD 30, 18 December 00:00 UTC expiry and no retry remain. Database CI stays failed; no image repair, merge, learner activation or qualification is authorized. Operator hidden-key entry remains required.
+
+## 17 December — fresh policy diagnostic authorized
+Founder instructed “do the needful” after the concrete fresh eight-call/USD 0.25 within USD 30 recommendation, conditional on current pricing checks and preserving the database hold. New scope only; no reuse of V4, retries, merge or learner activation. Provider-only isolated execution follows development/evidence/policy-diagnostic-activation-2026-12-17/README.md. Grant expires 18 December 00:00 UTC; current tariff cutoff unchanged.

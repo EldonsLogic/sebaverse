@@ -1,0 +1,20 @@
+# Authorized fresh policy diagnostic
+
+DEV-017 scoped synthetic exception, R063/R068/R069/R070. Founder instructed “do the needful” after the concrete recommendation for one eight-call test capped at USD 0.25 within the existing USD 30 budget, current pricing checks, and the database hold unchanged. This records a new cohort, not reuse of the consumed V4 scope. Provider-only operator execution uses no Docker/PostgreSQL; no database security acceptance, phase pass or learner activation is implied.
+
+One scope: grounded-v5-policy-diagnostic-20261217. Grant and execution manifest live in evals/providers/grounded_v5/. They bind the reviewed fresh cases, rubric, policy candidate/baseline sources and every exact request. Eight calls; maximum 384 output tokens each; USD 0.02 reservation per call; USD 0.25 cohort cap inside USD 30; 45 seconds/case, 360 seconds/batch; no automatic retry; stop on billing uncertainty. Expiry remains 18 December 2026 00:00 UTC (02:00 Cairo). Historical grants/holds/results are unchanged.
+
+## Current vendor evidence, checked 17 December
+
+[Official pricing](https://platform.claude.com/docs/en/about-claude/pricing), model table: Haiku 5.5 short-context input USD 0.10/M tokens, output USD 0.50/M, five-minute cache write USD 0.125/M, read USD 0.01/M. Existing short-context/global/standard-speed/no-tools receipt validator remains unchanged; other tiers are refused. This is vendor pricing evidence, not a prepaid balance check or a billed-cost claim.
+
+[Commercial training policy](https://privacy.claude.com/en/articles/7996868-is-my-data-used-for-model-training): commercial API inputs/outputs are not used for training by default; feedback/opt-in exceptions remain. [API retention](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data): standard deletion within 30 days, with legal, policy and service-specific exceptions. This limited diagnostic sends only authored synthetic text; it establishes no child-data/provider legal clearance and assumes no zero-retention agreement. No new SDK or component was adopted.
+
+## Execution and review
+
+Live command only after relevant tests and independent review: `backend/.venv/bin/python tools/eval_grounded_tutor_live.py --version v5 --live`. Key is read via hidden operator prompt and kept in process; this agent has no key. Offline planning omits `--live`; replay uses `--replay` and must never resend. Once consumed, the cohort remains closed. Raw replies, case grades and financial receipts stay private. Review actual responses blinded against the frozen rubric; mechanical success alone does not establish teaching quality. No prompt changes during the run.
+
+The bound diagnostic README is preserved as its offline-preparation snapshot. Its statement that no live version/grant existed describes that earlier freeze, before this authorization. This activation record and grounded_v5 grant are the current execution authority; the frozen text is retained to preserve the reviewed rubric/hash rather than rewritten retrospectively.
+
+## V5 activation prepared — 17 December
+Founder authorized fresh diagnostic via “do the needful”. Current official short-context pricing/training/retention evidence checked; original synthetic text only. V5 grant bb04d66fbd99cc86cff5d30ec743868abd521119bb9fdbe5ba1f33b228e43e6f binds fresh pack/rubric/candidate and each request, eight calls/USD 0.25 inside USD 30, expiry18Dec00UTC, no retry. Independent read-only review found no blockers; optional V5-specific thinking/timeout tests remain covered by shared prior tests rather than duplicated. Root final resilience622passed, docs/economics/foundation/whitespace pass; dryrun8notrun/0attempts. Agent key unavailable. Next operator command once: backend/.venv/bin/python tools/eval_grounded_tutor_live.py --version v5 --live. After completion replay/review private receipts; never resend automatically. Database CI remains held; V4consumed, oldholds/results and all learner/phase restrictions unchanged. Evidence: evidence/policy-diagnostic-activation-2026-12-17/README.md.

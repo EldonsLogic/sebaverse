@@ -20,6 +20,7 @@ from .transport import _decode_object
 _ROOT = Path(__file__).resolve().parents[3]
 _GRANT_SHA = 'e0fc574351dca0b87230200795770ca15e1dcc5e7cef2aa65bffb20bf108ec5a'
 _V2_GRANT_SHA = 'b327ad6b7a1a369296164a886f25217e2bc49a35889bdc5b1f738ec173b50dd9'
+_V5_GRANT_SHA = 'bb04d66fbd99cc86cff5d30ec743868abd521119bb9fdbe5ba1f33b228e43e6f'
 _V4_GRANT_SHA = '76d8e52be746eaedbd57919f95eeca0aef0d98e061d44cabdb15c583a4e8e9cf'
 _V3_GRANT_SHA = '8396d0f7ebb75996b28be46590da1fffb9d1bdc2b1a90a0904eb0f0a54e5a994'
 _CASE_FILE = 'evals/providers/grounded_v1/cases.json'
@@ -51,11 +52,11 @@ def _file(path, limit=262_144):
 
 
 def _model(version):
-    return 'claude-haiku-5-5' if version == 'v4' else MODEL
+    return 'claude-haiku-5-5' if version in {'v4', 'v5'} else MODEL
 
 
 def _price_version(version):
-    if version == 'v4':
+    if version in {'v4', 'v5'}:
         from .haiku55_usage import PRICE_VERSION as candidate_price
         return candidate_price
     return PRICE_VERSION
@@ -71,7 +72,8 @@ def _native_receipt(payload, request_id, grant):
 def _grant_sha(version):
     if type(version) is not str:
         return None
-    return {'v1': _GRANT_SHA, 'v2': _V2_GRANT_SHA, 'v3': _V3_GRANT_SHA, 'v4': _V4_GRANT_SHA}.get(version)
+    return {'v1': _GRANT_SHA, 'v2': _V2_GRANT_SHA, 'v3': _V3_GRANT_SHA,
+            'v4': _V4_GRANT_SHA, 'v5': _V5_GRANT_SHA}.get(version)
 
 
 def _prepare(pack_path, grant_path, *, version='v1'):
@@ -89,7 +91,8 @@ def _prepare(pack_path, grant_path, *, version='v1'):
     for path, digest in manifest['files'].items():
         _require(_digest(_file(_ROOT / path)) == digest)
 
-    case_file = 'evals/providers/grounded_v3/cases.json' if version in {'v3', 'v4'} else _CASE_FILE
+    case_file = ('evals/providers/policy_candidate_diagnostic/cases.json' if version == 'v5'
+                 else 'evals/providers/grounded_v3/cases.json' if version in {'v3', 'v4'} else _CASE_FILE)
     pack_path = _ROOT / case_file if pack_path is None else pack_path
     _require(_digest(_file(pack_path)) == manifest['files'][case_file])
     pack = load_pack(pack_path)
@@ -98,7 +101,10 @@ def _prepare(pack_path, grant_path, *, version='v1'):
     else:
         _require(grant['case_timeout_seconds'] == 45 and grant['batch_timeout_seconds'] == 360
                  and grant['max_output_tokens'] == 384)
-        if version == 'v4':
+        if version == 'v5':
+            from .grounded_policy_candidate import prepare_preview as prepare_v5_preview
+            preview = prepare_v5_preview(pack_path)
+        elif version == 'v4':
             from .grounded_haiku55 import prepare_preview as prepare_v4_preview
             preview = prepare_v4_preview(pack_path)
         elif version == 'v3':
@@ -362,7 +368,7 @@ def _call_case(case, body, grant, ledger, factory, secret, clock, index, batch_d
 
 
 def _expiry(grant, now, version='v1'):
-    if version == 'v4':
+    if version in {'v4', 'v5'}:
         from .haiku55_usage import PRICE_UNTIL as until, price_review_current as current
     else:
         until, current = PRICE_UNTIL, price_review_current
