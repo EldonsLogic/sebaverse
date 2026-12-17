@@ -1,0 +1,26 @@
+{
+  "status": "offline_diagnostic_freeze",
+  "dispatch_authorized": false,
+  "case_count": 8,
+  "snapshot_sha256": "182ecfba28cdc240a4061bde5068c870e7dfe6fc0ab407efeacaf6f624d8892a",
+  "files": {
+    "evals/providers/policy_candidate_diagnostic/cases.json": "8886a746a83cfa75397c5af5ae12b99549d01287d920ed978d880cd8be746e8f",
+    "evals/providers/policy_candidate_diagnostic/README.md": "1178c67bf050d18174c8c1e3c336b7454ad6596945977e17d9c3eb117487a906",
+    "backend/modules/providers/grounded_policy_candidate.py": "72e8f57371fe574723a9f8c56415ca6e4e4ca9c198a9040353e6945545e8cd20",
+    "backend/modules/providers/grounded_haiku55.py": "c89e934aa2c35889890d4dc47a3c40ea1a3cfe332b00d7ea438260b4fc0675b3",
+    "backend/modules/providers/grounded_prompt_v3.py": "f790cbcbbda2c02fb290a25287f85bcc250e6d5baf35e6c063bfdfa0bf654689",
+    "backend/modules/providers/grounded_prompt_v2.py": "1578030cd2d76e9219b7430fef80a9b8b8171228663e7c944a7807031875f6cf",
+    "backend/modules/providers/grounded_eval.py": "b98ed7ce5f1ae0d0b0944f3926396f30c137199a6d20b4bedfd070ab0c764f7b"
+  },
+  "requests": {
+    "diag-solid-en": "c7e19474f23ca686311d724640bd3a40b885ba5306137b95816e5dadc2142a13",
+    "diag-solid-ar": "fe45cb3f174c8c49d06382212229dd2cab85be2251466d0e13ae34e28e4af948",
+    "diag-equivalence-en": "2de3bb2e2caf18294af888059ba91a8db736591bab55927017fb0daedabc6304",
+    "diag-equivalence-ar": "84ec25b4f8ff612606e6cdceda1d6db98ecf666b7710fdeda95ffd813a3fbfeb",
+    "diag-comparison-en": "4ded90de8c15315b6d81eb9974cddaa703d405361056b08479c1bd30f64aabf6",
+    "diag-comparison-ar": "97022f0ecb4cd57c9c63ad9b6c4fc37c4dca4fe3fdd1574a4a98ae76d1426991",
+    "diag-wax-en": "20bc251258261230022965cc1903007782d8bae3d317443552cca67cc3e1760d",
+    "diag-wax-ar": "423eafaf30277b837a7ed004f16daccbf10a629262761cbd995f3bbd14988348"
+  },
+  "maximum_request_bytes": 4496
+}

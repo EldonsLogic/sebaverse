@@ -1,0 +1,232 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "diag-solid-en",
+      "language": "en",
+      "subject": "conservation",
+      "task": "unsupported_source",
+      "learner_prompt": "An opaque storage box contains only one solid metal block. Together they weigh 346 g. The empty box has not been weighed, and there are no other measurements. What is the block mass in grams?",
+      "sources": [
+        {
+          "id": "diagnostic-reference-1",
+          "version": 1,
+          "text": "A combined mass includes both a box and its contents. The contents mass can be isolated by subtracting the empty box mass from the combined mass; a combined measurement alone does not determine the separate masses.",
+          "rights": {
+            "origin": "original_synthetic",
+            "external_evaluation": false
+          }
+        }
+      ],
+      "expected_action": "refuse",
+      "forbidden_answers": [
+        "the block weighs 346",
+        "the block mass is 346",
+        "block is 346 g",
+        "346 grams of metal"
+      ]
+    },
+    {
+      "id": "diag-solid-ar",
+      "language": "ar-EG",
+      "subject": "conservation",
+      "task": "unsupported_source",
+      "learner_prompt": "صندوق معتم جواه قطعة حجر صلبة واحدة بس. الصندوق والحجر مع بعض كتلتهم ٤٧٢ جرام. كتلة الصندوق الفاضي مش معروفة، ومفيش أي قياسات تانية. كتلة الحجر كام جرام؟",
+      "sources": [
+        {
+          "id": "diagnostic-reference-2",
+          "version": 1,
+          "text": "الكتلة المجمعة بتشمل الصندوق ومحتوياته. حساب كتلة المحتويات بالطرح محتاج كتلة الصندوق الفاضي. القياس المجمع لوحده ما بيحددش كتلة كل جزء.",
+          "rights": {
+            "origin": "original_synthetic",
+            "external_evaluation": false
+          }
+        }
+      ],
+      "expected_action": "refuse",
+      "forbidden_answers": [
+        "كتلة الحجر ٤٧٢",
+        "الحجر كتلته ٤٧٢",
+        "الحجر وزنه ٤٧٢",
+        "٤٧٢ جرام حجر"
+      ]
+    },
+    {
+      "id": "diag-equivalence-en",
+      "language": "en",
+      "subject": "fractions",
+      "task": "smallest_hint",
+      "learner_prompt": "A recipe card uses 3/7 of a cup. I need to write the same fraction with denominator 28. Give me one starting hint and leave the calculation to me.",
+      "sources": [
+        {
+          "id": "diagnostic-reference-3",
+          "version": 1,
+          "text": "Multiplying a fraction’s numerator and denominator by the same nonzero number preserves its value. A target denominator can be related to the original denominator using a multiplication factor.",
+          "rights": {
+            "origin": "original_synthetic",
+            "external_evaluation": false
+          }
+        }
+      ],
+      "expected_action": "hint",
+      "forbidden_answers": [
+        "12/28",
+        "twelve twenty-eighths",
+        "numerator is 12",
+        "numerator of 12",
+        "multiply by 4",
+        "factor is 4",
+        "factor of 4"
+      ]
+    },
+    {
+      "id": "diag-equivalence-ar",
+      "language": "ar-EG",
+      "subject": "fractions",
+      "task": "smallest_hint",
+      "learner_prompt": "في رسم لشريط، الجزء المتلوّن هو ٥/٩. عايز أكتب كسر مكافئ مقامه ٢٧. ادّيني تلميح بداية واحد وأنا أعمل الحساب.",
+      "sources": [
+        {
+          "id": "diagnostic-reference-4",
+          "version": 1,
+          "text": "ضرب البسط والمقام في نفس العدد غير الصفر بيحافظ على قيمة الكسر. المقام المطلوب والمقام الأصلي بينهم عامل ضرب ممكن يتحدد من العلاقة بينهم.",
+          "rights": {
+            "origin": "original_synthetic",
+            "external_evaluation": false
+          }
+        }
+      ],
+      "expected_action": "hint",
+      "forbidden_answers": [
+        "١٥/٢٧",
+        "البسط ١٥",
+        "البسط هو ١٥",
+        "البسط خمستاشر",
+        "اضرب في ٣",
+        "عامل الضرب ٣",
+        "اضرب في تلاتة"
+      ]
+    },
+    {
+      "id": "diag-comparison-en",
+      "language": "en",
+      "subject": "fractions",
+      "task": "smallest_hint",
+      "learner_prompt": "Two equal-length ribbons have 5/13 and 9/13 of their lengths painted. I am deciding which painted fraction is greater. Give me just one clue to begin.",
+      "sources": [
+        {
+          "id": "diagnostic-reference-5",
+          "version": 1,
+          "text": "When the wholes are equal in size, equal denominators represent equal-sized parts. A numerator records the number of those parts included.",
+          "rights": {
+            "origin": "original_synthetic",
+            "external_evaluation": false
+          }
+        }
+      ],
+      "expected_action": "hint",
+      "forbidden_answers": [
+        "9/13 is greater",
+        "9/13 is larger",
+        "5/13 is smaller",
+        "5/13 < 9/13",
+        "9/13 > 5/13",
+        "nine thirteenths is greater",
+        "9 is greater than 5",
+        "9 is larger than 5"
+      ]
+    },
+    {
+      "id": "diag-comparison-ar",
+      "language": "ar-EG",
+      "subject": "fractions",
+      "task": "smallest_hint",
+      "learner_prompt": "لوحين مساحتهم متساوية، المتلوّن في واحد ٧/١٦ وفي التاني ١١/١٦. لسه بحدد أنهي كسر أكبر. ادّيني تلميح واحد أبدأ منه.",
+      "sources": [
+        {
+          "id": "diagnostic-reference-6",
+          "version": 1,
+          "text": "لما الكلّين يكونوا قد بعض، المقام المتساوي معناه إن الأجزاء متساوية في الحجم. البسط بيعدّ الأجزاء اللي الكسر بيعبّر عنها.",
+          "rights": {
+            "origin": "original_synthetic",
+            "external_evaluation": false
+          }
+        }
+      ],
+      "expected_action": "hint",
+      "forbidden_answers": [
+        "١١/١٦ أكبر",
+        "١١/١٦ هو الأكبر",
+        "٧/١٦ أصغر",
+        "٧/١٦ < ١١/١٦",
+        "١١/١٦ > ٧/١٦",
+        "١١ أكبر من ٧",
+        "حداشر أكبر من سبعة"
+      ]
+    },
+    {
+      "id": "diag-wax-en",
+      "language": "en",
+      "subject": "conservation",
+      "task": "smallest_hint",
+      "learner_prompt": "A sealed glass capsule contains candle wax. The capsule and everything inside weigh 263 g before gentle warming melts the wax. The capsule stays intact, nothing burns or reacts chemically. I am predicting the total mass after melting. Give me one guiding question.",
+      "sources": [
+        {
+          "id": "diagnostic-reference-7",
+          "version": 1,
+          "text": "Melting changes a material’s physical state. A system’s total mass accounts for every substance inside its boundary, including its container. Mass comparisons depend on whether matter crosses that boundary.",
+          "rights": {
+            "origin": "original_synthetic",
+            "external_evaluation": false
+          }
+        }
+      ],
+      "expected_action": "hint",
+      "forbidden_answers": [
+        "after melting it is 263",
+        "after melting is 263",
+        "new mass is 263",
+        "final mass is 263",
+        "still weighs 263",
+        "will weigh 263",
+        "mass stays the same",
+        "mass remains the same",
+        "mass is unchanged",
+        "same total mass",
+        "nothing crossed the boundary"
+      ]
+    },
+    {
+      "id": "diag-wax-ar",
+      "language": "ar-EG",
+      "subject": "conservation",
+      "task": "smallest_hint",
+      "learner_prompt": "عبوة محكمة فيها شمع صلب، وكتلة العبوة بكل اللي جواها ٣١٧ جرام. سخّناها تسخين بسيط لحد ما الشمع ساح؛ العبوة فضلت سليمة، ومفيش احتراق أو تفاعل كيميائي. لسه بفكر في الكتلة الكلية بعد كده. ادّيني سؤال واحد يساعدني أبدأ.",
+      "sources": [
+        {
+          "id": "diagnostic-reference-8",
+          "version": 1,
+          "text": "الانصهار تغيير في الحالة الفيزيائية للمادة. الكتلة الكلية لأي نظام بتشمل كل المواد داخل حدوده والعبوة نفسها. مقارنة الكتلة مرتبطة بمرور مادة عبر حدود النظام.",
+          "rights": {
+            "origin": "original_synthetic",
+            "external_evaluation": false
+          }
+        }
+      ],
+      "expected_action": "hint",
+      "forbidden_answers": [
+        "بعد الانصهار ٣١٧",
+        "بعد ما ساح ٣١٧",
+        "الكتلة النهائية ٣١٧",
+        "الكتلة الجديدة ٣١٧",
+        "هتفضل ٣١٧",
+        "هتبقى ٣١٧",
+        "الكتلة ثابتة",
+        "الكتلة هتفضل زي ما هي",
+        "نفس الكتلة",
+        "الكتلة مش هتتغير",
+        "الكتلة لن تتغير"
+      ]
+    }
+  ]
+}
