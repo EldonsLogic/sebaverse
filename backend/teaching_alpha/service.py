@@ -26,6 +26,10 @@ _SESSION_LIMIT = 20
 _SESSION_TTL = 30 * 60
 MAX_ACTIONS = 32
 MAX_ASKS = 6
+_EXPLANATION_SUGGESTIONS = {
+    ('fractions-same-denominator', 1): ('المقام معناه إيه؟', 'ليه بنسيب المقام زي ما هو؟'),
+    ('melting-mass', 3): ('يعني إيه تغيّر فيزيائي؟', 'لما التلج يسيح بيبقى مادة جديدة؟'),
+}
 MAX_REVISION = 2**53 - 1
 _REVISION_STRIDE = 64
 _next_revision = randbits(46) * _REVISION_STRIDE
@@ -300,6 +304,26 @@ def _nav_view(screen, lesson):
     return {'stage': screen, 'lesson': _lesson_ref(lesson) if lesson is not None else None}
 
 
+def _help_state(session):
+    """Project available help from live server state without exposing assessment metadata."""
+    unavailable = {'mode': 'unavailable', 'remaining_hints': 0, 'suggestions': []}
+    if len(session.receipts) >= MAX_ACTIONS or session.ask_count >= MAX_ASKS:
+        return unavailable
+    core, lesson = session.core, session.lesson
+    if core is None or lesson is None:
+        return unavailable
+    if core.state == 'explain':
+        suggestions = _EXPLANATION_SUGGESTIONS.get((lesson.lesson_id, lesson.version), ())
+        if not suggestions:
+            return unavailable
+        return {'mode': 'explanation', 'remaining_hints': 0, 'suggestions': list(suggestions)}
+    if core.state in ('practice', 'guided') and not core.emitted_events:
+        entry = _current_item(lesson, core)
+        remaining = max(0, min(len(entry.hints), MAX_HINTS_PER_ITEM) - core.active_attempt_hints)
+        return {'mode': 'hint' if remaining else 'exhausted', 'remaining_hints': remaining, 'suggestions': []}
+    return unavailable
+
+
 def _view(session, scope, now):
     core, lesson = session.core, session.lesson
     show_source = _source_allowed(core)
@@ -309,7 +333,7 @@ def _view(session, scope, now):
             'lesson': _lesson_ref(lesson),
             'lesson_title': lesson.title, 'body': None, 'source_available': show_source,
             'question': None, 'feedback': None, 'summary': None,
-            'tutor_reply': session.last_tutor_reply}
+            'tutor_reply': session.last_tutor_reply, 'help': _help_state(session)}
     if core.state == 'explain':
         view.update(stage='explanation', title=lesson.explanation_title, body=source['text'])
     elif core.state in ('practice', 'guided'):

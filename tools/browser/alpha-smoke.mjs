@@ -1339,6 +1339,82 @@ async function askTutor(page, text) {
   return view;
 }
 
+async function narrowExhaustedHelpScreenshot() {
+  const run = await openBrowser(360, 900);
+  const { page } = run;
+  await pickLesson(page, FRACTIONS, false);
+  await page.locator('[data-alpha-primary]').click();
+  await stage(page, 'explanation');
+  await page.locator('[data-alpha-primary]').click();
+  await stage(page, 'question', 'guided');
+  await askTutor(page, 'إيه الإجابة؟');
+  await page.locator('[data-alpha-ask][data-alpha-help-mode="exhausted"]').waitFor();
+  await screenshot(page, 360, 'help-guided-exhausted');
+  await finishBrowser(run);
+}
+
+async function tamperedHelpStates() {
+  const run = await openBrowser(390, 844);
+  const { page } = run;
+  await pickLesson(page, FRACTIONS, false);
+  await page.locator('[data-alpha-primary]').click();
+  await stage(page, 'explanation');
+  const real = await state(page);
+  const cases = {
+    missing: undefined,
+    unknownMode: { ...real.help, mode: 'answer' },
+    negative: { ...real.help, remaining_hints: -1 },
+    fractional: { ...real.help, remaining_hints: 0.5 },
+    wrongSuggestions: { ...real.help, suggestions: [42] },
+    noExplanationSuggestions: { ...real.help, suggestions: [] },
+    oneExplanationSuggestion: { ...real.help, suggestions: real.help.suggestions.slice(0, 1) },
+    extraField: { ...real.help, leaked_hint: 'hidden' },
+    inconsistentMode: { mode: 'hint', remaining_hints: 1, suggestions: [] },
+    unavailableWithHints: { mode: 'unavailable', remaining_hints: 1, suggestions: [] },
+    unavailableWithSuggestions: { mode: 'unavailable', remaining_hints: 0, suggestions: ['إيه الإجابة؟'] },
+  };
+  for (const [name, help] of Object.entries(cases)) {
+    await page.route(endpoint('state'), route => route.fulfill({
+      status: 200, contentType: 'application/json', headers: { 'Cache-Control': 'no-store' },
+      body: JSON.stringify({ ...real, help }),
+    }), { times: 1 });
+    await page.reload();
+    await page.locator('[data-alpha-error][role=alert]').waitFor();
+    assert.equal(await page.locator('[data-alpha-ask]').count(), 0, `${name} malformed help fails closed`);
+    results.push({ label: `tamper-help-rejected-${name}` });
+  }
+  // A valid unavailable state (for example a server budget boundary) renders disabled help.
+  for (const snapshot of [real]) {
+    await page.route(endpoint('state'), route => route.fulfill({
+      status: 200, contentType: 'application/json', headers: { 'Cache-Control': 'no-store' },
+      body: JSON.stringify({ ...snapshot, help: { mode: 'unavailable', remaining_hints: 0, suggestions: [] } }),
+    }), { times: 1 });
+    await page.reload();
+    await stage(page, 'explanation');
+    await page.locator('[data-alpha-ask][data-alpha-help-mode="unavailable"]').waitFor();
+    assert.equal(await page.locator('[data-alpha-ask-input]').isDisabled(), true);
+    assert.equal(await page.locator('[data-alpha-ask-submit]').isDisabled(), true);
+    assert.equal(await page.locator('[data-alpha-error]').count(), 0);
+  }
+  await page.reload();
+  await stage(page, 'explanation');
+  assert.deepEqual(await state(page), real);
+  await page.locator('[data-alpha-primary]').click();
+  await stage(page, 'question', 'guided');
+  const guided = await state(page);
+  await page.route(endpoint('state'), route => route.fulfill({
+    status: 200, contentType: 'application/json', headers: { 'Cache-Control': 'no-store' },
+    body: JSON.stringify({ ...guided, help: { mode: 'unavailable', remaining_hints: 0, suggestions: [] } }),
+  }), { times: 1 });
+  await page.reload();
+  await stage(page, 'question', 'guided');
+  await page.locator('[data-alpha-ask][data-alpha-help-mode="unavailable"]').waitFor();
+  assert.equal(await page.locator('[data-alpha-ask-input]').isDisabled(), true);
+  assert.equal(await page.locator('[data-alpha-error]').count(), 0);
+  results.push({ label: 'valid-help-unavailable-budget-explanation-and-guided' });
+  await finishBrowser(run);
+}
+
 async function groundedTutorJourney() {
   for (const [width, height] of [[360, 900], [390, 844], [768, 1024], [1440, 1080]]) {
     const run = await openBrowser(width, height);
@@ -1353,8 +1429,17 @@ async function groundedTutorJourney() {
     await stage(page, 'explanation');
 
     await page.locator('[data-alpha-ask]').waitFor();
-    assert.equal(squash(await page.locator('[data-alpha-ask-notice]').innerText()), AR.askNotice);
-    const explainView = await askTutor(page, 'المقام معناه إيه؟');
+    assert.equal(await page.locator('[data-alpha-ask]').getAttribute('data-alpha-help-mode'), 'explanation');
+    const suggestions = page.locator('[data-alpha-ask-suggestion]');
+    assert.equal(await suggestions.count(), 2, 'Two server-authored explanation questions');
+    const beforeSuggestion = await state(page);
+    const suggestedQuery = (await suggestions.first().innerText()).trim();
+    await suggestions.first().focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await page.locator('[data-alpha-ask-input]').inputValue(), suggestedQuery);
+    assert.equal(await page.locator('[data-alpha-ask-input]').evaluate(element => element === document.activeElement), true);
+    assert.deepEqual(await state(page), beforeSuggestion, 'Suggestion fills and focuses without dispatch');
+    const explainView = await askTutor(page, suggestedQuery);
     assert.equal(explainView.tutor_reply.kind, 'grounded_answer');
     assert.equal(explainView.tutor_reply.responder_mode, 'scripted_offline');
     assert(explainView.tutor_reply.citations.length > 0, 'Grounded answer includes citation');
@@ -1362,11 +1447,15 @@ async function groundedTutorJourney() {
     assert(await page.locator('[data-alpha-ask-citations] li').count() > 0, 'Citation item rendered');
     assert((await page.locator('[data-alpha-ask-citations]').innerText()).includes(AR.askCitationLabel));
     await scan(page, `${width}-ask-explanation`);
+    if (width === 360 || width === 1440) await screenshot(page, width, 'help-explanation-suggestions');
 
     await next();
     await stage(page, 'question', 'guided');
     await page.locator('[data-alpha-ask]').waitFor();
+    assert.equal(await page.locator('[data-alpha-ask]').getAttribute('data-alpha-help-mode'), 'hint');
+    assert.equal(await page.locator('[data-alpha-ask]').getAttribute('data-alpha-help-remaining'), '1');
     const offLesson = await askTutor(page, '١/٢ + ١/٣');
+    assert.equal(offLesson.help.remaining_hints, 1, 'Unsupported question leaves quota intact');
     assert.equal(offLesson.tutor_reply.kind, 'unsupported_boundary');
     assert.deepEqual(offLesson.tutor_reply.citations, []);
     assert.equal(squash(await page.locator('[data-alpha-ask-kind="unsupported_boundary"]').innerText()), AR.askKind.unsupported_boundary);
@@ -1380,7 +1469,7 @@ async function groundedTutorJourney() {
       assert.equal(await page.locator('[data-alpha-ask]').count(), 0, 'No Q&A on feedback');
       await next();
       await stage(page, 'question', 'practice');
-      assert.equal(await page.locator('[data-alpha-ask]').count(), 0, 'No Q&A on practice');
+      assert.equal(await page.locator('[data-alpha-ask]').count(), 0, 'No Q&A on melting practice');
       await page.locator('input[value="c"]').check();
       await next();
       await stage(page, 'feedback', 'practice');
@@ -1397,7 +1486,14 @@ async function groundedTutorJourney() {
       assert.equal(guidedView.tutor_reply.responder_mode, 'scripted_offline');
       assert(!guidedView.tutor_reply.text.includes('3/5') && !guidedView.tutor_reply.text.includes('٣/٥'), 'Guided step does not reveal answer');
       assert.equal(squash(await page.locator('[data-alpha-ask-kind="guided_step"]').innerText()), AR.askKind.guided_step);
+      assert.equal(guidedView.help.remaining_hints, 0);
+      await page.locator('[data-alpha-ask][data-alpha-help-mode="exhausted"]').waitFor();
+      assert.equal(await page.locator('[data-alpha-ask-input]').isDisabled(), true);
+      assert.equal(await page.locator('[data-alpha-ask-submit]').isDisabled(), true);
+      assert.equal(await page.locator('[data-alpha-ask-suggestion]').count(), 0);
+      assert((await page.locator('[data-alpha-ask]').innerText()).trim().length > 0, 'Exhaustion has visible copy');
       await scan(page, `${width}-ask-guided`);
+      if (width === 1440) await screenshot(page, width, 'help-guided-exhausted');
 
       await page.locator('input[value="b"]').check();
       await next();
@@ -1405,7 +1501,7 @@ async function groundedTutorJourney() {
       assert.equal(await page.locator('[data-alpha-ask]').count(), 0, 'No Q&A on feedback');
       await next();
       await stage(page, 'question', 'practice');
-      assert.equal(await page.locator('[data-alpha-ask]').count(), 0, 'No Q&A on practice');
+      assert.equal(await page.locator('[data-alpha-ask]').count(), 0, 'No Q&A on melting practice');
       await page.locator('input[value="c"]').check();
       await next();
       await stage(page, 'feedback', 'practice');
@@ -1429,6 +1525,14 @@ async function groundedTutorJourney() {
   await stage(page, 'explanation');
   await next();
   await stage(page, 'question', 'guided');
+  assert.equal(await page.locator('[data-alpha-ask]').getAttribute('data-alpha-help-remaining'), '2');
+  const firstHelp = await askTutor(page, 'إيه الإجابة؟');
+  assert.equal(firstHelp.help.remaining_hints, 1);
+  await page.locator('[data-alpha-ask][data-alpha-help-remaining="1"]').waitFor();
+  await page.locator('[data-alpha-hint]').click();
+  await page.locator('[data-alpha-ask][data-alpha-help-mode="exhausted"]').waitFor();
+  assert.equal(await page.locator('[data-alpha-ask-input]').isDisabled(), true);
+  await scan(page, '390-melting-shared-help-exhausted');
   await page.locator('input[value="a"]').check();
   await next();
   await stage(page, 'feedback', 'guided');
@@ -1440,7 +1544,7 @@ async function groundedTutorJourney() {
   await stage(page, 'feedback', 'transfer');
   await next();
   await stage(page, 'question', 'practice');
-  assert.equal(await page.locator('[data-alpha-ask]').count(), 0, 'No Q&A on melting practice');
+  assert.equal(await page.locator('[data-alpha-ask]').count(), 0, 'No Q&A on transfer');
   await page.locator('#alpha-answer-input').fill('50');
   await next();
   await stage(page, 'feedback', 'practice');
@@ -1460,7 +1564,9 @@ try {
   await transferRestart();
   await tamperedSummaries();
   for (const [width, height] of [[360, 900], [390, 844], [768, 1024], [1440, 1080]]) await layoutJourney(width, height);
+  await tamperedHelpStates();
   await groundedTutorJourney();
+  await narrowExhaustedHelpScreenshot();
 } catch (error) {
   problem = error;
 } finally {

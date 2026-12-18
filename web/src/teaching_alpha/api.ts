@@ -53,7 +53,13 @@ type Summary = {
   first: Attempt; transfer?: Attempt; practice: Attempt; reason?: Attempt; note: string;
   support: Partial<Record<SummaryRow, SupportKind>>;
 };
+export type Help = {
+  mode: 'explanation' | 'hint' | 'exhausted' | 'unavailable';
+  remaining_hints: number;
+  suggestions: string[];
+};
 type CommonView = {
+  help: Help;
   revision: number;
   lesson: LessonRef;
   lesson_title: string;
@@ -229,17 +235,34 @@ function isSummary(value: unknown): value is Summary {
       && assistedSupports.has(support[row]) === (value[row] as Attempt).assisted);
 }
 
+function isHelp(value: unknown, stage: unknown, question: unknown): value is Help {
+  if (!hasFields(value, ['mode', 'remaining_hints', 'suggestions'])) return false;
+  const { mode, remaining_hints, suggestions } = value;
+  if (!integer(remaining_hints, 0, 3) || !Array.isArray(suggestions)
+    || suggestions.length > 2 || !suggestions.every((suggestion) => text(suggestion, 300))
+    || new Set(suggestions).size !== suggestions.length) return false;
+  if (mode === 'unavailable') return remaining_hints === 0 && suggestions.length === 0;
+  if (stage === 'explanation') return mode === 'explanation' && remaining_hints === 0 && suggestions.length === 2;
+  if (suggestions.length !== 0) return false;
+  if (stage === 'question' && isQuestion(question) && question.phase === 'guided') {
+    const remaining = question.hint_limit - question.hints.length;
+    return remaining_hints === remaining && question.hint_allowed === (remaining > 0)
+      && (remaining > 0 ? mode === 'hint' : mode === 'exhausted');
+  }
+  return false;
+}
+
 function isView(value: unknown): value is View {
   if (!hasFields(value, [
     'stage', 'revision', 'lesson', 'lesson_title', 'title', 'body', 'source_available', 'tutor_reply',
-    'question', 'feedback', 'summary',
+    'question', 'feedback', 'summary', 'help',
   ])) return false;
   const {
-    stage, revision, lesson, lesson_title, title, body, source_available, tutor_reply, question, feedback, summary,
+    stage, revision, lesson, lesson_title, title, body, source_available, tutor_reply, question, feedback, summary, help,
   } = value;
   if (!integer(revision, 0, Number.MAX_SAFE_INTEGER) || !isLessonRef(lesson) || !text(lesson_title, 120) || !text(title, 120)
     || !(body === null || text(body)) || typeof source_available !== 'boolean'
-    || !(tutor_reply === null || isTutorReply(tutor_reply))) return false;
+    || !(tutor_reply === null || isTutorReply(tutor_reply)) || !isHelp(help, stage, question)) return false;
   switch (stage) {
     case 'explanation': return question === null && feedback === null && summary === null;
     case 'question': return isQuestion(question) && feedback === null && summary === null
