@@ -108,3 +108,10 @@ Founder explicitly authorized the exact data-only assessment of busybox, busybox
 
 ## BusyBox data-only assessment stopped incomplete
 Three exact r35 packages passed existing-key signatures and signed payload hashes; no installs/execution/pin changes. busybox-binsh is signed noarch (link-only); local inspector expectation corrected using cached bytes. Exact APKBUILD source lookup failed DNS and source worker recorded STOP.json. Approved stop condition applies: no retry/substitution. Source/notice closure and independent final assessment incomplete; database runtime and saved-progress integration stay held. Evidence: evidence/durable-journey-2026-12-19/busybox-r35-partial/.
+
+## Exact source-evidence recovery authorized
+Founder explicitly authorized one bounded recovery using the cached r35 packages without downloading them again. Retrieve only the exact signed build-commit recipe and referenced source/config/patch/notice materials as data; no package/build/runtime/pin changes. Preserve prior STOP as history; record every recovery outcome. Existing one-day assessment and no-substitution/no-execution limits remain.
+
+## Exact source recovery completed — adoption still held
+
+Founder-authorized recovery succeeded without APK re-download. All 81 exact-recipe source-input checksums and three signed-package/control-script matches verified; independent reviewer recomputed hashes/input-set equality. A complete input bundle and GPLv2 text are retained in ignored scratch; public evidence records hashes/limits. Generated-config/toolchain equivalence, binary reproducibility, distribution compliance and runtime security remain unproven. Four unchanged package URLs returned200 on HEAD only. No production pins, scripts, builds, CI, native runtime or database execution changed. Evidence and proposed three-package specs: evidence/durable-journey-2026-12-19/busybox-source-recovery/. Next recommended founder choice is one exact reviewed repair cycle with existing checks and source delivery; no automatic adoption under source-only authority.

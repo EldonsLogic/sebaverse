@@ -1,0 +1,26 @@
+{
+  "status": "source-input-recovery-verified",
+  "signed_build_commit": "6886ccb041fe43c9cf0f1a76ad3d9a1f2a24785c",
+  "checksummed_inputs": 81,
+  "control_scripts_match_signed_apk": {
+    ".post-install": "13c120a1c714ecafa7fe1fc748406a89dfffc549118ebce324b53d4bbb4ba75f",
+    ".post-upgrade": "3cf0a22d2d6c6ed34be6b77ed3973b7c0b7434525744026c0159f5a76f827f49",
+    ".trigger": "c7840b111dd82669de2074ea3c7e345c063928db2bbff650a81289777b3ff98f"
+  },
+  "bundle": {
+    "filename": "corresponding-build-inputs.zip",
+    "sha256": "dc4ee7e2d806342c3c647def40350943ec32cafb383afe45f5fba0e97db03a68",
+    "bytes": 2661266,
+    "entries": 87,
+    "all_bytes_rechecked": true
+  },
+  "source_license": "GPL-2.0-only; conditions retained",
+  "limitations": [
+    "generated build .config not recovered from supplier build worker",
+    "binary reproducibility and runtime security not tested",
+    "distribution arrangement not activated; source bundle retained locally",
+    "source and binary license notices require final adoption review"
+  ],
+  "candidate_execution": false,
+  "apk_redownloads": 0
+}

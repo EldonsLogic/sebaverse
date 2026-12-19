@@ -205,3 +205,6 @@ Founder selected movement toward the complete sign-in/lesson/return journey. Rec
 ## 19 December — exact BusyBox r35 data assessment authorized
 
 Founder explicitly authorized the exact data-only assessment of busybox, busybox-binsh and ssl_client 1.37.0-r35. Follow evidence/durable-journey-2026-12-19/busybox-assessment-proposal.md: one assessment/one engineering day, existing pinned key and approved verification tools; no replacement candidate or automatic retry. Inspect signatures, metadata, payload and source/notice obligations without executing package content. No pins, builds, CI runs, installs, database execution or runtime clearance are authorized. Stop incomplete if an exact asset/signature/source requirement fails. Continue saved-progress work only within existing preparatory bounds until runtime qualification is separately approved.
+
+## Exact source-evidence recovery authorized
+Founder explicitly authorized one bounded recovery using the cached r35 packages without downloading them again. Retrieve only the exact signed build-commit recipe and referenced source/config/patch/notice materials as data; no package/build/runtime/pin changes. Preserve prior STOP as history; record every recovery outcome. Existing one-day assessment and no-substitution/no-execution limits remain.
