@@ -1,4 +1,5 @@
 import importlib.util
+from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
 import warnings
@@ -12,6 +13,11 @@ def command(monkeypatch):
     spec = importlib.util.spec_from_file_location('operator_smoke_command_tests', path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    # Command tests fake dispatch and credentials; exercise them inside the
+    # historical reviewed tariff window, independent of the machine's date.
+    reviewed_price = module.price_review_current
+    monkeypatch.setattr(module, 'price_review_current',
+                        lambda: reviewed_price(datetime(2026, 12, 17, 12, tzinfo=timezone.utc)))
     monkeypatch.delenv('ANTHROPIC_API_KEY', raising=False)
     return module
 
@@ -180,3 +186,9 @@ def test_operator_diagnostic_cannot_mix_with_other_modes(command, args):
     with pytest.raises(SystemExit) as stopped:
         command.main(args)
     assert stopped.value.code == 2
+
+
+def test_actual_tariff_boundary_remains_closed_without_a_renewal():
+    from modules.providers.api_smoke import PRICE_UNTIL, price_review_current
+    assert not price_review_current(PRICE_UNTIL)
+    assert not price_review_current(datetime(2026, 12, 19, tzinfo=timezone.utc))

@@ -1,9 +1,10 @@
-# Current checkpoint — 15 December 2026
+# Current checkpoint — 19 December 2026
 
-- Active `codex/synthetic-review-assessment-2026-12-15`, based on `49aeb58`. Founder approved the bounded fresh review and, after applicable checks pass, one fixed-v3-case Haiku 5.5 comparison. No merge authority.
-- Fresh CI run 49582553138 actually refused stale review time before PostgreSQL. Its current inventories, scans, symbols and KEV were captured; no database was started.
-- Independent assessment supports six fresh scoped dispositions. Ninety-nine old rows are retired with exact history/hashes: 92 obsolete versions, five scanner-unmatched without a fixed claim, two ended by published fixes. All 24 current matches and five fixes remain visible.
-- Proposed active records passed two independent reviews. No policy code, threshold, source binding, image pin or new exception changed. Current data and the Cyrus historical publisher-severity caveat are preserved.
-- Local checks: 199 foundation/negative tests, documents and static dependencies pass. Hosted replay on the proposed records remains pending; do not start model-comparison implementation before it passes.
-- V1/v2/v3 evaluation scopes are consumed; private blinded results/adjudication remain ignored. No extra API call or ledger mutation. Learner runtime remains scripted.
-- Next inspect `evidence/synthetic-review-assessment-2026-12-15/README.md`, verify pushed source and actual CI, then prepare the separately granted candidate under the approved eight-call/USD 0.25 within USD 30 bounds. Preserve `.claude/` and all upload/scanner/parser/F3/F4/F5 restrictions.
+- Active branch: `codex/haiku55-comparison-2026-12-15`; preserve untracked `.claude/`. No merge authority.
+- Context-aware local help is implemented: server-derived suggestions during explanation, shared Ask/Hint balance, and clear exhausted states. Original lesson content and core grading remain unchanged; responses are scripted.
+- Feature source `cc4823f` passed 184 browser checks across four widths, with mobile/desktop screenshots inspected. Backend: 2,076 passed, 15 skipped; alpha: 311 passed; build/typecheck and document checks pass.
+- Mocked operator-command test clock corrected; 26 tests pass, including real tariff expiry refusal. No production tariff, grant or review date extended. Independent source recheck found no blockers; later runtime and test-only checks are root-owned.
+- Founder selected durable learner-journey work. Internal checkpoint codec is implemented and independently accepted: 74 focused codec tests and full backend 2,150 passed/15 skipped at ebed533. No account/persistence route activated. Exact r35 signatures/payloads and recovered source-input hashes verified after explicit recovery authorization. Source evidence reviewed; adoption/build/runtime remain held. Next decision: exact three-package repair, with unchanged gates and source delivery. Evidence: evidence/durable-journey-2026-12-19/. Local alpha remains scripted at loopback5175.
+- Model scopes V4/V5/V6 are consumed; private reviews remain under ignored `work/`. No candidate qualification, further paid cohort or model activation in the app.
+- Database supply CI remains held on the previously verified pinned BusyBox HTTP 404. Earlier Kerberos/notice checks at `d54d4b7` are historical; current full CI is not claimed green.
+- All upload/scanner/parser/F3/F4/F5, real-learner, persistence and deployment restrictions remain. No API spending in this unit.

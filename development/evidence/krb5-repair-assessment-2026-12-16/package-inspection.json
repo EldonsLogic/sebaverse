@@ -1,0 +1,77 @@
+{
+  "name": "krb5-libs",
+  "version": "1.22.4-r0",
+  "sha256": "c5a1ead1ac402f4afe3974f4d10c2de3d29bd48c04bfb62501202c88dccc1b37",
+  "size": 767524,
+  "signature_verified": true,
+  "control_scripts": [],
+  "data_entries": [
+    "usr",
+    "usr/lib",
+    "usr/lib/krb5",
+    "usr/lib/krb5/plugins",
+    "usr/lib/krb5/plugins/authdata",
+    "usr/lib/krb5/plugins/kdb",
+    "usr/lib/krb5/plugins/kdb/db2.so",
+    "usr/lib/krb5/plugins/libkrb5",
+    "usr/lib/krb5/plugins/preauth",
+    "usr/lib/krb5/plugins/preauth/otp.so",
+    "usr/lib/krb5/plugins/preauth/spake.so",
+    "usr/lib/krb5/plugins/preauth/test.so",
+    "usr/lib/krb5/plugins/tls",
+    "usr/lib/krb5/plugins/tls/k5tls.so",
+    "usr/lib/libgssapi_krb5.so.2",
+    "usr/lib/libgssapi_krb5.so.2.2",
+    "usr/lib/libgssrpc.so.4",
+    "usr/lib/libgssrpc.so.4.2",
+    "usr/lib/libk5crypto.so.3",
+    "usr/lib/libk5crypto.so.3.1",
+    "usr/lib/libkadm5clnt_mit.so.12",
+    "usr/lib/libkadm5clnt_mit.so.12.0",
+    "usr/lib/libkadm5srv_mit.so.12",
+    "usr/lib/libkadm5srv_mit.so.12.0",
+    "usr/lib/libkdb5.so.10",
+    "usr/lib/libkdb5.so.10.0",
+    "usr/lib/libkrad.so.0",
+    "usr/lib/libkrad.so.0.0",
+    "usr/lib/libkrb5.so.3",
+    "usr/lib/libkrb5.so.3.3",
+    "usr/lib/libkrb5support.so.0",
+    "usr/lib/libkrb5support.so.0.1"
+  ],
+  "architecture": "x86_64",
+  "dependencies": [
+    "krb5-conf",
+    "so:libc.musl-x86_64.so.1",
+    "so:libcom_err.so.2",
+    "so:libcrypto.so.3",
+    "so:libkeyutils.so.1",
+    "so:libssl.so.3",
+    "so:libverto.so.1"
+  ],
+  "provided_sonames": [
+    "so:libgssapi_krb5.so.2=2.2",
+    "so:libgssrpc.so.4=4.2",
+    "so:libk5crypto.so.3=3.1",
+    "so:libkadm5clnt_mit.so.12=12.0",
+    "so:libkadm5srv_mit.so.12=12.0",
+    "so:libkdb5.so.10=10.0",
+    "so:libkrad.so.0=0.0",
+    "so:libkrb5.so.3=3.3",
+    "so:libkrb5support.so.0=0.1"
+  ],
+  "license_metadata": [
+    "MIT"
+  ],
+  "upstream_commit": [
+    "7b9e5436b766118ff171909b4f3be78d4feb58ab"
+  ],
+  "status": "signature_and_metadata_verified_only",
+  "not_run": [
+    "package execution",
+    "image build",
+    "ABI closure",
+    "licence notice completeness",
+    "security scan"
+  ]
+}

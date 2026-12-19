@@ -289,6 +289,11 @@ def verify_apk_bytes(apk_bytes: bytes, spec: dict, pubkey_path: Path, signature_
     _require(pkginfo.get("pkgname") == [spec["name"]], f"pkgname mismatch in {spec['name']}: {pkginfo.get('pkgname')}")
     _require(pkginfo.get("pkgver") == [spec["version"]], f"pkgver mismatch in {spec['name']}: {pkginfo.get('pkgver')}")
     _require(pkginfo.get("license") == [spec["license"]], f"license mismatch in {spec['name']}: {pkginfo.get('license')}")
+    if "architecture" in spec:
+        _require(
+            pkginfo.get("arch") == [spec["architecture"]],
+            f"arch mismatch in {spec['name']}: {pkginfo.get('arch')} != {[spec['architecture']]}",
+        )
     _require(
         set(pkginfo.get("depend", [])) == set(spec["allowed_depends"]),
         f"depends mismatch in {spec['name']}: {sorted(set(pkginfo.get('depend', [])))} != {sorted(set(spec['allowed_depends']))}",

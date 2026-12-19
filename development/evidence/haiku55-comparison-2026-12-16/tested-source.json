@@ -1,0 +1,22 @@
+{
+  "sha256": {
+    "backend/modules/providers/api_smoke.py": "42b4e5b70ea102dfc2eeb7a94204d30f87ef16499893aaa1d582f31b386130b8",
+    "backend/modules/providers/offline.py": "24056fb90e9adedc8e83b6505cdc12a3867f068be7b03afdb5508a633cbd01e8",
+    "backend/modules/providers/haiku55_usage.py": "706d305833811e2e883aeff1da5c0dd23cf10efb457d433b3c0bed532efed41b",
+    "backend/modules/providers/grounded_haiku55.py": "c89e934aa2c35889890d4dc47a3c40ea1a3cfe332b00d7ea438260b4fc0675b3",
+    "backend/modules/providers/grounded_live.py": "a1259db63f65b103eb1e5fff9b048f1d4bcced5168bb2021cf911d03b510ac38",
+    "tools/eval_grounded_tutor_live.py": "b329c4174814c81ea6e513b2cfb875f72149aac68dc4ad0d9f1283e1eebec14c",
+    "backend/tests/resilience/test_haiku55_usage.py": "0e8c7f9941b9a8a3af81de113f27495bf2cfeabae3a6ae0218ab2075b11b8204",
+    "backend/tests/resilience/test_grounded_prompt_v4.py": "b57280a828f245d75244ee764ac17ebdd417f3a89cc7335e2095fd479dfa9431",
+    "backend/tests/resilience/test_grounded_live_v4.py": "ec8c5c80c13f4e5c940e2364aef12148d2bb7ae42065374ef336c7629b91b763",
+    "evals/providers/grounded_v4/external-evaluation-grant.json": "b93dee5720c90c4932ade65ff16946943a9662421cf0e07067a9ab87f6ff2aa2",
+    "evals/providers/grounded_v4/execution-manifest.json": "3c19e5ba9c5a4e07c3cb5d13ae8808de96f00a3c102b5d872e0ba96d859b98f8"
+  },
+  "checks": {
+    "backend_passed": 1948,
+    "backend_skipped": 15,
+    "candidate_passed": 20,
+    "foundation_passed": 199
+  },
+  "live_candidate_calls": 0
+}

@@ -16,7 +16,7 @@ Provider = Literal['anthropic', 'gemini']
 Stage = Literal['explain', 'guided']
 
 _MODELS = {
-    'anthropic': frozenset({'claude-haiku-4-5', 'claude-sonnet-4'}),
+    'anthropic': frozenset({'claude-haiku-4-5', 'claude-haiku-5-5', 'claude-sonnet-4'}),
     'gemini': frozenset({'gemini-2.5-flash-lite', 'gemini-2.5-flash'}),
 }
 _POLICY = (

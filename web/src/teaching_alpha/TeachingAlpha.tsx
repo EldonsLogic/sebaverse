@@ -171,6 +171,7 @@ export function TeachingAlpha() {
   const csrf = useRef<string | null>(null);
   const catalog = useRef<LessonSummary[] | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const askInput = useRef<HTMLInputElement>(null);
   const stage = view?.stage ?? (chosen ? 'intro' : 'picker');
   const priorStage = useRef(stage);
 
@@ -327,7 +328,8 @@ export function TeachingAlpha() {
   function submitAsk(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmed = query.trim();
-    if (!view || controlsLocked || !trimmed) return;
+    if (!view || controlsLocked || !trimmed
+      || view.help.mode === 'exhausted' || view.help.mode === 'unavailable') return;
     void run({
       type: 'ask',
       revision: view.revision,
@@ -347,6 +349,8 @@ export function TeachingAlpha() {
     : view.stage === 'feedback' ? view.feedback.has_next ? copy.nextQuestion : copy.viewSummary
     : copy.reset;
   const controlsLocked = pending !== null || !!failure?.retry;
+  const askDisabled = controlsLocked || !view || view.help.mode === 'exhausted' || view.help.mode === 'unavailable';
+  const questionHelp = view?.stage === 'question';
   const primaryDisabled = controlsLocked || (question !== null
     && (question.answer_kind === 'numeric' ? !typed.trim() : !selected));
   const headingText = view?.title ?? chosen?.intro_title ?? copy.pickerTitle;
@@ -465,17 +469,40 @@ export function TeachingAlpha() {
               </div>
             )}
             {showAsk && (
-              <section className="alpha-ask" aria-labelledby="alpha-ask-heading" data-alpha-ask>
-                <h2 id="alpha-ask-heading" className="alpha-ask__heading">{copy.askTitle}</h2>
-                <p className="alpha-ask__notice" data-alpha-ask-notice>{copy.askNotice}</p>
+              <section className="alpha-ask" aria-labelledby="alpha-ask-heading" data-alpha-ask data-alpha-help-mode={view.help.mode} data-alpha-help-remaining={view.help.remaining_hints}>
+                <h2 id="alpha-ask-heading" className="alpha-ask__heading">{questionHelp ? copy.askQuestionTitle : copy.askTitle}</h2>
+                <p id="alpha-ask-notice" className="alpha-ask__notice" data-alpha-ask-notice>
+                  {view.stage === 'question' && view.question.phase === 'guided' ? copy.askQuestionNotice : copy.askNotice}
+                </p>
+                {questionHelp && view.help.mode !== 'unavailable' && <p className="alpha-ask__notice" data-alpha-help-count-label>
+                  {copy.askRemaining} <bdi>{digits.format(view.help.remaining_hints)}</bdi>
+                </p>}
+                {(view.help.mode === 'exhausted' || view.help.mode === 'unavailable') && (
+                  <p id="alpha-help-status" className="alpha-ask__notice" role="status">
+                    {view.help.mode === 'exhausted' ? copy.askExhausted : copy.askUnavailable}
+                  </p>
+                )}
+                {view.help.suggestions.length > 0 && (
+                  <div className="alpha-ask__suggestions" role="group" aria-label={copy.askSuggestions}>
+                    <p className="alpha-ask__label">{copy.askSuggestions}</p>
+                    {view.help.suggestions.map((suggestion) => (
+                      <button key={suggestion} type="button" className="alpha-secondary alpha-ask__suggestion"
+                        data-alpha-ask-suggestion aria-label={copy.askSuggestionLabel(suggestion)} disabled={askDisabled}
+                        onClick={() => { if (!askDisabled) { setQuery(suggestion); askInput.current?.focus(); } }}>
+                        <MathText value={suggestion} />
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <form className="alpha-ask__form" onSubmit={submitAsk}>
-                  <label className="alpha-ask__label" htmlFor="alpha-ask-input">{copy.askLabel}</label>
+                  <label className="alpha-ask__label" htmlFor="alpha-ask-input">{questionHelp ? copy.askQuestionLabel : copy.askLabel}</label>
                   <div className="alpha-ask__row">
                     <input id="alpha-ask-input" className="alpha-ask__input" data-alpha-ask-input
-                      type="text" maxLength={300} autoComplete="off" disabled={controlsLocked}
-                      placeholder={copy.askPlaceholder} value={query} onChange={(event) => setQuery(event.target.value)} />
+                      ref={askInput} type="text" maxLength={300} autoComplete="off" disabled={askDisabled}
+                      aria-describedby={view.help.mode === 'exhausted' || view.help.mode === 'unavailable' ? 'alpha-ask-notice alpha-help-status' : 'alpha-ask-notice'}
+                      placeholder={questionHelp ? copy.askQuestionLabel : copy.askPlaceholder} value={query} onChange={(event) => setQuery(event.target.value)} />
                     <button type="submit" className="alpha-secondary alpha-ask__submit" data-alpha-ask-submit
-                      disabled={controlsLocked || !query.trim()}>
+                      disabled={askDisabled || !query.trim()}>
                       {copy.askSubmit}
                     </button>
                   </div>

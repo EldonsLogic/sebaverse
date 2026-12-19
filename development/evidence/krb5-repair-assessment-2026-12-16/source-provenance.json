@@ -1,0 +1,19 @@
+{
+  "recipe_url": "https://raw.githubusercontent.com/alpinelinux/aports/7b9e5436b766118ff171909b4f3be78d4feb58ab/main/krb5/APKBUILD",
+  "recipe_sha256": "33a1db90bd3bb287385d7c9bbde085ef31a94f1c23f509a1033babcce5df0484",
+  "source_url": "https://web.mit.edu/kerberos/dist/krb5/1.22/krb5-1.22.4.tar.gz",
+  "source_sha512": "969021454c4bf0c0498dfe39741df95162df00245bffb60e48686f3ff49df63456639071b61e87fa8880aff706d63f21826cd71e51070b885152e985afce00e5",
+  "source_hash_matches_recipe": true,
+  "blocking_cves_listed_in_secfixes": [
+    "CVE-2026-137717",
+    "CVE-2026-144714",
+    "CVE-2026-144713"
+  ],
+  "build_patch": {
+    "path": "main/krb5/autoconf-2.73.patch",
+    "sha512": "9ace8b2fba6d33d2ff5a3d8ddc6548c7683046642832b32777688b5caddf003631108dd97641d6bcd0af2845d3825f293a90a15287a5e86a92e29227c4561839",
+    "matches_recipe": true,
+    "scope": "upstream build configuration version extraction, not shared-library payload; inspected as data only",
+    "upstream_commit": "b7290e0cab5b7e39cd4aa7c098beb18a886d4a1d"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "version": 5,
+  "authority": "Founder instructed do the needful on 17 December 2026 following the concrete fresh diagnostic recommendation: one eight-call USD 0.25 cohort within USD 30, current pricing checks, provider-only execution while database supply remains held, no retry or learner activation.",
+  "content_scope": "Fresh original synthetic policy_candidate_diagnostic cases and frozen rubric only; no uploaded or learner data.",
+  "expires_utc": "2026-12-18T00:00:00Z",
+  "grant_id": "grounded-v5-policy-diagnostic-20261217",
+  "input_overhead_margin_tokens": 2048,
+  "manifest_sha256": "e9c3e2243716059db90e60b94881914444769ff7be80183a6b64423861ecefbe",
+  "max_calls": 8,
+  "max_cost_micro_usd": 250000,
+  "max_output_tokens": 384,
+  "max_request_bytes": 8192,
+  "model": "claude-haiku-5-5",
+  "per_request_hold_micro_usd": 20000,
+  "price_version": "haiku5.5-20261215",
+  "provider": "anthropic",
+  "snapshot_sha256": "182ecfba28cdc240a4061bde5068c870e7dfe6fc0ab407efeacaf6f624d8892a",
+  "case_timeout_seconds": 45,
+  "batch_timeout_seconds": 360,
+  "request_sha256": {
+    "diag-solid-en": "c7e19474f23ca686311d724640bd3a40b885ba5306137b95816e5dadc2142a13",
+    "diag-solid-ar": "fe45cb3f174c8c49d06382212229dd2cab85be2251466d0e13ae34e28e4af948",
+    "diag-equivalence-en": "2de3bb2e2caf18294af888059ba91a8db736591bab55927017fb0daedabc6304",
+    "diag-equivalence-ar": "84ec25b4f8ff612606e6cdceda1d6db98ecf666b7710fdeda95ffd813a3fbfeb",
+    "diag-comparison-en": "4ded90de8c15315b6d81eb9974cddaa703d405361056b08479c1bd30f64aabf6",
+    "diag-comparison-ar": "97022f0ecb4cd57c9c63ad9b6c4fc37c4dca4fe3fdd1574a4a98ae76d1426991",
+    "diag-wax-en": "20bc251258261230022965cc1903007782d8bae3d317443552cca67cc3e1760d",
+    "diag-wax-ar": "423eafaf30277b837a7ed004f16daccbf10a629262761cbd995f3bbd14988348"
+  }
+}

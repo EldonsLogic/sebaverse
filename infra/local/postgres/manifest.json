@@ -119,6 +119,27 @@
       ],
       "allowed_control_scripts": [],
       "expected_data_entries": 4
+    },
+    {
+      "name": "krb5-libs",
+      "version": "1.22.4-r0",
+      "filename": "krb5-libs-1.22.4-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/krb5-libs-1.22.4-r0.apk",
+      "size": 767524,
+      "sha256": "c5a1ead1ac402f4afe3974f4d10c2de3d29bd48c04bfb62501202c88dccc1b37",
+      "license": "MIT",
+      "allowed_depends": [
+        "krb5-conf",
+        "so:libc.musl-x86_64.so.1",
+        "so:libcom_err.so.2",
+        "so:libcrypto.so.3",
+        "so:libkeyutils.so.1",
+        "so:libssl.so.3",
+        "so:libverto.so.1"
+      ],
+      "allowed_control_scripts": [],
+      "expected_data_entries": 32,
+      "architecture": "x86_64"
     }
   ],
   "required_busybox_symlinks": [
@@ -130,5 +151,6 @@
     "bin/chmod",
     "bin/chown",
     "usr/bin/env"
-  ]
+  ],
+  "repair_scope": "16 December 2026 founder continuation; exact krb5-libs replacement only; development/APPROVALS.md"
 }
