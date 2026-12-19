@@ -198,3 +198,6 @@ Founder replied “Continue” to the concrete request to implement the local sy
 
 ## 17 December — context-aware local prototype continuation
 Founder requested continued tutoring-prototype work toward a functional MVP. Continue bounded local synthetic help flow: server-derived availability/remaining hints, reviewed question suggestions during explanation, clear exhausted states and accessible UI. Contract context-aware-help-contract.md. No spending, provider activation, real learners, persistence, upload, deployment, merge or phase pass. Disjoint agents own service, frontend, tests; root records/review/integration. Next: final service/API/browser checks and independent review before checkpoint.
+
+## 19 December — durable journey preparation and advisor substitution
+Founder selected movement toward the complete sign-in/lesson/return journey. Record a bounded internal checkpoint-codec preparation only; no persistence/account app activation or gate closure. Opus login could not renew; founder explicitly selected available independent reviewer. Read-only plan accepted codec first, with ORM/transactional runtime deferred. Contract: evidence/durable-journey-2026-12-19/README.md. Data-only exact BusyBox r35 group assessment remains a separate proposed choice; no packages fetched or pins changed.
