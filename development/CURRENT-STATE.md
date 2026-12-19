@@ -1,10 +1,10 @@
-# Current checkpoint — 18 December 2026
+# Current checkpoint — 19 December 2026
 
 - Active branch: `codex/haiku55-comparison-2026-12-15`; preserve untracked `.claude/`. No merge authority.
-- V5 completed: receipts verified offline; two blinded AI reviews found remaining teaching defects. Private outcomes remain under ignored work/. V4/V5 scopes consumed; never rerun.
-- Founder selected the bounded stronger-model comparison with “CONTINUE”. V6 uses exact V5 cases/rubric/policy; only model and required thinking mode differ. No learner activation or qualification.
-- Sonnet5.5 current pricing/settings checked. Eight calls/USD0.25 within USD30; expiry18Dec00UTC (02:00 Cairo), no retry. Grant SHA05581127b28cba0604bc6a853eed7deaf131dad5234ffe98101394fe8870b5d0.
-- V6 completed; saved receipts verify eight mechanical passes and settled billing. Two blinded AI reviews agree teaching defects remain; no candidate eligibility. Scope consumed, no rerun. Prior source preparation passed649 resilience tests; this outcome changes records only.
-- Database supply CI remains held: pinned BusyBox APK HTTP404 before build. Earlier exact Kerberos/notice repair passed all seven checks at d54d4b7; that is historical acceptance, not current CI clearance.
-- Old source manifests, holds, results and all upload/scanner/parser/F3/F4/F5 restrictions remain. Sonnet preparation adds isolated factory rather than modifying frozen codecs/authentication.
-- Local hint routing authorized and implemented: shared authored ladder/core assistance; independent review accepted, backend2064passed15skipped and targeted34passed. Previous browser167/167passed across4widths at source ccc5cbd. Context-aware help source ready: alpha311passed, build/typecheck and independent source recheck accepted. Browser/runtime final verification pending; contract context-aware-help-contract.md. No new paid/model app scope.
+- Context-aware local help is implemented: server-derived suggestions during explanation, shared Ask/Hint balance, and clear exhausted states. Original lesson content and core grading remain unchanged; responses are scripted.
+- Feature source `cc4823f` passed 184 browser checks across four widths, with mobile/desktop screenshots inspected. Backend: 2,076 passed, 15 skipped; alpha: 311 passed; build/typecheck and document checks pass.
+- Mocked operator-command test clock corrected; 26 tests pass, including real tariff expiry refusal. No production tariff, grant or review date extended. Independent source recheck found no blockers; later runtime and test-only checks are root-owned.
+- Local preview address: http://127.0.0.1:5175/; process availability must be checked after interruption. Contract: `context-aware-help-contract.md`. Recommended next: founder walks suggestions, shared limits and both lessons.
+- Model scopes V4/V5/V6 are consumed; private reviews remain under ignored `work/`. No candidate qualification, further paid cohort or model activation in the app.
+- Database supply CI remains held on the previously verified pinned BusyBox HTTP 404. Earlier Kerberos/notice checks at `d54d4b7` are historical; current full CI is not claimed green.
+- All upload/scanner/parser/F3/F4/F5, real-learner, persistence and deployment restrictions remain. No API spending in this unit.
