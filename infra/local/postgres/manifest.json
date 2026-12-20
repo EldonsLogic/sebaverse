@@ -58,12 +58,11 @@
     },
     {
       "name": "busybox",
-      "version": "1.37.0-r32",
-      "filename": "busybox-1.37.0-r32.apk",
-      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/busybox-1.37.0-r32.apk",
-      "size": 504768,
-      "sha256": "5aa726009dd00e4b0f07cc78b8ed7310c02dd628e2cc093cd8d2af577538b88b",
+      "version": "1.37.0-r35",
+      "architecture": "x86_64",
       "license": "GPL-2.0-only",
+      "size": 505165,
+      "sha256": "a3b1ce37f7196f6996a01815b530cbabbef2240880d453302b5a6e5bc9f24dc2",
       "allowed_depends": [
         "so:libc.musl-x86_64.so.1"
       ],
@@ -72,37 +71,41 @@
         ".post-upgrade",
         ".trigger"
       ],
-      "expected_data_entries": 24
+      "expected_data_entries": 24,
+      "filename": "busybox-1.37.0-r35.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/busybox-1.37.0-r35.apk"
     },
     {
       "name": "busybox-binsh",
-      "version": "1.37.0-r32",
-      "filename": "busybox-binsh-1.37.0-r32.apk",
-      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/busybox-binsh-1.37.0-r32.apk",
-      "size": 1565,
-      "sha256": "d07c503fd58968b3246c37a03084f053e58aaa81e7317a89983e603e93c30b8b",
+      "version": "1.37.0-r35",
+      "architecture": "noarch",
       "license": "GPL-2.0-only",
+      "size": 1567,
+      "sha256": "be137b9cc3e728ce2535d1f32eaeb7700865e7595562c61a2962913e21bf7b6e",
       "allowed_depends": [
-        "busybox=1.37.0-r32"
+        "busybox=1.37.0-r35"
       ],
       "allowed_control_scripts": [],
-      "expected_data_entries": 2
+      "expected_data_entries": 2,
+      "filename": "busybox-binsh-1.37.0-r35.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/busybox-binsh-1.37.0-r35.apk"
     },
     {
       "name": "ssl_client",
-      "version": "1.37.0-r32",
-      "filename": "ssl_client-1.37.0-r32.apk",
-      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/ssl_client-1.37.0-r32.apk",
-      "size": 4683,
-      "sha256": "4e3079af6bfb7ff406283fca446100744543defdbae4baa61b1787028e4d7739",
+      "version": "1.37.0-r35",
+      "architecture": "x86_64",
       "license": "GPL-2.0-only",
+      "size": 4685,
+      "sha256": "80d68aab6e9dbab419e3c0b1db4ad09ba3bd383fcb70661508fc2f1a2625bbcf",
       "allowed_depends": [
         "so:libc.musl-x86_64.so.1",
         "so:libcrypto.so.3",
         "so:libssl.so.3"
       ],
       "allowed_control_scripts": [],
-      "expected_data_entries": 3
+      "expected_data_entries": 3,
+      "filename": "ssl_client-1.37.0-r35.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/ssl_client-1.37.0-r35.apk"
     },
     {
       "name": "libxml2",
@@ -152,5 +155,5 @@
     "bin/chown",
     "usr/bin/env"
   ],
-  "repair_scope": "16 December 2026 founder continuation; exact krb5-libs replacement only; development/APPROVALS.md"
+  "repair_scope": "19 December 2026 founder authorization; exact three BusyBox r35 replacements only; development/APPROVALS.md"
 }

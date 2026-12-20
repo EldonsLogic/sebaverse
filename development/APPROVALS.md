@@ -208,3 +208,6 @@ Founder explicitly authorized the exact data-only assessment of busybox, busybox
 
 ## Exact source-evidence recovery authorized
 Founder explicitly authorized one bounded recovery using the cached r35 packages without downloading them again. Retrieve only the exact signed build-commit recipe and referenced source/config/patch/notice materials as data; no package/build/runtime/pin changes. Preserve prior STOP as history; record every recovery outcome. Existing one-day assessment and no-substitution/no-execution limits remain.
+
+## Exact BusyBox repair and standard checks authorized
+Founder explicitly approved replacing only the three assessed BusyBox r32 packages with exact r35 specs, preserving the parent and other four pins, source/license bundle delivery and independently reviewed unchanged standard CI on synthetic data. Standard push/PR/closing records can trigger multiple runs. Stop on a new refusal; no manual retry, alternate candidate, waiver, merge or production use.

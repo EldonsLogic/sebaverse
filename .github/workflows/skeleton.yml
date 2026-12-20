@@ -60,6 +60,7 @@ jobs:
           sudo systemctl restart docker
       - name: Build and inspect Option C derived OCI without executing PostgreSQL
         run: |
+          python3 tools/proofs/busybox_source_bundle.py
           python3 tools/security/build_postgres_candidate.py
           python3 tools/security/inspect_postgres_files.py
       - name: Apply exact reviewed Ubuntu CI native patch
@@ -104,6 +105,7 @@ jobs:
           name: f2-evidence
           path: |
             work/f2-security/*.json
+            work/f2-security/busybox-corresponding-build-inputs.zip
             work/f2-security/grype-empty.yaml
             work/f2-security/postgres-entrypoint-source.txt
             work/f2-security/candidate-archives/*/copyright
