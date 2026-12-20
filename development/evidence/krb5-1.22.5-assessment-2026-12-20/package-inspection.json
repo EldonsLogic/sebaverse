@@ -1,0 +1,357 @@
+{
+  "observed_spec": {
+    "name": "krb5-libs",
+    "version": "1.22.5-r0",
+    "architecture": "x86_64",
+    "license": "MIT",
+    "size": 767566,
+    "sha256": "3a900c49c9e56dd4350f53cc8bf906b7d92aaa95b7f7467d677329bce8dd01c5",
+    "allowed_depends": [
+      "krb5-conf",
+      "so:libc.musl-x86_64.so.1",
+      "so:libcom_err.so.2",
+      "so:libcrypto.so.3",
+      "so:libkeyutils.so.1",
+      "so:libssl.so.3",
+      "so:libverto.so.1"
+    ],
+    "allowed_control_scripts": [],
+    "expected_data_entries": 32
+  },
+  "verification": {
+    "name": "krb5-libs",
+    "version": "1.22.5-r0",
+    "sha256": "3a900c49c9e56dd4350f53cc8bf906b7d92aaa95b7f7467d677329bce8dd01c5",
+    "size": 767566,
+    "signature_verified": true,
+    "control_scripts": [],
+    "data_entries": [
+      "usr",
+      "usr/lib",
+      "usr/lib/krb5",
+      "usr/lib/krb5/plugins",
+      "usr/lib/krb5/plugins/authdata",
+      "usr/lib/krb5/plugins/kdb",
+      "usr/lib/krb5/plugins/kdb/db2.so",
+      "usr/lib/krb5/plugins/libkrb5",
+      "usr/lib/krb5/plugins/preauth",
+      "usr/lib/krb5/plugins/preauth/otp.so",
+      "usr/lib/krb5/plugins/preauth/spake.so",
+      "usr/lib/krb5/plugins/preauth/test.so",
+      "usr/lib/krb5/plugins/tls",
+      "usr/lib/krb5/plugins/tls/k5tls.so",
+      "usr/lib/libgssapi_krb5.so.2",
+      "usr/lib/libgssapi_krb5.so.2.2",
+      "usr/lib/libgssrpc.so.4",
+      "usr/lib/libgssrpc.so.4.2",
+      "usr/lib/libk5crypto.so.3",
+      "usr/lib/libk5crypto.so.3.1",
+      "usr/lib/libkadm5clnt_mit.so.12",
+      "usr/lib/libkadm5clnt_mit.so.12.0",
+      "usr/lib/libkadm5srv_mit.so.12",
+      "usr/lib/libkadm5srv_mit.so.12.0",
+      "usr/lib/libkdb5.so.10",
+      "usr/lib/libkdb5.so.10.0",
+      "usr/lib/libkrad.so.0",
+      "usr/lib/libkrad.so.0.0",
+      "usr/lib/libkrb5.so.3",
+      "usr/lib/libkrb5.so.3.3",
+      "usr/lib/libkrb5support.so.0",
+      "usr/lib/libkrb5support.so.0.1"
+    ]
+  },
+  "signed_pkginfo": {
+    "pkgname": [
+      "krb5-libs"
+    ],
+    "pkgver": [
+      "1.22.5-r0"
+    ],
+    "pkgdesc": [
+      "The shared libraries used by Kerberos 5"
+    ],
+    "url": [
+      "https://web.mit.edu/kerberos/www/"
+    ],
+    "builddate": [
+      "1797700472"
+    ],
+    "packager": [
+      "Buildozer <alpine-devel@lists.alpinelinux.org>"
+    ],
+    "size": [
+      "1802056"
+    ],
+    "arch": [
+      "x86_64"
+    ],
+    "origin": [
+      "krb5"
+    ],
+    "commit": [
+      "5802d23950b2684d1cd25f7103c37d7848f5d7a1"
+    ],
+    "maintainer": [
+      "Natanael Copa <ncopa@alpinelinux.org>"
+    ],
+    "license": [
+      "MIT"
+    ],
+    "depend": [
+      "krb5-conf",
+      "so:libc.musl-x86_64.so.1",
+      "so:libcom_err.so.2",
+      "so:libcrypto.so.3",
+      "so:libkeyutils.so.1",
+      "so:libssl.so.3",
+      "so:libverto.so.1"
+    ],
+    "provides": [
+      "so:libgssapi_krb5.so.2=2.2",
+      "so:libgssrpc.so.4=4.2",
+      "so:libk5crypto.so.3=3.1",
+      "so:libkadm5clnt_mit.so.12=12.0",
+      "so:libkadm5srv_mit.so.12=12.0",
+      "so:libkdb5.so.10=10.0",
+      "so:libkrad.so.0=0.0",
+      "so:libkrb5.so.3=3.3",
+      "so:libkrb5support.so.0=0.1"
+    ],
+    "datahash": [
+      "e7a1bea8658cd17efa71bccd1c55ab9ba44399586e59c8162f8ceefdb5efed95"
+    ]
+  },
+  "signed_payload_hash_verified": true,
+  "scripts": {},
+  "payload": [
+    {
+      "path": "usr",
+      "mode": "0o755",
+      "size": 0,
+      "kind": "directory"
+    },
+    {
+      "path": "usr/lib",
+      "mode": "0o755",
+      "size": 0,
+      "kind": "directory"
+    },
+    {
+      "path": "usr/lib/krb5",
+      "mode": "0o755",
+      "size": 0,
+      "kind": "directory"
+    },
+    {
+      "path": "usr/lib/krb5/plugins",
+      "mode": "0o755",
+      "size": 0,
+      "kind": "directory"
+    },
+    {
+      "path": "usr/lib/krb5/plugins/authdata",
+      "mode": "0o755",
+      "size": 0,
+      "kind": "directory"
+    },
+    {
+      "path": "usr/lib/krb5/plugins/kdb",
+      "mode": "0o755",
+      "size": 0,
+      "kind": "directory"
+    },
+    {
+      "path": "usr/lib/krb5/plugins/kdb/db2.so",
+      "mode": "0o755",
+      "size": 84152,
+      "kind": "file",
+      "sha256": "767220041c0008f3aa76983ca3efcf83e51d7aa0d3835da1565f68017881131a",
+      "elf_machine": 62
+    },
+    {
+      "path": "usr/lib/krb5/plugins/libkrb5",
+      "mode": "0o755",
+      "size": 0,
+      "kind": "directory"
+    },
+    {
+      "path": "usr/lib/krb5/plugins/preauth",
+      "mode": "0o755",
+      "size": 0,
+      "kind": "directory"
+    },
+    {
+      "path": "usr/lib/krb5/plugins/preauth/otp.so",
+      "mode": "0o755",
+      "size": 22376,
+      "kind": "file",
+      "sha256": "7c9180f8eb60bfcfb5b1e8afc3daf84cbe74bb2812f1b38199d2168edfcb558f",
+      "elf_machine": 62
+    },
+    {
+      "path": "usr/lib/krb5/plugins/preauth/spake.so",
+      "mode": "0o755",
+      "size": 76480,
+      "kind": "file",
+      "sha256": "4d3a8a424075e7d5be8034c3ca28d69a85ad80a6e47318c78ec87e7600c4a648",
+      "elf_machine": 62
+    },
+    {
+      "path": "usr/lib/krb5/plugins/preauth/test.so",
+      "mode": "0o755",
+      "size": 14192,
+      "kind": "file",
+      "sha256": "5266caf93af5f0cd554df39b25e74dc7c9b88cb54fa8587d95e8f0c16cb1c983",
+      "elf_machine": 62
+    },
+    {
+      "path": "usr/lib/krb5/plugins/tls",
+      "mode": "0o755",
+      "size": 0,
+      "kind": "directory"
+    },
+    {
+      "path": "usr/lib/krb5/plugins/tls/k5tls.so",
+      "mode": "0o755",
+      "size": 18304,
+      "kind": "file",
+      "sha256": "6305d41b6851bb6af20fb5597e81093e844d24d7d040b8427be831ef1f8559a3",
+      "elf_machine": 62
+    },
+    {
+      "path": "usr/lib/libgssapi_krb5.so.2",
+      "mode": "0o777",
+      "size": 0,
+      "kind": "symlink",
+      "target": "libgssapi_krb5.so.2.2"
+    },
+    {
+      "path": "usr/lib/libgssapi_krb5.so.2.2",
+      "mode": "0o755",
+      "size": 274624,
+      "kind": "file",
+      "sha256": "9cab69335954dc22fd2c6b01f93555e01c6199d707510e7f83032cf992ccee51",
+      "elf_machine": 62
+    },
+    {
+      "path": "usr/lib/libgssrpc.so.4",
+      "mode": "0o777",
+      "size": 0,
+      "kind": "symlink",
+      "target": "libgssrpc.so.4.2"
+    },
+    {
+      "path": "usr/lib/libgssrpc.so.4.2",
+      "mode": "0o755",
+      "size": 105536,
+      "kind": "file",
+      "sha256": "7959e0f90114da873538fa32716abefbdfc3b2f568ec48f31feae87285e6d1a1",
+      "elf_machine": 62
+    },
+    {
+      "path": "usr/lib/libk5crypto.so.3",
+      "mode": "0o777",
+      "size": 0,
+      "kind": "symlink",
+      "target": "libk5crypto.so.3.1"
+    },
+    {
+      "path": "usr/lib/libk5crypto.so.3.1",
+      "mode": "0o755",
+      "size": 165936,
+      "kind": "file",
+      "sha256": "6b184c829aed8b828dff6b54fea34b2fb71954596426fa2846f32d778a23ed65",
+      "elf_machine": 62
+    },
+    {
+      "path": "usr/lib/libkadm5clnt_mit.so.12",
+      "mode": "0o777",
+      "size": 0,
+      "kind": "symlink",
+      "target": "libkadm5clnt_mit.so.12.0"
+    },
+    {
+      "path": "usr/lib/libkadm5clnt_mit.so.12.0",
+      "mode": "0o755",
+      "size": 75688,
+      "kind": "file",
+      "sha256": "6b90676f3ecc895854605dc637cc9bad91bfa7a87160fd5436dbfdac87a6e79f",
+      "elf_machine": 62
+    },
+    {
+      "path": "usr/lib/libkadm5srv_mit.so.12",
+      "mode": "0o777",
+      "size": 0,
+      "kind": "symlink",
+      "target": "libkadm5srv_mit.so.12.0"
+    },
+    {
+      "path": "usr/lib/libkadm5srv_mit.so.12.0",
+      "mode": "0o755",
+      "size": 96176,
+      "kind": "file",
+      "sha256": "6a4dc589529160030b42cae7204f8b8b7d2fca4699abdda797e704462388af60",
+      "elf_machine": 62
+    },
+    {
+      "path": "usr/lib/libkdb5.so.10",
+      "mode": "0o777",
+      "size": 0,
+      "kind": "symlink",
+      "target": "libkdb5.so.10.0"
+    },
+    {
+      "path": "usr/lib/libkdb5.so.10.0",
+      "mode": "0o755",
+      "size": 71768,
+      "kind": "file",
+      "sha256": "36d532e913b7861019c3b0d821f188671a8cfcb6a6a79b52324a9c0c30e57a98",
+      "elf_machine": 62
+    },
+    {
+      "path": "usr/lib/libkrad.so.0",
+      "mode": "0o777",
+      "size": 0,
+      "kind": "symlink",
+      "target": "libkrad.so.0.0"
+    },
+    {
+      "path": "usr/lib/libkrad.so.0.0",
+      "mode": "0o755",
+      "size": 38824,
+      "kind": "file",
+      "sha256": "f5f7a8b1bc02bf72fa669490643e84b6c3bb597a611c87c88c5e0be9a4c9150e",
+      "elf_machine": 62
+    },
+    {
+      "path": "usr/lib/libkrb5.so.3",
+      "mode": "0o777",
+      "size": 0,
+      "kind": "symlink",
+      "target": "libkrb5.so.3.3"
+    },
+    {
+      "path": "usr/lib/libkrb5.so.3.3",
+      "mode": "0o755",
+      "size": 714936,
+      "kind": "file",
+      "sha256": "1b4236e54a83607c683f73f1a0fbf1d53b34b086c535baae6a4ef4bf4f3c9755",
+      "elf_machine": 62
+    },
+    {
+      "path": "usr/lib/libkrb5support.so.0",
+      "mode": "0o777",
+      "size": 0,
+      "kind": "symlink",
+      "target": "libkrb5support.so.0.1"
+    },
+    {
+      "path": "usr/lib/libkrb5support.so.0.1",
+      "mode": "0o755",
+      "size": 43064,
+      "kind": "file",
+      "sha256": "9c8873b88b60d5cc9d23cad04c49b6d6baf1b1f96bab3d469e6230ed5be5f18a",
+      "elf_machine": 62
+    }
+  ]
+}

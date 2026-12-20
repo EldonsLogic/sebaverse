@@ -1,4 +1,4 @@
-# Current checkpoint — 19 December 2026
+# Current checkpoint — 20 December 2026
 
 - Active branch: `codex/haiku55-comparison-2026-12-15`; preserve untracked `.claude/`. No merge authority.
 - Context-aware local help is implemented: server-derived suggestions during explanation, shared Ask/Hint balance, and clear exhausted states. Original lesson content and core grading remain unchanged; responses are scripted.
@@ -6,5 +6,5 @@
 - Mocked operator-command test clock corrected; 26 tests pass, including real tariff expiry refusal. No production tariff, grant or review date extended. Independent source recheck found no blockers; later runtime and test-only checks are root-owned.
 - Founder selected durable learner-journey work. Internal checkpoint codec is implemented and independently accepted: 74 focused codec tests and full backend 2,150 passed/15 skipped at ebed533. No account/persistence route activated. Exact r35 signatures/payloads and recovered source-input hashes verified after explicit recovery authorization. Founder authorized exact three-package repair and standard checks. Reviewed repair/source delivery pushed as ad243c0. Build succeeds; both skeleton runs refuse on one Unknown CVE in unchanged krb5-libs1.22.4-r0. PostgreSQL skipped; repair stopped, no retry. Evidence: evidence/durable-journey-2026-12-19/. Local alpha remains scripted at loopback5175.
 - Model scopes V4/V5/V6 are consumed; private reviews remain under ignored `work/`. No candidate qualification, further paid cohort or model activation in the app.
-- Database pre-use CI is now held on CVE-2026-155441 (Unknown, krb5-libs); BusyBox HTTP404 repaired. Earlier Kerberos/notice checks at `d54d4b7` are historical; current full CI is not claimed green.
+- Database pre-use CI is now held on CVE-2026-155441 (Unknown, krb5-libs); BusyBox HTTP404 repaired. Exact krb5-libs1.22.5-r0 data assessment verifies signature/payload/source checksums and unchanged notices; independent source/payload reviews passed. Adoption/CI repair requires a separate choice. Current full CI is not green.
 - All upload/scanner/parser/F3/F4/F5, real-learner, persistence and deployment restrictions remain. No API spending in this unit.

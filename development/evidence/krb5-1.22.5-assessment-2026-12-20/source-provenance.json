@@ -1,0 +1,57 @@
+{
+  "signed_build_commit": "5802d23950b2684d1cd25f7103c37d7848f5d7a1",
+  "recipe_sha256": "0750793fc9430b2168cec540b3129f920e5c461e68176a56d8839595d12d0802",
+  "source_inputs": [
+    {
+      "name": "krb5-1.22.5.tar.gz",
+      "url": "https://web.mit.edu/kerberos/dist/krb5/1.22/krb5-1.22.5.tar.gz",
+      "sha512": "dd49c36e06e1df8cfc1ddc81f37c46488c26370cffc8e0468d40736da8a87bc464449826233d53acd8f5c7c7d72d2541235f2d888f17a7dbd92ac362397c7691",
+      "sha256": "b46a99a5e56ea8f027e9315dd0a149f37b72257d56c61d415d6293d43674f43d",
+      "size": 8770773
+    },
+    {
+      "name": "krb5kadmind.initd",
+      "url": "https://raw.githubusercontent.com/alpinelinux/aports/5802d23950b2684d1cd25f7103c37d7848f5d7a1/main/krb5/krb5kadmind.initd",
+      "sha512": "43b9885b7eb8d0d60920def688de482f2b1701288f9acb1bb21dc76b2395428ff304961959eb04ba5eafd0412bae35668d6d2c8223424b9337bc051eadf51682",
+      "sha256": "213a5b04f091e4644e856aabc38da586bd86c4616ab15f00eefca52fca7137d6",
+      "size": 589
+    },
+    {
+      "name": "krb5kdc.initd",
+      "url": "https://raw.githubusercontent.com/alpinelinux/aports/5802d23950b2684d1cd25f7103c37d7848f5d7a1/main/krb5/krb5kdc.initd",
+      "sha512": "ede15f15bbbc9d0227235067abe15245bb9713aea260d397379c63275ce74aea0db6c91c15d599e40c6e89612d76f3a0f8fdd21cbafa3f30d426d4310d3e2cec",
+      "sha256": "577842c7fe4639a8e9dd349da40e514284dd53440bb71be58283faaf18508f9a",
+      "size": 557
+    },
+    {
+      "name": "krb5kpropd.initd",
+      "url": "https://raw.githubusercontent.com/alpinelinux/aports/5802d23950b2684d1cd25f7103c37d7848f5d7a1/main/krb5/krb5kpropd.initd",
+      "sha512": "45be0d421efd41e9dd056125a750c90856586e990317456b68170d733b03cba9ecd18ab87603b20e49575e7839fb4a6d628255533f2631f9e8ddb7f3cc493a90",
+      "sha256": "1644639d83791bd871f3c89a53a7052ab52994d3ef03d1d675d4217130c1fa94",
+      "size": 588
+    },
+    {
+      "name": "autoconf-2.73.patch",
+      "url": "https://raw.githubusercontent.com/alpinelinux/aports/5802d23950b2684d1cd25f7103c37d7848f5d7a1/main/krb5/autoconf-2.73.patch",
+      "sha512": "9ace8b2fba6d33d2ff5a3d8ddc6548c7683046642832b32777688b5caddf003631108dd97641d6bcd0af2845d3825f293a90a15287a5e86a92e29227c4561839",
+      "sha256": "16f2d9dbed65575e940a0da2627eb12310b88cd69bb33fa00e600e85c3dd54dc",
+      "size": 4112
+    }
+  ],
+  "notices": [
+    {
+      "path": "krb5-1.22.5/NOTICE",
+      "name": "NOTICE",
+      "sha256": "a11085f3471c71bead67a61038d45cb60b306434ccaaaeef2f59ffb4b474077e",
+      "unchanged_from_1_22_4": true
+    },
+    {
+      "path": "krb5-1.22.5/src/lib/gssapi/LICENSE",
+      "name": "GSSAPI-LICENSE",
+      "sha256": "c4ab82b506f53b97e7bf7ee2b71152da792e0d5578da4089ed17b4dd8798aedf",
+      "unchanged_from_1_22_4": true
+    }
+  ],
+  "vendor_recipe_lists_fix": true,
+  "execution": false
+}

@@ -211,3 +211,6 @@ Founder explicitly authorized one bounded recovery using the cached r35 packages
 
 ## Exact BusyBox repair and standard checks authorized
 Founder explicitly approved replacing only the three assessed BusyBox r32 packages with exact r35 specs, preserving the parent and other four pins, source/license bundle delivery and independently reviewed unchanged standard CI on synthetic data. Standard push/PR/closing records can trigger multiple runs. Stop on a new refusal; no manual retry, alternate candidate, waiver, merge or production use.
+
+## 20 December — exact Kerberos replacement data assessment
+Founder answered Proceed to the recommended data-only assessment of krb5-libs1.22.5-r0. One exact supplier package and its signed-commit recipe/source/notice evidence; verify existing key/signature, signed payload hash, identity, dependencies and contents. No install, build, package execution, pin change, scanner rerun or subsequent repair approval inferred. Budget one bounded assessment; stop on a failed exact input without retry/substitution. The prior BusyBox outcome checkpoint remains local to avoid automatic candidate CI after refusal.
