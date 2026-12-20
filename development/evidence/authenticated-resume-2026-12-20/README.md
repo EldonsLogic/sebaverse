@@ -13,3 +13,11 @@ Root full backend2195passed/17skipped; alpha356passed; tools211passed. System ch
 27actualPGcases are prepared: login CSRF/fixation/logout, owner and tenant denial, guessed IDs, copied/corrupt snapshots, resource rebinding/discovery race, consent/entitlement/source/version/actor/marker/generation/expiry refusal, fresh-process sign-in and hint/replay/summary/deadline recovery, concurrent start/action, write/commit rollback, canonical withdrawal race and persistent login limit. The case receipt is written only after all completed phases/assertions and successful cleanup; child credential/view data stays in pipes. The integration hook clears old receipts. Actual native-gated PostgreSQL has not run yet and is mandatory before the UI checkpoint.
 
 Expired or invalid-generation attempts remain terminal; this backend does not invent restart/production retention policy. Test fixtures and current real-data/phase holds remain. Next: independent source is accepted; push/open draft stacked PR and inspect the existing qualified CI's actual27case proof.
+
+## Runtime checkpoint (supersedes preparation status)
+
+Source `a30caa44ea61429be60e017a4733d264efae7be2` is remote verified in draft PR68. All six standard push/PR checks passed. Run50676428139 completed the unchanged pre-use gate, actual PostgreSQL tests (3 passed in40.98seconds), and successful task-owned teardown. The new account receipt lists all27 completed cases, written after successful assertions and cleanup. DB-free CI:2,209passed/3deselected. Artifact hashes and bounded case receipt: runtime-outcome.json; raw artifacts/log remain in ignored work/authenticated-resume/.
+
+This establishes synthetic backend HTTP/session and process-restart behavior. Browser account interaction is the next unit; the anonymous browser/default memory preview is separate. No real-account activation or phase qualification follows.
+
+Available independent closing reviewer verified all four artifact hashes, source/log linkage, all27 case names and successful teardown; no blocker before the separately reviewed Arabic synthetic UI unit. Review is AI only.
