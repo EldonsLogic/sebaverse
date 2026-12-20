@@ -18,14 +18,15 @@
       "source": "https://security-tracker.debian.org/tracker/CVE-2017-8806",
       "evidence": [
         "development/evidence/f2-image-core-dispositions.md",
-        "development/evidence/synthetic-review-assessment-2026-12-15/README.md"
+        "development/evidence/synthetic-review-assessment-2026-12-15/README.md",
+        "development/evidence/saved-progress-2026-12-20/source-binding-review.md"
       ],
       "scope": "Only DEV-006 synthetic CI runner; no child data, uploads, production, or phase approval",
       "scope_id": "DEV-006-synthetic-ci",
       "reviewed_at_utc": "2026-12-15T16:05:38.994078+00:00",
       "expires_at_utc": "2027-01-14T16:05:38.994078+00:00",
       "scope_inputs": {
-        "backend/config/settings.py": "835438c8b24982a2ea288c4670874abfae81c091c2bab0dbd6d75fcfc5e7d6a6",
+        "backend/config/settings.py": "0e451e09ccdd9864fa9d0f37a543d30352dc0101aa6da2a1b36eee5d559bb432",
         "backend/config/environment.py": "8c774ecc11f21dc79852a531eba15821ab8a275f89ea3076d50cd13f4e21ee3a",
         "backend/manage.py": "0cb15ec1be301fd162cadaebba70534f278eceeca057cb7e4b0f4052c1126283",
         "backend/uv.lock": "7f65398f76a941cc967defaed9a217e13c84e6a447b65c56a93df460c7e165e0",
@@ -45,7 +46,7 @@
       "reviewed_at_utc": "2026-12-15T16:05:38.994078+00:00",
       "expires_at_utc": "2027-01-14T16:05:38.994078+00:00",
       "scope_inputs": {
-        "backend/config/settings.py": "835438c8b24982a2ea288c4670874abfae81c091c2bab0dbd6d75fcfc5e7d6a6",
+        "backend/config/settings.py": "0e451e09ccdd9864fa9d0f37a543d30352dc0101aa6da2a1b36eee5d559bb432",
         "backend/config/environment.py": "8c774ecc11f21dc79852a531eba15821ab8a275f89ea3076d50cd13f4e21ee3a",
         "backend/manage.py": "0cb15ec1be301fd162cadaebba70534f278eceeca057cb7e4b0f4052c1126283",
         "backend/uv.lock": "7f65398f76a941cc967defaed9a217e13c84e6a447b65c56a93df460c7e165e0",
@@ -57,7 +58,8 @@
       "evidence": [
         "development/evidence/f2-native-dispositions.md",
         "development/evidence/f2-native-operational-decisions.md",
-        "development/evidence/synthetic-review-assessment-2026-12-15/README.md"
+        "development/evidence/synthetic-review-assessment-2026-12-15/README.md",
+        "development/evidence/saved-progress-2026-12-20/source-binding-review.md"
       ],
       "prior_review_sha256": "ba1911e58e3316f4ba9cbbfc9b865406e304943cbe83c84846a6dc512f309bf7"
     },
@@ -72,7 +74,7 @@
       "reviewed_at_utc": "2026-12-15T16:05:38.994078+00:00",
       "expires_at_utc": "2027-01-14T16:05:38.994078+00:00",
       "scope_inputs": {
-        "backend/config/settings.py": "835438c8b24982a2ea288c4670874abfae81c091c2bab0dbd6d75fcfc5e7d6a6",
+        "backend/config/settings.py": "0e451e09ccdd9864fa9d0f37a543d30352dc0101aa6da2a1b36eee5d559bb432",
         "backend/config/environment.py": "8c774ecc11f21dc79852a531eba15821ab8a275f89ea3076d50cd13f4e21ee3a",
         "backend/manage.py": "0cb15ec1be301fd162cadaebba70534f278eceeca057cb7e4b0f4052c1126283",
         "backend/uv.lock": "7f65398f76a941cc967defaed9a217e13c84e6a447b65c56a93df460c7e165e0",
@@ -84,7 +86,8 @@
       "evidence": [
         "development/evidence/f2-native-dispositions.md",
         "development/evidence/f2-native-operational-decisions.md",
-        "development/evidence/synthetic-review-assessment-2026-12-15/README.md"
+        "development/evidence/synthetic-review-assessment-2026-12-15/README.md",
+        "development/evidence/saved-progress-2026-12-20/source-binding-review.md"
       ],
       "prior_review_sha256": "26cd96cb50304f462ff6a7b8cb9c2728088abde2ff70957e273857af93b06534"
     },
@@ -99,7 +102,7 @@
       "reviewed_at_utc": "2026-12-15T16:05:38.994078+00:00",
       "expires_at_utc": "2027-01-14T16:05:38.994078+00:00",
       "scope_inputs": {
-        "backend/config/settings.py": "835438c8b24982a2ea288c4670874abfae81c091c2bab0dbd6d75fcfc5e7d6a6",
+        "backend/config/settings.py": "0e451e09ccdd9864fa9d0f37a543d30352dc0101aa6da2a1b36eee5d559bb432",
         "backend/config/environment.py": "8c774ecc11f21dc79852a531eba15821ab8a275f89ea3076d50cd13f4e21ee3a",
         "backend/manage.py": "0cb15ec1be301fd162cadaebba70534f278eceeca057cb7e4b0f4052c1126283",
         "backend/uv.lock": "7f65398f76a941cc967defaed9a217e13c84e6a447b65c56a93df460c7e165e0",
@@ -111,7 +114,8 @@
       "evidence": [
         "development/evidence/f2-native-dispositions.md",
         "development/evidence/f2-native-operational-decisions.md",
-        "development/evidence/synthetic-review-assessment-2026-12-15/README.md"
+        "development/evidence/synthetic-review-assessment-2026-12-15/README.md",
+        "development/evidence/saved-progress-2026-12-20/source-binding-review.md"
       ],
       "prior_review_sha256": "658afc2675612182925e928a7826b06beb615861ab7ef90e48497fa705e172e1"
     },
@@ -126,7 +130,7 @@
       "reviewed_at_utc": "2026-12-15T16:05:38.994078+00:00",
       "expires_at_utc": "2027-01-14T16:05:38.994078+00:00",
       "scope_inputs": {
-        "backend/config/settings.py": "835438c8b24982a2ea288c4670874abfae81c091c2bab0dbd6d75fcfc5e7d6a6",
+        "backend/config/settings.py": "0e451e09ccdd9864fa9d0f37a543d30352dc0101aa6da2a1b36eee5d559bb432",
         "backend/config/environment.py": "8c774ecc11f21dc79852a531eba15821ab8a275f89ea3076d50cd13f4e21ee3a",
         "backend/manage.py": "0cb15ec1be301fd162cadaebba70534f278eceeca057cb7e4b0f4052c1126283",
         "backend/uv.lock": "7f65398f76a941cc967defaed9a217e13c84e6a447b65c56a93df460c7e165e0",
@@ -138,7 +142,8 @@
       "evidence": [
         "development/evidence/f2-native-dispositions.md",
         "development/evidence/f2-native-operational-decisions.md",
-        "development/evidence/synthetic-review-assessment-2026-12-15/README.md"
+        "development/evidence/synthetic-review-assessment-2026-12-15/README.md",
+        "development/evidence/saved-progress-2026-12-20/source-binding-review.md"
       ],
       "prior_review_sha256": "63074fae20fe459f205f8157f874bce0b0876fd233198a188774889a2e531f93"
     },
@@ -153,7 +158,7 @@
       "reviewed_at_utc": "2026-12-15T16:05:38.994078+00:00",
       "expires_at_utc": "2027-01-14T16:05:38.994078+00:00",
       "scope_inputs": {
-        "backend/config/settings.py": "835438c8b24982a2ea288c4670874abfae81c091c2bab0dbd6d75fcfc5e7d6a6",
+        "backend/config/settings.py": "0e451e09ccdd9864fa9d0f37a543d30352dc0101aa6da2a1b36eee5d559bb432",
         "backend/config/environment.py": "8c774ecc11f21dc79852a531eba15821ab8a275f89ea3076d50cd13f4e21ee3a",
         "backend/manage.py": "0cb15ec1be301fd162cadaebba70534f278eceeca057cb7e4b0f4052c1126283",
         "backend/uv.lock": "7f65398f76a941cc967defaed9a217e13c84e6a447b65c56a93df460c7e165e0",
@@ -165,7 +170,8 @@
       "evidence": [
         "development/evidence/f2-native-dispositions.md",
         "development/evidence/f2-native-operational-decisions.md",
-        "development/evidence/synthetic-review-assessment-2026-12-15/README.md"
+        "development/evidence/synthetic-review-assessment-2026-12-15/README.md",
+        "development/evidence/saved-progress-2026-12-20/source-binding-review.md"
       ],
       "prior_review_sha256": "d0d86caaaa9967f57ec58788fec9db22db6f0838e501ba3fb16304e462c80810"
     }

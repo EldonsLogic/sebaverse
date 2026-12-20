@@ -56,7 +56,9 @@ def main():
     try:
         with make_server(HOST, PORT, application, handler_class=QuietHandler) as server:
             print(f"Sebaverse local authored teaching alpha: http://{HOST}:{PORT}/", flush=True)
-            print("Temporary synthetic sessions only; no AI, uploads or saved progress.", flush=True)
+            from django.conf import settings
+            mode = 'PostgreSQL saved progress' if settings.ALPHA_PROGRESS_STORE == 'postgres' else 'process-memory progress'
+            print(f"Synthetic 30-minute sessions; {mode}.", flush=True)
             server.serve_forever(poll_interval=0.5)
     except (OSError, socket.timeout):
         print("The dedicated loopback address is unavailable.", file=sys.stderr)

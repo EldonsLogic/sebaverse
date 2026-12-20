@@ -150,3 +150,35 @@ print(json.dumps({"migrations": "applied", "postgres_family": 17, "psycopg_impl"
     assert ingestion_result['actual_parser_scanner_or_sandbox'] is False
     result = json.loads(verified.stdout)
     assert result == {"migrations": "applied", "postgres_family": 17, "psycopg_impl": "python", "session_round_trip": "pass", "readiness": "ready"}
+
+
+def test_postgres_saved_alpha_progress(postgres_integration_environment):
+    """Real independent interpreters, within the existing synthetic DB gate."""
+    root = Path(__file__).resolve().parents[2]
+    migrated = subprocess.run(
+        [sys.executable, 'backend/manage.py', 'migrate', '--noinput'],
+        cwd=root, env=postgres_integration_environment, capture_output=True, text=True, timeout=60,
+    )
+    if migrated.returncode:
+        pytest.fail('Synthetic PostgreSQL alpha migration failed; details withheld.')
+    probe = subprocess.run(
+        [sys.executable, 'backend/tests/teaching_alpha/postgres_progress_probe.py'],
+        cwd=root, env=postgres_integration_environment, capture_output=True,
+        text=True, timeout=90,
+    )
+    if probe.returncode:
+        allowed = {'create', 'recover', 'complete', 'state', 'isolated', 'duplicate',
+                   'write-failure', 'commit-failure', 'reset-rollback', 'navigation-rollback',
+                   'replacement-rollback', 'scope-withdrawn', 'version-drift', 'source-withdrawn',
+                   'payload-swap', 'direct-hint', 'conflicting-command', 'capacity', 'start-only',
+                   'corrupt', 'expired', 'cleanup', 'empty-migration-roundtrip'}
+        stages = [line.removeprefix('progress_probe_case:') for line in probe.stderr.splitlines()
+                  if line.startswith('progress_probe_case:')
+                  and line.removeprefix('progress_probe_case:') in allowed]
+        stage = stages[-1] if stages else 'unknown'
+        pytest.fail(f'Synthetic PostgreSQL alpha progress probe failed; stage {stage}; details withheld.')
+    result = json.loads(probe.stdout)
+    assert result['count'] == len(result['checks']) == 19
+    assert result['provider_calls'] == 'none'
+    assert 'restart-hinted-guided-replay' in result['checks']
+    assert 'concurrent-duplicate' in result['checks']
