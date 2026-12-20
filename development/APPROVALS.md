@@ -174,3 +174,46 @@ Founder instructed “do the needful” after the concrete next content-repair q
 
 ## 15 December — fresh synthetic review and fixed-case candidate authorized
 Founder selected “Authorize the bounded fresh review” for the105-row current-evidence assessment and independently justified dispositions (no automatic date extensions, exceptions or relaxed checks). Founder also selected “Authorize the bounded model comparison”: unchanged frozen v3 cases/policy/rubric, one Haiku5.5 cohort, maximum8calls/USD0.25 inside existingUSD30, old holds/results preserved. Prepare/review explicit native thinking/usage/tariff settings, tests and a separate grant; no live command before all applicable checks pass. Both scopes follow development/evidence/grounded-next-decisions-2026-12-15/README.md. No merge or production authority.
+
+## 16 December — advisor substitution for this checkpoint
+Founder selected “Use the available reviewer this time” after being told Claude CLI was signed out for the newly required Opus checkpoint. This permits the available independent read-only advisor for the current fixed-case comparison, not an API-key collection or additional generation budget. Existing comparison/hold/phase limits remain.
+
+## 16 December — exact maintained Kerberos repair continuation
+After the prepared exact krb5-libs 1.22.4-r0 replacement assessment and checkpoint, founder instructed “continue”. Proceed with the bounded same-parent/same-method replacement and unchanged full checks on the existing feature branch. Preserve the preceding six package pins, all vulnerability thresholds and scoped review conditions. No isolated model-comparison exception, merge, new dependency, different tool route or security waiver is inferred. The original AUTH-033 identifies the base method; this continuation is the authority for the one added repair APK.
+
+## 17 December — unused comparison renewal authorized
+Founder instructed “then proceed with it” after the recommendation to renew the unused comparison until 18 December 00:00 UTC (02:00 Cairo). Same exact eight cases/requests/model/settings, eight calls, USD 0.25 inside existing USD 30, all old holds and no automatic retries. Preserve the expired original grant; activate a new scope identity for this replacement unused window, not an additional cohort. Source: development/evidence/haiku55-unused-grant-renewal-2026-12-17.md. No merge, learner activation or phase pass.
+
+## 17 December — isolated provider comparison authorized
+Founder instructed “can you continue working please” in response to the explicit recommended isolated-comparison choice. Proceed with the existing renewed eight-case Haiku 5.5 comparison despite the unrelated BusyBox download failure. This is an exception only to the former full-CI prerequisite: provider tests/review, frozen grant, eight calls/USD 0.25 within USD 30, 18 December 00:00 UTC expiry and no retry remain. Database CI stays failed; no image repair, merge, learner activation or qualification is authorized. Operator hidden-key entry remains required.
+
+## 17 December — fresh policy diagnostic authorized
+Founder instructed “do the needful” after the concrete fresh eight-call/USD 0.25 within USD 30 recommendation, conditional on current pricing checks and preserving the database hold. New scope only; no reuse of V4, retries, merge or learner activation. Provider-only isolated execution follows development/evidence/policy-diagnostic-activation-2026-12-17/README.md. Grant expires 18 December 00:00 UTC; current tariff cutoff unchanged.
+
+## 17 December — bounded stronger-model comparison selected
+Founder instructed “CONTINUE” after recommendation to compare a stronger model on exact frozen V5 cases/policy instead of another prompt-tuning cycle. Prepare Sonnet5.5 using current vendor-supported settings and retain eight-call/USD0.25 maximum within USD30, no retries; consumed scopes and database/learner/phase holds remain. Necessary model-specific thinking mode and tariff are independently reviewed before hidden-key operator dispatch. Source: development/evidence/sonnet55-comparison-2026-12-17/README.md. No learner activation, merge or image repair authority.
+
+## 17 December — bounded local hint-routing prototype authorized
+Founder replied “Continue” to the concrete request to implement the local synthetic prototype in evidence/tutoring-next-product-step-2026-12-17/README.md. Route active exercise help through existing server-owned hint ladders; keep explanation path separate, existing source/permission checks, hint caps and assistance evidence. This is application-scope exception for local authored fixtures only, not model/phase/learner qualification. No API spending or provider app activation, real learners, accounts, persistence, uploads, deployment or merge. Preserve original authored lesson text; its AI-only review/educator-review limitations remain.
+
+## 17 December — context-aware local prototype continuation
+Founder requested continued tutoring-prototype work toward a functional MVP. Continue bounded local synthetic help flow: server-derived availability/remaining hints, reviewed question suggestions during explanation, clear exhausted states and accessible UI. Contract context-aware-help-contract.md. No spending, provider activation, real learners, persistence, upload, deployment, merge or phase pass. Disjoint agents own service, frontend, tests; root records/review/integration. Next: final service/API/browser checks and independent review before checkpoint.
+
+## 19 December — durable journey preparation and advisor substitution
+Founder selected movement toward the complete sign-in/lesson/return journey. Record a bounded internal checkpoint-codec preparation only; no persistence/account app activation or gate closure. Opus login could not renew; founder explicitly selected available independent reviewer. Read-only plan accepted codec first, with ORM/transactional runtime deferred. Contract: evidence/durable-journey-2026-12-19/README.md. Data-only exact BusyBox r35 group assessment remains a separate proposed choice; no packages fetched or pins changed.
+
+## 19 December — exact BusyBox r35 data assessment authorized
+
+Founder explicitly authorized the exact data-only assessment of busybox, busybox-binsh and ssl_client 1.37.0-r35. Follow evidence/durable-journey-2026-12-19/busybox-assessment-proposal.md: one assessment/one engineering day, existing pinned key and approved verification tools; no replacement candidate or automatic retry. Inspect signatures, metadata, payload and source/notice obligations without executing package content. No pins, builds, CI runs, installs, database execution or runtime clearance are authorized. Stop incomplete if an exact asset/signature/source requirement fails. Continue saved-progress work only within existing preparatory bounds until runtime qualification is separately approved.
+
+## Exact source-evidence recovery authorized
+Founder explicitly authorized one bounded recovery using the cached r35 packages without downloading them again. Retrieve only the exact signed build-commit recipe and referenced source/config/patch/notice materials as data; no package/build/runtime/pin changes. Preserve prior STOP as history; record every recovery outcome. Existing one-day assessment and no-substitution/no-execution limits remain.
+
+## Exact BusyBox repair and standard checks authorized
+Founder explicitly approved replacing only the three assessed BusyBox r32 packages with exact r35 specs, preserving the parent and other four pins, source/license bundle delivery and independently reviewed unchanged standard CI on synthetic data. Standard push/PR/closing records can trigger multiple runs. Stop on a new refusal; no manual retry, alternate candidate, waiver, merge or production use.
+
+## 20 December — exact Kerberos replacement data assessment
+Founder answered Proceed to the recommended data-only assessment of krb5-libs1.22.5-r0. One exact supplier package and its signed-commit recipe/source/notice evidence; verify existing key/signature, signed payload hash, identity, dependencies and contents. No install, build, package execution, pin change, scanner rerun or subsequent repair approval inferred. Budget one bounded assessment; stop on a failed exact input without retry/substitution. The prior BusyBox outcome checkpoint remains local to avoid automatic candidate CI after refusal.
+
+## 20 December — exact single-package repair authorized
+Founder answered Proceed to replacing only krb5-libs with the assessed1.22.5-r0 and running unchanged standard CI, with every other pin fixed and stop on any new refusal/no manual retry. Preserve reviewed notices and source evidence. Normal push/PR checks can create multiple runs; this authorizes no merge, real data, deployment or persistence activation.

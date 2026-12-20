@@ -1,0 +1,31 @@
+{
+  "tested_source": "03644a8042a365684cbab642a0cb74461c633798",
+  "runs": {
+    "foundation_push": 50622648109,
+    "dependencies_push": 50622648140,
+    "skeleton_push": 50622648187,
+    "static": 50622648166,
+    "foundation_pr": 50622652438,
+    "dependencies_pr": 50622652435,
+    "skeleton_pr": 50622652448
+  },
+  "all_seven_conclusions": "success",
+  "static": {
+    "status": "scan_clean_not_preuse_approved",
+    "matches": 0,
+    "packages": 46,
+    "platform_manifest_digest": "sha256:b1a87a4586deafa7eed877f2133faeb84a36d530e6effd95d97117239c9d1005",
+    "archive_sha256": "cb86d9cb74561bc386f4ff7bb257b170cf974047a4ddf5c52892d4d7b915b2e4"
+  },
+  "pr_preuse": {
+    "status": "pass",
+    "errors": [],
+    "build_receipt_sha256": "ef0f873c681740920cf92d3cc81f0e6f0898742ad191228ed87fd1e00f6ff0d1",
+    "platform_manifest_digest": "sha256:b642dc5d2ead149bf810c03cb4e26a64d632325793d8b8b9452ea804675bd153",
+    "archive_sha256": "f152c04923a209ff0a78cbf9037f2710678057f4ee489fb3f90fb0a544ffee42"
+  },
+  "database_smoke": "migration/session/readiness/teardown passed",
+  "db_free_backend": "2164 passed, 1 deselected",
+  "application_restart_durability": "not_tested",
+  "phase_approval": false
+}

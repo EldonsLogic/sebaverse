@@ -14,16 +14,22 @@ from time import monotonic
 from modules.access import policy
 from modules.learning.ledger import LedgerError, LedgerScope, project_objective_mastery
 from modules.retrieval.preflight import RetrievalError, resolve_citation
-from modules.tutoring.state_machine import TutorCommand, TutorError, TutorScope, TutorSession, create_session, step_session
+from modules.tutoring.state_machine import (
+    MAX_HINTS_PER_ITEM, TutorCommand, TutorError, TutorScope, TutorSession, create_session, step_session,
+)
 
 from . import lessons
 from .lessons.types import CHOICE_IDS, NUMERIC_MAX_CHARS
-from .responder import OfflineGroundedResponder
+from .responder import OfflineGroundedResponder, _boundary_reply
 
 _SESSION_LIMIT = 20
 _SESSION_TTL = 30 * 60
 MAX_ACTIONS = 32
 MAX_ASKS = 6
+_EXPLANATION_SUGGESTIONS = {
+    ('fractions-same-denominator', 1): ('المقام معناه إيه؟', 'ليه بنسيب المقام زي ما هو؟'),
+    ('melting-mass', 3): ('يعني إيه تغيّر فيزيائي؟', 'لما التلج يسيح بيبقى مادة جديدة؟'),
+}
 MAX_REVISION = 2**53 - 1
 _REVISION_STRIDE = 64
 _next_revision = randbits(46) * _REVISION_STRIDE
@@ -210,7 +216,10 @@ def _choices(entry):
 
 
 def _hint_allowed(core, entry):
-    return core.state in ('practice', 'guided') and not core.emitted_events and core.active_attempt_hints < len(entry.hints)
+    return (
+        core.state in ('practice', 'guided') and not core.emitted_events
+        and core.active_attempt_hints < min(len(entry.hints), MAX_HINTS_PER_ITEM)
+    )
 
 
 def _expected_context(entry, position):
@@ -295,6 +304,26 @@ def _nav_view(screen, lesson):
     return {'stage': screen, 'lesson': _lesson_ref(lesson) if lesson is not None else None}
 
 
+def _help_state(session):
+    """Project available help from live server state without exposing assessment metadata."""
+    unavailable = {'mode': 'unavailable', 'remaining_hints': 0, 'suggestions': []}
+    if len(session.receipts) >= MAX_ACTIONS or session.ask_count >= MAX_ASKS:
+        return unavailable
+    core, lesson = session.core, session.lesson
+    if core is None or lesson is None:
+        return unavailable
+    if core.state == 'explain':
+        suggestions = _EXPLANATION_SUGGESTIONS.get((lesson.lesson_id, lesson.version), ())
+        if not suggestions:
+            return unavailable
+        return {'mode': 'explanation', 'remaining_hints': 0, 'suggestions': list(suggestions)}
+    if core.state in ('practice', 'guided') and not core.emitted_events:
+        entry = _current_item(lesson, core)
+        remaining = max(0, min(len(entry.hints), MAX_HINTS_PER_ITEM) - core.active_attempt_hints)
+        return {'mode': 'hint' if remaining else 'exhausted', 'remaining_hints': remaining, 'suggestions': []}
+    return unavailable
+
+
 def _view(session, scope, now):
     core, lesson = session.core, session.lesson
     show_source = _source_allowed(core)
@@ -304,7 +333,7 @@ def _view(session, scope, now):
             'lesson': _lesson_ref(lesson),
             'lesson_title': lesson.title, 'body': None, 'source_available': show_source,
             'question': None, 'feedback': None, 'summary': None,
-            'tutor_reply': session.last_tutor_reply}
+            'tutor_reply': session.last_tutor_reply, 'help': _help_state(session)}
     if core.state == 'explain':
         view.update(stage='explanation', title=lesson.explanation_title, body=source['text'])
     elif core.state in ('practice', 'guided'):
@@ -586,6 +615,9 @@ def ask(cookie, revision, command_id, query):
         if prior is not None:
             if (revision, 'ask', None, query) != (prior.revision, prior.action, prior.choice, prior.value):
                 raise AlphaError('conflicting_command', 409)
+            for command in prior.commands:
+                if not _step(session.lesson, session.core, command, scope).replayed:
+                    raise AlphaError('service_unavailable', 503)
             return _view(session, scope, now)
         if revision != session.revision:
             raise AlphaError('stale_revision', 409)
@@ -600,6 +632,16 @@ def ask(cookie, revision, command_id, query):
             if str(exc) in ('access_denied', 'citation_denied'):
                 raise AlphaError('scope_denied', 403) from None
             raise AlphaError('source_unavailable', 503) from None
+        fields, commands = {}, ()
+        if core.state in ('practice', 'guided') and reply['kind'] != 'unsupported_boundary':
+            entry = _current_item(session.lesson, core)
+            if reply['kind'] == 'guided_step' and _hint_allowed(core, entry):
+                # The responder classifies supported queries and verifies sources. The core
+                # grants assistance; only the next authored hint supplies assessment text.
+                fields, commands = _advance(session, scope, now, 'hint', None, None)
+                reply = {**reply, 'text': entry.hints[core.active_attempt_hints]}
+            else:
+                reply = _boundary_reply().to_dict()
         supported = reply['kind'] != 'unsupported_boundary'
         in_explanation = session.tutor_questions_in_explanation + (
             1 if supported and core.state == 'explain' else 0
@@ -607,9 +649,11 @@ def ask(cookie, revision, command_id, query):
         during_item = session.tutor_questions_during_item + (
             1 if supported and core.state != 'explain' else 0
         )
-        receipt = _Receipt(revision, 'ask', None, query, ())
+        receipt = _Receipt(revision, 'ask', None, query, commands)
         updated = replace(
             session,
+            **{key: value for key, value in fields.items()
+               if key not in ('last_tutor_reply', 'tutor_questions_during_item')},
             last_tutor_reply=reply,
             ask_count=session.ask_count + 1,
             tutor_questions_in_explanation=in_explanation,

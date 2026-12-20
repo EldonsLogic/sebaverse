@@ -106,6 +106,22 @@ class CandidateTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "HTTPS"):
             module.RegistryRedirect().redirect_request(request, None, 302, "Found", {}, "http://cdn.example.invalid/blob")
 
+    def test_kerberos_repair_matches_reviewed_exact_package(self):
+        assessed = json.loads((ROOT / "development/evidence/krb5-1.22.5-assessment-2026-12-20/proposed-spec.json").read_text())["package"]
+        manifest = json.loads((ROOT / "infra/local/postgres/manifest.json").read_text())
+        self.assertEqual(next(p for p in manifest["packages"] if p["name"] == "krb5-libs"), assessed)
+
+    def test_busybox_repair_matches_reviewed_package_evidence(self):
+        assessed = json.loads((ROOT / "development/evidence/durable-journey-2026-12-19/busybox-source-recovery/proposed-package-specs.json").read_text())
+        manifest = json.loads((self.context / "manifest.json").read_text())
+        packages = {package["name"]: package for package in manifest["packages"]}
+        self.assertEqual(len(packages), 7)
+        for package in assessed["packages"]:
+            with self.subTest(package=package["name"]):
+                self.assertEqual(packages[package["name"]], package)
+        self.assertEqual(manifest["parent"]["platform_manifest_digest"],
+                         "sha256:e80acae3f1109e8e4533618b594918936f2858c63afc7204c4773148a673add8")
+
     def test_exact_authored_recipe_and_source_pin_pass(self):
         context, proposal, pin = module.recipe(self.root)
         self.assertEqual(context, self.context)

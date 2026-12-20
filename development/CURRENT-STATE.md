@@ -1,9 +1,10 @@
-# Current checkpoint — 15 December 2026
+# Current checkpoint — 20 December 2026
 
-- Active `codex/synthetic-review-assessment-2026-12-15`, based on `49aeb58`. Founder approved the bounded fresh review and, after applicable checks pass, one fixed-v3-case Haiku 5.5 comparison. No merge authority.
-- Fresh CI run 49582553138 actually refused stale review time before PostgreSQL. Its current inventories, scans, symbols and KEV were captured; no database was started.
-- Independent assessment supports six fresh scoped dispositions. Ninety-nine old rows are retired with exact history/hashes: 92 obsolete versions, five scanner-unmatched without a fixed claim, two ended by published fixes. All 24 current matches and five fixes remain visible.
-- Proposed active records passed two independent reviews. No policy code, threshold, source binding, image pin or new exception changed. Current data and the Cyrus historical publisher-severity caveat are preserved.
-- Local checks: 199 foundation/negative tests, documents and static dependencies pass. Hosted replay on the proposed records remains pending; do not start model-comparison implementation before it passes.
-- V1/v2/v3 evaluation scopes are consumed; private blinded results/adjudication remain ignored. No extra API call or ledger mutation. Learner runtime remains scripted.
-- Next inspect `evidence/synthetic-review-assessment-2026-12-15/README.md`, verify pushed source and actual CI, then prepare the separately granted candidate under the approved eight-call/USD 0.25 within USD 30 bounds. Preserve `.claude/` and all upload/scanner/parser/F3/F4/F5 restrictions.
+- Active branch: `codex/haiku55-comparison-2026-12-15`, draft PR66 stacked on PR65. Preserve untracked `.claude/`. No merge authority.
+- Exact Kerberos repair source `03644a8042a365684cbab642a0cb74461c633798` is remote-verified. All seven standard push/PR/static CI runs passed. Parent, six other package pins, signing key and security policy unchanged.
+- Static rebuilt image: 46 packages, zero findings; PR native/image pre-use passed. Actual PostgreSQL migration/session/readiness/teardown and existing shell browser checks passed. Independent closing review verified separate artifact identities and notices/source companions. Evidence: evidence/krb5-1.22.5-assessment-2026-12-20/.
+- Local scripted teaching help remains the prior verified source `cc4823f`: 184 browser cases/four widths, 311 alpha tests. Current CI DB-free backend: 2,164 passed/one deselected. This repair adds no teaching/UI feature.
+- Durable journey: internal core checkpoint codec `ebed533` has 74 focused tests; full backend then 2,150 passed/15 skipped. Actual saved progress/account integration remains unfinished. Alpha-owned summary/support, navigation and replay state must also be preserved before storage can resume the learner journey honestly.
+- Next recommended unit: review and implement complete lesson checkpoint plus atomic PostgreSQL checkpoint/evidence/receipt storage, with rollback, duplicate/concurrent commands, live access and restart tests. Persistence activation requires a scoped decision; no real-learner routes are authorized.
+- Provider scopes V4/V5/V6 consumed; no paid cohort or model activation. All upload/scanner/parser/F3/F4/F5, real-user and deployment holds remain; supplier CI success does not close them.
+- Closing records follow tested code only; document checks pass, their new normal CI must be read separately. Local server availability has not been rechecked in this repair.

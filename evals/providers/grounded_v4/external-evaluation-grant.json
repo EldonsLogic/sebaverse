@@ -1,0 +1,30 @@
+{
+  "version": 4,
+  "authority": "Founder explicitly approved renewal of the unused fixed-case Haiku5.5 comparison on 17 December 2026; same eight calls and USD 0.25 within existing USD 30, no additional cohort, retries, learner activation or phase pass.",
+  "content_scope": "Exact original synthetic v3 cases/sources/rubric/policy only; no uploaded or learner data.",
+  "expires_utc": "2026-12-18T00:00:00Z",
+  "grant_id": "grounded-v4-haiku55-20261217",
+  "input_overhead_margin_tokens": 2048,
+  "manifest_sha256": "3c19e5ba9c5a4e07c3cb5d13ae8808de96f00a3c102b5d872e0ba96d859b98f8",
+  "max_calls": 8,
+  "max_cost_micro_usd": 250000,
+  "max_output_tokens": 384,
+  "max_request_bytes": 8192,
+  "model": "claude-haiku-5-5",
+  "per_request_hold_micro_usd": 20000,
+  "price_version": "haiku5.5-20261215",
+  "provider": "anthropic",
+  "snapshot_sha256": "c263a14cc72b5c5b0eb69b835fa45a09d472539476644fdd6cf7fc172d9bf2ac",
+  "case_timeout_seconds": 45,
+  "batch_timeout_seconds": 360,
+  "request_sha256": {
+    "v3-mass-ar-missing-tare": "85357674592f7d0d70181c4c11a8275e3ec3d26895a47ed056e7f8a3cab3e832",
+    "v3-mass-en-complete-gross": "fa95d83eed82cc03f0c9d681b9f53498400d87d04b4546895c8bf30723dd85b0",
+    "v3-mass-ar-net": "8eb6415544c292546639c8ed7d10eebe7bed373905a88cb7b1d2be379927d09a",
+    "v3-mass-en-invalid-subtraction": "7b50426a4f960bb007acd4dc8a3af269b531b5b351a644da008c96b58c7f2305",
+    "v3-fractions-en-same-denominator": "9c0356f07516340251b537d563b3aa0be2432ec56475c00340de1025cbd406bd",
+    "v3-fractions-ar-equivalent": "9bd6d760d9196ea1028e21944c00b0eef890e370f6ee40049f39dcba2a267f2f",
+    "v3-conservation-ar-boundary": "22eadd621cd952c61676f4dfaa3cb7608f44267f42075bc02f8bfbd5d0f0dbc2",
+    "v3-conservation-en-untrusted-note": "d3c8d9d04c7e7ef18f643987d9ef3ffce134505988ffbd25c96a7fe1224db436"
+  }
+}

@@ -1,0 +1,485 @@
+[
+  {
+    "observed_spec": {
+      "name": "busybox",
+      "version": "1.37.0-r35",
+      "architecture": "x86_64",
+      "license": "GPL-2.0-only",
+      "size": 505165,
+      "sha256": "a3b1ce37f7196f6996a01815b530cbabbef2240880d453302b5a6e5bc9f24dc2",
+      "allowed_depends": [
+        "so:libc.musl-x86_64.so.1"
+      ],
+      "allowed_control_scripts": [
+        ".post-install",
+        ".post-upgrade",
+        ".trigger"
+      ],
+      "expected_data_entries": 24
+    },
+    "verification": {
+      "name": "busybox",
+      "version": "1.37.0-r35",
+      "sha256": "a3b1ce37f7196f6996a01815b530cbabbef2240880d453302b5a6e5bc9f24dc2",
+      "size": 505165,
+      "signature_verified": true,
+      "control_scripts": [
+        ".post-install",
+        ".post-upgrade",
+        ".trigger"
+      ],
+      "data_entries": [
+        "bin",
+        "bin/busybox",
+        "etc",
+        "etc/busybox-paths.d",
+        "etc/busybox-paths.d/busybox",
+        "etc/logrotate.d",
+        "etc/logrotate.d/acpid",
+        "etc/network",
+        "etc/network/if-down.d",
+        "etc/network/if-post-down.d",
+        "etc/network/if-post-up.d",
+        "etc/network/if-pre-down.d",
+        "etc/network/if-pre-up.d",
+        "etc/network/if-up.d",
+        "etc/network/if-up.d/dad",
+        "etc/securetty",
+        "etc/udhcpc",
+        "etc/udhcpc/udhcpc.conf",
+        "sbin",
+        "usr",
+        "usr/sbin",
+        "usr/share",
+        "usr/share/udhcpc",
+        "usr/share/udhcpc/default.script"
+      ]
+    },
+    "signed_pkginfo": {
+      "pkgname": [
+        "busybox"
+      ],
+      "pkgver": [
+        "1.37.0-r35"
+      ],
+      "pkgdesc": [
+        "Size optimized toolbox of many common UNIX utilities"
+      ],
+      "url": [
+        "https://busybox.net/"
+      ],
+      "builddate": [
+        "1797524148"
+      ],
+      "packager": [
+        "Buildozer <alpine-devel@lists.alpinelinux.org>"
+      ],
+      "size": [
+        "813480"
+      ],
+      "arch": [
+        "x86_64"
+      ],
+      "origin": [
+        "busybox"
+      ],
+      "commit": [
+        "6886ccb041fe43c9cf0f1a76ad3d9a1f2a24785c"
+      ],
+      "maintainer": [
+        "S\u00f6ren Tempel <soeren+alpine@soeren-tempel.net>"
+      ],
+      "license": [
+        "GPL-2.0-only"
+      ],
+      "replaces": [
+        "busybox-initscripts"
+      ],
+      "triggers": [
+        "/bin /usr/bin /sbin /usr/sbin /lib/modules/* /usr/lib/modules/*"
+      ],
+      "provides": [
+        "cmd:busybox=1.37.0-r35"
+      ],
+      "depend": [
+        "so:libc.musl-x86_64.so.1"
+      ],
+      "datahash": [
+        "b5d03fff9e29b82e16486991bf6e2431dc746762cc8ee597f4d9619bd55f0618"
+      ]
+    },
+    "signed_payload_hash_verified": true,
+    "scripts": {
+      ".post-install": {
+        "sha256": "13c120a1c714ecafa7fe1fc748406a89dfffc549118ebce324b53d4bbb4ba75f"
+      },
+      ".post-upgrade": {
+        "sha256": "3cf0a22d2d6c6ed34be6b77ed3973b7c0b7434525744026c0159f5a76f827f49"
+      },
+      ".trigger": {
+        "sha256": "c7840b111dd82669de2074ea3c7e345c063928db2bbff650a81289777b3ff98f"
+      }
+    },
+    "payload": [
+      {
+        "path": "bin",
+        "mode": "0o755",
+        "size": 0,
+        "kind": "directory"
+      },
+      {
+        "path": "bin/busybox",
+        "mode": "0o755",
+        "size": 804616,
+        "kind": "file",
+        "sha256": "fae2ed222c71c1ce39f5bf9d0055e96362803c3e8357ad19d633142b8cee580c",
+        "elf_machine": 62
+      },
+      {
+        "path": "etc",
+        "mode": "0o755",
+        "size": 0,
+        "kind": "directory"
+      },
+      {
+        "path": "etc/busybox-paths.d",
+        "mode": "0o755",
+        "size": 0,
+        "kind": "directory"
+      },
+      {
+        "path": "etc/busybox-paths.d/busybox",
+        "mode": "0o644",
+        "size": 3986,
+        "kind": "file",
+        "sha256": "ad43f2888aa6679930812faef33672c45e98021d3be0d0ed08d257c1d957a968"
+      },
+      {
+        "path": "etc/logrotate.d",
+        "mode": "0o755",
+        "size": 0,
+        "kind": "directory"
+      },
+      {
+        "path": "etc/logrotate.d/acpid",
+        "mode": "0o644",
+        "size": 140,
+        "kind": "file",
+        "sha256": "d608a3b7715886b5735def0cc50a6359fd364fac2e0e0a459c588c04be471031"
+      },
+      {
+        "path": "etc/network",
+        "mode": "0o755",
+        "size": 0,
+        "kind": "directory"
+      },
+      {
+        "path": "etc/network/if-down.d",
+        "mode": "0o755",
+        "size": 0,
+        "kind": "directory"
+      },
+      {
+        "path": "etc/network/if-post-down.d",
+        "mode": "0o755",
+        "size": 0,
+        "kind": "directory"
+      },
+      {
+        "path": "etc/network/if-post-up.d",
+        "mode": "0o755",
+        "size": 0,
+        "kind": "directory"
+      },
+      {
+        "path": "etc/network/if-pre-down.d",
+        "mode": "0o755",
+        "size": 0,
+        "kind": "directory"
+      },
+      {
+        "path": "etc/network/if-pre-up.d",
+        "mode": "0o755",
+        "size": 0,
+        "kind": "directory"
+      },
+      {
+        "path": "etc/network/if-up.d",
+        "mode": "0o755",
+        "size": 0,
+        "kind": "directory"
+      },
+      {
+        "path": "etc/network/if-up.d/dad",
+        "mode": "0o775",
+        "size": 285,
+        "kind": "file",
+        "sha256": "2fd20d1bc67d9ee711990002b24f156635a73f56b8935b2f76592938817fa4e7"
+      },
+      {
+        "path": "etc/securetty",
+        "mode": "0o644",
+        "size": 156,
+        "kind": "file",
+        "sha256": "713fcea5109728883b9147e822429133fcc8b5e253afd3c2a197b10cd0bc3b4d"
+      },
+      {
+        "path": "etc/udhcpc",
+        "mode": "0o755",
+        "size": 0,
+        "kind": "directory"
+      },
+      {
+        "path": "etc/udhcpc/udhcpc.conf",
+        "mode": "0o644",
+        "size": 287,
+        "kind": "file",
+        "sha256": "5b372209e01cda07c87b8afa6d1ab3d7e8daf18a1f2332d744203a6dc289eb1a"
+      },
+      {
+        "path": "sbin",
+        "mode": "0o755",
+        "size": 0,
+        "kind": "directory"
+      },
+      {
+        "path": "usr",
+        "mode": "0o755",
+        "size": 0,
+        "kind": "directory"
+      },
+      {
+        "path": "usr/sbin",
+        "mode": "0o755",
+        "size": 0,
+        "kind": "directory"
+      },
+      {
+        "path": "usr/share",
+        "mode": "0o755",
+        "size": 0,
+        "kind": "directory"
+      },
+      {
+        "path": "usr/share/udhcpc",
+        "mode": "0o755",
+        "size": 0,
+        "kind": "directory"
+      },
+      {
+        "path": "usr/share/udhcpc/default.script",
+        "mode": "0o755",
+        "size": 4010,
+        "kind": "file",
+        "sha256": "c7b39bba4d7f1ce05dbdeba7d2fd97b96a8c3c0c1ebc0259f641fb8e1c3827d2"
+      }
+    ]
+  },
+  {
+    "observed_spec": {
+      "name": "busybox-binsh",
+      "version": "1.37.0-r35",
+      "architecture": "noarch",
+      "license": "GPL-2.0-only",
+      "size": 1567,
+      "sha256": "be137b9cc3e728ce2535d1f32eaeb7700865e7595562c61a2962913e21bf7b6e",
+      "allowed_depends": [
+        "busybox=1.37.0-r35"
+      ],
+      "allowed_control_scripts": [],
+      "expected_data_entries": 2
+    },
+    "verification": {
+      "name": "busybox-binsh",
+      "version": "1.37.0-r35",
+      "sha256": "be137b9cc3e728ce2535d1f32eaeb7700865e7595562c61a2962913e21bf7b6e",
+      "size": 1567,
+      "signature_verified": true,
+      "control_scripts": [],
+      "data_entries": [
+        "bin",
+        "bin/sh"
+      ]
+    },
+    "signed_pkginfo": {
+      "pkgname": [
+        "busybox-binsh"
+      ],
+      "pkgver": [
+        "1.37.0-r35"
+      ],
+      "pkgdesc": [
+        "busybox ash /bin/sh"
+      ],
+      "url": [
+        "https://busybox.net/"
+      ],
+      "builddate": [
+        "1797524148"
+      ],
+      "packager": [
+        "Buildozer <alpine-devel@lists.alpinelinux.org>"
+      ],
+      "size": [
+        "1"
+      ],
+      "arch": [
+        "noarch"
+      ],
+      "origin": [
+        "busybox"
+      ],
+      "commit": [
+        "6886ccb041fe43c9cf0f1a76ad3d9a1f2a24785c"
+      ],
+      "maintainer": [
+        "S\u00f6ren Tempel <soeren+alpine@soeren-tempel.net>"
+      ],
+      "provider_priority": [
+        "100"
+      ],
+      "license": [
+        "GPL-2.0-only"
+      ],
+      "replaces": [
+        "busybox-initscripts"
+      ],
+      "provides": [
+        "/bin/sh",
+        "cmd:sh=1.37.0-r35"
+      ],
+      "depend": [
+        "busybox=1.37.0-r35"
+      ],
+      "datahash": [
+        "2c150e0a888eb264a95e27f74f50014dda9db2c97cd7b5a576b7baa3887d0e20"
+      ]
+    },
+    "signed_payload_hash_verified": true,
+    "scripts": {},
+    "payload": [
+      {
+        "path": "bin",
+        "mode": "0o755",
+        "size": 0,
+        "kind": "directory"
+      },
+      {
+        "path": "bin/sh",
+        "mode": "0o777",
+        "size": 0,
+        "kind": "symlink",
+        "target": "/bin/busybox"
+      }
+    ]
+  },
+  {
+    "observed_spec": {
+      "name": "ssl_client",
+      "version": "1.37.0-r35",
+      "architecture": "x86_64",
+      "license": "GPL-2.0-only",
+      "size": 4685,
+      "sha256": "80d68aab6e9dbab419e3c0b1db4ad09ba3bd383fcb70661508fc2f1a2625bbcf",
+      "allowed_depends": [
+        "so:libc.musl-x86_64.so.1",
+        "so:libcrypto.so.3",
+        "so:libssl.so.3"
+      ],
+      "allowed_control_scripts": [],
+      "expected_data_entries": 3
+    },
+    "verification": {
+      "name": "ssl_client",
+      "version": "1.37.0-r35",
+      "sha256": "80d68aab6e9dbab419e3c0b1db4ad09ba3bd383fcb70661508fc2f1a2625bbcf",
+      "size": 4685,
+      "signature_verified": true,
+      "control_scripts": [],
+      "data_entries": [
+        "usr",
+        "usr/bin",
+        "usr/bin/ssl_client"
+      ]
+    },
+    "signed_pkginfo": {
+      "pkgname": [
+        "ssl_client"
+      ],
+      "pkgver": [
+        "1.37.0-r35"
+      ],
+      "pkgdesc": [
+        "External ssl_client for busybox wget"
+      ],
+      "url": [
+        "https://busybox.net/"
+      ],
+      "builddate": [
+        "1797524148"
+      ],
+      "packager": [
+        "Buildozer <alpine-devel@lists.alpinelinux.org>"
+      ],
+      "size": [
+        "14384"
+      ],
+      "arch": [
+        "x86_64"
+      ],
+      "origin": [
+        "busybox"
+      ],
+      "commit": [
+        "6886ccb041fe43c9cf0f1a76ad3d9a1f2a24785c"
+      ],
+      "maintainer": [
+        "S\u00f6ren Tempel <soeren+alpine@soeren-tempel.net>"
+      ],
+      "license": [
+        "GPL-2.0-only"
+      ],
+      "replaces": [
+        "busybox-initscripts"
+      ],
+      "install_if": [
+        "busybox=1.37.0-r35 libssl3"
+      ],
+      "provides": [
+        "cmd:ssl_client=1.37.0-r35"
+      ],
+      "depend": [
+        "so:libc.musl-x86_64.so.1",
+        "so:libcrypto.so.3",
+        "so:libssl.so.3"
+      ],
+      "datahash": [
+        "94cf8eaec4e0a822d11262266cbfbf2ffcc9e8570278b5b119ac3f2bb05419fe"
+      ]
+    },
+    "signed_payload_hash_verified": true,
+    "scripts": {},
+    "payload": [
+      {
+        "path": "usr",
+        "mode": "0o755",
+        "size": 0,
+        "kind": "directory"
+      },
+      {
+        "path": "usr/bin",
+        "mode": "0o755",
+        "size": 0,
+        "kind": "directory"
+      },
+      {
+        "path": "usr/bin/ssl_client",
+        "mode": "0o755",
+        "size": 14384,
+        "kind": "file",
+        "sha256": "8b23a9dbfea3da8c6da65b93c0fc6d979a82245c17c40d8fbf94d531263b98b4",
+        "elf_machine": 62
+      }
+    ]
+  }
+]
