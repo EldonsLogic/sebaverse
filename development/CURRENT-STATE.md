@@ -11,3 +11,5 @@
 
 ## Active next unit
 Branch codex/authenticated-resume-poc-2026-12-20, based on published78d2c9c (six checks green). User delegates continued recommended MVP/checkpoint work while unavailable, until platform usage cap (not a five-hour wall timer). Independently reviewed backend-only synthetic sign-in/resume plan accepted; implementation starting under authenticated-resume-contract.md. Previous real-account activation/phase holds remain.
+
+Authenticated-resume backend source prepared and independently reviewed: owner-qualified atomic create/resume, ContextVar store/scope/revision selection, marker-only Django sessions and current locked authority/generation/deadline fences. Root backend2,195passed/17skipped, alpha356, tools211; system/migration/docs checks pass. Actual27PostgreSQL HTTP/session/race cases NOTRUN yet. Source hashes/status: evidence/authenticated-resume-2026-12-20/preparation.json. Root HTTP/settings/service; disjoint owned-store and runtime-test workers. Next push reviewed source, open draft stacked PR, inspect qualified CI before advancing to Arabic UI.

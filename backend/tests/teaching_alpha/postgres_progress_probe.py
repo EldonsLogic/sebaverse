@@ -62,9 +62,10 @@ def worker(mode, data):
         if mode == 'empty-migration-roundtrip':
             from django.db.migrations.executor import MigrationExecutor
             Counter = next(m for m in apps.get_models() if m.__name__ == 'AlphaProgressCounter')
-            assert Model.objects.count() == Counter.objects.count() == 0
+            alpha_models = list(apps.get_app_config(Model._meta.app_label).get_models())
+            assert all(model.objects.count() == 0 for model in alpha_models)
             tables_before = set(connection.introspection.table_names())
-            alpha_tables = {Model._meta.db_table, Counter._meta.db_table}
+            alpha_tables = {model._meta.db_table for model in alpha_models}
             assert alpha_tables <= tables_before
             executor = MigrationExecutor(connection)
             reverse = [(Model._meta.app_label, None)]
@@ -73,12 +74,12 @@ def worker(mode, data):
             executor.migrate(reverse)
             assert set(connection.introspection.table_names()) == tables_before - alpha_tables
             executor = MigrationExecutor(connection)
-            forward = [(Model._meta.app_label, '0001_saved_progress')]
+            forward = executor.loader.graph.leaf_nodes(Model._meta.app_label)
             assert all(migration.app_label == Model._meta.app_label and not backwards
                        for migration, backwards in executor.migration_plan(forward))
             executor.migrate(forward)
             assert set(connection.introspection.table_names()) == tables_before
-            assert Model.objects.count() == Counter.objects.count() == 0
+            assert all(model.objects.count() == 0 for model in alpha_models)
             return {'ok': True}
         if mode == 'start-only':
             try:
