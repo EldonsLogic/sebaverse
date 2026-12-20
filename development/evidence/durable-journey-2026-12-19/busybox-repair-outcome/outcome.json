@@ -1,0 +1,28 @@
+{
+  "tested_sha": "ad243c0ba07ed92a883b7e375cf9e4ab78a0b610",
+  "runs": {
+    "skeleton_push": 50621531520,
+    "skeleton_pr": 50621536097,
+    "static": 50621531631
+  },
+  "status": "blocked_before_database",
+  "image_matches": 1,
+  "blocking_match": {
+    "id": "CVE-2026-155441",
+    "severity": "Unknown",
+    "package": "krb5-libs",
+    "version": "1.22.4-r0",
+    "scanner_suggested_fix": [
+      "1.22.5-r0"
+    ]
+  },
+  "report_hashes": {
+    "preuse-result.json": "1d078f8fee358418775d37c3e2248d7510ab268a1171b4ba1a2e3149d86b6a35",
+    "image-cves.json": "7f8897197e43f00fddc796a2940082bd3dbe6c073bc9ba001d898c910d3a8f08",
+    "postgres-derived-build.json": "29db58e4e3cdb1caefcc36efe41c881656f91aaebd1b8f7472442b3ddb329d22",
+    "busybox-corresponding-build-inputs.json": "0d710886a97211760cbebf42ee7e64d463cd6035098ebfc30b7b2783be7314a4"
+  },
+  "database_executed": false,
+  "manual_retry": false,
+  "next_candidate_adopted": false
+}
