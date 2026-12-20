@@ -217,3 +217,6 @@ Founder answered Proceed to the recommended data-only assessment of krb5-libs1.2
 
 ## 20 December — exact single-package repair authorized
 Founder answered Proceed to replacing only krb5-libs with the assessed1.22.5-r0 and running unchanged standard CI, with every other pin fixed and stop on any new refusal/no manual retry. Preserve reviewed notices and source evidence. Normal push/PR checks can create multiple runs; this authorizes no merge, real data, deployment or persistence activation.
+
+## 20 December — saved progress and restart recovery authorized
+Founder explicitly instructed proceeding with saved progress/restart recovery, retaining hints, summaries and replay history. Implement the complete synthetic local alpha snapshot, explicit PostgreSQL store and existing gated CI restart/rollback/concurrency tests per saved-progress-contract.md. No new dependencies, host install, paid calls, real learners, account activation, deployment or phase closure. Existing native/security gates remain unchanged; independent review and actual runtime proof required.

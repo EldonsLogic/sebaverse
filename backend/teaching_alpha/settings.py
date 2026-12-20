@@ -37,3 +37,15 @@ LOGGING = {
     'root': {'handlers': ['discard']},
     'loggers': {'django': {'handlers': ['discard'], 'propagate': False}},
 }
+
+ALPHA_PROGRESS_STORE = os.environ.get('SEBAVERSE_ALPHA_PROGRESS', 'memory')
+if ALPHA_PROGRESS_STORE not in ('memory', 'postgres'):
+    raise ImproperlyConfigured('Unknown teaching alpha progress store.')
+if ALPHA_PROGRESS_STORE == 'postgres':
+    from config.environment import load_environment
+    config = load_environment({**os.environ, 'DJANGO_DEBUG': '1'})
+    if config['database']['ENGINE'] != 'django.db.backends.postgresql':
+        raise ImproperlyConfigured('Saved progress needs explicit synthetic PostgreSQL configuration.')
+    DATABASES = {'default': config['database']}
+    INSTALLED_APPS = ['teaching_alpha']
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
