@@ -1,0 +1,53 @@
+{
+  "source_sha": "a30caa44ea61429be60e017a4733d264efae7be2",
+  "pr": 68,
+  "run_id": 50676428139,
+  "ci_checks": "6/6 success",
+  "postgres_pytest": "3 passed in 40.98s",
+  "db_free_pytest": "2209 passed, 3 deselected",
+  "artifact_sha256": {
+    "authenticated-resume.json": "f00be5e8fe061445b1834d3cbc1fd3f4de4b87479400e194466dfd9357d6c28e",
+    "postgres-integration.json": "ad6617a9a0d47779f9cc664e0b6f27640991b8fccc4a916f64702f93b4f57844",
+    "postgres-teardown.json": "88d494dc4a1d435028f0abf2769a486020cf70b9cc75c4f29056705e8a00f296",
+    "preuse-result.json": "668882906ac68e634cadf03efd038fdeac5c87684d0564d1054abfe66c976f37"
+  },
+  "completed_cases": {
+    "count": 27,
+    "checks": [
+      "csrf-login",
+      "session-fixation",
+      "owner-isolation",
+      "guessed-id",
+      "payload-copy",
+      "resource-rebind",
+      "resource-discovery-rebind",
+      "tenant-withdrawal",
+      "consent-withdrawal",
+      "entitlement-withdrawal",
+      "inactive-actor",
+      "marker-withdrawal",
+      "version-drift",
+      "resource-withdrawal",
+      "source-withdrawal",
+      "payload-corrupt",
+      "generation-terminal",
+      "expired-terminal",
+      "logout-invalidation",
+      "fresh-process-hint-replay-deadline",
+      "fresh-process-summary",
+      "concurrent-starts",
+      "concurrent-actions",
+      "write-rollback",
+      "commit-rollback",
+      "canonical-withdrawal-race",
+      "persistent-login-rate-window"
+    ],
+    "provider_calls": "none"
+  },
+  "limits": [
+    "Synthetic fixtures only",
+    "No account UI tested in this backend unit",
+    "Original 30-minute progress expiry remains",
+    "No real learner, phase, deployment or upload qualification"
+  ]
+}

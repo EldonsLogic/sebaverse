@@ -182,3 +182,30 @@ def test_postgres_saved_alpha_progress(postgres_integration_environment):
     assert result['provider_calls'] == 'none'
     assert 'restart-hinted-guided-replay' in result['checks']
     assert 'concurrent-duplicate' in result['checks']
+
+
+def test_postgres_authenticated_account_resume(postgres_integration_environment):
+    """Account HTTP/session proof runs only inside the existing native CI gate."""
+    root = Path(__file__).resolve().parents[2]
+    env = postgres_integration_environment
+    migrated = subprocess.run(
+        [sys.executable, 'backend/manage.py', 'migrate', '--noinput'],
+        cwd=root, env=env, capture_output=True, text=True, timeout=60,
+    )
+    if migrated.returncode:
+        pytest.fail('Synthetic account migration failed; details withheld.')
+    (root / 'work/f2-security/authenticated-resume.json').unlink(missing_ok=True)
+    probe = subprocess.run(
+        [sys.executable, 'backend/tests/teaching_alpha/postgres_account_probe.py'],
+        cwd=root, env=env, capture_output=True, text=True, timeout=180,
+    )
+    import runpy
+    CASES = runpy.run_path(str(root / 'backend/tests/teaching_alpha/postgres_account_probe.py'))['CASES']
+    if probe.returncode:
+        stages = [line.removeprefix('account_probe_case:') for line in probe.stderr.splitlines()
+                  if line.startswith('account_probe_case:')
+                  and line.removeprefix('account_probe_case:') in CASES]
+        stage = stages[-1] if stages else 'unknown'
+        pytest.fail(f'Synthetic account probe failed; stage {stage}; details withheld.')
+    result = json.loads(probe.stdout)
+    assert result == {'count': len(CASES), 'checks': list(CASES), 'provider_calls': 'none'}

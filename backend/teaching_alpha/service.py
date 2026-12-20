@@ -5,6 +5,7 @@ from those records; the core `evidence_class` is never read for anything the lea
 """
 
 from contextlib import contextmanager
+from contextvars import ContextVar
 import hashlib
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timezone
@@ -118,12 +119,25 @@ class _Session:
 
 
 _sessions: dict[str, _Session] = {}
+_execution_adapter = ContextVar("alpha_execution_adapter", default=None)
 
+
+
+@contextmanager
+def _using_adapter(adapter):
+    if _execution_adapter.get() is not None:
+        raise AlphaError('service_unavailable', 503)
+    token = _execution_adapter.set(adapter)
+    try:
+        yield
+    finally:
+        _execution_adapter.reset(token)
 
 
 def _store():
     from .progress_store import active_store
-    return active_store(_sessions)
+    adapter = _execution_adapter.get()
+    return adapter if adapter is not None else active_store(_sessions)
 
 
 @contextmanager
@@ -142,6 +156,8 @@ def _operation():
 def _allocate_revision():
     global _next_revision
     from .progress_store import durable_enabled
+    if _execution_adapter.get() is not None:
+        return _store().allocate_revision(stride=_REVISION_STRIDE, maximum=MAX_REVISION, actions=MAX_ACTIONS)
     if durable_enabled():
         return _store().allocate_revision(stride=_REVISION_STRIDE, maximum=MAX_REVISION, actions=MAX_ACTIONS)
     if _next_revision + MAX_ACTIONS > MAX_REVISION:
@@ -155,6 +171,9 @@ def _utc_now():
 
 
 def _scope(session_id, lesson):
+    adapter = _execution_adapter.get()
+    if adapter is not None:
+        return adapter.scope(session_id, lesson)
     return TutorScope(
         tenant_id='fixture.alpha', learner_id=f'learner.{session_id}',
         edition_id=lesson.edition_id, edition_version=lesson.version, role='learner', purpose='tutoring',
@@ -438,6 +457,19 @@ def lesson_list():
     } for lesson in lessons.LESSONS.values()]}
 
 
+
+def _initial_session(lesson, *, started, revision, answered_before=frozenset()):
+    """Shared deterministic initialization; callers own storage/authorization transactions."""
+    now = _utc_now()
+    session_id = f'alpha.{token_hex(16)}'
+    core = create_session(session_id=session_id, scope=_scope(session_id, lesson), objective_id=lesson.objective_id,
+                          objective_version=lesson.objective_version)
+    session = _Session(lesson, core, started + _SESSION_TTL, revision, answered_before=answered_before)
+    scope = _checked_scope(session)
+    core = _step(lesson, core, _command(core, scope, now, 'check_access'), scope).session
+    core = _step(lesson, core, _command(core, scope, now, 'select_explain', query=lesson.query), scope).session
+    return replace(session, core=core)
+
 def start(old_cookie, lesson_id):
     global _next_revision
     with _operation():
@@ -457,14 +489,8 @@ def start(old_cookie, lesson_id):
             answered_before = previous.answered_before | {
                 (record.item_id, record.item_version) for record in previous.evidence}
         now = _utc_now()
-        session_id = f'alpha.{token_hex(16)}'
-        core = create_session(session_id=session_id, scope=_scope(session_id, lesson), objective_id=lesson.objective_id,
-                              objective_version=lesson.objective_version)
-        session = _Session(lesson, core, started + _SESSION_TTL, _allocate_revision(), answered_before=answered_before)
+        session = _initial_session(lesson, started=started, revision=_allocate_revision(), answered_before=answered_before)
         scope = _checked_scope(session)
-        core = _step(lesson, core, _command(core, scope, now, 'check_access'), scope).session
-        core = _step(lesson, core, _command(core, scope, now, 'select_explain', query=lesson.query), scope).session
-        session = replace(session, core=core)
         view = _view(session, scope, now)
         cookie = token_hex(32)
         if previous is not None:
