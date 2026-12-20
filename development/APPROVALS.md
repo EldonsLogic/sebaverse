@@ -214,3 +214,6 @@ Founder explicitly approved replacing only the three assessed BusyBox r32 packag
 
 ## 20 December — exact Kerberos replacement data assessment
 Founder answered Proceed to the recommended data-only assessment of krb5-libs1.22.5-r0. One exact supplier package and its signed-commit recipe/source/notice evidence; verify existing key/signature, signed payload hash, identity, dependencies and contents. No install, build, package execution, pin change, scanner rerun or subsequent repair approval inferred. Budget one bounded assessment; stop on a failed exact input without retry/substitution. The prior BusyBox outcome checkpoint remains local to avoid automatic candidate CI after refusal.
+
+## 20 December — exact single-package repair authorized
+Founder answered Proceed to replacing only krb5-libs with the assessed1.22.5-r0 and running unchanged standard CI, with every other pin fixed and stop on any new refusal/no manual retry. Preserve reviewed notices and source evidence. Normal push/PR checks can create multiple runs; this authorizes no merge, real data, deployment or persistence activation.
