@@ -314,3 +314,5 @@ Source03644a8 remote verified; all7standardCIpassed, including actual unchanged 
 
 ## 20 December — complete saved-progress source prepared
 Founder-approved synthetic savedprogress implementation: strictalpha snapshot plus optionalPostgreSQL transaction store and19case runtimeprobe. Disjointcodec/testworkers and rootintegration; availableindependent plan/finalsource reviews accepted. RootDB-free2175passed/16skipped, alpha336, tools211, browser184pass; build/typecheck/migration/system/docs pass, screenshotsinspected. ActualPG/restart stillpending. No hostinstall/APIcall/reallearner/accountactivation. Sourcecontract saved-progress-contract.md; nextordinaryCI nativegate+actualPGprobe.
+
+First actualCI on1dcfa48 stopped beforePG: config/settings.py hash invalidated sixexisting scoped reviews after app registration. Availableindependent source-delta review accepted updating ONLY settingshash+evidence locator, all originalconditions/dispositions/dates/otherhashes unchanged. Details evidence/saved-progress-2026-12-20/source-binding-review.md. Root asserted exactminimalrowdiff. No saved-progress runtime yet; correctedsource mustrerun unchangedgate+19casePGprobe.
