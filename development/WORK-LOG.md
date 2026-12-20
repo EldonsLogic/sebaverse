@@ -319,3 +319,6 @@ First actualCI on1dcfa48 stopped beforePG: config/settings.py hash invalidated s
 
 ## 20 December — saved progress verified on genuine PostgreSQL
 Source93f8547 remote verified,6/6CIgreen. ActualPGstep2passed30.37s; newhook asserts19completed restart/replay/rollback/capacity/expiry/source/migration checks. Fullsnapshot preserves hints, assistance, summaries/navigation/history/receipts; scope remains30minute synthetic sessions. Independentclosingreviewaccepted actualrun+minimalnativebindingdiff. Rootbackend2175passed/16skipped, alpha336, tools211, browser184/screenshots, CI DB-free2189passed/2deselected. Evidence evidence/saved-progress-2026-12-20/. Macpreviewstillmemory; no APIcall/hostinstall/accountactivation/phasepass. Recommendednext authenticatedlearnerresume integration. Closingrecords only; finalCIresultinvault/PR toavoidpushloop.
+
+## 20 December — approved handovers published; next MVP unit
+Exact three handovers published78d2c9c and6/6CIgreen. User delegates continued recommended tasks/checkpoints until usage quota. Available independent reviewer accepted corrected authenticated-resume backend plan: explicit owned start, complete adapter, authoritative row binding/locks and terminal invalidation. Contract authenticated-resume-contract.md; new branch codex/authenticated-resume-poc-2026-12-20, synthetic fixtures only.

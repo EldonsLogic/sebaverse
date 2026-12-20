@@ -220,3 +220,6 @@ Founder answered Proceed to replacing only krb5-libs with the assessed1.22.5-r0 
 
 ## 20 December — saved progress and restart recovery authorized
 Founder explicitly instructed proceeding with saved progress/restart recovery, retaining hints, summaries and replay history. Implement the complete synthetic local alpha snapshot, explicit PostgreSQL store and existing gated CI restart/rollback/concurrency tests per saved-progress-contract.md. No new dependencies, host install, paid calls, real learners, account activation, deployment or phase closure. Existing native/security gates remain unchanged; independent review and actual runtime proof required.
+
+## Continued recommended MVP work — 20 December
+Founder explicitly authorizes continued tasks until ChatGPT usage limits and recommended checkpoint decisions while unavailable. Publish the exact three prepared handovers (done78d2c9c,6/6CIgreen), then implement the independently reviewed synthetic authenticated-resume backend checkpoint in authenticated-resume-contract.md. Pre-provisioned fake learners only; all existing real-data/account activation, paid calls, deployment and per-PR merge restrictions remain. Opus CLI is signed out; the previously permitted available independent reviewer accepted the corrected plan.

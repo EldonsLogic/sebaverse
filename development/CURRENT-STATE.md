@@ -8,3 +8,6 @@
 - Mac preview last verified at loopback5175 in memory mode; no new database/model install or API calls. Explicit PostgreSQL option is runtime verified in disposable synthetic CI. Sessions remain temporary (30 minutes).
 - Recommended next: reviewed authenticated learner-session integration and resume journey. No account activation, real learners, upload/scanner/parser/F3/F4/F5, deployment, extra paid cohort or model app activation is approved by this slice. Existing consumed grants remain consumed.
 - Closing records follow the tested source; inspect their normal CI separately. Full history remains in WORK-LOG/Git; current scope contract: saved-progress-contract.md.
+
+## Active next unit
+Branch codex/authenticated-resume-poc-2026-12-20, based on published78d2c9c (six checks green). User delegates continued recommended MVP/checkpoint work while unavailable, until platform usage cap (not a five-hour wall timer). Independently reviewed backend-only synthetic sign-in/resume plan accepted; implementation starting under authenticated-resume-contract.md. Previous real-account activation/phase holds remain.
