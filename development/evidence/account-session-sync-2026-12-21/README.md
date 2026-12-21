@@ -15,3 +15,13 @@ A disjoint worker authored browser cases; root owned controller/catalogue and ra
 Browser APIs are routed fakes; earlier real HTTP/PostgreSQL evidence remains separate. Actual BFCache restoration, a manual screen reader audit and combined real-browser/database journey have not run. Lifecycle events can be missed on mobile. Concurrent login/logout cookie ordering is not atomic; aborting fetch does not guarantee cancellation of Set-Cookie. Existing backend authority remains required. No dependency, backend/schema, provider, native policy, held runner, pin, security threshold, deployment, merge or qualification change.
 
 Next: publish the reviewed source to this feature branch/draft PR, verify its remote SHA and inspect unchanged standard CI. Keep the anonymous Mac preview in memory mode.
+
+## Published source
+Reviewed implementation ceb3bc428d900ad3e87d7add9ba1b91c1ab8912d is pushed and remote verified in draft PR71 (https://github.com/EldonsLogic/sebaverse/pull/71), stacked on PR70. Four foundation/dependency checks are green; two skeleton runs50862378606/50862440653 are pending. Next: inspect those exact-source results before accepting runtime. A separate preparation-only combined browser/backend proposal is being documented without workflow or execution changes.
+
+## Exact-source CI outcome
+Source ceb3bc428d900ad3e87d7add9ba1b91c1ab8912d passed all six standard checks. Inspected run50862378606: real PostgreSQL three tests in40.03seconds, 28 top-level account cases including four HTTP checks, DB-free2220 passed/3 deselected, and successful task-owned teardown. Separate Linux routed browser suite34/34 with27 accessibility states and contrast minimum6.06:1. Hashed receipts and six run IDs: runtime-outcome.json. This supersedes pending CI above.
+
+Next boundary: existing account functionality meets its scoped contract; a combined real-browser/PostgreSQL journey is still unproven. Preparation-only proposal and cached runtime evidence are in ../account-browser-backend-proposal-2026-12-21/. Installing/running the browser while the database fixture exists changes the current execution boundary and remains unactivated.
+
+Independent closing review accepted these records after checking all four backend receipt hashes and the browser receipt hash/counts. The separate combined-proof proposal and cached runtime assessment were also reviewed as preparation only. Closing records will be pushed on the same draft PR; no implementation changed after the tested source.
