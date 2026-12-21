@@ -357,3 +357,6 @@ Draft PR71 source ceb3bc4 is remote verified and6/6green. Inspected50862378606: 
 
 ## 21 December 2026 — bounded browser observation prepared
 PR71 closing94c3f48 passed all six checks. Root added a read-only observer to the existing post-teardown browser suite; disjoint worker authored41 hermetic tests. Root tests and34 routed browser groups pass, with Mac process inspection skipped. Independent AI review accepted source. Actual Linux capture remains pending; contract browser-runtime-receipt-contract.md and evidence/browser-runtime-receipt-2026-12-21/. No combined run, install, workflow ordering or security policy change.
+
+## 21 December 2026 — actual browser receipt accepted
+Source4549c60 in draft PR72 passed all six checks. Actual Linux observation: 52 ELF files/215,738,472bytes,143ms; 41 hermetic tests,34 routed browser groups/27 AX states and actual PostgreSQL three tests/47.63seconds passed with teardown. Independent AI review verified receipt/artifact equality and accepted metadata only. Current evidence browser-runtime-receipt-2026-12-21/; combined-proof execution boundary remains unactivated. Closing changes are records only.

@@ -28,3 +28,6 @@ Independent closing review accepted these records after checking all four backen
 
 ## Next permitted preparation in progress
 Active branch codex/browser-runtime-receipt-2026-12-21 from closing94c3f48. Contract: ../../browser-runtime-receipt-contract.md. A small read-only observer will record the Linux browser executable/mapped-file evidence from the browser the unchanged suite already runs after database teardown. This does not activate the combined proof. Source/tests and actual receipt review are pending.
+
+## Latest preparation result
+Browser observation source4549c60 passed all six checks in draft PR72; independent review accepted its actual Linux metadata. Active branch remains codex/browser-runtime-receipt-2026-12-21. Read ../browser-runtime-receipt-2026-12-21/README.md for the current outcome and next boundary. Earlier in-progress observation status is superseded.

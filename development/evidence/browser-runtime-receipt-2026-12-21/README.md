@@ -9,3 +9,13 @@ The helper validates one browser PID, canonical allowed paths, inode/device iden
 The receipt is a filesystem observation of one process, not loaded memory or complete native/license coverage. Renderer/GPU/utility processes remain omitted. The capture budget is checked between synchronous local reads, CDP waits have timers and detach has a separate250ms grace; a stalled kernel call remains subject to the existing job timeout. See ../account-browser-backend-proposal-2026-12-21/ for the separate unactivated execution-boundary proposal.
 
 Next: publish the reviewed source in a draft PR stacked on PR71, inspect unchanged standard CI and review the actual Linux receipt. Preserve any refusal; do not label preparation as qualification or run the combined journey.
+
+## Published checkpoint
+Source4549c6000f395b21590130500794f605cf171f6e is pushed and remote verified in draft PR72 (https://github.com/EldonsLogic/sebaverse/pull/72), stacked on PR71. Exact-source CI and Linux receipt review are pending. Reviewed source hashes still match preparation.json.
+
+## Accepted Linux outcome
+Source4549c6000f395b21590130500794f605cf171f6e passed all six standard CI checks. Inspected run50866135331: 41 hermetic tests and 34 routed browser groups/27 accessibility states passed; real PostgreSQL three tests in47.63seconds with28 account cases/four HTTP checks and successful teardown. DB-free tests: 2,220 passed, three deselected. This supersedes pending CI above.
+
+The measured browser was headless-shell151.0.7922.34, revision1234. Its executable SHA-256 is e11fc9ce65c96313476f7ee9844b6fb6a9220fb048693cfe9eee00acf4170a9f. Capture observed52 ELF files totaling215,738,472bytes in143ms and two anonymous executable mappings. Full bounded metadata: observed-runtime.json; source/run/artifact bindings: runtime-outcome.json. Independent read-only AI review checked receipt equality, artifact hash and counts and accepted runtime metadata only.
+
+Current boundary: this resolves the missing executable/mapped-file observation for one browser process. It does not resolve renderer/GPU/utility coverage, complete transitive license/native coverage or authorization for browser/database lifetime overlap. The combined real-browser/backend journey remains a preparation-only proposal. No new experiment or phase is activated. Next requires a concrete reviewed execution-boundary adoption; do not infer it from this receipt. Closing records are the only changes after tested source4549c60.
