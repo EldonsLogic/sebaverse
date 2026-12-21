@@ -35,3 +35,8 @@ The unwired library passed42 hermetic protocol tests on exact Node24.22.3; the e
 The existing memory preview was rebuilt/restarted and passed184 browser checks. Current plan checks ran on21December UTC/22December Cairo; historical date-suffixed baseline artifacts remain scoped to their original snapshots. No new content, provider cohort or model-app activation followed from inspecting the old semantic blocker. Those results remain held.
 
 Next: publish this preparation on its own draft PR and inspect unchanged standard CI. The actual combined journey remains not-run; a future coordinator and adopted execution boundary are still required. No activation is implied by passing the hermetic tests.
+
+## Exact-source standard CI
+Source fe18350aca0241639cb8fb5d6f8103d96bb75a71 is remote verified in draft PR73 and all six checks passed. Inspected run50917681544: 42 hermetic journey tests,41 observer tests,34 routed browser groups/27 AX states, actual PostgreSQL three tests in54.43seconds with28 account cases/four HTTP checks and successful teardown. DB-free:2,220 passed/three deselected. Receipt hashes and exact run IDs: ci-outcome.json. The combined journey library remains unwired/not-run; the workflow patch is still unapplied.
+
+Independent closing AI review verified backend/browser artifact hashes and accepted the record as preparation only. The next bounded unit addresses the founder’s existing token/spend-reporting request through an offline aggregate of the private operator ledger; it changes no dispatch/budget policy or provider eligibility.

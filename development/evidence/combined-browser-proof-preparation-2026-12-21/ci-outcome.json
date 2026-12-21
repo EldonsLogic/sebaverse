@@ -1,0 +1,42 @@
+{
+  "source_sha": "fe18350aca0241639cb8fb5d6f8103d96bb75a71",
+  "pr": 73,
+  "ci": "6/6 success",
+  "run_ids": [
+    50917681544,
+    50917681592,
+    50917681663,
+    50917973313,
+    50917973202,
+    50917973225
+  ],
+  "inspected_run": 50917681544,
+  "hermetic_journey_tests": 42,
+  "hermetic_runtime_tests": 41,
+  "routed_browser_groups": 34,
+  "AX_states": 27,
+  "actual_postgres": "3 passed in 54.43s",
+  "db_free": "2220 passed, 3 deselected",
+  "account_cases": 28,
+  "nested_http_checks": 4,
+  "task_owned_teardown": "pass",
+  "browser_receipt_status": "captured",
+  "combined_real_journey": "not_run; library remains unwired",
+  "ordering_patch": "not_applied",
+  "backend_artifact_sha256": {
+    "authenticated-resume.json": "c4ba9b9b8b12ad3df6e69ba260cbd1b8a0603f5c084b344924b48025f01401e7",
+    "account-http-recovery.json": "a5a8db1aee78b68db2e8ac74235cb88e3de39ba4ba975716a6a98483a36168f9",
+    "postgres-integration.json": "34ed08b975a63549259ef89a0800b7c5c80936756ee0b09b6a9bb3d65cdab93d",
+    "postgres-teardown.json": "88d494dc4a1d435028f0abf2769a486020cf70b9cc75c4f29056705e8a00f296"
+  },
+  "browser_artifact_sha256": "9efd613c6c16a6d12fe993ae3a04213f35b32526c79a21381fb57d94ee32aa3b",
+  "limits": [
+    "protocol-only preparation tests do not prove restart/containment/qualification",
+    "existing browser and backend runtime remain separate",
+    "all model-app, real-account, upload, deployment and phase holds remain"
+  ],
+  "closing_review": {
+    "agent": "independent available auth_resume_source_review (AI)",
+    "verdict": "ACCEPT records as preparation only; artifact hashes/counts verified"
+  }
+}
