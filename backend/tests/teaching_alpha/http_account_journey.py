@@ -103,6 +103,15 @@ class Server:
                 time.sleep(0.05)
 
 
+def snapshot_cookie_jar(jar):
+    # CookieJar itself contains an RLock and cannot be deep-copied. Copy only
+    # the plain cookie records into a separately locked jar for the stale client.
+    snapshot = http.cookiejar.CookieJar()
+    for cookie in jar:
+        snapshot.set_cookie(copy.deepcopy(cookie))
+    return snapshot
+
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, request, response, code, message, headers, new_url):
         return None
@@ -247,7 +256,7 @@ def main():
             view = client.request(prefix + '/action', command)
         require(view['stage'] == 'summary' and view['summary']['support']['first'] == 'hint')
         require(OwnedLessonProgress.objects.get(pk=progress).expires_at == deadline)
-        stale = Client(copy.deepcopy(client.jar))
+        stale = Client(snapshot_cookie_jar(client.jar))
         result = client.request(BASE + '/logout', {})
         require(result['authenticated'] is False)
         require(stale.request(prefix + '/state', status=401)['error'] == 'unauthenticated')

@@ -1,6 +1,8 @@
-# Continue after verified saved-progress backend
+# Continue actual HTTP account restart recovery
 
-Read AGENTS/currentstate/QUALITY-BAR/ACTIVE-HANDOFF and scopedtaskbriefs. Branch codex/saved-progress-recovery-2026-12-20, draftPR67 stacked on PR66. No merge/main/forcepush; preserve .claude/.
+Read AGENTS/CURRENT-STATE/QUALITY-BAR/ACTIVE-HANDOFF and scoped briefs. Use `codex/account-http-recovery-2026-12-21`, draft PR70 on PR69, source `b2fc8bd465b548390e6d5c78835fafa1d4dcdfda` (remote verified). First b2fc8bd runtime failed at summary/logout. Teardown passed. A reviewed CookieJar snapshot correction and seven passing focused tests are ready; actual HTTP/PG runtime is still unaccepted. First inspect `git diff`; then publish the cookie-snapshot correction on this branch and follow its new CI. Do not rerun the old b2fc8bd source. Inspect the exact source’s actual HTTP case and cleanup before claiming success or advancing. Parent native gate remains sole authority; no child gate replay/CI marker synthesis. Contract: account-http-recovery-contract.md. No merge/main/force push; preserve `.claude/`.
+
+## Historical baselines (newest checkpoint below supersedes old next steps)
 
 Source93f8547be8a97133b84c362a5f540dcd2cf6c114 is reviewed, pushed,6/6CIgreen. Actual qualifiedPostgreSQL step passes2tests, including19case saved-progress probe across freshinterpreters, replay/conflicts/rollback/expiry/source/capacity and reversibleempty migration. Complete alpha snapshots preserve assistance/summary/navigation/history alongside corecodec. Evidence development/evidence/saved-progress-2026-12-20/README.md + runtime-outcome.json; percaseJSON wasn'tsaved, source/countassertion+actualpassingtest are evidence. Closing recordhead has separateCI; check it first.
 

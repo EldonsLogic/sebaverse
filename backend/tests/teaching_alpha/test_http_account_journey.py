@@ -84,3 +84,23 @@ def test_outer_group_cleanup_escalates_even_when_probe_leader_has_exited():
     with patch('os.killpg', side_effect=killpg):
         integration['_stop_account_probe_group'](leader, grace=0)
     assert signal.SIGTERM in signals and signal.SIGKILL in signals and leader.waited
+
+
+def test_stale_cookie_snapshot_copies_records_without_copying_jar_lock():
+    helper = load_helper()
+    import http.cookiejar
+    jar = http.cookiejar.CookieJar()
+    cookie = http.cookiejar.Cookie(
+        version=0, name='account_session', value='synthetic-value', port=None,
+        port_specified=False, domain='127.0.0.1', domain_specified=False,
+        domain_initial_dot=False, path='/api/alpha-account', path_specified=True,
+        secure=False, expires=None, discard=True, comment=None, comment_url=None,
+        rest={'HttpOnly': None, 'SameSite': 'Strict'}, rfc2109=False)
+    jar.set_cookie(cookie)
+    retained = helper['snapshot_cookie_jar'](jar)
+    clone = next(iter(retained))
+    assert clone is not cookie and clone.value == cookie.value
+    assert clone.path == cookie.path and clone.has_nonstandard_attr('HttpOnly')
+    assert clone.get_nonstandard_attr('SameSite') == 'Strict'
+    jar.clear()
+    assert len(list(jar)) == 0 and len(list(retained)) == 1

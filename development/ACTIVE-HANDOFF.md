@@ -1,6 +1,6 @@
-# Saved-progress handover — 20 December 2026
+# Active HTTP-recovery handover — 21 December 2026
 
-Branch codex/saved-progress-recovery-2026-12-20; draftPR67 into codex/haiku55-comparison-2026-12-15(PR66). Preserve .claude/ and ignored private evidence. No merge/main/forcepush.
+Current branch `codex/account-http-recovery-2026-12-21`, draft PR70 on PR69; source `b2fc8bd465b548390e6d5c78835fafa1d4dcdfda` is pushed and remote verified. Actual HTTP/PG runtime is pending CI; local backend2,204/17 skipped, six offline tests and tools211 pass. Follow the newest checkpoint below and CURRENT-STATE.md. Preserve `.claude/` and private evidence; no merge/main/force push. Earlier sections retain baseline history.
 
 ## Completed and actually tested
 Founder approved saved progress/process restart with hints, summaries and replay intact. Contract saved-progress-contract.md; R023/R025/R067/R075, scoped synthetic slice of DEV-013/DEV-014. Source93f8547be8a97133b84c362a5f540dcd2cf6c114 remote verified, all6CIgreen: foundation50626379803/50626384430, dependencies50626379815/50626384436, skeleton50626379862/50626384427. Actual pre-use/runtime/teardown pass; PGstep2passed30.37s, newhook asserts19completed subprocess/rollback/concurrency/expiry/source/capacity/migration checks. No standalone per-case JSON receipt; source/assertion plus actual pass are evidence. Independent closing review accepts bounded synthetic recovery.

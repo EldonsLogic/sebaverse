@@ -336,3 +336,6 @@ Source 842bede, draft PR69, passed six CI checks. Linux run50783103889: PostgreS
 
 ### 21 December 2026 — real HTTP recovery preparation
 Account UI91462e4 passed six CI checks (Linux16 routed groups; PostgreSQL three tests in45.13seconds). Prepared actual HTTP/server-restart proof using the existing qualified parent runtime and two fresh fake learners. Independent source review accepted corrected whole-group timeout cleanup; six offline tests and full backend2,204/17skipped pass. Actual new HTTP runtime pending; no Mac database/server run for it. See evidence/account-http-recovery-2026-12-21/.
+
+### 21 December 2026 — HTTP harness correction
+First sourceb2fc8bd failed at summary/logout (one failed/two passed PG tests); task-owned teardown passed and no success receipt was written. Offline reproduction found CookieJar deepcopy cannot copy its RLock. Reviewed correction copies plain cookie records into a fresh jar; seven focused tests pass. No application/policy/pin/threshold change. Fresh source CI pending; preserve old failure.
