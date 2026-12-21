@@ -184,6 +184,33 @@ def test_postgres_saved_alpha_progress(postgres_integration_environment):
     assert 'concurrent-duplicate' in result['checks']
 
 
+def _stop_account_probe_group(process, grace=3):
+    """The outer test owns the probe and every descendant in its new session."""
+    import os
+    import signal
+    import time
+    def group_exists():
+        try:
+            os.killpg(process.pid, 0)
+            return True
+        except ProcessLookupError:
+            return False
+    try:
+        os.killpg(process.pid, signal.SIGTERM)
+    except ProcessLookupError:
+        pass
+    deadline = time.monotonic() + grace
+    while group_exists() and time.monotonic() < deadline:
+        process.poll()  # Reap the direct child; group checks still cover descendants.
+        time.sleep(0.05)
+    if group_exists():
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    process.wait(timeout=5)
+
+
 def test_postgres_authenticated_account_resume(postgres_integration_environment):
     """Account HTTP/session proof runs only inside the existing native CI gate."""
     root = Path(__file__).resolve().parents[2]
@@ -195,10 +222,19 @@ def test_postgres_authenticated_account_resume(postgres_integration_environment)
     if migrated.returncode:
         pytest.fail('Synthetic account migration failed; details withheld.')
     (root / 'work/f2-security/authenticated-resume.json').unlink(missing_ok=True)
-    probe = subprocess.run(
-        [sys.executable, 'backend/tests/teaching_alpha/postgres_account_probe.py'],
-        cwd=root, env=env, capture_output=True, text=True, timeout=180,
-    )
+    (root / 'work/f2-security/account-http-recovery.json').unlink(missing_ok=True)
+    command = [sys.executable, 'backend/tests/teaching_alpha/postgres_account_probe.py']
+    process = subprocess.Popen(command, cwd=root, env=env, stdin=subprocess.DEVNULL,
+                               stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                               text=True, start_new_session=True)
+    try:
+        stdout, stderr = process.communicate(timeout=180)
+        probe = subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
+    except subprocess.TimeoutExpired:
+        pytest.fail('Synthetic account probe timed out; details withheld.')
+    finally:
+        _stop_account_probe_group(process)
+
     import runpy
     CASES = runpy.run_path(str(root / 'backend/tests/teaching_alpha/postgres_account_probe.py'))['CASES']
     if probe.returncode:
@@ -206,6 +242,11 @@ def test_postgres_authenticated_account_resume(postgres_integration_environment)
                   if line.startswith('account_probe_case:')
                   and line.removeprefix('account_probe_case:') in CASES]
         stage = stages[-1] if stages else 'unknown'
-        pytest.fail(f'Synthetic account probe failed; stage {stage}; details withheld.')
+        details = [line.removeprefix('http_account_case:') for line in probe.stderr.splitlines()
+                   if line.startswith('http_account_case:')
+                   and line.removeprefix('http_account_case:') in
+                   ('network-cookie-csrf', 'restart-hint-deadline', 'summary-logout-relogin', 'owner-denial-cleanup')]
+        detail = '/' + details[-1] if details else ''
+        pytest.fail(f'Synthetic account probe failed; stage {stage}{detail}; details withheld.')
     result = json.loads(probe.stdout)
     assert result == {'count': len(CASES), 'checks': list(CASES), 'provider_calls': 'none'}

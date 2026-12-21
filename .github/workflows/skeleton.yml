@@ -40,6 +40,7 @@ jobs:
         run: |
           npm --prefix web run typecheck
           npm --prefix web run build
+          make account-alpha-build ALPHA_NODE="$(command -v node)"
           SEBAVERSE_ENV=local DJANGO_DEBUG=1 backend/.venv/bin/python -m pytest backend/tests -q -k 'not postgres_integration'
           SEBAVERSE_ENV=local DJANGO_DEBUG=1 backend/.venv/bin/python tools/export_curriculum_schema.py --check
       - name: Download exact checksum-verified static scanners

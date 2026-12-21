@@ -1,0 +1,14 @@
+{
+  "source_sha": "b2fc8bd465b548390e6d5c78835fafa1d4dcdfda",
+  "run_ids": [
+    50789135460,
+    50789283264
+  ],
+  "status": "failed; not runtime accepted",
+  "postgres_step": "1 failed, 2 passed in 55.32s (run50789135460)",
+  "failure_stage": "live-http-restart-recovery/summary-logout-relogin",
+  "success_receipts": "not produced",
+  "teardown": "pass, no errors",
+  "teardown_sha256": "88d494dc4a1d435028f0abf2769a486020cf70b9cc75c4f29056705e8a00f296",
+  "diagnosis": "Offline reproduction: deepcopy of CookieJar raises TypeError due its RLock; CI stage log does not independently name the exception."
+}
