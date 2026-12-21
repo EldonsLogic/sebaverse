@@ -20,3 +20,5 @@ Source55f61ce is accepted for actual HTTP/PG recovery, with six green checks,28 
 
 ## Latest — session display plan
 Use `codex/account-session-sync-2026-12-21` from green2a88cf3. Read account-session-sync-contract.md. A two-tab stale display was observed; backend ownership holds. Plan accepted; implementation pending. Previous pending runtime statuses are superseded by quality-outcome.json.
+
+Latest implementation, results and next action: `evidence/account-session-sync-2026-12-21/README.md` supersedes plan-only status above.

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import { flushSync } from 'react-dom';
 import logo from '../../public/brand/sebaverse-primary-color.svg';
 import { AlphaError } from '../teaching_alpha/api';
 import type { Command, Source, View } from '../teaching_alpha/api';
@@ -9,12 +10,15 @@ import type { AccountLesson } from './api';
 import { accountCopy as copy } from './messages';
 
 const api = makeAccountApi();
-type Auth = 'loading' | 'signed_out' | 'signed_in' | 'uncertain';
+type Auth = 'loading' | 'signed_out' | 'signed_in' | 'uncertain' | 'checking' | 'recheck_failed' | 'unsupported';
 type Phase = 'guided' | 'transfer' | 'practice' | 'reason';
 type Write = { kind: 'action'; command: Command } | { kind: 'ask'; revision: number; command_id: string; query: string };
 type Operation = { kind: 'list' } | { kind: 'open'; lesson: AccountLesson } | { kind: 'sync'; lesson: AccountLesson; progress: string } | { kind: 'source'; lesson: AccountLesson; progress: string }
   | { kind: 'write'; lesson: AccountLesson; progress: string; write: Write };
 type Failure = { message: string; retry?: Operation };
+type Draft = { resource: string; progress: string; revision: number; selected: string; typed: string; query: string };
+const channelName = 'sebaverse-account-session-v1';
+type SessionEvent = 'logout-started' | 'session-changed';
 
 export function AccountAlpha() {
   const [auth, setAuth] = useState<Auth>('loading');
@@ -41,6 +45,14 @@ export function AccountAlpha() {
   const token = useRef<string | null>(null);
   const busy = useRef(false);
 
+  const channel = useRef<BroadcastChannel | null>(null);
+  const channelReady = useRef(false);
+  const paused = useRef(false);
+  const waitingForLogout = useRef(false);
+  const draft = useRef<Draft | null>(null);
+  const current = useRef({ auth, chosen, view, selected, typed, query });
+  current.current = { auth, chosen, view, selected, typed, query };
+
   function clearLesson() {
     setChosen(null); setView(null); setPhase(null); setSelected(''); setTyped(''); setQuery('');
     setSourceOpen(false); setSource(null); setSourceFailed(false); setFailure(null);
@@ -49,6 +61,8 @@ export function AccountAlpha() {
     epoch.current += 1; sequence.current += 1; active.current?.abort(); active.current = null;
     token.current = null; busy.current = false; setPending(null);
     clearLesson(); setRows(null); setPassword(''); setUsername(''); setNotice('');
+    // Lifecycle callbacks can run again before React commits; never recapture a retired view.
+    current.current = { auth: 'checking', chosen: null, view: null, selected: '', typed: '', query: '' };
   }
   function begin() {
     active.current?.abort(); const controller = new AbortController(); active.current = controller;
@@ -64,20 +78,94 @@ export function AccountAlpha() {
     setSelected(''); setTyped(''); setQuery(''); setSourceOpen(false); setSource(null); setSourceFailed(false);
   }
 
-  useEffect(() => {
+  function unsupported() {
+    channelReady.current = false;
+    if (channel.current) { channel.current.onmessage = null; channel.current.onmessageerror = null; channel.current.close(); channel.current = null; }
+    draft.current = null; invalidate(); setAuth('unsupported');
+  }
+  function announce(type: SessionEvent) {
+    try {
+      if (!channelReady.current || !channel.current) throw new Error('channel unavailable');
+      channel.current.postMessage({ type });
+      return true;
+    } catch { unsupported(); return false; }
+  }
+  async function recheck() {
+    if (!channelReady.current || waitingForLogout.current) return;
+    paused.current = false;
+    const saved = draft.current;
+    invalidate(); setAuth('checking');
     const op = begin();
-    void (async () => {
-      try {
-        const session = await api.bootstrap(op.signal);
+    try {
+      const session = await api.bootstrap(op.signal);
+      if (!op.valid()) return;
+      token.current = session.csrf_token;
+      if (!session.authenticated) { draft.current = null; setAuth('signed_out'); return; }
+      const lessons = await api.lessons(op.signal);
+      if (!op.valid()) return;
+      // Bootstrap alone proves neither ownership of this progress nor its current revision.
+      const lesson = saved && lessons.find(row => row.resource_id === saved.resource && row.progress_id === saved.progress);
+      if (lesson && saved) {
+        const next = await api.state(saved.progress, op.signal);
         if (!op.valid()) return;
-        token.current = session.csrf_token;
-        if (!session.authenticated) { setAuth('signed_out'); return; }
-        const lessons = await api.lessons(op.signal);
-        if (op.valid()) { setRows(lessons); setAuth('signed_in'); }
-      } catch { if (op.valid()) { setAuth('uncertain'); setNotice(copy.logoutUncertain); } }
-      finally { if (op.valid()) { busy.current = false; setPending(null); } }
-    })();
-    return () => { epoch.current += 1; sequence.current += 1; active.current?.abort(); token.current = null; };
+        commit(next, lesson);
+        if (next.revision === saved.revision) {
+          setSelected(saved.selected); setTyped(saved.typed); setQuery(saved.query);
+        }
+      }
+      if (!op.valid()) return;
+      draft.current = null; setRows(lessons); setAuth('signed_in');
+    } catch {
+      if (op.valid()) { clearLesson(); setRows(null); setAuth('recheck_failed'); }
+    } finally { if (op.valid()) { busy.current = false; setPending(null); } }
+  }
+
+  useEffect(() => {
+    try {
+      channel.current = new BroadcastChannel(channelName);
+      channelReady.current = true;
+      channel.current.onmessage = event => {
+        const value: unknown = event.data;
+        if (!value || typeof value !== 'object' || Array.isArray(value)
+          || Object.keys(value).length !== 1 || !('type' in value)
+          || typeof value.type !== 'string' || !['logout-started', 'session-changed'].includes(value.type)) return;
+        draft.current = null;
+        waitingForLogout.current = value.type === 'logout-started';
+        flushSync(() => { invalidate(); setAuth(waitingForLogout.current ? 'uncertain' : 'checking'); });
+        if (!waitingForLogout.current && document.visibilityState !== 'hidden') void recheck();
+        else paused.current = true;
+      };
+      channel.current.onmessageerror = () => flushSync(unsupported);
+    } catch { unsupported(); return; }
+    const pause = () => {
+      if (paused.current || !channelReady.current) return;
+      paused.current = true;
+      const state = current.current;
+      // Keep only an unsent draft. Views, sources, credentials and uncertain writes are retired.
+      draft.current = state.auth === 'signed_in' && state.chosen?.progress_id && state.view
+        ? { resource: state.chosen.resource_id, progress: state.chosen.progress_id,
+          revision: state.view.revision, selected: busy.current ? '' : state.selected,
+          typed: busy.current ? '' : state.typed, query: busy.current ? '' : state.query }
+        : null;
+      flushSync(() => { invalidate(); setAuth(waitingForLogout.current ? 'uncertain' : 'checking'); });
+    };
+    const resume = () => {
+      if (paused.current && document.visibilityState !== 'hidden' && !waitingForLogout.current) void recheck();
+    };
+    const visibility = () => { if (document.visibilityState === 'hidden') pause(); else resume(); };
+    window.addEventListener('blur', pause);
+    window.addEventListener('pagehide', pause);
+    window.addEventListener('focus', resume);
+    window.addEventListener('pageshow', resume);
+    document.addEventListener('visibilitychange', visibility);
+    void recheck();
+    return () => {
+      window.removeEventListener('blur', pause); window.removeEventListener('pagehide', pause);
+      window.removeEventListener('focus', resume); window.removeEventListener('pageshow', resume);
+      document.removeEventListener('visibilitychange', visibility);
+      channelReady.current = false; channel.current?.close(); channel.current = null;
+      draft.current = null; epoch.current += 1; sequence.current += 1; active.current?.abort(); token.current = null;
+    };
   }, []);
 
   useEffect(() => { heading.current?.focus(); }, [auth, chosen?.resource_id, view?.stage]);
@@ -96,6 +184,7 @@ export function AccountAlpha() {
       if (!op.valid()) return;
       if (!result.authenticated) throw new AlphaError('transport_failed');
       token.current = result.csrf_token;
+      if (!announce('session-changed')) return;
       const lessons = await api.lessons(op.signal);
       if (!op.valid()) return;
       setUsername(''); setRows(lessons); setAuth('signed_in');
@@ -108,7 +197,10 @@ export function AccountAlpha() {
   }
 
   async function logout() {
+    draft.current = null; waitingForLogout.current = true;
     invalidate(); setAuth('uncertain'); setPending('logout'); setNotice(copy.signingOut);
+    // Notify peers before dispatch, including when the network never confirms logout.
+    const notified = announce('logout-started');
     const op = begin();
     try {
       const session = await api.bootstrap(op.signal);
@@ -119,7 +211,9 @@ export function AccountAlpha() {
         if (result.authenticated) throw new AlphaError('transport_failed');
         token.current = result.csrf_token;
       } else token.current = session.csrf_token;
-      setAuth('signed_out'); setNotice('');
+      waitingForLogout.current = false;
+      if (notified && announce('session-changed')) { setAuth('signed_out'); setNotice(''); }
+      else setAuth('unsupported');
     } catch { if (op.valid()) setNotice(copy.logoutUncertain); }
     finally { if (op.valid()) { busy.current = false; setPending(null); } }
   }
@@ -230,6 +324,9 @@ export function AccountAlpha() {
       <article className="alpha-card account-card">
         <h1 ref={heading} tabIndex={-1}>{auth === 'signed_in' ? copy.lessonTitle : copy.signInTitle}</h1>
         {auth === 'loading' ? <p role="status">{copy.loading}</p>
+          : auth === 'checking' ? <div data-account-recheck><p role="status">{copy.rechecking}</p><button className="alpha-secondary" data-account-logout onClick={() => void logout()}>{copy.signOut}</button></div>
+          : auth === 'recheck_failed' ? <><p role="alert">{copy.recheckFailed}</p><button className="alpha-primary" data-account-recheck-retry onClick={() => void recheck()}>{copy.retry}</button><button className="alpha-secondary" data-account-logout onClick={() => void logout()}>{copy.signOut}</button></>
+          : auth === 'unsupported' ? <div data-account-channel-unavailable><p role="alert">{copy.channelUnavailable}</p><button className="alpha-primary" disabled={pending !== null} data-account-logout-retry onClick={() => void logout()}>{copy.retryLogout}</button></div>
           : auth === 'uncertain' ? <><p role="alert">{notice || copy.logoutUncertain}</p><button className="alpha-primary" disabled={pending !== null} data-account-logout-retry onClick={() => void logout()}>{copy.retryLogout}</button></>
           : auth === 'signed_out' ? <><p>{copy.signInBody}</p><form className="account-form" onSubmit={login}>
             <div className="alpha-field"><label htmlFor="account-user">{copy.username}</label><input id="account-user" data-account-username autoComplete="off" autoCapitalize="none" spellCheck={false} dir="ltr" maxLength={64} required value={username} disabled={pending !== null} onChange={e => setUsername(e.target.value)} /></div>
