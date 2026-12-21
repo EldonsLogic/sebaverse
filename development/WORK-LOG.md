@@ -345,3 +345,12 @@ Source55f61ce passed six CI checks; actual PostgreSQL three tests in48.51seconds
 
 ### 21 December 2026 — stronger account journey checks
 Prepared source-reviewed test-only follow-up: capture fixture actor IDs before deletion, assert owner-scoped auth-session removal, retry identical hint command after actual server restart, and add account accessibility-tree/keyboard assertions. Root full backend2,206/17skipped, focused8 and16 browser groups pass;17 AX states checked, full answer keyboard path360px. Real follow-up replay/purge assertions pending normal CI. Accepted55f61ce evidence remains separate.
+
+### 21 December 2026 — next client privacy unit
+Source2a88cf3 passed six checks; real hint replay/purge and16 UI groups/17 AX states are verified. A separate routed audit observed stale display across tabs; no server owner bypass. Reviewed frontend-only clearing/revalidation plan prepared with concurrent Set-Cookie limits explicit. Opus plan call timed out; available independent reviewer accepted narrowed plan. See account-session-sync-contract.md.
+
+## 21 December 2026 — account display synchronization
+Root implemented cross-tab invalidation, lifecycle hiding/authorized recovery and revision-bound unsent draft restoration; disjoint worker added routed cases. Independent AI review accepted corrections/final tests. Root34browser groups/27AX states, contrast≥6.06:1, alpha367, build/typecheck/docs pass. Source CI pending; evidence/account-session-sync-2026-12-21/. No backend/policy/qualification change.
+
+## 21 December 2026 — account display source CI accepted
+Draft PR71 source ceb3bc4 is remote verified and6/6green. Inspected50862378606: actualPG3passed40.03s,28accountcases/fourHTTPchecks, routedbrowser34groups/27AXstates, teardownpass. Cached-only assessment identifies next combined-browser/PG boundary without activation. Evidence account-session-sync-2026-12-21/runtime-outcome.json; preparation account-browser-backend-proposal-2026-12-21/.

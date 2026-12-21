@@ -21,11 +21,28 @@ async function waitUntil(check) {
   const deadline = Date.now() + 5000;
   while (!check()) { assert(Date.now() < deadline, 'held request did not arrive'); await pause(10); }
 }
-async function environment(width=390, authenticated=false, holdBootstrap=false) {
+async function environment(width=390, authenticated=false, holdBootstrap=false, channelFailure=null) {
   const context = await browser.newContext({viewport:{width,height:1000}, reducedMotion:'reduce', serviceWorkers:'block'});
+  await context.addInitScript(() => {
+    const NativeChannel = window.BroadcastChannel;
+    window.__accountTestChannels = [];
+    window.__accountTestThrowPost = false;
+    if (typeof NativeChannel === 'function') {
+      window.BroadcastChannel = class extends NativeChannel {
+        constructor(name) { super(name); window.__accountTestChannels.push(this); }
+        postMessage(message) {
+          if (window.__accountTestThrowPost) throw new Error('synthetic postMessage failure');
+          return super.postMessage(message);
+        }
+      };
+    }
+  });
+  if (channelFailure) await context.addInitScript(mode => {
+    Object.defineProperty(window, 'BroadcastChannel', { configurable: true, value: mode === 'missing' ? undefined : class { constructor() { throw new Error('synthetic channel failure'); } } });
+  }, channelFailure);
   const page = await context.newPage();
   page.setDefaultTimeout(7000);
-  const state = { authenticated, actor: 'synthetic-a', index:0, saved:false, requests:[], errors:[], actionFailure:null, sourceFailure:null, bootstrapFailure:false, logoutFailure:false, holdStart:false, releaseStart:null, holdAction:false, holdBootstrap, release:null, releaseBootstrap:null };
+  const state = { authenticated, actor: 'synthetic-a', index:0, saved:false, requests:[], errors:[], actionFailure:null, sourceFailure:null, bootstrapFailure:false, stateFailure:false, logoutFailure:false, holdLogin:false, releaseLogin:null, holdLogout:false, releaseLogout:null, holdSource:false, releaseSource:null, holdStart:false, releaseStart:null, holdAction:false, holdBootstrap, release:null, releaseBootstrap:null };
   page.on('pageerror', error => state.errors.push(error.message));
   await context.route('**/*', async route => {
     const request = route.request(); const url = new URL(request.url());
@@ -37,12 +54,12 @@ async function environment(width=390, authenticated=false, holdBootstrap=false) 
       const auth = () => ({authenticated:state.authenticated,csrf_token:(state.authenticated?'b':'a').repeat(64)});
       const lessons = () => (state.actor === 'synthetic-b' ? [] : [resource,duplicate]).map(id => ({...fixture.lesson,resource_id:id,progress_id:state.saved?progress:null,status:state.saved?(state.index===6?'complete':'saved'):'not_started'}));
       if (endpoint==='bootstrap') { if(state.bootstrapFailure)return reply({error:'service_unavailable'},503);const captured=auth(); if(state.holdBootstrap) await new Promise(resolve=>state.releaseBootstrap=resolve); return reply(captured); }
-      if (endpoint==='login') { state.actor=body.username;state.authenticated=true; return reply(auth()); }
-      if (endpoint==='logout') { if(state.logoutFailure){state.logoutFailure=false;return reply({error:'service_unavailable'},503);}state.authenticated=false;return reply(auth()); }
+      if (endpoint==='login') { state.actor=body.username;state.authenticated=true;const captured=auth();if(state.holdLogin)await new Promise(resolve=>state.releaseLogin=resolve);return reply(captured); }
+      if (endpoint==='logout') { if(state.holdLogout)await new Promise(resolve=>state.releaseLogout=resolve);if(state.logoutFailure){state.logoutFailure=false;return reply({error:'service_unavailable'},503);}state.authenticated=false;return reply(auth()); }
       if (endpoint==='lessons') return reply({authenticated:true,lessons:lessons()});
       if (endpoint==='start') { if(state.holdStart) await new Promise(resolve=>state.releaseStart=resolve);assert([resource,duplicate].includes(body.resource_id));state.saved=true;return reply({progress_id:progress,view:fixture.views[state.index]}); }
-      if (endpoint.endsWith('/source')) { if(state.sourceFailure) return reply({error:state.sourceFailure},state.sourceFailure==='authentication_required'?401:state.sourceFailure==='progress_not_found'?404:410);return reply(fixture.source); }
-      if (endpoint.endsWith('/state')) return reply(fixture.views[state.index]);
+      if (endpoint.endsWith('/source')) { if(state.holdSource)await new Promise(resolve=>state.releaseSource=resolve);if(state.sourceFailure) return reply({error:state.sourceFailure},state.sourceFailure==='authentication_required'?401:state.sourceFailure==='progress_not_found'?404:410);return reply(fixture.source); }
+      if (endpoint.endsWith('/state')) return state.actor === 'synthetic-b' ? reply({error:'progress_not_found'},404) : state.stateFailure ? reply({error:'service_unavailable'},503) : reply(fixture.views[state.index]);
       if (endpoint.endsWith('/action')) {
         if(state.holdAction) await new Promise(resolve=>state.release=resolve);
         if(state.actionFailure){const error=state.actionFailure;state.actionFailure=null;return reply({error},error==='csrf_denied'?403:['stale_revision','conflicting_command'].includes(error)?409:503);}
@@ -92,14 +109,46 @@ async function accessibleState(e, mode) {
         ...fixture.views.flatMap(view => view.question?.hints ?? [])]) {
         assert(!visible.some(node => node.name?.value === name), 'prior learner content absent from signed-out AX tree');
       }
+    } else if (mode === 'unsupported') {
+      assert.equal(named('button', 'أكّد الخروج').length, 1, 'unsupported channel retains named logout recovery');
+      assert.equal(named('textbox', 'كلمة المرور').length, 0, 'unsupported channel hides credentials');
     } else {
       assert.equal(named('button', 'اخرج من الحساب').length, 1, `${mode}: logout has accessible name`);
       assert.equal(named('textbox', 'كلمة المرور').length, 0, `${mode}: password absent after login`);
+    }
+    if (['checking', 'recheck failed', 'unsupported'].includes(mode)) {
+      assert(!visible.some(node => fixture.views.some(view => view.title === node.name?.value)), `${mode}: learner headings absent`);
+      assert.equal(named('button', 'ادخل').length, 0, `${mode}: login unavailable`);
     }
     accessibilityChecks.push({width: e.page.viewportSize().width, state: mode, checks: ['single-main-and-h1', 'named-account-controls', 'signed-out-content-hidden-when-applicable']});
   } finally {
     await cdp.detach();
   }
+}
+async function hiddenLearner(e) {
+  assert.equal(await e.page.locator('[data-alpha-stage], [data-alpha-retry], [data-alpha-source-panel]').count(), 0);
+  const cdp = await e.context.newCDPSession(e.page);
+  try {
+    const {nodes} = await cdp.send('Accessibility.getFullAXTree');
+    const forbidden = fixture.views.map(view => view.title);
+    assert(!nodes.some(node => !node.ignored && forbidden.includes(node.name?.value)), 'old lesson headings absent from AX tree');
+  } finally { await cdp.detach(); }
+}
+async function lifecycle(e, type, persisted = false) {
+  await e.page.evaluate(({type, persisted}) => {
+    window.dispatchEvent(type === 'pagehide' || type === 'pageshow'
+      ? new PageTransitionEvent(type, {persisted}) : new Event(type));
+    if (type === 'blur' || type === 'pagehide') {
+      if (document.querySelector('[data-alpha-stage]')) throw new Error('lifecycle boundary left learner content rendered');
+    }
+  }, {type, persisted});
+}
+async function peerEvent(e, type) {
+  await e.page.evaluate(type => {
+    const channel = new BroadcastChannel('sebaverse-account-session-v1');
+    channel.postMessage({type});
+    channel.close();
+  }, type);
 }
 async function contrast(e, screen) {
   const values = await e.page.locator('.account-card h1, .account-card p, .account-card label, .account-card button').evaluateAll(nodes => {
@@ -276,6 +325,190 @@ try {
     if(code==='stale_revision') {await stage(e,'explanation');assert(e.state.requests.some(r=>r.endpoint.endsWith('/state')));}
     else {await stage(e,'question');const commands=e.state.requests.filter(r=>r.endpoint.endsWith('/action'));assert.equal(commands.length,2);assert.deepEqual(commands[0].body,commands[1].body);}
     await done(e,`${code}: ${code==='stale_revision'?'409 reconciles state':'uncertain action retries exact command/revision'}`);
+  }
+  for (const width of [360, 1440]) {
+    const e = await environment(width, true);
+    await open(e);
+    e.state.holdBootstrap = true;
+    const bootstrapCount = e.state.requests.filter(request => request.endpoint === 'bootstrap').length;
+    await lifecycle(e, 'blur');
+    await hiddenLearner(e);
+    await lifecycle(e, 'pagehide', true);
+    await lifecycle(e, 'pageshow', true);
+    await waitUntil(() => e.state.releaseBootstrap);
+    await e.page.locator('[data-account-recheck]').waitFor();
+    await accessibleState(e, 'checking');
+    await contrast(e, `checking ${width}`);
+    await lifecycle(e, 'focus'); await lifecycle(e, 'pageshow', true);
+    assert.equal(e.state.requests.filter(request => request.endpoint === 'bootstrap').length, bootstrapCount + 1, 'duplicate resume events coalesce');
+    await e.page.screenshot({path:path.join(output, `rechecking-${width}.png`), fullPage:true});
+    e.state.holdBootstrap = false;
+    e.state.releaseBootstrap();
+    await stage(e, 'explanation');
+    assert(e.state.requests.some(request => request.endpoint.endsWith('/state')), 'lifecycle resume fetches authorized state');
+    await done(e, `width${width}: simulated blur/pagehide/pageshow persisted handler hides then reauthorizes (not observed BFCache)`);
+  }
+  {
+    const e = await environment(390, true);
+    e.state.index = 1; e.state.saved = true;
+    await open(e);
+    await e.page.locator('input[type=radio][value=b]').check();
+    await e.page.locator('[data-alpha-ask-input]').fill('مسودة سؤال');
+    const writes = e.state.requests.filter(request => request.endpoint.endsWith('/action')).length;
+    await lifecycle(e, 'blur'); await hiddenLearner(e);
+    await lifecycle(e, 'focus'); await stage(e, 'question');
+    assert(await e.page.locator('input[type=radio][value=b]').isChecked());
+    assert.equal(await e.page.locator('[data-alpha-ask-input]').inputValue(), 'مسودة سؤال');
+    assert.equal(e.state.requests.filter(request => request.endpoint.endsWith('/action')).length, writes, 'draft restore never submits');
+    await lifecycle(e, 'blur'); e.state.index = 2;
+    await lifecycle(e, 'focus'); await stage(e, 'question');
+    assert.equal(await e.page.locator('input[type=radio]:checked').count(), 0);
+    assert.equal(await e.page.locator('[data-alpha-ask-input]').inputValue(), '');
+    await done(e, 'same authorized revision restores unsent draft; changed revision clears without submission');
+  }
+  for (const failure of ['bootstrap', 'progress']) {
+    for (const width of [360, 1440]) {
+      const e = await environment(width, true); await open(e);
+      await lifecycle(e, 'blur');
+      if (failure === 'bootstrap') e.state.bootstrapFailure = true;
+      else e.state.stateFailure = true;
+      await lifecycle(e, 'focus');
+      await e.page.locator('[data-account-recheck-retry]').waitFor();
+      await hiddenLearner(e);
+      await accessibleState(e, 'recheck failed');
+      await contrast(e, `recheck failed ${failure} ${width}`);
+      await e.page.screenshot({path:path.join(output, `recheck-error-${failure}-${width}.png`), fullPage:true});
+      e.state.bootstrapFailure = false; e.state.stateFailure = false;
+      await e.page.locator('[data-account-recheck-retry]').click(); await stage(e, 'explanation');
+      await done(e, `width${width}: failed ${failure} reauthorization hides learner content until fresh retry`);
+    }
+  }
+  for (const mode of ['missing', 'throwing']) {
+    const e = await environment(mode === 'missing' ? 360 : 1440, false, false, mode);
+    await e.page.locator('[data-account-channel-unavailable]').waitFor();
+    await hiddenLearner(e);
+    await accessibleState(e, 'unsupported');
+    await contrast(e, `unsupported ${mode}`);
+    assert.equal(await e.page.locator('[data-account-login]').count(), 0, 'unsupported channel refuses account mode');
+    await e.page.screenshot({path:path.join(output, `channel-${mode}.png`), fullPage:true});
+    await done(e, `${mode} BroadcastChannel explicitly refuses account mode`);
+  }
+  {
+    const e = await environment(390, true); await open(e);
+    const second = await e.context.newPage();
+    await second.goto(origin);
+    await second.locator('[data-account-resource]').first().waitFor();
+    e.state.holdLogout = true;
+    await second.locator('[data-account-logout]').click();
+    await waitUntil(() => e.state.releaseLogout);
+    await e.page.locator('[data-account-logout-retry]').waitFor();
+    await hiddenLearner(e);
+    e.state.holdLogout = false; e.state.releaseLogout();
+    await second.locator('[data-account-login]').waitFor();
+    await second.locator('[data-account-username]').fill('synthetic-b');
+    await second.locator('[data-account-password]').fill('synthetic-test-only');
+    await second.locator('[data-account-login]').click();
+    await second.locator('[data-account-empty]').waitFor();
+    await e.page.bringToFront(); await lifecycle(e, 'focus');
+    await e.page.locator('[data-account-empty]').waitFor();
+    await hiddenLearner(e);
+    await done(e, 'real same-context two-tab channel hides peer before delayed logout; B login reauthorizes empty listing');
+  }
+  {
+    const e = await environment(390, true); e.state.index = 1; e.state.saved = true; await open(e);
+    await e.page.locator('input[type=radio][value=b]').check();
+    await e.page.locator('[data-alpha-ask-input]').fill('مسودة قديمة');
+    await lifecycle(e, 'blur');
+    await peerEvent(e, 'session-changed');
+    await lifecycle(e, 'focus');
+    // A peer event clears draft ownership even when the server returns identical progress.
+    await e.page.locator('[data-account-resource]').first().waitFor();
+    await open(e);
+    assert.equal(await e.page.locator('input[type=radio]:checked').count(), 0);
+    assert.equal(await e.page.locator('[data-alpha-ask-input]').inputValue(), '');
+    await done(e, 'peer session change clears draft even when same progress can be authorized again');
+  }
+  {
+    const e = await environment(390, true); await open(e);
+    e.state.holdSource = true;
+    await e.page.locator('[data-alpha-source]').click();
+    await waitUntil(() => e.state.releaseSource);
+    await lifecycle(e, 'blur'); await hiddenLearner(e);
+    e.state.releaseSource(); await pause(100);
+    await hiddenLearner(e);
+    await lifecycle(e, 'focus'); await stage(e, 'explanation');
+    assert.equal(await e.page.locator('#alpha-source-panel').isVisible(), false);
+    await done(e, 'late source after lifecycle invalidation cannot restore stale learner display');
+  }
+  {
+    const e = await environment(390);
+    await e.page.locator('[data-account-login]').waitFor();
+    e.state.holdLogin = true;
+    await e.page.locator('[data-account-username]').fill('synthetic-a');
+    await e.page.locator('[data-account-password]').fill('synthetic-test-only');
+    await e.page.locator('[data-account-login]').click();
+    await waitUntil(() => e.state.releaseLogin);
+    await lifecycle(e, 'blur');
+    e.state.releaseLogin(); await pause(100);
+    assert.equal(await e.page.locator('[data-account-resource]').count(), 0, 'late login cannot authorize display after blur');
+    await lifecycle(e, 'focus');
+    await e.page.locator('[data-account-resource]').first().waitFor();
+    await done(e, 'late login response is suppressed until fresh lifecycle authorization');
+  }
+  {
+    const e = await environment(390, true); await open(e);
+    await lifecycle(e, 'blur');
+    e.state.actor = 'synthetic-b'; // Deliberately omit peer notification.
+    await lifecycle(e, 'focus');
+    await e.page.locator('[data-account-empty]').waitFor();
+    await hiddenLearner(e);
+    await done(e, 'missed peer notification is repaired by focus bootstrap and owner-authorized state');
+  }
+  {
+    const e = await environment(390, true); await open(e);
+    const bootstraps = e.state.requests.filter(request => request.endpoint === 'bootstrap').length;
+    await peerEvent(e, ['session-changed']);
+    await pause(150);
+    await stage(e, 'explanation');
+    assert.equal(e.state.requests.filter(request => request.endpoint === 'bootstrap').length, bootstraps, 'array event type is ignored without reauthorization');
+    await done(e, 'malformed BroadcastChannel array event type cannot coerce into session-changed');
+  }
+  {
+    const e = await environment(390, true); e.state.index = 1; e.state.saved = true; await open(e);
+    await e.page.locator('input[type=radio][value=b]').check();
+    await e.page.locator('[data-alpha-ask-input]').fill('مسودة وقت الإرسال');
+    const revision = fixture.views[1].revision;
+    e.state.holdAction = true; e.state.actionFailure = 'service_unavailable';
+    await e.page.locator('[data-alpha-primary]').click();
+    await waitUntil(() => e.state.release);
+    await lifecycle(e, 'blur'); await hiddenLearner(e);
+    e.state.release(); await pause(100);
+    await lifecycle(e, 'focus'); await stage(e, 'question');
+    assert.equal(fixture.views[e.state.index].revision, revision, 'fresh authorization returns unchanged revision');
+    assert(e.state.requests.some(request => request.endpoint.endsWith('/state')), 'pending target is still reauthorized');
+    assert.equal(await e.page.locator('input[type=radio]:checked').count(), 0, 'pending write selection is cleared');
+    assert.equal(await e.page.locator('[data-alpha-ask-input]').inputValue(), '', 'pending write query is cleared');
+    assert.equal(await e.page.locator('[data-alpha-retry]').count(), 0, 'old uncertain write retry stays retired');
+    await done(e, 'pending write lifecycle reauthorizes target but clears inputs even at unchanged revision');
+  }
+  for (const failure of ['messageerror', 'postMessage']) {
+    const e = await environment(390, true); await open(e);
+    if (failure === 'messageerror') {
+      await e.page.evaluate(() => {
+        const channel = window.__accountTestChannels.find(channel => channel.name === 'sebaverse-account-session-v1');
+        if (!channel) throw new Error('expected account channel missing');
+        channel.dispatchEvent(new MessageEvent('messageerror'));
+      });
+    } else {
+      await e.page.evaluate(() => { window.__accountTestThrowPost = true; });
+      await e.page.locator('[data-account-logout]').click();
+    }
+    await e.page.locator('[data-account-channel-unavailable]').waitFor();
+    await hiddenLearner(e);
+    await accessibleState(e, 'unsupported');
+    await contrast(e, `runtime channel ${failure}`);
+    assert.equal(await e.page.locator('[data-account-login]').count(), 0);
+    await done(e, `runtime BroadcastChannel ${failure} explicitly refuses account display`);
   }
   fs.writeFileSync(path.join(output,'results.json'),JSON.stringify({fixture:'deterministic service views; routed browser mocks, no backend execution',results,contrastReadings,accessibilityChecks},null,2));
   console.log(JSON.stringify({passed:results.length,results},null,2));

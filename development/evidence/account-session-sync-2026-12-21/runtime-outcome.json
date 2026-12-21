@@ -1,0 +1,46 @@
+{
+  "source_sha": "ceb3bc428d900ad3e87d7add9ba1b91c1ab8912d",
+  "pr": 71,
+  "ci": "6/6 success",
+  "run_ids": [
+    50862378562,
+    50862378504,
+    50862378606,
+    50862440619,
+    50862440476,
+    50862440653
+  ],
+  "inspected_skeleton_run": 50862378606,
+  "actual_postgres": "3 passed in 40.03s",
+  "db_free": "2220 passed, 3 deselected",
+  "top_level_account_cases": 28,
+  "nested_http_checks": [
+    "network-cookie-csrf",
+    "restart-hint-deadline",
+    "summary-logout-relogin",
+    "owner-denial-cleanup"
+  ],
+  "browser_groups": 34,
+  "accessibility_states": 27,
+  "contrast_minimum_ratio": 6.058775729908016,
+  "teardown": "pass",
+  "artifact_sha256": {
+    "authenticated-resume.json": "c4ba9b9b8b12ad3df6e69ba260cbd1b8a0603f5c084b344924b48025f01401e7",
+    "account-http-recovery.json": "a5a8db1aee78b68db2e8ac74235cb88e3de39ba4ba975716a6a98483a36168f9",
+    "postgres-integration.json": "cd8996e53878b65c84f89035de81007f57310d3b4d15270670403c4472d2cc51",
+    "postgres-teardown.json": "88d494dc4a1d435028f0abf2769a486020cf70b9cc75c4f29056705e8a00f296"
+  },
+  "browser_artifact_sha256": "47a0563755e6f51ce71da1949d295f82591abf71d441519e50c3ebcbbe726e36",
+  "limits": [
+    "browser UI and actual HTTP/PostgreSQL remain separate proofs",
+    "simulated BFCache handler events; actual BFCache not observed",
+    "concurrent cookie ordering not serialized",
+    "manual screen reader/full accessibility audit not run",
+    "synthetic pre-provisioned accounts; fixed30-minute attempts; real-account and phase holds unchanged"
+  ],
+  "closing_review": {
+    "agent": "independent available auth_resume_source_review (AI)",
+    "verdict": "ACCEPT closing records; hashes/counts verified",
+    "combined_execution_or_phase_approval": false
+  }
+}
