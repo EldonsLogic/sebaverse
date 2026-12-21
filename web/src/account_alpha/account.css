@@ -1,0 +1,8 @@
+.account-shell { display: grid; gap: var(--space-6); padding-block: var(--space-8); }
+.account-toolbar { display: flex; gap: var(--space-4); flex-wrap: wrap; align-items: center; justify-content: space-between; padding-block: var(--space-4); }
+.account-form { display: grid; gap: var(--space-6); }
+.account-form .alpha-field { justify-items: stretch; }
+.account-form input { inline-size: 100%; }
+.account-form button { justify-self: start; }
+.account-card { max-inline-size: var(--container-max); }
+.account-status { color: var(--muted); }

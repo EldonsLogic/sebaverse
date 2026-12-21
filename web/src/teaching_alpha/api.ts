@@ -90,6 +90,8 @@ export const errorCodes = [
   'source_denied', 'stale_revision', 'conflicting_command', 'invalid_action',
   'session_expired', 'body_too_large', 'session_limit', 'action_limit',
   'source_unavailable', 'service_unavailable', 'transport_failed',
+  'unauthenticated', 'authentication_required', 'invalid_credentials', 'rate_limited',
+  'not_found', 'progress_not_found', 'expired_session',
 ] as const;
 type ErrorCode = typeof errorCodes[number];
 
@@ -102,17 +104,17 @@ export class AlphaError extends Error {
   }
 }
 
-function hasFields(value: unknown, fields: readonly string[]): value is Record<string, unknown> {
+export function hasFields(value: unknown, fields: readonly string[]): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
     && Object.keys(value).length === fields.length
     && fields.every((field) => Object.hasOwn(value, field));
 }
 
-function text(value: unknown, limit = 2000): value is string {
+export function text(value: unknown, limit = 2000): value is string {
   return typeof value === 'string' && value.length > 0 && value.length <= limit;
 }
 
-function integer(value: unknown, minimum: number, maximum: number): value is number {
+export function integer(value: unknown, minimum: number, maximum: number): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= minimum && value <= maximum;
 }
 
@@ -139,7 +141,7 @@ function isReview(value: unknown): value is Review {
     && typeof value.educator_reviewed === 'boolean' && typeof value.native_speaker_reviewed === 'boolean';
 }
 
-function isLessonSummary(value: unknown): value is LessonSummary {
+export function isLessonSummary(value: unknown): value is LessonSummary {
   return hasFields(value, ['id', 'title', 'subject', 'summary', 'intro_title', 'intro_body', 'art', 'review'])
     && typeof value.id === 'string' && lessonId.test(value.id)
     && text(value.title, 120) && text(value.subject, 120) && text(value.summary)
@@ -252,7 +254,7 @@ function isHelp(value: unknown, stage: unknown, question: unknown): value is Hel
   return false;
 }
 
-function isView(value: unknown): value is View {
+export function isView(value: unknown): value is View {
   if (!hasFields(value, [
     'stage', 'revision', 'lesson', 'lesson_title', 'title', 'body', 'source_available', 'tutor_reply',
     'question', 'feedback', 'summary', 'help',
@@ -365,3 +367,9 @@ export const api = {
   reset: (csrf: string) => request('reset', (value): value is { reset: true } =>
     hasFields(value, ['reset']) && value.reset === true, { csrf, body: {} }),
 };
+
+export function isSource(value: unknown): value is Source {
+  return hasFields(value, ['title', 'text', 'version', 'provenance'])
+    && text(value.title, 120) && text(value.text)
+    && integer(value.version, 1, 2 ** 31 - 1) && value.provenance === 'original-authored';
+}

@@ -327,3 +327,6 @@ Authenticated-resume backend source prepared and independently reviewed: owner-q
 
 ### 20 December 2026 — authenticated resume backend
 Source a30caa44, draft PR68 on PR67: all six checks green. Native-gated real PostgreSQL passed three tests in40.98seconds, including all27 account/session/authority/recovery/race cases; teardown passed. Root local backend2,195/17skipped, alpha356, tools211. Independent closing review verified artifact hashes and bounded claims. Next bounded unit is Arabic synthetic sign-in/resume UI; account activation, real learners, spending, deployment and phase holds remain.
+
+### 21 December 2026 — Arabic account UI preparation
+Implemented dedicated synthetic sign-in/list/resume/logout screens with the shared teaching presentation, strict bounded account transport and epoch/sequence cancellation fences. Root final routed browser target passes 15 groups, anonymous regression 184; backend 2,198 passed/17 skipped, alpha 359, tools 211, builds/typecheck/docs pass. Independent AI review accepted the corrected aliases and final delta. New ordinary CI check follows DB teardown/browser setup; remote run pending. See evidence/account-alpha-ui-2026-12-21/. No real-account or phase activation.
