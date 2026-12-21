@@ -339,3 +339,9 @@ Account UI91462e4 passed six CI checks (Linux16 routed groups; PostgreSQL three 
 
 ### 21 December 2026 — HTTP harness correction
 First sourceb2fc8bd failed at summary/logout (one failed/two passed PG tests); task-owned teardown passed and no success receipt was written. Offline reproduction found CookieJar deepcopy cannot copy its RLock. Reviewed correction copies plain cookie records into a fresh jar; seven focused tests pass. No application/policy/pin/threshold change. Fresh source CI pending; preserve old failure.
+
+### 21 December 2026 — HTTP recovery accepted; quality follow-up
+Source55f61ce passed six CI checks; actual PostgreSQL three tests in48.51seconds, account28 cases including four real HTTP/restart checks, and16 separate routed UI groups. Independent closing review verified artifacts and accepted bounded claims. Follow-up captures fixture actor IDs before deletion and strengthens account AX/keyboard assertions; disjoint source reviews and root local backend2,206/17skipped, focused8 and browser16 pass. Follow-up CI pending; phase/real-account holds remain.
+
+### 21 December 2026 — stronger account journey checks
+Prepared source-reviewed test-only follow-up: capture fixture actor IDs before deletion, assert owner-scoped auth-session removal, retry identical hint command after actual server restart, and add account accessibility-tree/keyboard assertions. Root full backend2,206/17skipped, focused8 and16 browser groups pass;17 AX states checked, full answer keyboard path360px. Real follow-up replay/purge assertions pending normal CI. Accepted55f61ce evidence remains separate.

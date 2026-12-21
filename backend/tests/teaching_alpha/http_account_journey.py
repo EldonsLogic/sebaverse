@@ -230,14 +230,19 @@ def main():
         view = client.request(prefix + '/action', {'revision': view['revision'],
             'command_id': 'http-enter-practice', 'action': 'continue'})
         require(view['stage'] == 'question' and view['question']['hint_allowed'])
-        view = client.request(prefix + '/action', {'revision': view['revision'],
-            'command_id': 'http-first-hint', 'action': 'hint'})
+        hint_command = {'revision': view['revision'],
+                        'command_id': 'http-first-hint', 'action': 'hint'}
+        view = client.request(prefix + '/action', hint_command)
         require(view['question']['hint_used'] and len(view['question']['hints']) == 1)
         deadline = OwnedLessonProgress.objects.get(pk=progress).expires_at
         server.stop()
         server.start()
         resumed = client.request(prefix + '/state')
         require(resumed == view)
+        # A lost response may be retried after restart with the original command.
+        # It must not reveal/spend another hint or advance the durable revision.
+        require(client.request(prefix + '/action', hint_command) == view)
+        require(client.request(prefix + '/state') == view)
         require(OwnedLessonProgress.objects.get(pk=progress).expires_at == deadline)
         restarted = client.request(BASE + '/start', {'resource_id': owners['a']['resource_id']})
         require(restarted == {'progress_id': progress, 'view': view})

@@ -1,0 +1,183 @@
+{
+  "status": "independently reviewed quality follow-up; real replay/purge CI pending",
+  "accepted_base_source": "55f61cecd93638c3bc18362cd806de2e995a21f3",
+  "local_backend": {
+    "passed": 2206,
+    "skipped": 17
+  },
+  "focused_tests": 8,
+  "browser_groups": 16,
+  "accessibility_states": [
+    {
+      "width": 360,
+      "state": "sign-in",
+      "checks": [
+        "single-main-and-h1",
+        "named-account-controls",
+        "signed-out-content-hidden-when-applicable"
+      ]
+    },
+    {
+      "width": 360,
+      "state": "list",
+      "checks": [
+        "single-main-and-h1",
+        "named-account-controls",
+        "signed-out-content-hidden-when-applicable"
+      ]
+    },
+    {
+      "width": 360,
+      "state": "lesson",
+      "checks": [
+        "single-main-and-h1",
+        "named-account-controls",
+        "signed-out-content-hidden-when-applicable"
+      ]
+    },
+    {
+      "width": 360,
+      "state": "logout",
+      "checks": [
+        "single-main-and-h1",
+        "named-account-controls",
+        "signed-out-content-hidden-when-applicable"
+      ]
+    },
+    {
+      "width": 390,
+      "state": "sign-in",
+      "checks": [
+        "single-main-and-h1",
+        "named-account-controls",
+        "signed-out-content-hidden-when-applicable"
+      ]
+    },
+    {
+      "width": 390,
+      "state": "list",
+      "checks": [
+        "single-main-and-h1",
+        "named-account-controls",
+        "signed-out-content-hidden-when-applicable"
+      ]
+    },
+    {
+      "width": 390,
+      "state": "lesson",
+      "checks": [
+        "single-main-and-h1",
+        "named-account-controls",
+        "signed-out-content-hidden-when-applicable"
+      ]
+    },
+    {
+      "width": 390,
+      "state": "logout",
+      "checks": [
+        "single-main-and-h1",
+        "named-account-controls",
+        "signed-out-content-hidden-when-applicable"
+      ]
+    },
+    {
+      "width": 768,
+      "state": "sign-in",
+      "checks": [
+        "single-main-and-h1",
+        "named-account-controls",
+        "signed-out-content-hidden-when-applicable"
+      ]
+    },
+    {
+      "width": 768,
+      "state": "list",
+      "checks": [
+        "single-main-and-h1",
+        "named-account-controls",
+        "signed-out-content-hidden-when-applicable"
+      ]
+    },
+    {
+      "width": 768,
+      "state": "lesson",
+      "checks": [
+        "single-main-and-h1",
+        "named-account-controls",
+        "signed-out-content-hidden-when-applicable"
+      ]
+    },
+    {
+      "width": 768,
+      "state": "logout",
+      "checks": [
+        "single-main-and-h1",
+        "named-account-controls",
+        "signed-out-content-hidden-when-applicable"
+      ]
+    },
+    {
+      "width": 1440,
+      "state": "sign-in",
+      "checks": [
+        "single-main-and-h1",
+        "named-account-controls",
+        "signed-out-content-hidden-when-applicable"
+      ]
+    },
+    {
+      "width": 1440,
+      "state": "list",
+      "checks": [
+        "single-main-and-h1",
+        "named-account-controls",
+        "signed-out-content-hidden-when-applicable"
+      ]
+    },
+    {
+      "width": 1440,
+      "state": "lesson",
+      "checks": [
+        "single-main-and-h1",
+        "named-account-controls",
+        "signed-out-content-hidden-when-applicable"
+      ]
+    },
+    {
+      "width": 1440,
+      "state": "logout",
+      "checks": [
+        "single-main-and-h1",
+        "named-account-controls",
+        "signed-out-content-hidden-when-applicable"
+      ]
+    },
+    {
+      "width": 390,
+      "state": "empty list",
+      "checks": [
+        "single-main-and-h1",
+        "named-account-controls",
+        "signed-out-content-hidden-when-applicable"
+      ]
+    }
+  ],
+  "keyboard_answer_widths": [
+    360
+  ],
+  "login_tab_order_widths": [
+    360,
+    390,
+    768,
+    1440
+  ],
+  "human_screen_reader_test": "not run",
+  "live_replay_assertion": "same original hint command after restart must return unchanged response and state; original deadline unchanged",
+  "source_sha256": {
+    "backend/tests/teaching_alpha/http_account_journey.py": "8c8102c01a9e55a87b5ecd51e3893be2309428d71a062488d1427560f0257ad1",
+    "backend/tests/teaching_alpha/postgres_account_probe.py": "fc58ca6e44eb44ac8b01cb7fd7146a81029486b3f1be07f45f7adc3e0eb06899",
+    "backend/tests/teaching_alpha/test_http_account_journey.py": "1c7821209447f08b5de218875402db5810d3afdec0dfebc4c5d2779d75548a1f",
+    "tools/browser/account-alpha-smoke.mjs": "1514c5984405fecf5b6fc768e1b0fb5767508e175d7b400ff96fc24ff342a28b"
+  },
+  "local_backend_snapshot_note": "Full backend 2206/17 skipped ran before the live-only HTTP hint replay assertion was added; helper syntax and eight focused tests passed afterward. The browser receipt-metadata addition was followed by a fresh successful 16-group browser run. Actual live replay remains pending CI."
+}

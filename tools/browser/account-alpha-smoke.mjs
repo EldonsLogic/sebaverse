@@ -14,6 +14,7 @@ const duplicate = '22222222-2222-4222-8222-222222222222';
 const progress = '33333333-3333-4333-8333-333333333333';
 const results = [];
 const contrastReadings = [];
+const accessibilityChecks = [];
 const browser = await chromium.launch({headless:true, executablePath:process.platform==='darwin'?'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome':undefined, args:['--disable-background-networking','--disable-component-update','--disable-sync','--no-first-run']});
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function waitUntil(check) {
@@ -58,17 +59,48 @@ async function environment(width=390, authenticated=false, holdBootstrap=false) 
   await page.goto(origin);
   return {context,page,state};
 }
-async function login(e) {
+async function login(e, keyboard = false) {
   await e.page.locator('[data-account-username]').fill('synthetic-a');
   await e.page.locator('[data-account-password]').fill('synthetic-test-only');
-  await e.page.locator('[data-account-login]').click();
+  if (keyboard) await e.page.locator('[data-account-password]').press('Enter');
+  else await e.page.locator('[data-account-login]').click();
   await e.page.locator('[data-account-resource]').first().waitFor();
+  if (keyboard) await e.page.waitForFunction(() => document.activeElement?.tagName === 'H1');
   assert.equal(e.state.requests.find(r=>r.endpoint==='login').body.password,'synthetic-test-only');
   assert.equal(await e.page.locator('[data-account-password]').count(),0);
 }
 async function open(e) { await e.page.locator(`[data-account-open="${resource}"]`).click(); await e.page.locator('[data-alpha-stage]').waitFor(); }
 async function stage(e,value){await e.page.locator(`[data-alpha-stage="${value}"]`).waitFor();}
 async function done(e,name) { assert.deepEqual(e.state.errors,[]);results.push(name);await e.context.close(); }
+// Inspect only roles/names; AX values and trees never enter evidence or logs.
+async function accessibleState(e, mode) {
+  const cdp = await e.context.newCDPSession(e.page);
+  try {
+    const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+    const visible = nodes.filter(node => !node.ignored);
+    const named = (role, name) => visible.filter(node => node.role?.value === role && node.name?.value === name);
+    assert.equal(visible.filter(node => node.role?.value === 'main').length, 1, `${mode}: exactly one main landmark`);
+    assert.equal(visible.filter(node => node.role?.value === 'heading'
+      && node.properties?.some(property => property.name === 'level' && property.value?.value === 1)).length,
+    1, `${mode}: exactly one level-one heading`);
+    if (mode === 'sign-in' || mode === 'logout') {
+      assert.equal(named('textbox', 'اسم الحساب التجريبي').length, 1, 'username has accessible name');
+      assert.equal(named('textbox', 'كلمة المرور').length, 1, 'password has accessible name');
+      assert.equal(named('button', 'ادخل').length, 1, 'login has accessible name');
+      assert.equal(named('button', 'اخرج من الحساب').length, 0, 'logout absent while signed out');
+      for (const name of [fixture.lesson.title, ...fixture.views.map(view => view.title),
+        ...fixture.views.flatMap(view => view.question?.hints ?? [])]) {
+        assert(!visible.some(node => node.name?.value === name), 'prior learner content absent from signed-out AX tree');
+      }
+    } else {
+      assert.equal(named('button', 'اخرج من الحساب').length, 1, `${mode}: logout has accessible name`);
+      assert.equal(named('textbox', 'كلمة المرور').length, 0, `${mode}: password absent after login`);
+    }
+    accessibilityChecks.push({width: e.page.viewportSize().width, state: mode, checks: ['single-main-and-h1', 'named-account-controls', 'signed-out-content-hidden-when-applicable']});
+  } finally {
+    await cdp.detach();
+  }
+}
 async function contrast(e, screen) {
   const values = await e.page.locator('.account-card h1, .account-card p, .account-card label, .account-card button').evaluateAll(nodes => {
     const rgb = color => (color.match(/[\d.]+/g) ?? []).map(Number);
@@ -91,6 +123,7 @@ try {
   for(const width of [360,390,768,1440]) {
     const e=await environment(width);
     await e.page.locator('[data-account-login]').waitFor();
+    await accessibleState(e, 'sign-in');
     await e.page.locator('[data-account-username]').focus();
     await e.page.keyboard.press('Tab');
     assert(await e.page.locator('[data-account-password]').evaluate(node=>node===document.activeElement),'Tab reaches password');
@@ -100,13 +133,15 @@ try {
       await e.page.screenshot({path:path.join(output,`login-${width}.png`),fullPage:true});
       await contrast(e,`login ${width}`);
     }
-    await login(e);
+    await login(e, width === 360);
+    await accessibleState(e, 'list');
     if([360,1440].includes(width)) {
       await e.page.screenshot({path:path.join(output,`list-${width}.png`),fullPage:true});
       await contrast(e,`list ${width}`);
     }
     assert.equal(await e.page.locator('[data-account-resource]').count(),2,'duplicate lessons retain resource-keyed rows');
     await open(e);await stage(e,'explanation');
+    await accessibleState(e, 'lesson');
     assert.equal(await e.page.locator('html').getAttribute('dir'),'rtl');
     assert(await e.page.evaluate(()=>localStorage.length===0 && sessionStorage.length===0),'no browser persistence');
     assert(await e.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'RTL layout overflows');
@@ -120,8 +155,24 @@ try {
     await e.page.reload();await open(e);await e.page.locator('#alpha-hint-text p').waitFor();
     await e.page.locator('[data-account-logout]').click();await e.page.locator('[data-account-login]').waitFor();
     assert.equal(await e.page.locator('[data-alpha-stage]').count(),0);
+    await accessibleState(e, 'logout');
     await login(e);await open(e);await e.page.locator('#alpha-hint-text p').waitFor();
-    await e.page.locator('input[type=radio][value=b]').check();await e.page.locator('[data-alpha-primary]').click();await stage(e,'feedback');
+    if (width === 360) {
+      await e.page.waitForFunction(() => document.activeElement?.id === 'alpha-heading');
+      await e.page.keyboard.press('Tab');
+      assert(await e.page.locator('input[type=radio][value=a]').evaluate(node => node === document.activeElement), 'Tab reaches first radio from heading');
+      await e.page.keyboard.press('ArrowDown');
+      assert(await e.page.locator('input[type=radio][value=b]').isChecked(), 'ArrowDown selects second choice');
+      await e.page.keyboard.press('Enter');
+      await stage(e, 'feedback');
+      const command = e.state.requests.filter(request => request.endpoint.endsWith('/action')).at(-1);
+      assert.equal(command.body.action, 'answer', 'Enter submits answer form');
+      assert.equal(command.body.choice, 'b', 'keyboard-selected answer reaches transport');
+    } else {
+      await e.page.locator('input[type=radio][value=b]').check();
+      await e.page.locator('[data-alpha-primary]').click();
+      await stage(e,'feedback');
+    }
     await e.page.locator('[data-alpha-primary]').click();await stage(e,'question');
     await e.page.locator('input[type=radio]').first().check();await e.page.locator('[data-alpha-primary]').click();await stage(e,'feedback');
     await e.page.locator('[data-alpha-primary]').click();await stage(e,'summary');
@@ -171,6 +222,7 @@ try {
     await e.page.locator('[data-account-password]').fill('synthetic-test-only');
     await e.page.locator('[data-account-login]').click();await e.page.locator('[data-account-empty]').waitFor();
     assert.equal(e.state.actor,'synthetic-b');
+    await accessibleState(e, 'empty list');
     const before=e.state.requests.length;e.state.release();await pause(150);
     assert.equal(await e.page.locator('[data-alpha-stage], [data-alpha-retry], [data-account-retry], [data-account-resource]').count(),0);
     assert.equal(await e.page.locator('[data-account-empty]').count(),1);
@@ -225,6 +277,6 @@ try {
     else {await stage(e,'question');const commands=e.state.requests.filter(r=>r.endpoint.endsWith('/action'));assert.equal(commands.length,2);assert.deepEqual(commands[0].body,commands[1].body);}
     await done(e,`${code}: ${code==='stale_revision'?'409 reconciles state':'uncertain action retries exact command/revision'}`);
   }
-  fs.writeFileSync(path.join(output,'results.json'),JSON.stringify({fixture:'deterministic service views; routed browser mocks, no backend execution',results,contrastReadings},null,2));
+  fs.writeFileSync(path.join(output,'results.json'),JSON.stringify({fixture:'deterministic service views; routed browser mocks, no backend execution',results,contrastReadings,accessibilityChecks},null,2));
   console.log(JSON.stringify({passed:results.length,results},null,2));
 } finally { await browser.close(); }

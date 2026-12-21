@@ -134,6 +134,14 @@ def worker(mode, data):
         return {'ok': True}
 
 
+def fixture_actor_ids(created):
+    """Capture ownership before Model.delete clears object primary keys."""
+    values = [actor.pk for actor, _, _ in created]
+    if any(type(value) is not int or value <= 0 for value in values):
+        raise ValueError('fixture actor identity unavailable')
+    return {str(value) for value in values}
+
+
 def main():
     global CURRENT, HTTP_RESULT
     completed = []
@@ -475,6 +483,7 @@ def main():
             connections.close_all()
             raise RuntimeError('HTTP listener cleanup incomplete')
         # Explicit dependency order; never sweep unrelated synthetic/legacy rows.
+        actor_ids = fixture_actor_ids(created)
         for actor, guardian, tenant in reversed(created):
             learner_ids = list(Learner.objects.filter(tenant=tenant).values_list('pk', flat=True))
             OwnedLessonProgress.objects.filter(learner_id__in=learner_ids).delete()
@@ -491,10 +500,11 @@ def main():
             Membership.objects.filter(tenant=tenant).delete()
             tenant.delete(); actor.delete(); guardian.delete()
         from django.contrib.sessions.models import Session
-        actor_ids = {str(actor.pk) for actor, _, _ in created}
         for session in Session.objects.all():
             if session.get_decoded().get('_auth_user_id') in actor_ids:
                 session.delete()
+        assert not any(session.get_decoded().get('_auth_user_id') in actor_ids
+                       for session in Session.objects.all())
         SyntheticLoginWindow.objects.all().delete()
 
 

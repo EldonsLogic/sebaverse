@@ -104,3 +104,14 @@ def test_stale_cookie_snapshot_copies_records_without_copying_jar_lock():
     assert clone.get_nonstandard_attr('SameSite') == 'Strict'
     jar.clear()
     assert len(list(jar)) == 0 and len(list(retained)) == 1
+
+
+def test_parent_fixture_cleanup_captures_ids_before_model_delete_clears_pk():
+    probe = runpy.run_path(str(ROOT / 'backend/tests/teaching_alpha/postgres_account_probe.py'))
+    actor = SimpleNamespace(pk=42)
+    created = [(actor, None, None)]
+    captured = probe['fixture_actor_ids'](created)
+    actor.pk = None  # Django clears this field after deletion.
+    assert captured == {'42'}
+    with pytest.raises(ValueError):
+        probe['fixture_actor_ids'](created)
