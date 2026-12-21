@@ -17,3 +17,6 @@ A reviewed loading-state refinement is ready: visible status and busy list, dupl
 
 ## Current quality follow-up
 Source55f61ce is accepted for actual HTTP/PG recovery, with six green checks,28 account cases/four HTTP checks and16 separate routed UI groups. A source-reviewed test-only follow-up captures actor IDs before deletion and asserts owned auth sessions are gone; adds exact hint-command replay after server restart; and checks17 accessibility states/keyboard actions within the16 browser groups. Root full backend2,206 passed/17 skipped; focused8; browser16 pass. Live follow-up replay/purge assertions await their own CI. Evidence: evidence/account-http-recovery-2026-12-21/quality-followup.json. Next: commit/push the reviewed follow-up on PR70, verify remote SHA and all six checks. No product, dependency, native policy, held runner, threshold, grant or phase change.
+
+## Latest — session display plan
+Use `codex/account-session-sync-2026-12-21` from green2a88cf3. Read account-session-sync-contract.md. A two-tab stale display was observed; backend ownership holds. Plan accepted; implementation pending. Previous pending runtime statuses are superseded by quality-outcome.json.

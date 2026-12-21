@@ -1,0 +1,8 @@
+{
+  "scope": "routed synthetic browser audit; no backend/real accounts",
+  "otherTabSignedInAsB": true,
+  "priorLessonVisibleAfterOtherLogout": true,
+  "priorLessonVisibleAfterOtherLogin": true,
+  "source_sha": "2a88cf31fd01a43cfaa487573eab0e3fdfbc06e3",
+  "interpretation": "Observed stale client display in routed synthetic pages; not a server-side owner bypass."
+}
