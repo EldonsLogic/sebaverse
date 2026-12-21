@@ -31,3 +31,6 @@ Active branch codex/browser-runtime-receipt-2026-12-21 from closing94c3f48. Cont
 
 ## Latest preparation result
 Browser observation source4549c60 passed all six checks in draft PR72; independent review accepted its actual Linux metadata. Active branch remains codex/browser-runtime-receipt-2026-12-21. Read ../browser-runtime-receipt-2026-12-21/README.md for the current outcome and next boundary. Earlier in-progress observation status is superseded.
+
+## Current next source-preparation unit
+On the founder’s further proceed instruction, active branch is codex/combined-browser-proof-preparation-2026-12-21 from green a42da9d. The new contract ../../combined-browser-proof-preparation-contract.md permits an unwired browser journey library and hermetic tests only; actual combined execution stays unactivated. Preview5175 was restored and184 anonymous browser checks passed.

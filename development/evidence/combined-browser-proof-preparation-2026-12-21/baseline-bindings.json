@@ -1,0 +1,26 @@
+{
+  "baseline": "a42da9d28efb0c22385f09c45ed3ab8b943ebe99",
+  "status": "preparation only; actual execution not activated",
+  "input_sha256": {
+    ".github/workflows/skeleton.yml": "b57e9fc6ae9f36da8bf2cd451f318bfe8f0abc5309102599d72a005f7eae6800",
+    "tools/run_postgres_smoke.py": "1c76368f90bd0581de9bb073d260a239f1a1840294ce97272f63b8fa789ef23d",
+    "backend/tests/test_postgres_integration.py": "983ff8d8e2a3187a6c2491d388f66a6985e131de7a823cc7392d1a3a5a439418",
+    "backend/tests/teaching_alpha/postgres_account_probe.py": "fc58ca6e44eb44ac8b01cb7fd7146a81029486b3f1be07f45f7adc3e0eb06899",
+    "backend/tests/teaching_alpha/http_account_journey.py": "8c8102c01a9e55a87b5ecd51e3893be2309428d71a062488d1427560f0257ad1",
+    "third-party/f2-browser-tools.json": "1adb93958fcb242248fa15988749d22482a42d81c8f9fa759fd6649e5a3526a6",
+    "tools/browser/package-lock.json": "3006fdc0c226848888f7a3ab01af3deac7eebd5c4c9ea30528dd8137be2dff3d",
+    "backend/teaching_alpha/lessons/fractions.py": "80cc1ee2bfb8a7e7bf4ee24751dfdb552618f7a3445e352671175c719e44e327"
+  },
+  "ordering_patch_sha256": "be44d3518f83ae02188b0f41964029a6cae0dac9ecbe11782e4b74d1f6d41dd9",
+  "held_runner_modified": false,
+  "workflow_order_applied": false,
+  "required_future_fixture": {
+    "lesson_id": "fractions-same-denominator",
+    "version": 1,
+    "answers": [
+      "b",
+      "c"
+    ],
+    "binding": "Future coordinator must validate resource version and this reviewed fixture source; UI does not expose version."
+  }
+}

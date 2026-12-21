@@ -360,3 +360,6 @@ PR71 closing94c3f48 passed all six checks. Root added a read-only observer to th
 
 ## 21 December 2026 — actual browser receipt accepted
 Source4549c60 in draft PR72 passed all six checks. Actual Linux observation: 52 ELF files/215,738,472bytes,143ms; 41 hermetic tests,34 routed browser groups/27 AX states and actual PostgreSQL three tests/47.63seconds passed with teardown. Independent AI review verified receipt/artifact equality and accepted metadata only. Current evidence browser-runtime-receipt-2026-12-21/; combined-proof execution boundary remains unactivated. Closing changes are records only.
+
+## 21 December UTC / 22 December Cairo — combined browser proof prepared
+Restored the memory preview and passed184 browser checks. Root prepared an unwired same-origin account journey and unapplied ordering patch; disjoint worker authored42 hermetic tests. Those and prior41 observer tests pass; independent AI review accepted source/patch bindings for preparation only. No combined runtime, content change, model call, native-gate change or phase approval. Evidence: combined-browser-proof-preparation-2026-12-21/.

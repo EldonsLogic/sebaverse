@@ -1,0 +1,42 @@
+{
+  "created_utc": "2026-12-21T22:44:39.102408+00:00",
+  "baseline_sha": "a42da9d28efb0c22385f09c45ed3ab8b943ebe99",
+  "scope": "unwired browser journey and unapplied ordering proposal; no combined execution",
+  "source_sha256": {
+    "tools/browser/combined-account-journey.mjs": "7cfd91adafb7272fed5da975010892051650799c2f4c4aef7aa3217d67691ae6",
+    "tools/browser/combined-account-journey.test.mjs": "8aa02e7edecac2deab1373632f0771c49abc221f465067336e6a3a46a7ac5e16",
+    "Makefile": "df0ebfb05c97ebee918113d198c780fbd37dc97d7614415263402bdc95d3f207"
+  },
+  "local_checks": {
+    "protocol_only_tests": 42,
+    "existing_runtime_observer_tests": 41,
+    "node": "work/demo-toolchain/24.22.3/node",
+    "restored_memory_preview_browser_checks": 184,
+    "patch_apply_check": "pass; not applied",
+    "workflow_and_held_runner_hashes": "unchanged",
+    "docs": "validate_project, model_economics, check_foundation and diff check pass"
+  },
+  "review": {
+    "agent": "independent available auth_resume_source_review (AI)",
+    "verdict": "ACCEPT unwired preparation only",
+    "source_and_patch_bindings_verified": true
+  },
+  "real_combined_run": "not_run",
+  "not_proven": [
+    "actual server restart/deadline",
+    "fixture resource version at runtime",
+    "process ownership/containment",
+    "browser acquisition/native/notice qualification",
+    "phase or model admission"
+  ],
+  "limits": [
+    "SDK response body is buffered before size check",
+    "late context creation requires future coordinator hard process teardown",
+    "checkpoint completion is not a restart proof"
+  ],
+  "ownership": {
+    "root": "library, contract, proposal and Makefile hermetic-test integration",
+    "worker": "hermetic protocol tests",
+    "reviewer": "read-only independent source/test/plan review"
+  }
+}

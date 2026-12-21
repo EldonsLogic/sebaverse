@@ -1,0 +1,189 @@
+/** Unwired proof preparation. The future coordinator owns runtime admission and processes. */
+import { isDeepStrictEqual } from 'node:util';
+
+const origin = 'http://127.0.0.1:5175';
+const base = '/api/alpha-account/';
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+function allowedRequest(request) {
+  const url = new URL(request.url());
+  if (url.origin !== origin || url.username || url.password || url.search || url.hash) return false;
+  const endpoint = url.pathname;
+  if (request.method() === 'GET') return endpoint === '/' || endpoint === '/favicon.ico'
+    || /^\/assets\/[A-Za-z0-9_-]+\.(js|css|svg|woff2)$/.test(endpoint)
+    || [base + 'bootstrap', base + 'lessons'].includes(endpoint)
+    || new RegExp('^' + base + 'progress/' + uuid.source.slice(1, -1) + '/(state|source)$').test(endpoint);
+  if (request.method() === 'POST') return ['login', 'logout', 'start'].some(name => endpoint === base + name)
+    || new RegExp('^' + base + 'progress/' + uuid.source.slice(1, -1) + '/(action|ask)$').test(endpoint);
+  return false;
+}
+const checks = ['hint-before-checkpoint', 'same-view-after-checkpoint', 'summary-after-relogin', 'owner-denial'];
+const require = value => { if (!value) throw new Error('assertion'); };
+const object = value => value && typeof value === 'object' && !Array.isArray(value);
+function fixturesValid(value) {
+  return object(value) && Object.keys(value).sort().join('|') === 'a|b'
+    && Object.entries(value).every(([key, actor]) => object(actor)
+      && Object.keys(actor).sort().join('|') === (key === 'a' ? 'password|resource_id|username' : 'password|username')
+      && typeof actor.username === 'string' && /^[A-Za-z0-9._-]{1,64}$/.test(actor.username)
+      && typeof actor.password === 'string' && actor.password.length >= 8 && actor.password.length <= 128
+      && (key !== 'a' || (typeof actor.resource_id === 'string' && uuid.test(actor.resource_id))))
+    && value.a.username !== value.b.username;
+}
+
+export async function runAccountJourney(browser, fixtures, checkpoint, { signal, timeoutMs = 90000 } = {}) {
+  const contexts = [];
+  const lifetime = new AbortController();
+  let stage = 'fixture';
+  let ended = false;
+  let stopped = '';
+  let timer;
+  let onAbort;
+  let failure;
+  let result;
+  let networkFailed = false;
+  let pageFailed = false;
+  const active = () => { require(!ended && !signal?.aborted); };
+  const step = async operation => { active(); const value = await operation(); active(); return value; };
+  async function close(context) {
+    let deadline;
+    try {
+      return await Promise.race([
+        Promise.resolve().then(() => context.close()).then(() => true, () => false),
+        new Promise(resolve => { deadline = setTimeout(() => resolve(false), 3000); }),
+      ]);
+    } finally { clearTimeout(deadline); }
+  }
+  async function makeContext() {
+    active();
+    const context = await browser.newContext({ viewport: { width: 390, height: 1000 }, serviceWorkers: 'block' });
+    contexts.push(context);
+    if (ended || signal?.aborted) { await close(context); active(); }
+    await step(() => context.route('**/*', async route => {
+      let allowed = false;
+      try { allowed = allowedRequest(route.request()); }
+      catch { /* A malformed URL is a fixed refusal, never a log entry. */ }
+      if (!allowed) { networkFailed = true; await route.abort().catch(() => {}); }
+      else await route.continue().catch(() => { if (!ended) networkFailed = true; });
+    }));
+    const page = await step(() => context.newPage());
+    page.setDefaultTimeout(Math.min(timeoutMs, 5000));
+    page.on('pageerror', () => { if (!ended) pageFailed = true; });
+    return { context, page };
+  }
+  async function login(page, actor, navigate = true) {
+    if (navigate) await step(() => page.goto(origin));
+    await step(() => page.locator('[data-account-username]').fill(actor.username));
+    await step(() => page.locator('[data-account-password]').fill(actor.password));
+    await step(() => page.locator('[data-account-login]').click());
+    await step(() => page.locator('[data-account-auth="signed_in"]').waitFor());
+  }
+  async function readResponse(page, endpoint, click) {
+    active();
+    // Attach a rejection handler immediately so a failed click cannot leak a later SDK error.
+    const waiting = page.waitForResponse(response => {
+      try { const url = new URL(response.url()); return url.origin === origin && url.pathname === endpoint && !url.search && response.request().method() === 'POST'; }
+      catch { return false; }
+    }).then(response => response, () => null);
+    await step(click);
+    const response = await step(() => waiting);
+    require(response && response.status() === 200);
+    return decodeResponse(response);
+  }
+  async function decodeResponse(response) {
+    require(response.headers()['content-type']?.split(';', 1)[0] === 'application/json');
+    const bytes = await step(() => response.body());
+    require(Buffer.isBuffer(bytes) && bytes.length <= 16384);
+    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+  }
+  async function open(page) {
+    const value = await readResponse(page, base + 'start', () => page.locator(`[data-account-open="${fixtures.a.resource_id}"]`).click());
+    require(object(value) && Object.keys(value).sort().join('|') === 'progress_id|view'
+      && typeof value.progress_id === 'string' && uuid.test(value.progress_id)
+      && object(value.view) && ['explanation', 'question', 'feedback', 'summary'].includes(value.view.stage));
+    await step(() => page.locator(`[data-alpha-stage="${value.view.stage}"]`).waitFor());
+    return value;
+  }
+  async function summaryVisible(page, summary) {
+    require(object(summary.support) && summary.support.first === 'hint' && typeof summary.support.practice === 'string');
+    for (const row of ['first', 'practice']) {
+      const node = page.locator(`[data-alpha-${row}]`);
+      require(await step(() => node.getAttribute('data-assisted')) === String(summary[row].assisted));
+      require(await step(() => node.getAttribute('data-correct')) === String(summary[row].correct));
+      require(await step(() => node.getAttribute('data-support')) === summary.support[row]);
+    }
+  }
+  const primary = page => page.locator('[data-alpha-primary]').click();
+  const waitStage = (page, value) => step(() => page.locator(`[data-alpha-stage="${value}"]`).waitFor());
+  async function work() {
+    stage = 'hint';
+    const a = await makeContext();
+    await login(a.page, fixtures.a);
+    const started = await open(a.page);
+    require(started.view.stage === 'explanation' && started.view.lesson?.id === 'fractions-same-denominator');
+    await step(() => primary(a.page)); await waitStage(a.page, 'question');
+    const endpoint = base + `progress/${started.progress_id}/action`;
+    const hinted = await readResponse(a.page, endpoint, () => a.page.locator('[data-alpha-hint]').click());
+    require(hinted.stage === 'question' && hinted.question?.phase === 'guided' && hinted.question?.hint_used === true
+      && Array.isArray(hinted.question.hints) && hinted.question.hints.length === 1 && typeof hinted.question.hints[0] === 'string');
+    require((await step(() => a.page.locator('#alpha-hint-text p').textContent()))?.trim() === hinted.question.hints[0]);
+
+    stage = 'checkpoint';
+    // Only the future coordinator can prove an actual restart/deadline/process boundary.
+    await step(() => checkpoint({ kind: 'restart', progress_id: started.progress_id }, { signal: lifetime.signal }));
+    await step(() => a.page.reload());
+    const resumed = await open(a.page);
+    require(resumed.progress_id === started.progress_id && isDeepStrictEqual(resumed.view, hinted));
+    require((await step(() => a.page.locator('#alpha-hint-text p').textContent()))?.trim() === hinted.question.hints[0]);
+
+    stage = 'summary';
+    await step(() => a.page.locator('input[type=radio][value=b]').check());
+    await step(() => primary(a.page)); await waitStage(a.page, 'feedback');
+    await step(() => primary(a.page)); await waitStage(a.page, 'question');
+    await step(() => a.page.locator('input[type=radio][value=c]').check());
+    await step(() => primary(a.page)); await waitStage(a.page, 'feedback');
+    const summary = await readResponse(a.page, endpoint, () => primary(a.page));
+    require(summary.stage === 'summary' && summary.summary?.first?.assisted === true && summary.summary?.practice?.assisted === false
+      && summary.summary?.first?.correct === true && summary.summary?.practice?.correct === true);
+    await waitStage(a.page, 'summary');
+    await summaryVisible(a.page, summary.summary);
+    await step(() => a.page.locator('[data-account-logout]').click());
+    await step(() => a.page.locator('[data-account-login]').waitFor());
+    require(await step(() => a.page.locator('[data-alpha-stage]').count()) === 0);
+    await login(a.page, fixtures.a, false);
+    const returned = await open(a.page);
+    require(returned.progress_id === started.progress_id && isDeepStrictEqual(returned.view, summary));
+    await summaryVisible(a.page, summary.summary);
+
+    stage = 'owner';
+    const b = await makeContext(); await login(b.page, fixtures.b);
+    require(await step(() => b.page.locator('[data-alpha-stage]').count()) === 0
+      && await step(() => b.page.locator(`[data-account-open="${fixtures.a.resource_id}"]`).count()) === 0);
+    for (const kind of ['state', 'source']) {
+      const response = await step(() => b.context.request.get(origin + base + `progress/${started.progress_id}/${kind}`, { timeout: 5000, maxRedirects: 0 }));
+      require(response.status() === 404);
+      require(isDeepStrictEqual(await decodeResponse(response), { error: 'progress_not_found' }));
+    }
+    require(!networkFailed && !pageFailed);
+    return { checks: [...checks], provider_calls: 'none' };
+  }
+  try {
+    require(fixturesValid(fixtures) && typeof checkpoint === 'function'
+      && Number.isInteger(timeoutMs) && timeoutMs > 0 && timeoutMs <= 90000
+      && (signal === undefined || signal instanceof AbortSignal));
+    if (signal?.aborted) { stopped = 'cancelled'; throw new Error('stopped'); }
+    active();
+    const interrupted = new Promise((_, reject) => {
+      onAbort = () => { ended = true; lifetime.abort(); stopped = 'cancelled'; reject(new Error('stopped')); };
+      signal?.addEventListener('abort', onAbort, { once: true });
+      timer = setTimeout(() => { ended = true; lifetime.abort(); stopped = 'timeout'; reject(new Error('stopped')); }, timeoutMs);
+    });
+    result = await Promise.race([work(), interrupted]);
+  } catch { failure = new Error('combined_account_case:' + (stopped || stage)); }
+  finally {
+    ended = true; lifetime.abort(); clearTimeout(timer);
+    if (onAbort) signal?.removeEventListener('abort', onAbort);
+    const closed = await Promise.all(contexts.map(context => close(context)));
+    if (closed.some(value => !value)) failure = new Error('combined_account_case:cleanup');
+  }
+  if (failure) throw failure;
+  return result;
+}
