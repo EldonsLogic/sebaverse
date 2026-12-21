@@ -25,3 +25,9 @@ Source ceb3bc428d900ad3e87d7add9ba1b91c1ab8912d passed all six standard checks. 
 Next boundary: existing account functionality meets its scoped contract; a combined real-browser/PostgreSQL journey is still unproven. Preparation-only proposal and cached runtime evidence are in ../account-browser-backend-proposal-2026-12-21/. Installing/running the browser while the database fixture exists changes the current execution boundary and remains unactivated.
 
 Independent closing review accepted these records after checking all four backend receipt hashes and the browser receipt hash/counts. The separate combined-proof proposal and cached runtime assessment were also reviewed as preparation only. Closing records will be pushed on the same draft PR; no implementation changed after the tested source.
+
+## Next permitted preparation in progress
+Active branch codex/browser-runtime-receipt-2026-12-21 from closing94c3f48. Contract: ../../browser-runtime-receipt-contract.md. A small read-only observer will record the Linux browser executable/mapped-file evidence from the browser the unchanged suite already runs after database teardown. This does not activate the combined proof. Source/tests and actual receipt review are pending.
+
+## Latest preparation result
+Browser observation source4549c60 passed all six checks in draft PR72; independent review accepted its actual Linux metadata. Active branch remains codex/browser-runtime-receipt-2026-12-21. Read ../browser-runtime-receipt-2026-12-21/README.md for the current outcome and next boundary. Earlier in-progress observation status is superseded.

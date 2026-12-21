@@ -1,0 +1,44 @@
+{
+  "source_sha": "4549c6000f395b21590130500794f605cf171f6e",
+  "pr": 72,
+  "ci": "6/6 success",
+  "run_ids": [
+    50866135331,
+    50866135203,
+    50866135506,
+    50866241332,
+    50866241254,
+    50866241258
+  ],
+  "inspected_skeleton_run": 50866135331,
+  "db_free": "2220 passed, 3 deselected",
+  "actual_postgres": "3 passed in 47.63s",
+  "account_cases": 28,
+  "nested_http_checks": 4,
+  "hermetic_node_tests": 41,
+  "routed_browser_groups": 34,
+  "AX_states": 27,
+  "runtime_status": "captured",
+  "observed_images": 52,
+  "observed_total_bytes": 215738472,
+  "observed_elapsed_ms": 143,
+  "browser_artifact_sha256": "c7b8d3013018c6a21e3aa16d314dbe4adfe81d35a159688fdb5a4f73176bb69c",
+  "backend_artifact_sha256": {
+    "authenticated-resume.json": "c4ba9b9b8b12ad3df6e69ba260cbd1b8a0603f5c084b344924b48025f01401e7",
+    "account-http-recovery.json": "a5a8db1aee78b68db2e8ac74235cb88e3de39ba4ba975716a6a98483a36168f9",
+    "postgres-integration.json": "6a61575493e5809e6f872152fb8a7f131d923f1ebfc776a2d0b1f9e73a1dd8ff",
+    "postgres-teardown.json": "88d494dc4a1d435028f0abf2769a486020cf70b9cc75c4f29056705e8a00f296"
+  },
+  "observed_runtime_sha256": "cb40f07f01bafd5b0b9d4b54d95722712778625424ec2aa74134a68d6fe9f701",
+  "limits": [
+    "filesystem observation of one browser process after database teardown",
+    "renderer/GPU/utility processes and complete native/license coverage remain unqualified",
+    "combined browser/backend execution not activated",
+    "no phase approval or real accounts"
+  ],
+  "closing_review": {
+    "agent": "independent available auth_resume_source_review (AI)",
+    "verdict": "ACCEPT bounded runtime metadata; artifact hash and receipt equality verified",
+    "qualification": false
+  }
+}
