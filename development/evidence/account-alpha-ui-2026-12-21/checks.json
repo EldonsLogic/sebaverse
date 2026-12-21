@@ -1,0 +1,106 @@
+{
+  "scope": "Synthetic account UI; routed API fixtures are separate from real PostgreSQL backend proof",
+  "backend_source_sha": "a30caa44ea61429be60e017a4733d264efae7be2",
+  "backend_case_count": 27,
+  "local_full_backend": {
+    "passed": 2198,
+    "skipped": 17
+  },
+  "local_alpha": 359,
+  "tools": 211,
+  "anonymous_browser_checks": 184,
+  "account_browser_groups": [
+    "width360: login/duplicate-resource/hint/logout-resume/summary-reload/RTL/overflow/touch/keyboard",
+    "width390: login/duplicate-resource/hint/logout-resume/summary-reload/RTL/overflow/touch/keyboard",
+    "width768: login/duplicate-resource/hint/logout-resume/summary-reload/RTL/overflow/touch/keyboard",
+    "width1440: login/duplicate-resource/hint/logout-resume/summary-reload/RTL/overflow/touch/keyboard",
+    "stale initial signed-out bootstrap after reload cannot regress authenticated new epoch",
+    "slow lesson selection announces loading and blocks duplicate selection while logout remains available",
+    "delayed A action after B signs in cannot display A content or offer stale retries",
+    "delayed action after logout cannot resurrect stale view; new epoch reconciles committed state",
+    "width360: failed logout hides content and blocks login until retry reconciliation",
+    "width1440: failed logout hides content and blocks login until retry reconciliation",
+    "csrf_denied followed by failed bootstrap clears lesson and requires login",
+    "authentication_required during source retires displayed learner content",
+    "expired_session during source retires displayed learner content",
+    "progress_not_found during source retires displayed learner content",
+    "stale_revision: 409 reconciles state",
+    "service_unavailable: uncertain action retries exact command/revision"
+  ],
+  "contrast_minima": [
+    {
+      "screen": "login 360",
+      "minimum_ratio": 7.133713922725132
+    },
+    {
+      "screen": "list 360",
+      "minimum_ratio": 6.058775729908016
+    },
+    {
+      "screen": "login 1440",
+      "minimum_ratio": 7.133713922725132
+    },
+    {
+      "screen": "list 1440",
+      "minimum_ratio": 6.058775729908016
+    },
+    {
+      "screen": "logout error 360",
+      "minimum_ratio": 7.133713922725132
+    },
+    {
+      "screen": "logout error 1440",
+      "minimum_ratio": 7.133713922725132
+    }
+  ],
+  "compressed_assets_kb": {
+    "js": 79.7,
+    "css": 3.01,
+    "svg": 2.68
+  },
+  "source_sha256": {
+    ".github/workflows/skeleton.yml": "29441658b639e85bab9618d4813272b3a802a09bea3f4dd0b0112699fe075708",
+    ".gitignore": "49f4c9190111c8ab55da96247b9bfff2eb83315787a516304a4e14cc9d5fa39d",
+    "Makefile": "988420aadc5835c197892db9f5fd2bb05b335684684fd045f996b1b506f3a31f",
+    "backend/teaching_alpha/account_views.py": "fde8fe53aa13ccc4b5196bb4fd912850518f8951c53e0c99b1428d4f1ed5ccc9",
+    "backend/teaching_alpha/account_urls.py": "8513f7161f35d7bc0568e257c8d7d7a1e0d1c6b1c0db4bf9b632b6aaeb61aed9",
+    "backend/teaching_alpha/views.py": "831a7c18c6b032d4ffe1dbe775c7633b5acf4986f4d77ba876edd8594790fe9a",
+    "backend/tests/teaching_alpha/test_account_assets.py": "341a65e220881ebd976abae367df04668e97fb1abcfb90a90538a0277d6b4b6a",
+    "tools/run_account_alpha.py": "ef54789508cd9af800a8b368c38d74e4e0c2298c431a3e9582e967c4e6ef636c",
+    "tools/browser/account-alpha-fixtures.py": "d1409458a65d1bcda591a36e878bac3cc89802c639cf028183262219a1d79cb2",
+    "tools/browser/account-alpha-smoke.mjs": "43590aaa73eddb35c46ad9e4fddd1e25c312c386874652a6b1a51ac0be2630d7",
+    "tools/browser/account-api-tests.mjs": "3d9f696a7bb5bc5f9453d8d43edacdee908ca016227937bfcc1b03695bff8e4d",
+    "web/vite.account-alpha.config.mjs": "abda0423def351948a2cd24ebf248bc694ee10c00adf86e954546ccb91526cdb",
+    "web/account-alpha/index.html": "e7eceb2bf21db1ac83252e1004b92e2334efadc6b41677af554be90a8bcbedde",
+    "web/src/teaching_alpha/TeachingAlpha.tsx": "88f52c9e4918d246ccf6302ad4f9ea5d0b4c7d914154be823e4e3adfcf9a75f0",
+    "web/src/teaching_alpha/TeachingPresentation.tsx": "72c995f299a1e047697958e13569c31fac960f06b0698f37c02d04a53fea73eb",
+    "web/src/teaching_alpha/api.ts": "f20c6214c60f2fda7fe7ef762006be6decb36fc88ccfc6ad2be05406ea865f97",
+    "web/src/account_alpha/main.tsx": "e3bf7b95e95e25c19b12cb802fb81606c7b6142cadd0b9ea297a3965463f5627",
+    "web/src/account_alpha/account.css": "871bc07d06271530fff5c9e8569f91ee29c30bf0c49d5a2e0c62a36b07f950e2",
+    "web/src/account_alpha/messages.ts": "be8b01d4f7acf03e02c85190f3ea8c0ff4388d9ccc577977873f9650297695ff",
+    "web/src/account_alpha/api.ts": "4d4448e8915be3c3cb02dd8e4a1d26bec47bb2d9b1f927b7f98218166840b42a",
+    "web/src/account_alpha/AccountAlpha.tsx": "573d8779da4083283164c8434d1e8f153ce09c77dc56fe99301b06cf5f06f2e3"
+  },
+  "screenshot_sha256": {
+    "list-1440.png": "5863dbe33393d11afb2a13aa19996d35a07f239878f9d5e1bc34aaff412c131d",
+    "logout-error-360.png": "0aa5c0f191104beee03b702bbc02f11db52f935975e546d6120570f0ad9e9b25",
+    "summary-1440.png": "e7fa04d8bcda64212ad9c7fe67a927ea67a1da66be3b88bc1a0161f74059887c",
+    "summary-390.png": "bffef565d0127c50b7c631fe97edc575a4db903f179aace548a284cd61651ef9",
+    "hint-390.png": "0c50ffc3769eca4106decd7dc90e1d1c3bee9df44e1bfb3eb952a5340d516834",
+    "summary-768.png": "a76909b73d1cc0c0f4bcfd3eb680aa93a86f6c6d04cfee93693dd295431270ba",
+    "hint-768.png": "4518d0630c741428766909dc34f72f49cc67da4ee5b1d78a2da020901fa00ac6",
+    "login-360.png": "3d832df41a997212049f49cdd87f10aa980b08a4ee2090e568cda55cd29b31f2",
+    "login-1440.png": "2d0504e3c0eee78e0fd206e66294fd1c97cec6f9dd309fbd93e54a26e1c1a983",
+    "hint-1440.png": "e345db8956a63ce2c8b3c682210e21d20e54d3346e29b756e718c515ffdc7a33",
+    "logout-error-1440.png": "5eb96f02d35759ddf735ec53641d9c34b078ad5bcd6a8e9a079a0ad788a59118",
+    "summary-360.png": "65cec1939078cda1555e47cd1fcce12663987b952fb6309a74cbda7bd6f0f089",
+    "hint-360.png": "b0aae1c6ed81cccbf37f107c69fbbf4927d819788778d8dae205a3cb86ab5326",
+    "list-360.png": "d3895c72b0108839330269cc2f44632b131a0d6d51f7d37810d2aba041deb100",
+    "loading-1440.png": "87442ccb6e0d70ff3d57e2378a1455d909309639fbdebb5e7b527a5343b7836d",
+    "loading-360.png": "eca35af45ddb8226728fd24566386fa2535ad7bae3a2c72080a4bdd7036ea7f6"
+  },
+  "remote_ci": {
+    "source_842bede": "6/6 success; 15 browser groups",
+    "loading_refinement": "pending own CI; 16 local groups passed"
+  }
+}

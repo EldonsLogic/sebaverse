@@ -4,6 +4,8 @@ from . import account_views as account
 from . import views
 
 urlpatterns = [
+    path('', account.index),
+    path('assets/<str:name>', account.asset),
     path('api/alpha-account/bootstrap', account.bootstrap),
     path('api/alpha-account/login', account.login),
     path('api/alpha-account/logout', account.logout),

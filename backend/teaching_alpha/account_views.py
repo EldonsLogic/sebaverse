@@ -3,10 +3,11 @@ from datetime import timedelta
 from functools import wraps
 import os
 from uuid import UUID
+from pathlib import Path
 
 from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout
 from django.db import connection, transaction
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.middleware.csrf import get_token
 from django.conf import settings
 from django.utils import timezone
@@ -194,3 +195,27 @@ def ask(request, progress_id):
     with service._using_adapter(store):
         result = service.ask(store.handle, revision, command_id, query)
     return JsonResponse(result)
+
+
+_ACCOUNT_BUILD = Path(__file__).resolve().parents[2] / 'web' / 'account-alpha-dist'
+
+
+@_endpoint('GET')
+def index(request):
+    try:
+        return HttpResponse(views._asset_bytes('index.html', build_dir=_ACCOUNT_BUILD),
+                            content_type='text/html; charset=utf-8')
+    except (OSError, ValueError):
+        return views.unavailable(request)
+
+
+@_endpoint('GET')
+def asset(request, name):
+    match = views._ASSET.fullmatch(name)
+    if match is None:
+        return views.not_found(request)
+    try:
+        return HttpResponse(views._asset_bytes(name, in_assets=True, build_dir=_ACCOUNT_BUILD),
+                            content_type=views._ASSET_TYPES[match[1]])
+    except (OSError, ValueError):
+        return views.not_found(request)

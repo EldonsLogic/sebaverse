@@ -19,3 +19,6 @@ web/dist/
 
 # Isolated AUTH-023 local build output
 web/alpha-dist/
+
+# Dedicated synthetic account preview build
+web/account-alpha-dist/
