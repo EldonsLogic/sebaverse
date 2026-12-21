@@ -236,9 +236,9 @@ export function AccountAlpha() {
             <div className="alpha-field"><label htmlFor="account-password">{copy.password}</label><input id="account-password" data-account-password type="password" autoComplete="off" maxLength={128} required value={password} disabled={pending !== null} onChange={e => setPassword(e.target.value)} /></div>
             <button className="alpha-primary" data-account-login disabled={pending !== null}>{pending ? copy.loading : copy.signIn}</button>
           </form>{notice && <p role="alert">{notice}</p>}</>
-          : <><p>{copy.lessonBody}</p>{notice && <p role="status">{notice}</p>}
+          : <><p>{copy.lessonBody}</p>{pending && <p role="status" data-account-working>{copy.loading}</p>}{notice && <p role="status">{notice}</p>}
             {rows === null ? <p role="status">{copy.loading}</p> : rows.length === 0 ? <p data-account-empty>{copy.empty}</p>
-              : <ul className="alpha-lessons">{rows.map(row => <li className="alpha-lesson-option" key={row.resource_id} data-account-resource={row.resource_id}>
+              : <ul className="alpha-lessons" aria-busy={pending !== null}>{rows.map(row => <li className="alpha-lesson-option" key={row.resource_id} data-account-resource={row.resource_id}>
                 <span className="alpha-subject">{row.subject}</span><h2>{row.title}</h2><p>{row.summary}</p>
                 <p className="alpha-review" data-account-review>{reviewNote(row.review)}</p>
                 <button className="alpha-secondary" data-account-open={row.resource_id} disabled={pending !== null || !!failure?.retry} onClick={() => void run({ kind: 'open', lesson: row })}>

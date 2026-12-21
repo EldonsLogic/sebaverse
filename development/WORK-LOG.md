@@ -330,3 +330,6 @@ Source a30caa44, draft PR68 on PR67: all six checks green. Native-gated real Pos
 
 ### 21 December 2026 — Arabic account UI preparation
 Implemented dedicated synthetic sign-in/list/resume/logout screens with the shared teaching presentation, strict bounded account transport and epoch/sequence cancellation fences. Root final routed browser target passes 15 groups, anonymous regression 184; backend 2,198 passed/17 skipped, alpha 359, tools 211, builds/typecheck/docs pass. Independent AI review accepted the corrected aliases and final delta. New ordinary CI check follows DB teardown/browser setup; remote run pending. See evidence/account-alpha-ui-2026-12-21/. No real-account or phase activation.
+
+### 21 December 2026 — account UI runtime checkpoint
+Source 842bede, draft PR69, passed six CI checks. Linux run50783103889: PostgreSQL three tests passed in 39.27 seconds; account browser 15 routed groups; teardown passed. Independent closing review accepted evidence. Follow-on reviewed loading feedback adds one held-request test (16 local groups), pending its own source push/CI. Screenshots inspected; source and receipt hashes in evidence/account-alpha-ui-2026-12-21/.

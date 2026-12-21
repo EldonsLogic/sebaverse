@@ -24,7 +24,7 @@ async function environment(width=390, authenticated=false, holdBootstrap=false) 
   const context = await browser.newContext({viewport:{width,height:1000}, reducedMotion:'reduce', serviceWorkers:'block'});
   const page = await context.newPage();
   page.setDefaultTimeout(7000);
-  const state = { authenticated, actor: 'synthetic-a', index:0, saved:false, requests:[], errors:[], actionFailure:null, sourceFailure:null, bootstrapFailure:false, logoutFailure:false, holdAction:false, holdBootstrap, release:null, releaseBootstrap:null };
+  const state = { authenticated, actor: 'synthetic-a', index:0, saved:false, requests:[], errors:[], actionFailure:null, sourceFailure:null, bootstrapFailure:false, logoutFailure:false, holdStart:false, releaseStart:null, holdAction:false, holdBootstrap, release:null, releaseBootstrap:null };
   page.on('pageerror', error => state.errors.push(error.message));
   await context.route('**/*', async route => {
     const request = route.request(); const url = new URL(request.url());
@@ -39,7 +39,7 @@ async function environment(width=390, authenticated=false, holdBootstrap=false) 
       if (endpoint==='login') { state.actor=body.username;state.authenticated=true; return reply(auth()); }
       if (endpoint==='logout') { if(state.logoutFailure){state.logoutFailure=false;return reply({error:'service_unavailable'},503);}state.authenticated=false;return reply(auth()); }
       if (endpoint==='lessons') return reply({authenticated:true,lessons:lessons()});
-      if (endpoint==='start') { assert([resource,duplicate].includes(body.resource_id));state.saved=true;return reply({progress_id:progress,view:fixture.views[state.index]}); }
+      if (endpoint==='start') { if(state.holdStart) await new Promise(resolve=>state.releaseStart=resolve);assert([resource,duplicate].includes(body.resource_id));state.saved=true;return reply({progress_id:progress,view:fixture.views[state.index]}); }
       if (endpoint.endsWith('/source')) { if(state.sourceFailure) return reply({error:state.sourceFailure},state.sourceFailure==='authentication_required'?401:state.sourceFailure==='progress_not_found'?404:410);return reply(fixture.source); }
       if (endpoint.endsWith('/state')) return reply(fixture.views[state.index]);
       if (endpoint.endsWith('/action')) {
@@ -141,6 +141,26 @@ try {
     assert.equal(await e.page.locator('[data-account-login]').count(),0);
     assert.equal(await e.page.locator('[data-account-resource]').count(),2);
     await done(e,'stale initial signed-out bootstrap after reload cannot regress authenticated new epoch');
+  }
+  {
+    const e = await environment(390, true);
+    await e.page.locator('[data-account-resource]').first().waitFor();
+    e.state.holdStart = true;
+    await e.page.locator(`[data-account-open="${resource}"]`).click();
+    await waitUntil(() => e.state.releaseStart);
+    await e.page.locator('[data-account-working]').waitFor();
+    assert.equal(await e.page.locator('.alpha-lessons').getAttribute('aria-busy'), 'true');
+    assert(await e.page.locator('[data-account-open]').evaluateAll(nodes => nodes.every(node => node.disabled)));
+    assert.equal(await e.page.locator('[data-account-logout]').isEnabled(), true);
+    for (const width of [360, 1440]) {
+      await e.page.setViewportSize({ width, height: 1000 });
+      await e.page.evaluate(() => { window.scrollTo(0, 0); return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))); });
+      await e.page.screenshot({ path: path.join(output, `loading-${width}.png`), fullPage: true });
+    }
+    e.state.releaseStart();
+    await stage(e, 'explanation');
+    assert.equal(await e.page.locator('[data-account-working]').count(), 0);
+    await done(e, 'slow lesson selection announces loading and blocks duplicate selection while logout remains available');
   }
   {
     const e=await environment(390,true);await open(e);e.state.holdAction=true;

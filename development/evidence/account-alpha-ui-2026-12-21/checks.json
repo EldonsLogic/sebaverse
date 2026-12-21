@@ -15,6 +15,7 @@
     "width768: login/duplicate-resource/hint/logout-resume/summary-reload/RTL/overflow/touch/keyboard",
     "width1440: login/duplicate-resource/hint/logout-resume/summary-reload/RTL/overflow/touch/keyboard",
     "stale initial signed-out bootstrap after reload cannot regress authenticated new epoch",
+    "slow lesson selection announces loading and blocks duplicate selection while logout remains available",
     "delayed A action after B signs in cannot display A content or offer stale retries",
     "delayed action after logout cannot resurrect stale view; new epoch reconciles committed state",
     "width360: failed logout hides content and blocks login until retry reconciliation",
@@ -67,7 +68,7 @@
     "backend/tests/teaching_alpha/test_account_assets.py": "341a65e220881ebd976abae367df04668e97fb1abcfb90a90538a0277d6b4b6a",
     "tools/run_account_alpha.py": "ef54789508cd9af800a8b368c38d74e4e0c2298c431a3e9582e967c4e6ef636c",
     "tools/browser/account-alpha-fixtures.py": "d1409458a65d1bcda591a36e878bac3cc89802c639cf028183262219a1d79cb2",
-    "tools/browser/account-alpha-smoke.mjs": "da1c491ed226d8540d66fc2eecd6eb19ae7ac73a3b538fa7c443de9923bc2fe0",
+    "tools/browser/account-alpha-smoke.mjs": "43590aaa73eddb35c46ad9e4fddd1e25c312c386874652a6b1a51ac0be2630d7",
     "tools/browser/account-api-tests.mjs": "3d9f696a7bb5bc5f9453d8d43edacdee908ca016227937bfcc1b03695bff8e4d",
     "web/vite.account-alpha.config.mjs": "abda0423def351948a2cd24ebf248bc694ee10c00adf86e954546ccb91526cdb",
     "web/account-alpha/index.html": "e7eceb2bf21db1ac83252e1004b92e2334efadc6b41677af554be90a8bcbedde",
@@ -78,7 +79,7 @@
     "web/src/account_alpha/account.css": "871bc07d06271530fff5c9e8569f91ee29c30bf0c49d5a2e0c62a36b07f950e2",
     "web/src/account_alpha/messages.ts": "be8b01d4f7acf03e02c85190f3ea8c0ff4388d9ccc577977873f9650297695ff",
     "web/src/account_alpha/api.ts": "4d4448e8915be3c3cb02dd8e4a1d26bec47bb2d9b1f927b7f98218166840b42a",
-    "web/src/account_alpha/AccountAlpha.tsx": "647a66b054fffc38cc3817f22f661d1a33c88c8b657034a07fd5e925e56ba1f5"
+    "web/src/account_alpha/AccountAlpha.tsx": "573d8779da4083283164c8434d1e8f153ce09c77dc56fe99301b06cf5f06f2e3"
   },
   "screenshot_sha256": {
     "list-1440.png": "5863dbe33393d11afb2a13aa19996d35a07f239878f9d5e1bc34aaff412c131d",
@@ -89,12 +90,17 @@
     "summary-768.png": "a76909b73d1cc0c0f4bcfd3eb680aa93a86f6c6d04cfee93693dd295431270ba",
     "hint-768.png": "4518d0630c741428766909dc34f72f49cc67da4ee5b1d78a2da020901fa00ac6",
     "login-360.png": "3d832df41a997212049f49cdd87f10aa980b08a4ee2090e568cda55cd29b31f2",
-    "login-1440.png": "b6e270b2459569b85c08ca65b381500ed669723fec40d3490cfe9d819c580454",
+    "login-1440.png": "2d0504e3c0eee78e0fd206e66294fd1c97cec6f9dd309fbd93e54a26e1c1a983",
     "hint-1440.png": "e345db8956a63ce2c8b3c682210e21d20e54d3346e29b756e718c515ffdc7a33",
     "logout-error-1440.png": "5eb96f02d35759ddf735ec53641d9c34b078ad5bcd6a8e9a079a0ad788a59118",
     "summary-360.png": "65cec1939078cda1555e47cd1fcce12663987b952fb6309a74cbda7bd6f0f089",
     "hint-360.png": "b0aae1c6ed81cccbf37f107c69fbbf4927d819788778d8dae205a3cb86ab5326",
-    "list-360.png": "d3895c72b0108839330269cc2f44632b131a0d6d51f7d37810d2aba041deb100"
+    "list-360.png": "d3895c72b0108839330269cc2f44632b131a0d6d51f7d37810d2aba041deb100",
+    "loading-1440.png": "87442ccb6e0d70ff3d57e2378a1455d909309639fbdebb5e7b527a5343b7836d",
+    "loading-360.png": "eca35af45ddb8226728fd24566386fa2535ad7bae3a2c72080a4bdd7036ea7f6"
   },
-  "remote_ci": "pending first source push"
+  "remote_ci": {
+    "source_842bede": "6/6 success; 15 browser groups",
+    "loading_refinement": "pending own CI; 16 local groups passed"
+  }
 }

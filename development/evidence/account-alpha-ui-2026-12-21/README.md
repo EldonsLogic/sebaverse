@@ -17,3 +17,9 @@ The existing skeleton workflow now builds and runs the routed UI checks after Po
 ## Use and limits
 
 `make account-alpha-build` builds only the dedicated account bundle. `make account-alpha-serve` requires explicit qualified loopback PostgreSQL, an independent environment secret and pre-provisioned marked synthetic accounts; it does not install or provision them. It uses port 5175, so stop the owned anonymous preview first if choosing this mode. The Mac preview remains anonymous memory mode. `make test-account-alpha-ui` runs the account API and routed UI checks using the already-installed browser. No signup, real learner activation, email, model calls, new dependencies, local database/model installation, spending, deployment or PR merge occurred. Existing upload and phase holds remain.
+
+## Published checkpoint and loading refinement
+
+Source `842bede31afeecb54134a0be3df38c456172b47a`, draft PR69 on PR68, passed all six push/PR checks. Actual Linux run50783103889 passed three PostgreSQL tests in39.27seconds and all15 routed browser groups, followed by successful teardown. Artifact hashes: runtime-outcome.json. The available independent closing reviewer verified the source/log linkage and bounded claims.
+
+A small follow-on usability correction adds a visible loading announcement and busy state during lesson selection while retaining logout access. Its held-request browser case proves duplicate selection is blocked and loading clears on completion. Independent review found no blocker. This raises the current local routed suite to16 groups; those new source hashes and screenshots are recorded separately from the prior15-group CI result. Its remote CI is pending publication. No browser/database gate timing changed.

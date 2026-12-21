@@ -1,0 +1,16 @@
+{
+  "source_sha": "842bede31afeecb54134a0be3df38c456172b47a",
+  "pr": 69,
+  "ci": "6/6 success",
+  "run_id": 50783103889,
+  "postgres": "3 passed in 39.27s",
+  "account_backend_cases": 27,
+  "routed_browser_groups": 15,
+  "artifact_sha256": {
+    "ui": "4924179487ae01ed2fa6b2c23a3251747a983dd4572f65d3d0b7c649d43e69f0",
+    "account": "f00be5e8fe061445b1834d3cbc1fd3f4de4b87479400e194466dfd9357d6c28e",
+    "database": "ac2148e2f5f68a61c2969f555e99b1d4caedd917e9fc484993d09d418b6dd083",
+    "teardown": "88d494dc4a1d435028f0abf2769a486020cf70b9cc75c4f29056705e8a00f296"
+  },
+  "limits": "Browser APIs mocked; actual PostgreSQL backend proof separate. No real-account or phase activation."
+}
