@@ -75,5 +75,6 @@ account-alpha-serve:
 
 .PHONY: test-account-alpha-ui
 test-account-alpha-ui: account-alpha-build
+	"$(ALPHA_NODE)" --test tools/browser/runtime-receipt.test.mjs
 	"$(ALPHA_NODE)" tools/browser/account-api-tests.mjs
 	"$(ALPHA_NODE)" tools/browser/account-alpha-smoke.mjs

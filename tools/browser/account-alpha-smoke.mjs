@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { chromium } from 'playwright';
+import { inspectBrowserRuntime } from './runtime-receipt.mjs';
 const fixture = JSON.parse(execFileSync('backend/.venv/bin/python', ['tools/browser/account-alpha-fixtures.py'], {encoding:'utf8',timeout:30000,maxBuffer:262144}));
 const dist = path.resolve('web/account-alpha-dist');
 const output = path.resolve('work/account-alpha-browser');
@@ -510,6 +511,9 @@ try {
     assert.equal(await e.page.locator('[data-account-login]').count(), 0);
     await done(e, `runtime BroadcastChannel ${failure} explicitly refuses account display`);
   }
-  fs.writeFileSync(path.join(output,'results.json'),JSON.stringify({fixture:'deterministic service views; routed browser mocks, no backend execution',results,contrastReadings,accessibilityChecks},null,2));
+  const browserRuntime = await inspectBrowserRuntime(browser);
+  fs.writeFileSync(path.join(output,'results.json'),JSON.stringify({fixture:'deterministic service views; routed browser mocks, no backend execution',results,contrastReadings,accessibilityChecks,browser_runtime:browserRuntime},null,2));
+  if (process.platform === 'linux' && process.env.GITHUB_ACTIONS === 'true')
+    assert.equal(browserRuntime.status, 'captured', `browser runtime inspection: ${browserRuntime.reason ?? 'unavailable'}`);
   console.log(JSON.stringify({passed:results.length,results},null,2));
 } finally { await browser.close(); }

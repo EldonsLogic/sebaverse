@@ -1,0 +1,11 @@
+# Browser runtime observation — 21 December 2026
+
+The small preparation unit records the actual Linux CI browser process executable and executable-file mappings from the browser the suite already runs after PostgreSQL teardown. It does not start a combined browser/database test or qualify Chromium. Contract: ../../browser-runtime-receipt-contract.md. Requirements R075/R077/R081. Active branch: codex/browser-runtime-receipt-2026-12-21, based on green PR71 closing94c3f48.
+
+Root owned the observer and harness/Makefile integration; a disjoint worker wrote hermetic filesystem/CDP tests. Independent available read-only AI review accepted the plan constraints and final source. Opus was not invoked for this small follow-up. Local exact Node24.22.3: 41 hermetic tests pass; Mac routed browser34 groups pass and runtime inspection explicitly returns not_run. Syntax and document/foundation checks pass. Initial tests-first missing-helper/preflight assertions failed before implementation, then passed; no Linux receipt exists yet.
+
+The helper validates one browser PID, canonical allowed paths, inode/device identity and before/after file metadata, hashes open regular ELF files and bounds maps, file counts/bytes and elapsed capture. It records no arguments, environment, profile, response or raw maps. Linux CI writes its sanitized receipt into existing results.json before refusing on a failed capture; Mac mode touches no process metadata. No dependency, workflow, gate, threshold, supplier pin, browser launch or database lifetime changes. Exact source hashes/limits: preparation.json.
+
+The receipt is a filesystem observation of one process, not loaded memory or complete native/license coverage. Renderer/GPU/utility processes remain omitted. The capture budget is checked between synchronous local reads, CDP waits have timers and detach has a separate250ms grace; a stalled kernel call remains subject to the existing job timeout. See ../account-browser-backend-proposal-2026-12-21/ for the separate unactivated execution-boundary proposal.
+
+Next: publish the reviewed source in a draft PR stacked on PR71, inspect unchanged standard CI and review the actual Linux receipt. Preserve any refusal; do not label preparation as qualification or run the combined journey.
