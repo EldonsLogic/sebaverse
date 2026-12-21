@@ -34,3 +34,6 @@ Browser observation source4549c60 passed all six checks in draft PR72; independe
 
 ## Current next source-preparation unit
 On the founder’s further proceed instruction, active branch is codex/combined-browser-proof-preparation-2026-12-21 from green a42da9d. The new contract ../../combined-browser-proof-preparation-contract.md permits an unwired browser journey library and hermetic tests only; actual combined execution stays unactivated. Preview5175 was restored and184 anonymous browser checks passed.
+
+## Current authorized reporting unit
+Active branch codex/operator-usage-report-2026-12-22 from pushedfb9f641. Read ../../operator-usage-report-contract.md. Sourcefe18350 passed6/6; closing records are pushed. The new unit is an offline private aggregate token/spend report using the existing operator ledger; no new calls, counter reset or real-data activation.

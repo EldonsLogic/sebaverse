@@ -366,3 +366,6 @@ Restored the memory preview and passed184 browser checks. Root prepared an unwir
 
 ## 22 December Cairo — preparation CI verified
 PR73 sourcefe18350 passed6/6 standard checks;42/41 hermetic suites,34 routed UI groups and actualPG3tests54.43seconds with28 account cases/four HTTP checks passed; teardown passed. Combined journey remains unwired. The next useful scoped task is the previously requested private aggregate token/spend report; source discovery found existing validated ledger data and a missing grouped summary.
+
+## 22 December 2026 — offline token/spend report
+Root added a read-only aggregate over the existing private operator ledger, with JSON/Markdown CLI; disjoint worker authored19tests. Focused118 and resilience669 pass; independent AI source review accepted. Actual private report verification preserved ledger bytes and budget state, with no provider call and owner-only captures. Existing ledger methods/caps/scopes/holds remain unchanged. Public evidence/operator-usage-report-2026-12-22/ contains fixture-only verification, not actual finances.

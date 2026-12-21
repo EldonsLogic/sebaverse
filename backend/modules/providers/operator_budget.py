@@ -502,6 +502,69 @@ class EvaluationLedger:
         with self._transaction() as (_, _, _, entries):
             return _snapshot(entries)
 
+    def usage_report(self):
+        """Aggregate one validated snapshot without changing ledger entries."""
+        def counters():
+            return {
+                "settled_requests": 0, "cost_micro_usd": 0,
+                "input_tokens": 0, "output_tokens": 0,
+                **{key: {"tokens": 0, "receipts_recorded": 0, "receipts_missing": 0}
+                   for key in ("cache_read_tokens", "cache_write_tokens")},
+            }
+
+        def add(target, entry):
+            usage = entry["usage"]
+            target["settled_requests"] += 1
+            target["cost_micro_usd"] += entry["cost"]
+            for key in ("input_tokens", "output_tokens"):
+                target[key] += usage[key]
+            for key in ("cache_read_tokens", "cache_write_tokens"):
+                if key in usage:
+                    target[key]["tokens"] += usage[key]
+                    target[key]["receipts_recorded"] += 1
+                else:
+                    target[key]["receipts_missing"] += 1
+
+        with self._transaction() as (_, _, marker, entries):
+            states = {
+                "settled": {"requests": 0, "cost_micro_usd": 0},
+                "held": {"requests": 0, "reserved_micro_usd": 0},
+                "unknown": {"requests": 0, "reserved_micro_usd": 0},
+            }
+            groups = {}
+            totals = counters()
+            scoped = 0
+            for entry in entries:
+                state = states[entry["status"]]
+                state["requests"] += 1
+                scoped += int("scope" in entry)
+                if entry["status"] != "settled":
+                    state["reserved_micro_usd"] += entry["reserved"]
+                    continue
+                state["cost_micro_usd"] += entry["cost"]
+                key = (entry["usage"]["model"], entry["usage"]["price_version"])
+                add(groups.setdefault(key, counters()), entry)
+                add(totals, entry)
+            return {
+                "version": 1, "accounting_scope": "single_host_operator_evaluation",
+                "initialized": marker == b"1", "currency": "USD", "amount_unit": "micro_usd",
+                "limits": {"cap_micro_usd": CAP_MICRO_USD, "max_requests": MAX_REQUESTS,
+                           "max_reservation_micro_usd": MAX_RESERVATION_MICRO_USD},
+                "budget": _snapshot(entries),
+                "remaining_request_slots": MAX_REQUESTS - len(entries),
+                "states": states,
+                "scope_counts": {"scoped": scoped, "unscoped": len(entries) - scoped},
+                "unmeasured_usage_entries": states["held"]["requests"] + states["unknown"]["requests"],
+                "provider_attribution": "not_recorded_in_ledger",
+                "recorded_usage": {
+                    "totals": totals,
+                    "by_model_price_version": [
+                        {"model": model, "price_version": price, **value}
+                        for (model, price), value in sorted(groups.items())
+                    ],
+                },
+            }
+
     def save_private_response(self, reservation_id, data: bytes):
         """Persist pre-sanitized response bytes once, before settling the hold."""
         _require(
