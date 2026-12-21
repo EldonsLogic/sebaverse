@@ -20,7 +20,9 @@ CASES = ('csrf-login', 'session-fixation', 'owner-isolation', 'guessed-id', 'pay
          'logout-invalidation', 'fresh-process-hint-replay-deadline',
          'fresh-process-summary', 'concurrent-starts', 'concurrent-actions',
          'write-rollback', 'commit-rollback', 'canonical-withdrawal-race',
-         'persistent-login-rate-window')
+         'persistent-login-rate-window', 'live-http-restart-recovery')
+HTTP_CHECKS = ('network-cookie-csrf', 'restart-hint-deadline', 'summary-logout-relogin', 'owner-denial-cleanup')
+HTTP_RESULT = None
 CURRENT = CASES[0]
 BASE = '/api/alpha-account'
 
@@ -133,7 +135,7 @@ def worker(mode, data):
 
 
 def main():
-    global CURRENT
+    global CURRENT, HTTP_RESULT
     completed = []
     def phase(name):
         global CURRENT
@@ -152,6 +154,7 @@ def main():
     users = get_user_model()
     now = timezone.now()
     created = []
+    http_listener_closed = True
     def fixture():
         password = secrets.token_urlsafe(36)
         actor = users.objects.create_user(username='synthetic-' + uuid4().hex, password=password)
@@ -364,6 +367,49 @@ def main():
                 for proc in procs:
                     if proc.poll() is None:
                         proc.kill(); proc.wait(timeout=5)
+            phase('live-http-restart-recovery')
+            # Fresh marked fixtures keep this network proof separate from earlier withdrawal cases.
+            network_a, network_b = fixture(), fixture()
+            network_data = {
+                key: {'username': value['actor'].username, 'password': value['password'],
+                      'resource_id': str(value['resource'].pk)}
+                for key, value in (('a', network_a), ('b', network_b))
+            }
+            prior_window = SyntheticLoginWindow.objects.filter(pk=1).values('window_start', 'attempts').first()
+            proc = None
+            try:
+                SyntheticLoginWindow.objects.update_or_create(pk=1,
+                    defaults={'window_start': timezone.now(), 'attempts': 0})
+                http_listener_closed = False
+                proc = subprocess.Popen(
+                    [sys.executable, str(ROOT / 'backend/tests/teaching_alpha/http_account_journey.py')],
+                    cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                    text=True)
+                stdout, stderr = proc.communicate(json.dumps(network_data), timeout=90)
+                for line in stderr.splitlines():
+                    if line.startswith('http_account_case:') and line.split(':', 1)[1] in HTTP_CHECKS:
+                        print(line, file=sys.stderr)
+                assert proc.returncode == 0, 'network-helper-failed'
+                HTTP_RESULT = json.loads(stdout)
+                assert HTTP_RESULT == {'checks': list(HTTP_CHECKS), 'provider_calls': 'none'}
+            finally:
+                if proc is not None:
+                    if proc.poll() is None:
+                        proc.terminate()  # Helper handles TERM and stops/reaps its server.
+                        try:
+                            proc.wait(timeout=12)
+                        except subprocess.TimeoutExpired:
+                            proc.kill()
+                            proc.wait(timeout=5)
+                    import socket
+                    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener_check:
+                        listener_check.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                        listener_check.bind(('127.0.0.1', 5175))
+                    http_listener_closed = True
+                if prior_window is None:
+                    SyntheticLoginWindow.objects.filter(pk=1).delete()
+                else:
+                    SyntheticLoginWindow.objects.filter(pk=1).update(**prior_window)
             phase('canonical-withdrawal-race')
             import select
             import time
@@ -422,6 +468,12 @@ def main():
         assert set(completed) == set(CASES) and len(completed) == len(CASES)
         return {'count':len(completed), 'checks':[name for name in CASES if name in completed], 'provider_calls':'none'}
     finally:
+        if not http_listener_closed:
+            # Fail closed; the outer owned process group and disposable DB teardown
+            # handle leftovers before another workload may use the fixture state.
+            from django.db import connections
+            connections.close_all()
+            raise RuntimeError('HTTP listener cleanup incomplete')
         # Explicit dependency order; never sweep unrelated synthetic/legacy rows.
         for actor, guardian, tenant in reversed(created):
             learner_ids = list(Learner.objects.filter(tenant=tenant).values_list('pk', flat=True))
@@ -456,4 +508,7 @@ if __name__ == '__main__':
         receipt = ROOT / 'work/f2-security/authenticated-resume.json'
         receipt.parent.mkdir(parents=True, exist_ok=True)
         receipt.write_text(json.dumps(result, indent=2, allow_nan=False) + '\n')
+        if HTTP_RESULT is not None:
+            (receipt.parent / 'account-http-recovery.json').write_text(
+                json.dumps(HTTP_RESULT, indent=2, allow_nan=False) + '\n')
     print(json.dumps(result))

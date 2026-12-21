@@ -333,3 +333,6 @@ Implemented dedicated synthetic sign-in/list/resume/logout screens with the shar
 
 ### 21 December 2026 — account UI runtime checkpoint
 Source 842bede, draft PR69, passed six CI checks. Linux run50783103889: PostgreSQL three tests passed in 39.27 seconds; account browser 15 routed groups; teardown passed. Independent closing review accepted evidence. Follow-on reviewed loading feedback adds one held-request test (16 local groups), pending its own source push/CI. Screenshots inspected; source and receipt hashes in evidence/account-alpha-ui-2026-12-21/.
+
+### 21 December 2026 — real HTTP recovery preparation
+Account UI91462e4 passed six CI checks (Linux16 routed groups; PostgreSQL three tests in45.13seconds). Prepared actual HTTP/server-restart proof using the existing qualified parent runtime and two fresh fake learners. Independent source review accepted corrected whole-group timeout cleanup; six offline tests and full backend2,204/17skipped pass. Actual new HTTP runtime pending; no Mac database/server run for it. See evidence/account-http-recovery-2026-12-21/.
