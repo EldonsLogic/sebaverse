@@ -64,6 +64,8 @@ jobs:
           python3 tools/proofs/busybox_source_bundle.py
           python3 tools/security/build_postgres_candidate.py
           python3 tools/security/inspect_postgres_files.py
+      - name: Browser runtime for authored local UI checks
+        run: node tools/browser/node_modules/playwright/cli.js install --with-deps chromium
       - name: Apply exact reviewed Ubuntu CI native patch
         run: |
           sudo apt-get update --error-on=any
@@ -93,8 +95,6 @@ jobs:
         run: python3 tools/security/check_reports.py --scope synthetic-ci
       - name: Real PostgreSQL migration, readiness and teardown smoke
         run: env -u LD_LIBRARY_PATH -u LD_PRELOAD -u LD_AUDIT SEBAVERSE_SECURITY_SCOPE=synthetic-ci python3 tools/run_postgres_smoke.py
-      - name: Browser runtime for authored local UI checks
-        run: node tools/browser/node_modules/playwright/cli.js install --with-deps chromium
       - name: Synthetic account screens and session lifecycle (routed API fixtures)
         run: make test-account-alpha-ui ALPHA_NODE="$(command -v node)"
       - name: Loopback server, desktop/mobile browser and teardown

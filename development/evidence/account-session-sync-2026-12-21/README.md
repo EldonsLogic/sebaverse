@@ -37,3 +37,7 @@ On the founder’s further proceed instruction, active branch is codex/combined-
 
 ## Current authorized reporting unit
 Active branch codex/operator-usage-report-2026-12-22 from pushedfb9f641. Read ../../operator-usage-report-contract.md. Sourcefe18350 passed6/6; closing records are pushed. The new unit is an offline private aggregate token/spend report using the existing operator ledger; no new calls, counter reset or real-data activation.
+
+
+## Current combined integration checkpoint
+Draft PR75 sourcee4488e081e6c415ef9aa56572d2f139b70ba1aa6 is pushed and remote verified. The earlier agent-added overlap approval hold was corrected after independent reassessment; the adopted CI browser is test tooling. Existing final-host gates remain binding after the reordered install. Actual combined runtime is pending; current outcome/next action: ../account-browser-integration-2026-12-22/README.md.
