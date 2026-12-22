@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import test from 'node:test';
-import { main, executablePath } from './run-combined-account-journey.mjs';
+import { main, executablePath, REASONS } from './run-combined-account-journey.mjs';
 const progress='22222222-2222-4222-8222-222222222222';
 const fixtures={a:{username:'synthetic-a',password:'private-fixture-a',resource_id:'11111111-1111-4111-8111-111111111111'},b:{username:'synthetic-b',password:'private-fixture-b'}};
 const checks=['hint-before-checkpoint','same-view-after-checkpoint','summary-after-relogin','owner-denial'];
@@ -16,7 +16,7 @@ function fake(overrides={}) {
   const journey=async(actual,owners,checkpoint,{signal})=>{
     calls.push('journey');assert.equal(actual,browser);assert.deepEqual(owners,fixtures);
     assert(lines.some(line=>line.type==='ready'));assert(!signal.aborted);
-    if(overrides.journeyError)throw new Error('private credential-like journey detail');
+    if(overrides.journeyError)throw new Error(overrides.journeyMessage??'private credential-like journey detail');
     if(overrides.waitForAbort){await new Promise(resolve=>signal.addEventListener('abort',resolve,{once:true}));throw new Error('aborted');}
     await checkpoint({kind:'restart',progress_id:progress},{signal});
     return {checks:overrides.badResult?['invented']:checks,provider_calls:'none'};
@@ -35,18 +35,48 @@ test('ready registration acknowledgement precedes journey and restart uses match
   assert(!JSON.stringify(h.lines).includes('private-fixture'));
 });
 for(const [name,options] of Object.entries({wrong_ack:{wrongProgress:true},wrong_ready_ack:{wrongReadyAck:true},stalled_cdp:{hangCDP:true,timeoutMs:10},verification_failure:{verifyError:true},no_ready_ack:{noReadyAck:true,timeoutMs:10},no_restart_ack:{noRestartAck:true,timeoutMs:10},bad_pid:{processes:[{type:'browser',id:0}]},duplicate_pid:{processes:[{type:'browser',id:42},{type:'browser',id:43}]},launch_error:{launchError:true},journey_error:{journeyError:true},bad_result:{badResult:true},close_error:{closeError:true}})) {
-  test(`fixed refusal/cleanup: ${name}`,{timeout:1500},async()=>{const h=fake(options);assert.equal(await h.run(),1);assert.deepEqual(h.lines.at(-1),{type:'error',reason:'launcher_failed'});if(!options.launchError&&!options.verifyError)assert(h.calls.includes('close'));if(options.noReadyAck)assert(!h.calls.includes('journey'));assert(!JSON.stringify(h.lines).includes('private'));});
+  test(`fixed refusal/cleanup: ${name}`,{timeout:1500},async()=>{const h=fake(options);assert.equal(await h.run(),1);const expected=options.wrongProgress?'checkpoint_ack':options.wrongReadyAck?'ready_ack':options.hangCDP||options.noReadyAck||options.noRestartAck?'timeout':options.verifyError?'executable':options.processes?'process_info':options.launchError?'launch':options.closeError?'cleanup':'result';assert.deepEqual(h.lines.at(-1),{type:'error',reason:expected,cleanup_failed:!!options.closeError});if(!options.launchError&&!options.verifyError)assert(h.calls.includes('close'));if(options.noReadyAck)assert(!h.calls.includes('journey'));assert(!JSON.stringify(h.lines).includes('private'));});
 }
 for(const invalid of [{}, {...fixtures,a:{...fixtures.a,password:''}}, 'not json\n', 'x'.repeat(16385)+'\n']) {
-  test('invalid stdin refuses before browser launch',async()=>{const h=fake();assert.equal(await h.run(invalid),1);assert(!h.calls.includes('launch'));assert.deepEqual(h.lines,[{type:'error',reason:'launcher_failed'}]);});
+  test('invalid stdin refuses before browser launch',async()=>{const h=fake();assert.equal(await h.run(invalid),1);assert(!h.calls.includes('launch'));assert.deepEqual(h.lines,[{type:'error',reason:'input',cleanup_failed:false}]);});
 }
 for(const event of ['SIGINT','SIGTERM']) {
-  test(`${event} aborts journey and closes owned browser`,{timeout:1500},async()=>{const h=fake({waitForAbort:true});const pending=h.run();while(!h.calls.includes('journey'))await new Promise(resolve=>setImmediate(resolve));h.signals.emit(event);assert.equal(await pending,1);assert(h.calls.includes('close'));assert.equal(h.signals.listenerCount(event),0);});
+  test(`${event} aborts journey and closes owned browser`,{timeout:1500},async()=>{const h=fake({waitForAbort:true});const pending=h.run();while(!h.calls.includes('journey'))await new Promise(resolve=>setImmediate(resolve));h.signals.emit(event);assert.equal(await pending,1);assert.deepEqual(h.lines.at(-1),{type:'error',reason:'cancelled',cleanup_failed:false});assert(h.calls.includes('close'));assert.equal(h.signals.listenerCount(event),0);});
 }
 
 test('EOF without fixtures refuses before launch and logs no input',async()=>{
   const input=new PassThrough();const lines=[];const signals=new EventEmitter();
   const pending=main({input,output:{write:line=>{lines.push(JSON.parse(line));return true;}},signals,
     chromium:{launch:()=>assert.fail('launch without fixtures')},verifyExecutable:()=>assert.fail('verify without fixtures'),timeoutMs:100});
-  input.end();assert.equal(await pending,1);assert.deepEqual(lines,[{type:'error',reason:'launcher_failed'}]);
+  input.end();assert.equal(await pending,1);assert.deepEqual(lines,[{type:'error',reason:'input',cleanup_failed:false}]);
+});
+
+
+test('public reason vocabulary is exact, frozen and bounded',()=>{
+  assert(Object.isFrozen(REASONS));
+  assert.deepEqual(REASONS,['input','executable','launch','process_info','ready_ack','checkpoint_ack','result','cleanup','timeout','cancelled','journey_fixture','journey_hint','journey_checkpoint','journey_summary','journey_owner','journey_cleanup','journey_timeout','journey_cancelled']);
+});
+for(const stage of ['fixture','hint','checkpoint','summary','owner','cleanup','timeout','cancelled']) {
+  test(`allowlisted prepared-journey reason maps exactly: ${stage}`,async()=>{
+    const h=fake({journeyError:true,journeyMessage:'combined_account_case:'+stage});
+    assert.equal(await h.run(),1);
+    assert.deepEqual(h.lines.at(-1),{type:'error',reason:'journey_'+stage,cleanup_failed:false});
+  });
+}
+for(const message of ['combined_account_case:private-marker','combined_account_case:hint private-marker',
+  'private-marker combined_account_case:hint','combined_account_case:hint\nprivate-marker','combined_account_case:hint\n']) {
+  test('untrusted exception text cannot enter diagnostic reason',async()=>{
+    const h=fake({journeyError:true,journeyMessage:message});assert.equal(await h.run(),1);
+    assert.deepEqual(h.lines.at(-1),{type:'error',reason:'result',cleanup_failed:false});
+    assert(!JSON.stringify(h.lines).includes('private-marker'));
+  });
+}
+
+
+test('cleanup failure preserves primary sanitized journey failure independently',async()=>{
+  const h=fake({journeyError:true,journeyMessage:'combined_account_case:summary',closeError:true});
+  assert.equal(await h.run(),1);
+  assert.deepEqual(h.lines.at(-1),{type:'error',reason:'journey_summary',cleanup_failed:true});
+  assert(h.calls.includes('close'));
+  assert(!JSON.stringify(h.lines).includes('private'));
 });

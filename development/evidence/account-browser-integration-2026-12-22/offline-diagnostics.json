@@ -1,0 +1,39 @@
+{
+  "branch": "codex/account-browser-diagnostics-2026-12-22",
+  "published": false,
+  "base": "2bd83d6ac689574663c93b29dc58d2b486223b98",
+  "source_hashes": {
+    "backend/tests/teaching_alpha/browser_diagnostics.py": "77778e7c74b1353410e871d03a1c82f6e7141891ebdbad56d0742d8c204cf761",
+    "backend/tests/teaching_alpha/browser_account_journey.py": "fb838cef058e913fd7d1a2e3ff498839788f42622bde38405e1d09ac677842c9",
+    "backend/tests/teaching_alpha/test_browser_diagnostics.py": "75b875fa492a369389857a268418880c527a41cdae3c8200bc1550bf563b94ec",
+    "backend/tests/teaching_alpha/test_browser_account_journey.py": "6fd80f8eb183a2b1d12dafe45e40ff6f6be36d350d39ba26be6df90659284197",
+    "backend/tests/teaching_alpha/postgres_account_probe.py": "c47da8469667adc422dedbbbf0748c9cbacc9d024ca522f309ad79266b5576c6",
+    "backend/tests/test_postgres_integration.py": "90e06599022a4749fd03438b283bee02a2c2160b3c5542ac20ea6f9fa304da6e",
+    "tools/browser/run-combined-account-journey.mjs": "0adf2ccb9471b32beb95f77046d464730c36fa9bed2503d04c66e20179e115f1",
+    "tools/browser/run-combined-account-journey.test.mjs": "d69d39bb2454950313896c2bacd3a47710a0a7b67ab0d669955200979a9dd0ee"
+  },
+  "offline_backend": {
+    "passed": 2301,
+    "skipped": 17,
+    "seconds": 183.16
+  },
+  "focused_python_passed": 80,
+  "hermetic_browser_protocol_passed": 77,
+  "docs": "validate_project, model_economics, check_foundation passed",
+  "independent_review": {
+    "agent": "auth_resume_source_review",
+    "verdict": "Accepted for local offline diagnostic checkpoint",
+    "correction": "Preserve both initiating and cleanup errors through Node, Python, probe and pytest."
+  },
+  "unchanged_from_base": {
+    ".github/workflows/skeleton.yml": true,
+    "tools/run_postgres_smoke.py": true,
+    ".node-version": true
+  },
+  "live_attempts": 0,
+  "provider_calls": 0,
+  "new_host_installations": 0,
+  "preview_http_status": 200,
+  "runtime_admission": "PR75 remains held at 5/6 checks; diagnostics have not run live",
+  "next_decision": "next-decision.md"
+}

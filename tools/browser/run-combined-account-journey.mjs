@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { runAccountJourney } from './combined-account-journey.mjs';
 
 export const executablePath='/home/runner/.cache/ms-playwright/chromium_headless_shell-1234/chrome-headless-shell-linux64/chrome-headless-shell';
+export const REASONS=Object.freeze(['input','executable','launch','process_info','ready_ack','checkpoint_ack','result','cleanup','timeout','cancelled','journey_fixture','journey_hint','journey_checkpoint','journey_summary','journey_owner','journey_cleanup','journey_timeout','journey_cancelled']);
 const executableHash='e11fc9ce65c96313476f7ee9844b6fb6a9220fb048693cfe9eee00acf4170a9f';
 const checks=['hint-before-checkpoint','same-view-after-checkpoint','summary-after-relogin','owner-denial'];
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -62,50 +63,57 @@ export async function main({input=process.stdin,output=process.stdout,signals=pr
   chromium,journey=runAccountJourney,verifyExecutable=verifyPinnedExecutable,timeoutMs=85000}={}){
   const lifetime=new AbortController();
   const reader=lineReader(input);
-  let browser,timer,result,failed=false,finished=false;
+  let browser,timer,result,failed=false,finished=false,stage='input',reason,stopReason,cleanupFailed=false;
   const emit=value=>{output.write(JSON.stringify(value)+'\n');};
   const active=()=>require(!lifetime.signal.aborted&&!finished);
   let rejectStop;
   const stopped=new Promise((_,reject)=>{rejectStop=reject;});
-  const stop=()=>{lifetime.abort();rejectStop(new Error('stopped'));};
-  signals.on('SIGINT',stop);signals.on('SIGTERM',stop);
+  const stop=value=>{stopReason??=value;lifetime.abort();rejectStop(new Error('stopped'));};
+  const onSignal=()=>stop('cancelled');
+  signals.on('SIGINT',onSignal);signals.on('SIGTERM',onSignal);
   async function work(){
     const fixtures=await reader.next();active();require(validFixtures(fixtures));
-    await verifyExecutable(lifetime.signal);active();
+    stage='executable';await verifyExecutable(lifetime.signal);active();
+    stage='launch';
     const engine=chromium??(await import('playwright')).chromium;active();
     browser=await engine.launch({executablePath,headless:true,args:['--disable-background-networking','--disable-component-update','--disable-sync','--no-first-run']});
     if(lifetime.signal.aborted){await closeBrowser(browser);throw new Error('stopped');}
-    const cdp=await browser.newBrowserCDPSession();
+    stage='process_info';const cdp=await browser.newBrowserCDPSession();
     let browserPid;
     try{const value=await cdp.send('SystemInfo.getProcessInfo');active();const rows=value?.processInfo?.filter(row=>row?.type==='browser');require(Array.isArray(rows)&&rows.length===1&&Number.isSafeInteger(rows[0].id)&&rows[0].id>0);browserPid=rows[0].id;}
     finally{let detachTimer;try{await Promise.race([Promise.resolve().then(()=>cdp.detach()),new Promise(resolve=>{detachTimer=setTimeout(resolve,250);})]);}catch{}finally{clearTimeout(detachTimer);}}
-    active();emit({type:'ready',browser_pid:browserPid});
+    active();stage='ready_ack';emit({type:'ready',browser_pid:browserPid});
     const ack=await reader.next();active();require(exact(ack,['type'])&&ack.type==='ready_ack');
     let restarted=false;
     const checkpoint=async(message,{signal}={})=>{
-      active();require(!restarted&&exact(message,['kind','progress_id'])&&message.kind==='restart'&&typeof message.progress_id==='string'&&uuid.test(message.progress_id));
+      active();stage='checkpoint_ack';require(!restarted&&exact(message,['kind','progress_id'])&&message.kind==='restart'&&typeof message.progress_id==='string'&&uuid.test(message.progress_id));
       restarted=true;require(!signal?.aborted);
       emit({type:'restart',progress_id:message.progress_id});
       const reply=await reader.next();active();require(!signal?.aborted&&exact(reply,['type','progress_id'])&&reply.type==='restart_ack'&&reply.progress_id===message.progress_id);
+      stage='result';
     };
-    const value=await journey(browser,fixtures,checkpoint,{signal:lifetime.signal,timeoutMs});active();
+    stage='result';const value=await journey(browser,fixtures,checkpoint,{signal:lifetime.signal,timeoutMs});active();
     require(reader.clean()&&restarted&&exact(value,['checks','provider_calls'])&&value.provider_calls==='none'&&JSON.stringify(value.checks)===JSON.stringify(checks));
     return value;
   }
   try{
     require(Number.isInteger(timeoutMs)&&timeoutMs>0&&timeoutMs<=85000);
-    timer=setTimeout(stop,timeoutMs);
+    timer=setTimeout(()=>stop('timeout'),timeoutMs);
     result=await Promise.race([work(),stopped]);
-  }catch{failed=true;}
+  }catch(error){
+    failed=true;
+    const matched=error instanceof Error&&typeof error.message==='string'&&/^combined_account_case:(fixture|hint|checkpoint|summary|owner|cleanup|timeout|cancelled)$/.exec(error.message);
+    reason=stopReason||(stage==='checkpoint_ack'?stage:matched&&matched[0]===error.message?'journey_'+matched[1]:stage);
+  }
   finally{
     finished=true;clearTimeout(timer);lifetime.abort();reader.close();
-    signals.off('SIGINT',stop);signals.off('SIGTERM',stop);
-    if(!await closeBrowser(browser))failed=true;
+    signals.off('SIGINT',onSignal);signals.off('SIGTERM',onSignal);
+    if(!await closeBrowser(browser)){cleanupFailed=true;if(!failed)reason='cleanup';failed=true;}
   }
-  try{emit(failed?{type:'error',reason:'launcher_failed'}:{type:'result',...result});}catch{return 1;}
+  try{emit(failed?{type:'error',reason:REASONS.includes(reason)?reason:'result',cleanup_failed:cleanupFailed}:{type:'result',...result});}catch{return 1;}
   return failed?1:0;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
-  if(process.argv.length!==2){process.stdout.write('{"type":"error","reason":"launcher_failed"}\n');process.exitCode=1;}
+  if(process.argv.length!==2){process.stdout.write('{"type":"error","reason":"input","cleanup_failed":false}\n');process.exitCode=1;}
   else process.exitCode=await main();
 }

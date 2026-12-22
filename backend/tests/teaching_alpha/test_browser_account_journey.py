@@ -222,7 +222,7 @@ def test_browser_coordinator_refuses_mac_without_process_or_credential_output(ca
             start.assert_not_called()
     captured = capsys.readouterr()
     assert captured.out == ''
-    assert captured.err == 'combined_account_case:preflight\n'
+    assert captured.err == 'combined_account_case:preflight:assertion_or_protocol\n'
 
 
 def test_group_enumeration_skips_linux_init_before_identity_validation():
