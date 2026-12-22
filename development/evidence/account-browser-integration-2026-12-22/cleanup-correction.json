@@ -1,0 +1,17 @@
+{
+  "first_source": "e4488e081e6c415ef9aa56572d2f139b70ba1aa6",
+  "correction_round": 1,
+  "source_hashes": {
+    "backend/tests/teaching_alpha/browser_process_owner.py": "3e7cc9c416ddd7c28aa364ced9e1d06260ae51c322cd295a5797593d8e4c4c0e",
+    "backend/tests/teaching_alpha/test_browser_account_journey.py": "3db6512b7632a44fed658e7cb64f80980709753bc71ee77a7516d6daa68fc43f"
+  },
+  "focused_python_passed": 37,
+  "backend": {
+    "passed": 2258,
+    "skipped": 17,
+    "seconds": 73.84
+  },
+  "review": "Available independent source reviewer accepted the narrow correction for ordinary CI",
+  "runtime": "pending corrected-source CI",
+  "gate_pin_or_ownership_rule_changes": false
+}

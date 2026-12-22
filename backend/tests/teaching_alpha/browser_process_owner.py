@@ -53,7 +53,7 @@ def register_group(directory, pid, *, ancestor=None, executable=None):
 def group_members(record):
     members = []
     for item in Path('/proc').iterdir():
-        if not item.name.isdigit():
+        if not item.name.isdigit() or int(item.name) <= 1:
             continue
         try:
             current = identity(int(item.name))

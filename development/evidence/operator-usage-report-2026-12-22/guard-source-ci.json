@@ -1,0 +1,26 @@
+{
+  "source": "b7f0d3ee4e569c6773cf65cda1412d91441169fc",
+  "remote_verified": true,
+  "checks": "6/6 success",
+  "runs": [
+    51038961566,
+    51038961486,
+    51038961481,
+    51038953518,
+    51038953594,
+    51038952954
+  ],
+  "first_source": "44353e256aacd2e6095e2b2d8b7d904611cac91a",
+  "first_source_checks": "6/6 success",
+  "report_tests_passed": 23,
+  "focused_tests_passed": 122,
+  "resilience_tests_passed": 673,
+  "private_report_verification": {
+    "ledger_bytes_unchanged": true,
+    "budget_state_unchanged": true,
+    "owner_only": true,
+    "guard_labels_consistent": true
+  },
+  "provider_calls": 0,
+  "financial_values_published": false
+}

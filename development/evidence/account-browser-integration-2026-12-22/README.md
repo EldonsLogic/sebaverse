@@ -13,3 +13,7 @@ The existing browser installation is moved before final native patch/inventory/p
 Root owns coordinator/ownership/probe/pytest/workflow integration and records. A disjoint worker authored the Node launcher and20 hermetic tests. Available independent AI reviewer auth_resume_source_review accepted the plan, identified the pending-launch cleanup issue, and accepted the corrected source for a CI checkpoint with no remaining blocker. This review does not establish runtime success.
 
 Local results and exact source hashes: local-result.json. Actual Linux execution, process compatibility and teardown remain pending. No provider request, host database/model install, real account or phase approval resulted from this work. Contract: ../../account-browser-integration-contract.md.
+
+
+## First runtime attempt and narrow correction
+Sourcee4488e0 passed the final native gate but run51039623713 failed at owned-process cleanup: enumeration included PID1, which strict process identity validation intentionally rejects. PostgreSQL tests: two passed, one failed in65.51seconds. The separate database teardown receipt passed; this does not establish browser cleanup or a successful combined journey. first-runtime-failure.json preserves the failure. The correction skips PID<=1 before validation and adds a regression test. Independent delta review accepted the correction for ordinary CI, without changing a gate or ownership rule.

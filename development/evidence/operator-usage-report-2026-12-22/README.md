@@ -22,3 +22,9 @@ Next: publish the reviewed source on a feature branch/draft PR and inspect exact
 
 ## Guard explanation follow-up
 A small read-only refinement labels the existing guard conditions, including settlement above a reservation even when allowance remains. No rule changed. The follow-up passed23 report tests,122 focused tests and673 resilience tests in6.73seconds. Independent AI review accepted the exact predicate correspondence. Actual private JSON/Markdown reports were refreshed atomically with owner-only permissions; ledger bytes and canonical budget state again matched before/after, with no provider call. Source hashes and generic verification: guard-reasons-followup.json. The first local-result.json remains the original19-test snapshot.
+
+
+## Guard follow-up CI verified
+Source b7f0d3ee4e569c6773cf65cda1412d91441169fc is remote verified and all six standard checks passed. The first source44353e2 also passed six checks. Exact run IDs and generic private-verification outcomes are in guard-source-ci.json; actual financial values stay outside Git. This supersedes pending reporting CI above.
+
+Independent closing review accepted the report follow-up after checking generic source hashes/test counts and the unchanged private-ledger verification, without inspecting financial values.

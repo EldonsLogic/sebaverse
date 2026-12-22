@@ -223,3 +223,12 @@ def test_browser_coordinator_refuses_mac_without_process_or_credential_output(ca
     captured = capsys.readouterr()
     assert captured.out == ''
     assert captured.err == 'combined_account_case:preflight\n'
+
+
+def test_group_enumeration_skips_linux_init_before_identity_validation():
+    from types import SimpleNamespace
+    entries = [SimpleNamespace(name=name) for name in ('1', 'self', '42')]
+    current = dict(record(), parent=17, state='S')
+    with patch.object(owner.Path, 'iterdir', return_value=entries), patch.object(owner, 'identity', return_value=current) as inspect:
+        assert owner.group_members(record()) == [current]
+        inspect.assert_called_once_with(42)
