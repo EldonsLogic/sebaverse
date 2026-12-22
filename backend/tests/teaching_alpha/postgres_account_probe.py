@@ -20,9 +20,10 @@ CASES = ('csrf-login', 'session-fixation', 'owner-isolation', 'guessed-id', 'pay
          'logout-invalidation', 'fresh-process-hint-replay-deadline',
          'fresh-process-summary', 'concurrent-starts', 'concurrent-actions',
          'write-rollback', 'commit-rollback', 'canonical-withdrawal-race',
-         'persistent-login-rate-window', 'live-http-restart-recovery')
+         'persistent-login-rate-window', 'live-http-restart-recovery', 'live-browser-restart-recovery')
 HTTP_CHECKS = ('network-cookie-csrf', 'restart-hint-deadline', 'summary-logout-relogin', 'owner-denial-cleanup')
 HTTP_RESULT = None
+BROWSER_RESULT = None
 CURRENT = CASES[0]
 BASE = '/api/alpha-account'
 
@@ -143,7 +144,7 @@ def fixture_actor_ids(created):
 
 
 def main():
-    global CURRENT, HTTP_RESULT
+    global CURRENT, HTTP_RESULT, BROWSER_RESULT
     completed = []
     def phase(name):
         global CURRENT
@@ -163,7 +164,7 @@ def main():
     now = timezone.now()
     created = []
     http_listener_closed = True
-    def fixture():
+    def fixture(lesson_id='melting-mass'):
         password = secrets.token_urlsafe(36)
         actor = users.objects.create_user(username='synthetic-' + uuid4().hex, password=password)
         guardian = users.objects.create_user(username='synthetic-' + uuid4().hex)
@@ -178,7 +179,7 @@ def main():
         consent = ConsentRecord.objects.create(relationship=relation, purpose='tutoring',
             notice_version='fixture.v1', notice_locale='ar-EG', evidence_ref='fixture.account',
             granted_at=now-timedelta(hours=1), expires_at=now+timedelta(hours=1))
-        lesson = lessons.get('melting-mass')
+        lesson = lessons.get(lesson_id)
         course = Course.objects.create(tenant=tenant, edition_id=lesson.edition_id, edition_version=lesson.version)
         enrollment = Enrollment.objects.create(learner=learner, course=course)
         entitlement = Entitlement.objects.create(enrollment=enrollment, purpose='tutoring',
@@ -418,6 +419,51 @@ def main():
                     SyntheticLoginWindow.objects.filter(pk=1).delete()
                 else:
                     SyntheticLoginWindow.objects.filter(pk=1).update(**prior_window)
+            phase('live-browser-restart-recovery')
+            browser_a = fixture('fractions-same-denominator')
+            browser_b = fixture('fractions-same-denominator')
+            browser_data = {
+                'a': {'username': browser_a['actor'].username, 'password': browser_a['password'],
+                      'resource_id': str(browser_a['resource'].pk)},
+                'b': {'username': browser_b['actor'].username, 'password': browser_b['password']},
+            }
+            prior_window = SyntheticLoginWindow.objects.filter(pk=1).values('window_start', 'attempts').first()
+            proc = None
+            try:
+                SyntheticLoginWindow.objects.update_or_create(pk=1,
+                    defaults={'window_start': timezone.now(), 'attempts': 0})
+                http_listener_closed = False
+                proc = subprocess.Popen(
+                    [sys.executable, str(ROOT / 'backend/tests/teaching_alpha/browser_account_journey.py')],
+                    cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                    text=True)
+                stdout, stderr = proc.communicate(json.dumps(browser_data), timeout=120)
+                for line in stderr.splitlines():
+                    if line in {'combined_account_case:' + name for name in ('preflight', 'browser', 'restart', 'summary')}:
+                        print(line, file=sys.stderr)
+                assert proc.returncode == 0, 'browser-helper-failed'
+                BROWSER_RESULT = json.loads(stdout)
+                assert BROWSER_RESULT == {'checks': ['hint-before-checkpoint', 'same-view-after-checkpoint',
+                    'summary-after-relogin', 'owner-denial'], 'provider_calls': 'none',
+                    'restart_deadline_preserved': True, 'owned_cleanup': True}
+            finally:
+                if proc is not None:
+                    if proc.poll() is None:
+                        proc.terminate()
+                        try:
+                            proc.wait(timeout=12)
+                        except subprocess.TimeoutExpired:
+                            proc.kill()
+                            proc.wait(timeout=5)
+                    from browser_process_owner import cleanup_registry
+                    cleanup_registry(os.environ['SEBAVERSE_BROWSER_PROCESS_REGISTRY'])
+                    from http_account_journey import port_closed
+                    port_closed()
+                    http_listener_closed = True
+                if prior_window is None:
+                    SyntheticLoginWindow.objects.filter(pk=1).delete()
+                else:
+                    SyntheticLoginWindow.objects.filter(pk=1).update(**prior_window)
             phase('canonical-withdrawal-race')
             import select
             import time
@@ -521,4 +567,7 @@ if __name__ == '__main__':
         if HTTP_RESULT is not None:
             (receipt.parent / 'account-http-recovery.json').write_text(
                 json.dumps(HTTP_RESULT, indent=2, allow_nan=False) + '\n')
+        if BROWSER_RESULT is not None:
+            (receipt.parent / 'account-browser-recovery.json').write_text(
+                json.dumps(BROWSER_RESULT, indent=2, allow_nan=False) + '\n')
     print(json.dumps(result))

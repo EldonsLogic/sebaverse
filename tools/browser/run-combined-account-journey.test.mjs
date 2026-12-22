@@ -1,0 +1,52 @@
+/** Hermetic launcher/IPC tests only: no actual browser, backend or child process. */
+import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
+import { PassThrough } from 'node:stream';
+import test from 'node:test';
+import { main, executablePath } from './run-combined-account-journey.mjs';
+const progress='22222222-2222-4222-8222-222222222222';
+const fixtures={a:{username:'synthetic-a',password:'private-fixture-a',resource_id:'11111111-1111-4111-8111-111111111111'},b:{username:'synthetic-b',password:'private-fixture-b'}};
+const checks=['hint-before-checkpoint','same-view-after-checkpoint','summary-after-relogin','owner-denial'];
+function fake(overrides={}) {
+  const input=new PassThrough();const signals=new EventEmitter();const lines=[];const calls=[];
+  const browser={async close(){calls.push('close');if(overrides.closeError)throw new Error('private close detail');},
+    async newBrowserCDPSession(){return {async send(method){assert.equal(method,'SystemInfo.getProcessInfo');if(overrides.hangCDP)return new Promise(()=>{});return {processInfo:overrides.processes??[{type:'browser',id:42}]};},async detach(){calls.push('detach');}};}};
+  const chromium={async launch(options){calls.push('launch');assert.equal(options.executablePath,executablePath);assert.equal(options.headless,true);if(overrides.launchError)throw new Error('private launch detail');return browser;}};
+  const output={write(wire){const value=JSON.parse(wire);lines.push(value);if(value.type==='ready'&&!overrides.noReadyAck)input.write(JSON.stringify({type:overrides.wrongReadyAck?'unexpected':'ready_ack'})+'\n');if(value.type==='restart'&&!overrides.noRestartAck)input.write(JSON.stringify({type:'restart_ack',progress_id:overrides.wrongProgress?'33333333-3333-4333-8333-333333333333':progress})+'\n');return true;}};
+  const journey=async(actual,owners,checkpoint,{signal})=>{
+    calls.push('journey');assert.equal(actual,browser);assert.deepEqual(owners,fixtures);
+    assert(lines.some(line=>line.type==='ready'));assert(!signal.aborted);
+    if(overrides.journeyError)throw new Error('private credential-like journey detail');
+    if(overrides.waitForAbort){await new Promise(resolve=>signal.addEventListener('abort',resolve,{once:true}));throw new Error('aborted');}
+    await checkpoint({kind:'restart',progress_id:progress},{signal});
+    return {checks:overrides.badResult?['invented']:checks,provider_calls:'none'};
+  };
+  async function run(first=fixtures){
+    const pending=main({input,output,signals,chromium,journey,verifyExecutable:async()=>{calls.push('verify');if(overrides.verifyError)throw new Error('private file detail');},timeoutMs:overrides.timeoutMs??1000});
+    input.write(typeof first==='string'?first:JSON.stringify(first)+'\n');
+    return await pending;
+  }
+  return {input,signals,lines,calls,run};
+}
+test('ready registration acknowledgement precedes journey and restart uses matching UUID',async()=>{
+  const h=fake();assert.equal(await h.run(),0);
+  assert.deepEqual(h.lines,[{type:'ready',browser_pid:42},{type:'restart',progress_id:progress},{type:'result',checks,provider_calls:'none'}]);
+  assert(h.calls.indexOf('verify')<h.calls.indexOf('launch'));assert(h.calls.includes('detach'));assert.equal(h.calls.at(-1),'close');
+  assert(!JSON.stringify(h.lines).includes('private-fixture'));
+});
+for(const [name,options] of Object.entries({wrong_ack:{wrongProgress:true},wrong_ready_ack:{wrongReadyAck:true},stalled_cdp:{hangCDP:true,timeoutMs:10},verification_failure:{verifyError:true},no_ready_ack:{noReadyAck:true,timeoutMs:10},no_restart_ack:{noRestartAck:true,timeoutMs:10},bad_pid:{processes:[{type:'browser',id:0}]},duplicate_pid:{processes:[{type:'browser',id:42},{type:'browser',id:43}]},launch_error:{launchError:true},journey_error:{journeyError:true},bad_result:{badResult:true},close_error:{closeError:true}})) {
+  test(`fixed refusal/cleanup: ${name}`,{timeout:1500},async()=>{const h=fake(options);assert.equal(await h.run(),1);assert.deepEqual(h.lines.at(-1),{type:'error',reason:'launcher_failed'});if(!options.launchError&&!options.verifyError)assert(h.calls.includes('close'));if(options.noReadyAck)assert(!h.calls.includes('journey'));assert(!JSON.stringify(h.lines).includes('private'));});
+}
+for(const invalid of [{}, {...fixtures,a:{...fixtures.a,password:''}}, 'not json\n', 'x'.repeat(16385)+'\n']) {
+  test('invalid stdin refuses before browser launch',async()=>{const h=fake();assert.equal(await h.run(invalid),1);assert(!h.calls.includes('launch'));assert.deepEqual(h.lines,[{type:'error',reason:'launcher_failed'}]);});
+}
+for(const event of ['SIGINT','SIGTERM']) {
+  test(`${event} aborts journey and closes owned browser`,{timeout:1500},async()=>{const h=fake({waitForAbort:true});const pending=h.run();while(!h.calls.includes('journey'))await new Promise(resolve=>setImmediate(resolve));h.signals.emit(event);assert.equal(await pending,1);assert(h.calls.includes('close'));assert.equal(h.signals.listenerCount(event),0);});
+}
+
+test('EOF without fixtures refuses before launch and logs no input',async()=>{
+  const input=new PassThrough();const lines=[];const signals=new EventEmitter();
+  const pending=main({input,output:{write:line=>{lines.push(JSON.parse(line));return true;}},signals,
+    chromium:{launch:()=>assert.fail('launch without fixtures')},verifyExecutable:()=>assert.fail('verify without fixtures'),timeoutMs:100});
+  input.end();assert.equal(await pending,1);assert.deepEqual(lines,[{type:'error',reason:'launcher_failed'}]);
+});

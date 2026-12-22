@@ -214,7 +214,11 @@ def _stop_account_probe_group(process, grace=3):
 def test_postgres_authenticated_account_resume(postgres_integration_environment):
     """Account HTTP/session proof runs only inside the existing native CI gate."""
     root = Path(__file__).resolve().parents[2]
-    env = postgres_integration_environment
+    import tempfile
+    import os
+    registry = tempfile.TemporaryDirectory(prefix='sebaverse-browser-owner-')
+    os.chmod(registry.name, 0o700)
+    env = dict(postgres_integration_environment, SEBAVERSE_BROWSER_PROCESS_REGISTRY=registry.name)
     migrated = subprocess.run(
         [sys.executable, 'backend/manage.py', 'migrate', '--noinput'],
         cwd=root, env=env, capture_output=True, text=True, timeout=60,
@@ -223,17 +227,26 @@ def test_postgres_authenticated_account_resume(postgres_integration_environment)
         pytest.fail('Synthetic account migration failed; details withheld.')
     (root / 'work/f2-security/authenticated-resume.json').unlink(missing_ok=True)
     (root / 'work/f2-security/account-http-recovery.json').unlink(missing_ok=True)
+    (root / 'work/f2-security/account-browser-recovery.json').unlink(missing_ok=True)
     command = [sys.executable, 'backend/tests/teaching_alpha/postgres_account_probe.py']
     process = subprocess.Popen(command, cwd=root, env=env, stdin=subprocess.DEVNULL,
                                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                text=True, start_new_session=True)
     try:
-        stdout, stderr = process.communicate(timeout=180)
+        stdout, stderr = process.communicate(timeout=240)
         probe = subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
     except subprocess.TimeoutExpired:
         pytest.fail('Synthetic account probe timed out; details withheld.')
     finally:
-        _stop_account_probe_group(process)
+        try:
+            _stop_account_probe_group(process)
+        finally:
+            import runpy
+            owner = runpy.run_path(str(root / 'backend/tests/teaching_alpha/browser_process_owner.py'))
+            try:
+                owner['cleanup_registry'](registry.name)
+            finally:
+                registry.cleanup()
 
     import runpy
     CASES = runpy.run_path(str(root / 'backend/tests/teaching_alpha/postgres_account_probe.py'))['CASES']

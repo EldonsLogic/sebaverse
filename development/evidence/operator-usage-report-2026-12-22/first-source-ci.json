@@ -1,0 +1,17 @@
+{
+  "source": "44353e256aacd2e6095e2b2d8b7d904611cac91a",
+  "checks": "6/6 success",
+  "runs": [
+    50922775484,
+    50922775466,
+    50922775632,
+    50922522046,
+    50922521734,
+    50922521778
+  ],
+  "followup_source": "b7f0d3ee4e569c6773cf65cda1412d91441169fc",
+  "followup_remote_verified": true,
+  "followup_checks": "four success; two skeleton runs pending at inspection",
+  "provider_calls": 0,
+  "private_financial_data_published": false
+}

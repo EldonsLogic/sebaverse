@@ -57,3 +57,11 @@ Branch codex/operator-usage-report-2026-12-22. Read-only EvaluationLedger.usage_
 
 ## Latest — guard explanation ready
 PR74 first source44353e2 is published/remote verified. A source-reviewed read-only follow-up explains each existing default-guard condition;23 report tests/122 focused/673 resilience passed. Actual private reports were refreshed; ledger bytes/state unchanged and no provider call. Original ledger methods/caps/holds remain textually unchanged. See evidence/operator-usage-report-2026-12-22/guard-reasons-followup.json. Next: publish the follow-up and verify exact-source CI. The private readable report remains work/operator-usage-report/usage-report.md; never publish its financial values. Preserve .claude/, preview56765 on5175 and phase holds.
+
+
+## Latest — combined browser integration in progress
+Branch codex/account-browser-integration-2026-12-22 from locally committed report follow-up b7f0d3e. GitHub DNS failed even with network permission; publication/CI remain pending. Scope reassessment corrected the agent-authored extra boundary hold (see account-browser-integration-contract.md). Root owns coordinator/probe/workflow; worker owns Node launcher/tests; independent review active. No actual combined run yet. Keep final native gates unchanged and install the existing browser before their snapshot. Preserve private usage reports, .claude/ and preview5175.
+
+
+## Latest — combined integration reviewed locally
+Branch codex/account-browser-integration-2026-12-22. Independent AI source review accepted the corrected bounded test. Final backend2,257passed/17skipped; focused36; browser protocol62; observer41; tools211; document checks passed. Exact hashes and remaining limits: evidence/account-browser-integration-2026-12-22/local-result.json and README.md. Held runner unchanged. Actual combined Linux browser/HTTP/PG runtime remains not run. Next: publish draft PR on PR74 and inspect exact-source CI; stop on a concrete native-gate refusal, without threshold/pin changes. Reporting follow-upb7f0d3e is remote verified, four checks passed and two skeleton runs pending at last query. Keep private report outputs/.claude/preview5175; no merge/main push or phase advancement.
