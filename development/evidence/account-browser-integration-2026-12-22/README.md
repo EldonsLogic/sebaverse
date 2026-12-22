@@ -17,3 +17,15 @@ Local results and exact source hashes: local-result.json. Actual Linux execution
 
 ## First runtime attempt and narrow correction
 Sourcee4488e0 passed the final native gate but run51039623713 failed at owned-process cleanup: enumeration included PID1, which strict process identity validation intentionally rejects. PostgreSQL tests: two passed, one failed in65.51seconds. The separate database teardown receipt passed; this does not establish browser cleanup or a successful combined journey. first-runtime-failure.json preserves the failure. The correction skips PID<=1 before validation and adds a regression test. Independent delta review accepted the correction for ordinary CI, without changing a gate or ownership rule.
+
+
+## Corrected source: mixed runtime result
+Source2bd83d6ac689574663c93b29dc58d2b486223b98 passed the entire push run51041501956: actual PostgreSQL three tests in68.73seconds,29 account cases, four real browser checks plus the separate four HTTP checks, and owned cleanup. Its saved browser receipt is successful-browser-receipt.json. However parallel PR run51041518181 failed at live-browser-restart-recovery (two PostgreSQL passes, one failure in62.27seconds). The final native gates and scoped database teardown passed in both. Overall five of six checks passed: the checkpoint is not accepted.
+
+The failure log does not retain the sanitized coordinator substage, so a cause cannot be inferred from the successful run. Independent review recommends fixed allowlisted diagnostics across launcher/coordinator/probe/pytest, with offline tests and no change to deadlines, thresholds or behavior. Live attempts stop here. mixed-runtime-outcome.json preserves exact run IDs and successful receipt hashes. Offline work is on local checkpoint branch codex/account-browser-diagnostics-2026-12-22; publishing it would trigger another live run and awaits the required founder choice.
+
+
+## Reviewed offline diagnostic checkpoint
+The local branch codex/account-browser-diagnostics-2026-12-22 now preserves allowlisted initiating and cleanup failures separately through Node, coordinator, probe and pytest. Exact source hashes/tests: offline-diagnostics.json. Root final checks:2,301 backend passed/17skipped in183.16seconds;80 focused Python checks;77 hermetic browser-protocol checks; document/economics/foundation checks passed. Independent AI review accepted this local checkpoint. The workflow, held runner and Node pin are byte-identical to2bd83d6. No live browser/database attempt or provider call was made for diagnostics. Preview5175 returnedHTTP200.
+
+Next action is the founder choice in next-decision.md: recommend one bounded diagnostic push and its ordinary push/PR checks, or keep the reviewed checkpoint held locally. No automatic push follows these offline passes. PR75 remains five of six, and the actual failure cause remains unknown.

@@ -260,6 +260,8 @@ def test_postgres_authenticated_account_resume(postgres_integration_environment)
                    and line.removeprefix('http_account_case:') in
                    ('network-cookie-csrf', 'restart-hint-deadline', 'summary-logout-relogin', 'owner-denial-cleanup')]
         detail = '/' + details[-1] if details else ''
+        diagnostic = runpy.run_path(str(root / 'backend/tests/teaching_alpha/browser_diagnostics.py'))
+        detail += diagnostic['failure_details'](probe.stderr)
         pytest.fail(f'Synthetic account probe failed; stage {stage}{detail}; details withheld.')
     result = json.loads(probe.stdout)
     assert result == {'count': len(CASES), 'checks': list(CASES), 'provider_calls': 'none'}

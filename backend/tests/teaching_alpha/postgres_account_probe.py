@@ -438,9 +438,10 @@ def main():
                     cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                     text=True)
                 stdout, stderr = proc.communicate(json.dumps(browser_data), timeout=120)
-                for line in stderr.splitlines():
-                    if line in {'combined_account_case:' + name for name in ('preflight', 'browser', 'restart', 'summary')}:
-                        print(line, file=sys.stderr)
+                from browser_diagnostics import accepted_line
+                for diagnostic in stderr.splitlines():
+                    if accepted_line(diagnostic):
+                        print(diagnostic, file=sys.stderr)
                 assert proc.returncode == 0, 'browser-helper-failed'
                 BROWSER_RESULT = json.loads(stdout)
                 assert BROWSER_RESULT == {'checks': ['hint-before-checkpoint', 'same-view-after-checkpoint',

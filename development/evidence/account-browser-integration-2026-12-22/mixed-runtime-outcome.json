@@ -1,0 +1,41 @@
+{
+  "source": "2bd83d6ac689574663c93b29dc58d2b486223b98",
+  "overall": "5/6 checks passed; checkpoint not accepted",
+  "successful_run": 51041501956,
+  "failed_parallel_run": 51041518181,
+  "other_successful_checks": [
+    51041517977,
+    51041518185,
+    51041502102,
+    51041502029
+  ],
+  "successful_postgres_tests": {
+    "passed": 3,
+    "seconds": 68.73
+  },
+  "successful_db_free_tests": {
+    "passed": 2272,
+    "deselected": 3
+  },
+  "actual_account_cases": 29,
+  "browser_checks": 4,
+  "companion_http_checks": 4,
+  "failed_postgres_tests": {
+    "passed": 2,
+    "failed": 1,
+    "seconds": 62.27
+  },
+  "failed_stage": "live-browser-restart-recovery",
+  "failed_substage": "not recoverable: sanitized helper details were not forwarded to outer pytest output",
+  "both_final_native_gates": "passed",
+  "both_scoped_database_teardowns": "passed",
+  "successful_receipt_hashes": {
+    "account-browser-recovery.json": "1365aa1dc2f97cbee7c436f06d00b2269e046851e7408c70da2dfff918fc3092",
+    "authenticated-resume.json": "639311d5ddb9d428e1f0202d57273b50f1d88b2c804cf22076aa4c8b511a3237",
+    "account-http-recovery.json": "a5a8db1aee78b68db2e8ac74235cb88e3de39ba4ba975716a6a98483a36168f9",
+    "postgres-integration.json": "4858f5959b254846ef12bf81edaf5da21a30d2f17b6c66327d3992062fa7ab39",
+    "postgres-teardown.json": "88d494dc4a1d435028f0abf2769a486020cf70b9cc75c4f29056705e8a00f296"
+  },
+  "independent_outcome_review": "auth_resume_source_review: mixed outcome, checkpoint not accepted; offline fixed diagnostics recommended; stop live attempts",
+  "next": "Prepare allowlisted failure propagation offline. Founder choice required before another push triggers live CI. No deadline/gate/product changes."
+}
