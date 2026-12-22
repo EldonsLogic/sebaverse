@@ -534,6 +534,7 @@ class EvaluationLedger:
             groups = {}
             totals = counters()
             scoped = 0
+            above_reservation = False
             for entry in entries:
                 state = states[entry["status"]]
                 state["requests"] += 1
@@ -542,15 +543,23 @@ class EvaluationLedger:
                     state["reserved_micro_usd"] += entry["reserved"]
                     continue
                 state["cost_micro_usd"] += entry["cost"]
+                above_reservation |= entry["cost"] > entry["reserved"]
                 key = (entry["usage"]["model"], entry["usage"]["price_version"])
                 add(groups.setdefault(key, counters()), entry)
                 add(totals, entry)
+            budget = _snapshot(entries)
+            reasons = [reason for reason, applies in (
+                ("outstanding_reservations", budget["held_micro_usd"] > 0),
+                ("settlement_above_reservation", above_reservation),
+                ("allowance_exhausted", budget["remaining_micro_usd"] == 0),
+                ("request_limit_reached", len(entries) >= MAX_REQUESTS),
+            ) if applies]
             return {
                 "version": 1, "accounting_scope": "single_host_operator_evaluation",
                 "initialized": marker == b"1", "currency": "USD", "amount_unit": "micro_usd",
                 "limits": {"cap_micro_usd": CAP_MICRO_USD, "max_requests": MAX_REQUESTS,
                            "max_reservation_micro_usd": MAX_RESERVATION_MICRO_USD},
-                "budget": _snapshot(entries),
+                "budget": budget, "default_guard_reasons": reasons,
                 "remaining_request_slots": MAX_REQUESTS - len(entries),
                 "states": states,
                 "scope_counts": {"scoped": scoped, "unscoped": len(entries) - scoped},

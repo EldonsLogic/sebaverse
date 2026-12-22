@@ -19,3 +19,6 @@ From this checkout, run `backend/.venv/bin/python tools/provider_usage_report.py
 Scope covers only calls recorded by this OS account's evaluator. Held state alone does not establish dispatch or billing. Remaining allowance and request slots preserve the existing guards; grant eligibility and current pricing remain separate dispatch checks. A report does not reconcile an uncertain charge or check provider balances/invoices. Model-app, real-account, combined-browser, upload, deployment and phase holds remain.
 
 Next: publish the reviewed source on a feature branch/draft PR and inspect exact-source standard CI. Preserve all private records and every existing enforcement function.
+
+## Guard explanation follow-up
+A small read-only refinement labels the existing guard conditions, including settlement above a reservation even when allowance remains. No rule changed. The follow-up passed23 report tests,122 focused tests and673 resilience tests in6.73seconds. Independent AI review accepted the exact predicate correspondence. Actual private JSON/Markdown reports were refreshed atomically with owner-only permissions; ledger bytes and canonical budget state again matched before/after, with no provider call. Source hashes and generic verification: guard-reasons-followup.json. The first local-result.json remains the original19-test snapshot.

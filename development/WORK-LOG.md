@@ -369,3 +369,6 @@ PR73 sourcefe18350 passed6/6 standard checks;42/41 hermetic suites,34 routed UI 
 
 ## 22 December 2026 — offline token/spend report
 Root added a read-only aggregate over the existing private operator ledger, with JSON/Markdown CLI; disjoint worker authored19tests. Focused118 and resilience669 pass; independent AI source review accepted. Actual private report verification preserved ledger bytes and budget state, with no provider call and owner-only captures. Existing ledger methods/caps/scopes/holds remain unchanged. Public evidence/operator-usage-report-2026-12-22/ contains fixture-only verification, not actual finances.
+
+## 22 December — operator guard labels verified
+Added fixed labels for the unchanged budget blocking reasons. Source/math review accepted;23 report/122 focused/673 resilience tests passed. Private before/after verification again preserved ledger bytes and budget state with no calls or financial publication. Current generic record: evidence/operator-usage-report-2026-12-22/guard-reasons-followup.json.

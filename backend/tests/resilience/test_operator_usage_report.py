@@ -33,6 +33,7 @@ def report_no_write(ledger, directory, monkeypatch):
     monkeypatch.setattr(ledger, '_write', lambda *args: pytest.fail('report wrote ledger entries'))
     result = ledger.usage_report()
     assert ledger.snapshot() == budget
+    assert bool(result['default_guard_reasons']) is budget['blocked']
     assert ((path.read_bytes(), path.stat().st_mtime_ns) if path.exists() else None) == before
     return result
 
@@ -41,6 +42,7 @@ def test_cold_report_is_explicit_and_does_not_initialize_entries(tmp_path, monke
     directory = tmp_path / 'private'
     report = report_no_write(EvaluationLedger(directory), directory, monkeypatch)
     assert report['initialized'] is False
+    assert report['default_guard_reasons'] == []
     assert not (directory / 'ledger.json').exists()
     assert report['version'] == 1
     assert report['accounting_scope'] == 'single_host_operator_evaluation'
@@ -95,6 +97,7 @@ def test_unknown_and_held_are_distinct_and_not_assumed_token_zero(tmp_path, monk
     assert report['budget']['held_micro_usd'] == 20_000
     assert report['budget']['remaining_micro_usd'] == 29_980_000
     assert report['budget']['blocked'] is True
+    assert report['default_guard_reasons'] == ['outstanding_reservations']
     assert report['unmeasured_usage_entries'] == 2
     assert report['recorded_usage']['totals']['settled_requests'] == 0
 
@@ -107,6 +110,7 @@ def test_overage_remains_blocked_without_repricing_or_reservation_changes(tmp_pa
     assert report['budget']['spent_micro_usd'] == 12_000
     assert report['budget']['blocked'] is True
     assert report['states']['settled']['cost_micro_usd'] == 12_000
+    assert report['default_guard_reasons'] == ['settlement_above_reservation']
 
 
 def test_report_never_reads_scopes_responses_or_exposes_private_identifiers(tmp_path, monkeypatch):
@@ -231,6 +235,7 @@ def test_request_slots_zero_preserves_existing_blocked_cap(tmp_path, monkeypatch
         settled(ledger, index, 1)
     report = report_no_write(ledger, directory, monkeypatch)
     assert report['remaining_request_slots'] == 0
+    assert report['default_guard_reasons'] == ['request_limit_reached']
     assert report['budget']['requests'] == 60
     assert report['budget']['blocked'] is True
     assert report['recorded_usage']['totals']['settled_requests'] == 60
@@ -282,3 +287,54 @@ def test_cli_failed_corrupt_report_preserves_fixture_bytes_and_timestamp(command
     assert command.main([], ledger=ledger) == 1
     assert json.loads(capsys.readouterr().out) == {'status': 'failed', 'reason': 'ledger_unavailable'}
     assert (path.read_bytes(), path.stat().st_mtime_ns) == before
+
+
+
+def test_exhausted_allowance_reason_without_overage(tmp_path, monkeypatch):
+    directory = tmp_path / 'private'
+    ledger = EvaluationLedger(directory)
+    for index in range(1, 31):
+        key = ledger.reserve(1_000_000)
+        ledger.settle(key, 1_000_000, receipt(index))
+    report = report_no_write(ledger, directory, monkeypatch)
+    assert report['budget']['remaining_micro_usd'] == 0
+    assert report['default_guard_reasons'] == ['allowance_exhausted']
+
+
+def test_multiple_outstanding_and_overage_reasons_have_fixed_order(tmp_path, monkeypatch):
+    directory = tmp_path / 'private'
+    ledger = EvaluationLedger(directory)
+    first = ledger.reserve(10_000)
+    ledger.mark_unknown(first)
+    ledger.reserve(10_000, diagnostic_retry=True)
+    ledger.settle(first, 10_001, receipt(1))
+    report = report_no_write(ledger, directory, monkeypatch)
+    assert report['budget']['remaining_micro_usd'] > 0
+    assert report['default_guard_reasons'] == ['outstanding_reservations', 'settlement_above_reservation']
+
+
+def test_multiple_overage_exhaustion_and_request_limit_reasons_have_fixed_order(tmp_path, monkeypatch):
+    directory = tmp_path / 'private'
+    ledger = EvaluationLedger(directory)
+    for index in range(1, 60):
+        settled(ledger, index, 1)
+    key = ledger.reserve(10_000)
+    ledger.settle(key, 30_000_000, receipt(60))
+    report = report_no_write(ledger, directory, monkeypatch)
+    assert report['budget']['remaining_micro_usd'] == 0
+    assert report['default_guard_reasons'] == [
+        'settlement_above_reservation', 'allowance_exhausted', 'request_limit_reached']
+
+
+def test_cli_json_and_markdown_explain_guard_without_exposing_reservation(command, tmp_path, capsys):
+    ledger = EvaluationLedger(tmp_path / 'private')
+    key = ledger.reserve(10_000)
+    ledger.mark_unknown(key)
+    assert command.main([], ledger=ledger) == 0
+    json_wire = capsys.readouterr().out
+    assert json.loads(json_wire)['default_guard_reasons'] == ['outstanding_reservations']
+    assert key not in json_wire
+    assert command.main(['--format', 'markdown'], ledger=ledger) == 0
+    markdown_wire = capsys.readouterr().out
+    assert 'outstanding reservations' in markdown_wire.lower()
+    assert key not in markdown_wire

@@ -42,7 +42,8 @@ def _markdown(report):
         f"- Explicitly unknown reservations: {_money(states['unknown']['reserved_micro_usd'])} ({states['unknown']['requests']} records)",
         f"- Remaining internal allowance: {_money(budget['remaining_micro_usd'])}",
         f"- Recorded requests: {budget['requests']}/{report['limits']['max_requests']}; remaining slots: {report['remaining_request_slots']}",
-        f"- Default budget guard: {'blocked' if budget['blocked'] else 'open'}", '',
+        f"- Default budget guard: {'blocked' if budget['blocked'] else 'open'}",
+        '- Guard reasons: ' + (', '.join(reason.replace('_', ' ') for reason in report['default_guard_reasons']) or 'none'), '',
         '| Model | Price version | Settled receipts | Recorded USD | Input tokens | Output tokens | Cache read | Cache write |',
         '| --- | --- | ---: | ---: | ---: | ---: | --- | --- |',
     ]
