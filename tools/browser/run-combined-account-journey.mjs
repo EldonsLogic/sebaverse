@@ -7,7 +7,7 @@ import { runAccountJourney } from './combined-account-journey.mjs';
 export const executablePath='/home/runner/.cache/ms-playwright/chromium_headless_shell-1234/chrome-headless-shell-linux64/chrome-headless-shell';
 export const REASONS=Object.freeze(['input','executable','launch','process_info','ready_ack','checkpoint_ack','result','cleanup','timeout','cancelled','journey_fixture','journey_hint','journey_checkpoint','journey_summary','journey_owner','journey_cleanup','journey_timeout','journey_cancelled']);
 const executableHash='e11fc9ce65c96313476f7ee9844b6fb6a9220fb048693cfe9eee00acf4170a9f';
-const checks=['hint-before-checkpoint','same-view-after-checkpoint','summary-after-relogin','owner-denial'];
+const checks=['hint-before-checkpoint','same-view-after-checkpoint','summary-after-relogin','owner-denial','authorized-source-and-independent-denial'];
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const require=value=>{if(!value)throw new Error('launcher');};
 const exact=(value,keys)=>value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).sort().join('|')===[...keys].sort().join('|');

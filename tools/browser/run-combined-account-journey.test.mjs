@@ -6,7 +6,7 @@ import test from 'node:test';
 import { main, executablePath, REASONS } from './run-combined-account-journey.mjs';
 const progress='22222222-2222-4222-8222-222222222222';
 const fixtures={a:{username:'synthetic-a',password:'private-fixture-a',resource_id:'11111111-1111-4111-8111-111111111111'},b:{username:'synthetic-b',password:'private-fixture-b'}};
-const checks=['hint-before-checkpoint','same-view-after-checkpoint','summary-after-relogin','owner-denial'];
+const checks=['hint-before-checkpoint','same-view-after-checkpoint','summary-after-relogin','owner-denial','authorized-source-and-independent-denial'];
 function fake(overrides={}) {
   const input=new PassThrough();const signals=new EventEmitter();const lines=[];const calls=[];
   const browser={async close(){calls.push('close');if(overrides.closeError)throw new Error('private close detail');},
@@ -19,7 +19,7 @@ function fake(overrides={}) {
     if(overrides.journeyError)throw new Error(overrides.journeyMessage??'private credential-like journey detail');
     if(overrides.waitForAbort){await new Promise(resolve=>signal.addEventListener('abort',resolve,{once:true}));throw new Error('aborted');}
     await checkpoint({kind:'restart',progress_id:progress},{signal});
-    return {checks:overrides.badResult?['invented']:checks,provider_calls:'none'};
+    return {checks:overrides.missingSourceCheck?checks.slice(0,4):overrides.badResult?['invented']:checks,provider_calls:'none'};
   };
   async function run(first=fixtures){
     const pending=main({input,output,signals,chromium,journey,verifyExecutable:async()=>{calls.push('verify');if(overrides.verifyError)throw new Error('private file detail');},timeoutMs:overrides.timeoutMs??1000});
@@ -79,4 +79,12 @@ test('cleanup failure preserves primary sanitized journey failure independently'
   assert.deepEqual(h.lines.at(-1),{type:'error',reason:'journey_summary',cleanup_failed:true});
   assert(h.calls.includes('close'));
   assert(!JSON.stringify(h.lines).includes('private'));
+});
+
+
+test('original four-check receipt is rejected without the source proof check',async()=>{
+  const h=fake({missingSourceCheck:true});
+  assert.equal(await h.run(),1);
+  assert.deepEqual(h.lines.at(-1),{type:'error',reason:'result',cleanup_failed:false});
+  assert(h.calls.includes('close'));
 });

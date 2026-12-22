@@ -1,0 +1,9 @@
+# Existing authorized source across saved-lesson resume
+
+Source is reviewed and tested locally; final-source live CI remains pending. This verifies the existing source panel in the real authenticated saved-progress journey. It adds no content, UI or business behavior. Scoped DEV-013/DEV-014, R023/R025/R041/R067/R075; contract: ../../account-source-resume-proof-contract.md.
+
+A opens the original authorized source before the first hint and after restart. Payload text must match the original explanation, version1 and original-authored provenance; title/text/localized version must be visible in the panel. The response remains identical after restart. Independent practice exposes no source control and directA source access must return exact403 source_denied with the full state/revision unchanged. B’s existing404 source/state denial remains. A fifth fixed receipt check is mandatory across all validators; prior four-check evidence stays historical. No source payload enters receipts.
+
+Root owns the journey and receipt integration. A disjoint worker authored hermetic test additions. Independent AI review caught and corrected a nonexistent lesson-view version assumption; source response and existing server DB version checks now provide the binding. Final review found no remaining source blocker. Local checks:439 teaching-alpha tests passed;93 browser-protocol tests passed. Exact hashes and unchanged-file checks are in local-result.json.
+
+The existing workflow, held runner, backend source policy, lesson, UI, Node pin, dependencies and deadlines remain unchanged. Actual runtime acceptance requires exact-source ordinary CI. PR76 source31cc8b6 is the accepted six-check baseline; its closing99edd4c records are inherited here. The earlier2bd83d6 intermittent failure remains unexplained and preserved. No provider call, host database/model installation, real account, merge, deployment or phase approval.

@@ -11,40 +11,51 @@ const fixtures={a:{username:'synthetic-a',password:'synthetic-only-a',resource_i
   b:{username:'synthetic-b',password:'synthetic-only-b'}};
 const hint='Count the pieces.';
 const lesson={id:'fractions-same-denominator'};
+const source={title:'Fixture source',text:'Original synthetic explanation: 1 + 2.',version:1,provenance:'original-authored'};
 const views=[
-  {stage:'explanation',revision:1,lesson},
+  {stage:'explanation',revision:1,lesson,body:source.text,source_available:true},
   {stage:'question',revision:2,lesson,question:{phase:'guided',hints:[],hint_used:false}},
-  {stage:'question',revision:3,lesson,question:{phase:'guided',hints:[hint],hint_used:true}},
+  {stage:'question',revision:3,lesson,source_available:true,question:{phase:'guided',hints:[hint],hint_used:true}},
   {stage:'feedback',revision:4,lesson},
-  {stage:'question',revision:5,lesson,question:{phase:'guided',hints:[],hint_used:false}},
+  {stage:'question',revision:5,lesson,source_available:false,question:{phase:'practice',hints:[],hint_used:false}},
   {stage:'feedback',revision:6,lesson},
   {stage:'summary',revision:7,lesson,summary:{first:{assisted:true,correct:true},practice:{assisted:false,correct:true},support:{first:'hint',practice:'after_explanation'}}},
 ];
-const checks=['hint-before-checkpoint','same-view-after-checkpoint','summary-after-relogin','owner-denial'];
+const checks=['hint-before-checkpoint','same-view-after-checkpoint','summary-after-relogin','owner-denial','authorized-source-and-independent-denial'];
 
 function harness(overrides={}) {
-  const records={contexts:[],clicks:[],fills:[],checkpoints:[],waits:[],gotos:[]};
+  const records={contexts:[],clicks:[],fills:[],checkpoints:[],waits:[],gotos:[],gets:[]};
   let start=0, action=0;
   const responses=[];
-  function response(endpoint,body,status=200) {
+  function response(endpoint,body,status=200,method='POST') {
     return {url:()=>origin+'/api/alpha-account/'+endpoint,
       status:()=>status,ok:()=>status===200,
       headers:()=>({'content-type':overrides.contentType??'application/json'}),
       body:async()=>overrides.oversize?Buffer.alloc(16385):Buffer.from(JSON.stringify(body)),
       json:async()=>body,
-      request:()=>({method:()=> 'POST',url:()=>origin+'/api/alpha-account/'+endpoint})};
+      request:()=>({method:()=> method,url:()=>origin+'/api/alpha-account/'+endpoint})};
   }
   function makeContext(options) {
     const context={options,closed:false,routeHandler:null,
       async route(pattern,handler){this.routeHandler=handler;},
       async close(){this.closed=true;if(overrides.closeError)throw new Error('private close detail');},
-      request:{async get(url){return response(url,overrides.leakedOwnerBody?{error:'progress_not_found',view:views[6]}:{error:'progress_not_found'},overrides.ownerStatus??404);}},
+      request:{async get(url){
+        records.gets.push({url,actor});
+        if(actor===fixtures.a.username&&url.endsWith('/source'))return response(url,
+          overrides.independentSourceLeak?{error:'source_denied',text:source.text}:overrides.independentSourceAllowed?source:{error:'source_denied'},
+          overrides.independentSourceAllowed?200:403,'GET');
+        if(actor===fixtures.a.username&&url.endsWith('/state')) {
+          const view=structuredClone(views[4]);if(overrides.independentStateChanged)view.revision++;
+          return response(url,view,200,'GET');
+        }
+        return response(url,overrides.leakedOwnerBody?{error:'progress_not_found',view:views[6]}:{error:'progress_not_found'},overrides.ownerStatus??404,'GET');
+      }},
       async newPage(){return page;}};
     const waiters=[];
     let loggedOut=false;
-    let actor=null;
-    function emit(endpoint,body){
-      const result=response(endpoint,body);
+    let actor=null,sourceOpen=false,sourceOpens=0,lastSource=source;
+    function emit(endpoint,body,method='POST'){
+      const result=response(endpoint,body,200,method);
       responses.push(result);
       for(const waiter of [...waiters])if(waiter.predicate(result)){waiter.resolve(result);waiters.splice(waiters.indexOf(waiter),1);}
     }
@@ -58,9 +69,15 @@ function harness(overrides={}) {
         async fill(value){records.fills.push({selector,value});if(selector==='[data-account-username]')actor=value;},
         async check(){records.clicks.push(selector);},
         async waitFor(){},
-        async textContent(){return overrides.missingResumedHint&&start>=2&&action===2?null:overrides.hintText??hint;},
+        async textContent(){
+          if(selector==='#alpha-source-panel h2')return overrides.sourceRenderedTitle?'Wrong rendered title':lastSource.title;
+          if(selector==='#alpha-source-panel > p:last-child')return overrides.sourceRenderedText?'Wrong rendered explanation':lastSource.text.replace(/\s*([+−=÷×])\s*/g,'$1');
+          if(selector==='#alpha-source-panel .alpha-source__meta bdi')return overrides.sourceRenderedVersion?'٢':'١';
+          return overrides.missingResumedHint&&start>=2&&action===2?null:overrides.hintText??hint;
+        },
         async innerText(){return overrides.hintText??hint;},
         async count(){
+          if(selector==='[data-alpha-source]'&&action===4)return overrides.independentButtonVisible?1:0;
           if(actor===fixtures.b.username) {
             if(selector==='[data-alpha-stage]')return overrides.bStageVisible?1:0;
             if(selector===`[data-account-open="${resource}"]`)return overrides.bResourceVisible?1:0;
@@ -68,6 +85,7 @@ function harness(overrides={}) {
           return selector==='[data-alpha-stage]'&&loggedOut?0:1;
         },
         async getAttribute(name){
+          if(name==='aria-expanded'&&selector==='[data-alpha-source]')return String(sourceOpen);
           const row=selector==='[data-alpha-first]'?'first':selector==='[data-alpha-practice]'?'practice':null;
           if(!row)return null;
           if(name==='data-correct')return overrides.wrongDomCorrect?'false':String(views[6].summary[row].correct);
@@ -83,14 +101,30 @@ function harness(overrides={}) {
           records.clicks.push(selector);
           if(selector.includes('data-account-logout'))loggedOut=true;
           if(selector.includes('data-account-login'))loggedOut=false;
-          if(selector.includes('data-account-open')) {
+          if(selector==='[data-alpha-source]') {
+            sourceOpen=!sourceOpen;
+            if(sourceOpen) {
+              sourceOpens++;
+              const payload=structuredClone(source);
+              if(overrides.sourceVersion)payload.version=2;
+              if(overrides.sourceProvenance)payload.provenance='unsupported';
+              if(overrides.sourceText)payload.text='Wrong explanation';
+              if(overrides.sourceTitle)payload.title='';
+              if(overrides.sourceAfterRestart&&sourceOpens>1)payload.title='Changed after restart';
+              lastSource=payload;
+              emit(`progress/${progress}/source`,payload,'GET');
+            }
+          } else if(selector.includes('data-account-open')) {
             const view=structuredClone(views[start===0?0:start===1?2:6]);
             const id=overrides.invalidProgress?'not-canonical':start===1&&overrides.changedProgress?'33333333-3333-4333-8333-333333333333':progress;
             if(start===1&&overrides.changedView)view.revision++;
             if(start===0&&overrides.wrongLesson)view.lesson.id='melting-mass';
+            if(start===0&&overrides.initialSourceUnavailable)view.source_available=false;
+            if(start===1&&overrides.resumedSourceUnavailable)view.source_available=false;
             emit('start',{progress_id:id,view});start++;
           } else if(selector.includes('data-alpha-primary')||selector.includes('data-alpha-hint')) {
             action++;const view=structuredClone(views[action]);
+            if(action===4&&overrides.practiceSourceAvailable)view.source_available=true;
             if(action===2&&overrides.badHint)view.question.hint_used=false;
             if(action===6&&overrides.badSummary)view.summary.practice.assisted=true;
             if(action===6&&overrides.firstIncorrect)view.summary.first.correct=false;
@@ -119,9 +153,12 @@ async function rejected(h,data) {
   });
 }
 
-test('protocol mocks complete four checks and restart target without browser/backend execution',async()=>{
+test('protocol mocks complete five checks and restart target without browser/backend execution',async()=>{
   const h=harness();assert.deepEqual(await h.run(),{checks,provider_calls:'none'});
   assert.deepEqual(h.records.checkpoints,[{kind:'restart',progress_id:progress}]);
+  assert.equal(h.records.clicks.filter(selector=>selector==='[data-alpha-source]').length,4,'source panel opens and closes before and after restart');
+  assert.deepEqual(h.records.gets.filter(request=>request.actor===fixtures.a.username).map(request=>request.url),
+    [origin+'/api/alpha-account/progress/'+progress+'/source',origin+'/api/alpha-account/progress/'+progress+'/state']);
   assert(h.records.contexts.every(context=>context.options.serviceWorkers==='block'));
   assert(h.records.contexts.every(context=>context.options.viewport.width===390));
   assert(h.records.gotos.every(url=>url===origin||url===origin+'/'));
@@ -132,7 +169,7 @@ test('protocol mocks complete four checks and restart target without browser/bac
 
 for(const [name,overrides] of Object.entries({changed_progress:{changedProgress:true},changed_view:{changedView:true},
   incorrect_hint:{badHint:true},mismatched_hint_text:{hintText:'different text'},incorrect_summary:{badSummary:true},
-  wrong_lesson_id:{wrongLesson:true},first_answer_incorrect:{firstIncorrect:true},practice_answer_incorrect:{practiceIncorrect:true},dom_correctness_mismatch:{wrongDomCorrect:true},dom_assistance_mismatch:{wrongDomAssistance:true},dom_support_mismatch:{wrongDomSupport:true},relogin_assistance_mismatch:{wrongReloginAssistance:true},missing_resumed_hint:{missingResumedHint:true},b_resource_visible:{bResourceVisible:true},b_lesson_visible:{bStageVisible:true},owner_payload_leak:{leakedOwnerBody:true},external_during_work:{externalDuringWork:true},owner_not_denied:{ownerStatus:200},owner_wrong_denial:{ownerStatus:403},invalid_progress:{invalidProgress:true},close_failure:{closeError:true},timeout:{timeout:true},checkpoint_failure:{checkpointError:true},
+  practice_source_available:{practiceSourceAvailable:true},wrong_source_version:{sourceVersion:true},initial_source_unavailable:{initialSourceUnavailable:true},resumed_source_unavailable:{resumedSourceUnavailable:true},wrong_source_provenance:{sourceProvenance:true},wrong_source_text:{sourceText:true},wrong_source_title:{sourceTitle:true},wrong_rendered_source_text:{sourceRenderedText:true},wrong_rendered_source_title:{sourceRenderedTitle:true},wrong_rendered_source_version:{sourceRenderedVersion:true},changed_source_after_restart:{sourceAfterRestart:true},independent_source_button_visible:{independentButtonVisible:true},independent_source_allowed:{independentSourceAllowed:true},independent_source_body_leak:{independentSourceLeak:true},independent_state_changed:{independentStateChanged:true},wrong_lesson_id:{wrongLesson:true},first_answer_incorrect:{firstIncorrect:true},practice_answer_incorrect:{practiceIncorrect:true},dom_correctness_mismatch:{wrongDomCorrect:true},dom_assistance_mismatch:{wrongDomAssistance:true},dom_support_mismatch:{wrongDomSupport:true},relogin_assistance_mismatch:{wrongReloginAssistance:true},missing_resumed_hint:{missingResumedHint:true},b_resource_visible:{bResourceVisible:true},b_lesson_visible:{bStageVisible:true},owner_payload_leak:{leakedOwnerBody:true},external_during_work:{externalDuringWork:true},owner_not_denied:{ownerStatus:200},owner_wrong_denial:{ownerStatus:403},invalid_progress:{invalidProgress:true},close_failure:{closeError:true},timeout:{timeout:true},checkpoint_failure:{checkpointError:true},
   navigation_failure:{gotoError:true},wrong_content_type:{contentType:'text/html'},oversized_body:{oversize:true}})) {
   test(`protocol refusal closes contexts: ${name}`,async()=>{await rejected(harness(overrides));});
 }

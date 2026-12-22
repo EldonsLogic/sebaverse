@@ -1,0 +1,33 @@
+{
+  "base": "99edd4c",
+  "source_hashes": {
+    "tools/browser/combined-account-journey.mjs": "b870d8e802f1d08b9832b177aa9dbdc88e6017754f5f6847a661ca50abeb50fd",
+    "tools/browser/combined-account-journey.test.mjs": "6e1c02968bd31c7e7f22d20e5e62f3caa0c5fbeb9655ca93272308a9cc0e1511",
+    "tools/browser/run-combined-account-journey.mjs": "cc9818e7895564850cbf474ea8f5e1298a301df72e5d556f368b093984933c95",
+    "tools/browser/run-combined-account-journey.test.mjs": "048a9c9d00009c25266aaa344af72d87fbcf78ff22fd355f5337887dde6dc9d4",
+    "backend/tests/teaching_alpha/browser_account_journey.py": "2b0e77defdc7572c0537373a785ad275fce1bbbacf0727173ff4feba5267c207",
+    "backend/tests/teaching_alpha/postgres_account_probe.py": "4094afc3b3825e63a7174c6461bff0fddacf803ee28c52ee7b11e4476a273fe0"
+  },
+  "teaching_alpha_tests": {
+    "passed": 439,
+    "seconds": 19.4
+  },
+  "hermetic_browser_protocol_passed": 93,
+  "review": {
+    "agent": "auth_resume_source_review",
+    "verdict": "No remaining source blocker",
+    "correction": "Use source response.version and existing DB lesson_version; actual lesson view exposes no version field."
+  },
+  "unchanged": {
+    ".github/workflows/skeleton.yml": true,
+    "tools/run_postgres_smoke.py": true,
+    "backend/teaching_alpha/service.py": true,
+    "web/src/teaching_alpha/TeachingPresentation.tsx": true,
+    "backend/teaching_alpha/lessons/fractions.py": true,
+    ".node-version": true
+  },
+  "live_runtime": "not_run",
+  "provider_calls": 0,
+  "new_host_installations": 0,
+  "phase_pass": false
+}

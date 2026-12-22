@@ -16,7 +16,7 @@ function allowedRequest(request) {
     || new RegExp('^' + base + 'progress/' + uuid.source.slice(1, -1) + '/(action|ask)$').test(endpoint);
   return false;
 }
-const checks = ['hint-before-checkpoint', 'same-view-after-checkpoint', 'summary-after-relogin', 'owner-denial'];
+const checks = ['hint-before-checkpoint', 'same-view-after-checkpoint', 'summary-after-relogin', 'owner-denial', 'authorized-source-and-independent-denial'];
 const require = value => { if (!value) throw new Error('assertion'); };
 const object = value => value && typeof value === 'object' && !Array.isArray(value);
 function fixturesValid(value) {
@@ -76,11 +76,11 @@ export async function runAccountJourney(browser, fixtures, checkpoint, { signal,
     await step(() => page.locator('[data-account-login]').click());
     await step(() => page.locator('[data-account-auth="signed_in"]').waitFor());
   }
-  async function readResponse(page, endpoint, click) {
+  async function readResponse(page, endpoint, click, method = 'POST') {
     active();
     // Attach a rejection handler immediately so a failed click cannot leak a later SDK error.
     const waiting = page.waitForResponse(response => {
-      try { const url = new URL(response.url()); return url.origin === origin && url.pathname === endpoint && !url.search && response.request().method() === 'POST'; }
+      try { const url = new URL(response.url()); return url.origin === origin && url.pathname === endpoint && !url.search && response.request().method() === method; }
       catch { return false; }
     }).then(response => response, () => null);
     await step(click);
@@ -111,6 +111,25 @@ export async function runAccountJourney(browser, fixtures, checkpoint, { signal,
       require(await step(() => node.getAttribute('data-support')) === summary.support[row]);
     }
   }
+  const normalizeText = text => text.replace(/\s*([+−=÷×])\s*/g, '$1').replace(/\s+/g, ' ').trim();
+  async function visibleSource(page, progress, expectedText, expectedSource = null) {
+    const value = await readResponse(page, base + `progress/${progress}/source`,
+      () => page.locator('[data-alpha-source]').click(), 'GET');
+    require(object(value) && Object.keys(value).sort().join('|') === 'provenance|text|title|version'
+      && value.version === 1 && value.provenance === 'original-authored'
+      && typeof value.title === 'string' && value.title.length > 0 && value.title.length <= 256
+      && typeof value.text === 'string' && value.text === expectedText
+      && (expectedSource === null || isDeepStrictEqual(value, expectedSource)));
+    await step(() => page.locator('[data-alpha-source][aria-expanded="true"]').waitFor());
+    require(await step(() => page.locator('#alpha-source-panel h2').textContent()) === value.title);
+    const visible = await step(() => page.locator('#alpha-source-panel > p:last-child').textContent());
+    require(typeof visible === 'string' && normalizeText(visible) === normalizeText(value.text));
+    require((await step(() => page.locator('#alpha-source-panel .alpha-source__meta bdi').textContent()))?.trim()
+      === new Intl.NumberFormat('ar-EG', { useGrouping: false }).format(value.version));
+    await step(() => page.locator('[data-alpha-source]').click());
+    await step(() => page.locator('[data-alpha-source][aria-expanded="false"]').waitFor());
+    return value;
+  }
   const primary = page => page.locator('[data-alpha-primary]').click();
   const waitStage = (page, value) => step(() => page.locator(`[data-alpha-stage="${value}"]`).waitFor());
   async function work() {
@@ -119,6 +138,8 @@ export async function runAccountJourney(browser, fixtures, checkpoint, { signal,
     await login(a.page, fixtures.a);
     const started = await open(a.page);
     require(started.view.stage === 'explanation' && started.view.lesson?.id === 'fractions-same-denominator');
+    require(started.view.source_available === true && typeof started.view.body === 'string' && started.view.body.length > 0);
+    const originalSource = await visibleSource(a.page, started.progress_id, started.view.body);
     await step(() => primary(a.page)); await waitStage(a.page, 'question');
     const endpoint = base + `progress/${started.progress_id}/action`;
     const hinted = await readResponse(a.page, endpoint, () => a.page.locator('[data-alpha-hint]').click());
@@ -132,12 +153,21 @@ export async function runAccountJourney(browser, fixtures, checkpoint, { signal,
     await step(() => a.page.reload());
     const resumed = await open(a.page);
     require(resumed.progress_id === started.progress_id && isDeepStrictEqual(resumed.view, hinted));
+    require(resumed.view.source_available === true);
+    await visibleSource(a.page, started.progress_id, started.view.body, originalSource);
     require((await step(() => a.page.locator('#alpha-hint-text p').textContent()))?.trim() === hinted.question.hints[0]);
 
     stage = 'summary';
     await step(() => a.page.locator('input[type=radio][value=b]').check());
     await step(() => primary(a.page)); await waitStage(a.page, 'feedback');
-    await step(() => primary(a.page)); await waitStage(a.page, 'question');
+    const practice = await readResponse(a.page, endpoint, () => primary(a.page));
+    require(practice.stage === 'question' && practice.source_available === false);
+    await waitStage(a.page, 'question');
+    require(await step(() => a.page.locator('[data-alpha-source]').count()) === 0);
+    const deniedSource = await step(() => a.context.request.get(origin + base + `progress/${started.progress_id}/source`, { timeout: 5000, maxRedirects: 0 }));
+    require(deniedSource.status() === 403 && isDeepStrictEqual(await decodeResponse(deniedSource), { error: 'source_denied' }));
+    const unchangedState = await step(() => a.context.request.get(origin + base + `progress/${started.progress_id}/state`, { timeout: 5000, maxRedirects: 0 }));
+    require(unchangedState.status() === 200 && isDeepStrictEqual(await decodeResponse(unchangedState), practice));
     await step(() => a.page.locator('input[type=radio][value=c]').check());
     await step(() => primary(a.page)); await waitStage(a.page, 'feedback');
     const summary = await readResponse(a.page, endpoint, () => primary(a.page));
