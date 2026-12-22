@@ -29,3 +29,13 @@ The failure log does not retain the sanitized coordinator substage, so a cause c
 The local branch codex/account-browser-diagnostics-2026-12-22 now preserves allowlisted initiating and cleanup failures separately through Node, coordinator, probe and pytest. Exact source hashes/tests: offline-diagnostics.json. Root final checks:2,301 backend passed/17skipped in183.16seconds;80 focused Python checks;77 hermetic browser-protocol checks; document/economics/foundation checks passed. Independent AI review accepted this local checkpoint. The workflow, held runner and Node pin are byte-identical to2bd83d6. No live browser/database attempt or provider call was made for diagnostics. Preview5175 returnedHTTP200.
 
 Next action is the founder choice in next-decision.md: recommend one bounded diagnostic push and its ordinary push/PR checks, or keep the reviewed checkpoint held locally. No automatic push follows these offline passes. PR75 remains five of six, and the actual failure cause remains unknown.
+
+
+## Authorized diagnostic source published
+Founder approved the concrete next step (“Proceed hermano”). Exact reviewed source31cc8b692f04b21ab54c0281cc02fd2b28f7a219 is pushed and remote verified in draft PR76 on PR75. Ordinary source CI is pending. diagnostic-publication.json records the one source push; no manual retry or source change follows before outcome review. This supersedes the pending-choice/publication statuses above for this source only; all older results remain history.
+
+
+## Diagnostic source: both ordinary CI events passed
+Reviewed source31cc8b692f04b21ab54c0281cc02fd2b28f7a219 in draft PR76 passed all six standard checks after the one authorized source push. Both actual runs51046167888/51046303616 passed the real PostgreSQL/browser journey: three PostgreSQL tests in51.63/49.11seconds;29 top-level account cases including four browser checks and four companion HTTP checks;34 separate routed browser groups and27 accessibility states; owned and scoped database cleanup passed. DB-free checks:2,314passed,1skipped,3deselected. The skipped local-toolchain vocabulary parity test had passed offline; observer41 and browser-protocol77 passed in each run.
+
+Independent AI outcome review accepted this bounded synthetic result after inspecting both receipts and source bindings. Exact hashes/counts/run IDs: diagnostic-runtime-outcome.json. The earlier2bd83d6 mixed failure remains unexplained and preserved. No manual rerun, provider call, host database/model install, phase pass or PR merge occurred. These closing records are local-only to avoid creating an additional unapproved CI round; the published tested source remains31cc8b6.

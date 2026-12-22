@@ -223,3 +223,7 @@ Founder explicitly instructed proceeding with saved progress/restart recovery, r
 
 ## Continued recommended MVP work — 20 December
 Founder explicitly authorizes continued tasks until ChatGPT usage limits and recommended checkpoint decisions while unavailable. Publish the exact three prepared handovers (done78d2c9c,6/6CIgreen), then implement the independently reviewed synthetic authenticated-resume backend checkpoint in authenticated-resume-contract.md. Pre-provisioned fake learners only; all existing real-data/account activation, paid calls, deployment and per-PR merge restrictions remain. Opus CLI is signed out; the previously permitted available independent reviewer accepted the corrected plan.
+
+
+## 22 December — reviewed browser diagnostics publication authorized
+Founder answered “Proceed hermano” to the concrete recommendation to publish reviewed diagnostic source31cc8b692f04b21ab54c0281cc02fd2b28f7a219 and follow its ordinary push/PR checks. One source push; preserve both prior outcomes, fixed failure reasons, all deadlines/gates/pins and synthetic fixtures. No manual rerun or additional correction push before reviewing the result. No provider call, real account, deployment, merge or phase approval. Decision: evidence/account-browser-integration-2026-12-22/next-decision.md.

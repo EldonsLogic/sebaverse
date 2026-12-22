@@ -1,0 +1,83 @@
+{
+  "source": "31cc8b692f04b21ab54c0281cc02fd2b28f7a219",
+  "pull_request": 76,
+  "remote_verified": true,
+  "ci": "6/6 success",
+  "check_ids": [
+    51046303401,
+    51046303583,
+    51046303616,
+    51046167918,
+    51046167988,
+    51046167888
+  ],
+  "actual_runs": [
+    {
+      "run": 51046167888,
+      "postgres_tests": {
+        "passed": 3,
+        "seconds": 51.63
+      },
+      "db_free": {
+        "passed": 2314,
+        "skipped": 1,
+        "deselected": 3
+      },
+      "db_free_skip": "Local demo-toolchain Node parity test; pinned local parity had passed offline",
+      "account_cases": 29,
+      "nested_browser_checks": 4,
+      "nested_http_checks": 4,
+      "routed_browser_groups": 34,
+      "accessibility_states": 27,
+      "hermetic_observer_passed": 41,
+      "hermetic_browser_protocol_passed": 77,
+      "receipt_hashes": {
+        "account-browser-recovery.json": "1365aa1dc2f97cbee7c436f06d00b2269e046851e7408c70da2dfff918fc3092",
+        "authenticated-resume.json": "639311d5ddb9d428e1f0202d57273b50f1d88b2c804cf22076aa4c8b511a3237",
+        "account-http-recovery.json": "a5a8db1aee78b68db2e8ac74235cb88e3de39ba4ba975716a6a98483a36168f9",
+        "postgres-integration.json": "1eb5996e28ef8db6259c80cf1e474b74a56e792bdaea554d69b4bd6cbe07b9ae",
+        "postgres-teardown.json": "88d494dc4a1d435028f0abf2769a486020cf70b9cc75c4f29056705e8a00f296"
+      },
+      "routed_receipt_sha256": "1cd72b228e7f9263f20cb45b37933007522b336c44fe16b289ddcab8eba0d0a1"
+    },
+    {
+      "run": 51046303616,
+      "postgres_tests": {
+        "passed": 3,
+        "seconds": 49.11
+      },
+      "db_free": {
+        "passed": 2314,
+        "skipped": 1,
+        "deselected": 3
+      },
+      "db_free_skip": "Local demo-toolchain Node parity test; pinned local parity had passed offline",
+      "account_cases": 29,
+      "nested_browser_checks": 4,
+      "nested_http_checks": 4,
+      "routed_browser_groups": 34,
+      "accessibility_states": 27,
+      "hermetic_observer_passed": 41,
+      "hermetic_browser_protocol_passed": 77,
+      "receipt_hashes": {
+        "account-browser-recovery.json": "1365aa1dc2f97cbee7c436f06d00b2269e046851e7408c70da2dfff918fc3092",
+        "authenticated-resume.json": "639311d5ddb9d428e1f0202d57273b50f1d88b2c804cf22076aa4c8b511a3237",
+        "account-http-recovery.json": "a5a8db1aee78b68db2e8ac74235cb88e3de39ba4ba975716a6a98483a36168f9",
+        "postgres-integration.json": "a681e0b1bbab92ea59164ceddfb372c58b7156e9353f305eb710ddd80e6f6462",
+        "postgres-teardown.json": "88d494dc4a1d435028f0abf2769a486020cf70b9cc75c4f29056705e8a00f296"
+      },
+      "routed_receipt_sha256": "8787697422154441c15c4ad1b8775ee2995bd8c65efae78f810d9f135a0d91cf"
+    }
+  ],
+  "source_pushes": 1,
+  "manual_reruns": 0,
+  "provider_calls": 0,
+  "new_host_installations": 0,
+  "limits": "Synthetic fixtures only; existing workflow, runner, pins and deadlines unchanged",
+  "historical_failure": "Source2bd83d6 remains a preserved mixed outcome; its intermittent failure cause is not established by these passes",
+  "independent_outcome_review": {
+    "agent": "auth_resume_source_review",
+    "verdict": "Accepted as a bounded combined synthetic browser/backend outcome",
+    "notes": "Earlier intermittent failure remains unexplained; no complete browser qualification, real-account readiness or phase pass."
+  }
+}
