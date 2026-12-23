@@ -114,3 +114,12 @@ PR77 candidate2 source52cfdffb1a86d67dfe3cdca3fb56cd790d044036 is remote verifie
 
 ## 23 December — summary failure held at precise boundary
 RemotePR77 source52cfdff is5/6green: successfulpush51319704185(PG3/67.51s) and failedPR51319715494(PG2pass/1fail43.65s), fixedreasonnode_journey_summary_render. Bothsource candidates are exhausted; no morelivepush/retry without founderchoice. Localbranchcodex/summary-boundary-diagnostics-2026-12-23 prepares reviewed response/payload/DOM/support/row boundaries only;457 alpha and126 protocol tests passed, no assertion/timeout/gate changes. Evidence: evidence/account-source-resume-proof-2026-12-22/{second-runtime-outcome.json,summary-boundary-offline.json,summary-boundary-decision.md}. Preserve all earlier outcomes, .claude/ and private finances. PR76 source31cc8b6 remains the6/6accepted bounded baseline. No merge/phase/model admission.
+
+### 23 December — PR77 diagnostic authorization
+Founder authorized one push of reviewed ef81dad to PR77 and ordinary checks. No retries or further correction push. Coordinator owns evidence and review. Next check both events with gh run list --commit ef81dad152730de15d0ab05c455f9e70d77fc5a5.
+
+## 23 December 2026 — PR77 diagnostic outcome
+
+The authorized push of ef81dad152730de15d0ab05c455f9e70d77fc5a5 completed with four of six checks green. Push 51328954789 stopped at `restart:node_journey_hint` before the browser requested restart. PR 51328967924 stopped at `browser_journey:node_journey_summary_practice_open` after restart while opening practice. Neither reached summary or produced a browser success receipt. Both passed the native gate and scoped database teardown. Each reported 2 PostgreSQL passes and 1 failure. Later browser suites were skipped. No manual rerun.
+
+Independent AI outcome review (source_resume_failure_review) confirmed the held verdict. The two paths share response handling but the cause is unresolved. Next recommended step is offline testing of fixed failure categories across interactions, preserving all assertions, privacy controls and deadlines. Keep further live attempts, merges and phase changes held. Evidence in development/evidence/account-source-resume-proof-2026-12-22/summary-boundary-outcome.json.

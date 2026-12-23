@@ -420,3 +420,5 @@ PR77 candidate2 source52cfdffb1a86d67dfe3cdca3fb56cd790d044036 is remote verifie
 
 ## 23 December — summary failure held at precise boundary
 RemotePR77 source52cfdff is5/6green: successfulpush51319704185(PG3/67.51s) and failedPR51319715494(PG2pass/1fail43.65s), fixedreasonnode_journey_summary_render. Bothsource candidates are exhausted; no morelivepush/retry without founderchoice. Localbranchcodex/summary-boundary-diagnostics-2026-12-23 prepares reviewed response/payload/DOM/support/row boundaries only;457 alpha and126 protocol tests passed, no assertion/timeout/gate changes. Evidence: evidence/account-source-resume-proof-2026-12-22/{second-runtime-outcome.json,summary-boundary-offline.json,summary-boundary-decision.md}. Preserve all earlier outcomes, .claude/ and private finances. PR76 source31cc8b6 remains the6/6accepted bounded baseline. No merge/phase/model admission.
+
+- 23 December 2026 — PR77 ef81dad, 4/6. Both events stopped before summary. Independent review confirmed the hold. Offline checks showed multiple errors share each reported label. See account-source-resume-proof-2026-12-22/summary-boundary-outcome.json. Only records changed after CI.
