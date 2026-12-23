@@ -7,7 +7,8 @@ GENERAL_REASONS = ('assertion_or_protocol', 'io_failure', 'internal_failure', 'p
 NODE_REASONS = ('input', 'executable', 'launch', 'process_info', 'ready_ack', 'checkpoint_ack',
                 'result', 'cleanup', 'timeout', 'cancelled', 'journey_fixture', 'journey_hint',
                 'journey_checkpoint', 'journey_summary', 'journey_owner', 'journey_cleanup',
-                'journey_timeout', 'journey_cancelled')
+                'journey_timeout', 'journey_cancelled',
+                'journey_summary_first_answer', 'journey_summary_practice_open', 'journey_summary_source_hidden', 'journey_summary_source_denial', 'journey_summary_state_unchanged', 'journey_summary_practice_answer', 'journey_summary_render', 'journey_summary_logout', 'journey_summary_relogin')
 REASONS = GENERAL_REASONS + tuple('node_' + reason for reason in NODE_REASONS)
 
 

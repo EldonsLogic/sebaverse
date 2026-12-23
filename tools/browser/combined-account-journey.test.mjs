@@ -296,3 +296,16 @@ test('checkpoint lifetime signal aborts on timeout without an external signal', 
   assert.equal(h.records.clicks.length,clicks,'timed-out checkpoint cannot deliver later actions');
   assert(h.records.contexts.length>0&&h.records.contexts.every(context=>context.closed),'cleanup attempted for all contexts');
 });
+
+for (const [stage, options] of Object.entries({
+  summary_practice_open: {practiceSourceAvailable:true},
+  summary_source_hidden: {independentButtonVisible:true},
+  summary_source_denial: {independentSourceAllowed:true},
+  summary_state_unchanged: {independentStateChanged:true},
+  summary_render: {firstIncorrect:true},
+  summary_relogin: {wrongReloginAssistance:true},
+})) {
+  test(`summary refusal preserves exact fixed substep: ${stage}`, async () => {
+    await assert.rejects(harness(options).run(), {message:'combined_account_case:'+stage});
+  });
+}

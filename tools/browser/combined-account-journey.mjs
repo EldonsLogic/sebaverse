@@ -157,27 +157,35 @@ export async function runAccountJourney(browser, fixtures, checkpoint, { signal,
     await visibleSource(a.page, started.progress_id, started.view.body, originalSource);
     require((await step(() => a.page.locator('#alpha-hint-text p').textContent()))?.trim() === hinted.question.hints[0]);
 
-    stage = 'summary';
+    stage = 'summary_first_answer';
     await step(() => a.page.locator('input[type=radio][value=b]').check());
     await step(() => primary(a.page)); await waitStage(a.page, 'feedback');
+    stage = 'summary_practice_open';
     const practice = await readResponse(a.page, endpoint, () => primary(a.page));
     require(practice.stage === 'question' && practice.source_available === false);
     await waitStage(a.page, 'question');
+    stage = 'summary_source_hidden';
     require(await step(() => a.page.locator('[data-alpha-source]').count()) === 0);
+    stage = 'summary_source_denial';
     const deniedSource = await step(() => a.context.request.get(origin + base + `progress/${started.progress_id}/source`, { timeout: 5000, maxRedirects: 0 }));
     require(deniedSource.status() === 403 && isDeepStrictEqual(await decodeResponse(deniedSource), { error: 'source_denied' }));
+    stage = 'summary_state_unchanged';
     const unchangedState = await step(() => a.context.request.get(origin + base + `progress/${started.progress_id}/state`, { timeout: 5000, maxRedirects: 0 }));
     require(unchangedState.status() === 200 && isDeepStrictEqual(await decodeResponse(unchangedState), practice));
+    stage = 'summary_practice_answer';
     await step(() => a.page.locator('input[type=radio][value=c]').check());
     await step(() => primary(a.page)); await waitStage(a.page, 'feedback');
+    stage = 'summary_render';
     const summary = await readResponse(a.page, endpoint, () => primary(a.page));
     require(summary.stage === 'summary' && summary.summary?.first?.assisted === true && summary.summary?.practice?.assisted === false
       && summary.summary?.first?.correct === true && summary.summary?.practice?.correct === true);
     await waitStage(a.page, 'summary');
     await summaryVisible(a.page, summary.summary);
+    stage = 'summary_logout';
     await step(() => a.page.locator('[data-account-logout]').click());
     await step(() => a.page.locator('[data-account-login]').waitFor());
     require(await step(() => a.page.locator('[data-alpha-stage]').count()) === 0);
+    stage = 'summary_relogin';
     await login(a.page, fixtures.a, false);
     const returned = await open(a.page);
     require(returned.progress_id === started.progress_id && isDeepStrictEqual(returned.view, summary));

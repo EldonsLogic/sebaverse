@@ -54,9 +54,9 @@ test('EOF without fixtures refuses before launch and logs no input',async()=>{
 
 test('public reason vocabulary is exact, frozen and bounded',()=>{
   assert(Object.isFrozen(REASONS));
-  assert.deepEqual(REASONS,['input','executable','launch','process_info','ready_ack','checkpoint_ack','result','cleanup','timeout','cancelled','journey_fixture','journey_hint','journey_checkpoint','journey_summary','journey_owner','journey_cleanup','journey_timeout','journey_cancelled']);
+  assert.deepEqual(REASONS,['input','executable','launch','process_info','ready_ack','checkpoint_ack','result','cleanup','timeout','cancelled','journey_fixture','journey_hint','journey_checkpoint','journey_summary','journey_owner','journey_cleanup','journey_timeout','journey_cancelled','journey_summary_first_answer','journey_summary_practice_open','journey_summary_source_hidden','journey_summary_source_denial','journey_summary_state_unchanged','journey_summary_practice_answer','journey_summary_render','journey_summary_logout','journey_summary_relogin']);
 });
-for(const stage of ['fixture','hint','checkpoint','summary','owner','cleanup','timeout','cancelled']) {
+for(const stage of ['fixture','hint','checkpoint','summary','owner','cleanup','timeout','cancelled','summary_first_answer','summary_practice_open','summary_source_hidden','summary_source_denial','summary_state_unchanged','summary_practice_answer','summary_render','summary_logout','summary_relogin']) {
   test(`allowlisted prepared-journey reason maps exactly: ${stage}`,async()=>{
     const h=fake({journeyError:true,journeyMessage:'combined_account_case:'+stage});
     assert.equal(await h.run(),1);
