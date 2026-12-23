@@ -24,20 +24,23 @@ const views=[
 const checks=['hint-before-checkpoint','same-view-after-checkpoint','summary-after-relogin','owner-denial','authorized-source-and-independent-denial'];
 
 function harness(overrides={}) {
-  const records={contexts:[],clicks:[],fills:[],checkpoints:[],waits:[],gotos:[],gets:[]};
+  const records={contexts:[],clicks:[],fills:[],checkpoints:[],waits:[],gotos:[],gets:[],captures:[]};
   let start=0, action=0;
   const responses=[];
   function response(endpoint,body,status=200,method='POST') {
     const fault=endpoint.endsWith('/action')&&action===overrides.faultAction?overrides.actionFault:null;
+    const capturedAction=endpoint.endsWith('/action')&&[2,4,6].includes(action);
+    const bytes=()=>{
+      if(fault==='body')throw new Error('private injected body detail');
+      if(fault==='size'||overrides.oversize)return Buffer.alloc(16385);
+      if(fault==='utf8')return Buffer.from([0xff]);
+      return Buffer.from(fault==='json'||overrides.malformedSummaryWire&&body?.stage==='summary'?'{invalid':JSON.stringify(body));
+    };
     return {url:()=>origin+'/api/alpha-account/'+endpoint,
       status:()=>fault==='status'?503:status,ok:()=>fault!=='status'&&status===200,
       headers:()=>({'content-type':fault==='type'?'text/html':overrides.contentType??'application/json'}),
-      body:async()=>{
-        if(fault==='body')throw new Error('private injected body detail');
-        if(fault==='size'||overrides.oversize)return Buffer.alloc(16385);
-        if(fault==='utf8')return Buffer.from([0xff]);
-        return Buffer.from(fault==='json'||overrides.malformedSummaryWire&&body?.stage==='summary'?'{invalid':JSON.stringify(body));
-      },
+      body:async()=>{assert(!capturedAction,'action bytes must use page capture, never Playwright response.body()');return bytes();},
+      capturedBytes:bytes,
       json:async()=>body,
       request:()=>({method:()=> method,url:()=>origin+'/api/alpha-account/'+endpoint})};
   }
@@ -58,11 +61,13 @@ function harness(overrides={}) {
       }},
       async newPage(){return page;}};
     const waiters=[];
+    let capture=null;
     let loggedOut=false;
     let actor=null,sourceOpen=false,sourceOpens=0,lastSource=source;
     function emit(endpoint,body,method='POST'){
       const result=response(endpoint,body,overrides.summaryStatus&&body?.stage==='summary'?503:200,method);
       responses.push(result);
+      if(capture&&result.url()===origin+capture.endpoint)capture.response=result;
       for(const waiter of [...waiters])if(waiter.predicate(result)){waiter.resolve(result);waiters.splice(waiters.indexOf(waiter),1);}
     }
     const page={
@@ -70,6 +75,25 @@ function harness(overrides={}) {
       on(name,handler){assert.equal(name,'pageerror');},
       async goto(url){records.gotos.push(url);if(overrides.externalDuringWork)await context.routeHandler({request:()=>({url:()=> 'https://external.invalid/unwanted',method:()=> 'GET'}),async abort(){},async continue(){assert.fail('external continuation');},async fulfill(){assert.fail('response substitution');}});if(overrides.gotoError)throw new Error('private credential-like detail');},
       async reload(){},
+      async evaluateHandle(fn,endpoint){
+        assert.equal(typeof fn,'function');
+        assert.equal(endpoint,`/api/alpha-account/progress/${progress}/action`);
+        assert([1,3,5].includes(action),'capture arms only before hint, practice and summary');
+        const entry={endpoint,response:null,closed:false,disposed:false,takes:0};
+        records.captures.push(entry);capture=entry;
+        return {
+          async evaluate(callback){return callback({
+            async take(){
+              entry.takes++;
+              if(!entry.response)return null;
+              try {const bytes=entry.response.capturedBytes();return bytes.length>16384?'oversize':Array.from(bytes);}
+              catch{return null;}
+            },
+            close(){entry.closed=true;if(capture===entry)capture=null;return true;},
+          });},
+          async dispose(){entry.disposed=true;},
+        };
+      },
       async waitForResponse(predicate){records.waits.push(predicate);if(overrides.actionFault==='missing'&&action+1===overrides.faultAction)throw new Error('private injected missing response detail');if(overrides.timeout)throw new Error('synthetic timeout');if(overrides.hangWait)return new Promise(()=>{});return new Promise(resolve=>waiters.push({predicate,resolve}));},
       locator(selector){return {
         async fill(value){records.fills.push({selector,value});if(selector==='[data-account-username]')actor=value;},
@@ -148,7 +172,10 @@ function harness(overrides={}) {
   async function checkpoint(value){records.checkpoints.push(value);if(overrides.checkpointError)throw new Error('private callback detail');}
   async function run(data=structuredClone(fixtures),options) {
     try{return await runAccountJourney(browser,data,checkpoint,options);}
-    finally{assert(records.contexts.every(context=>context.closed),'all created contexts close');}
+    finally{
+      assert(records.contexts.every(context=>context.closed),'all created contexts close');
+      assert(records.captures.every(entry=>entry.closed&&entry.disposed),'all armed capture handles close and dispose');
+    }
   }
   return {records,browser,checkpoint,run};
 }
@@ -164,6 +191,8 @@ async function rejected(h,data) {
 test('protocol mocks complete five checks and restart target without browser/backend execution',async()=>{
   const h=harness();assert.deepEqual(await h.run(),{checks,provider_calls:'none'});
   assert.deepEqual(h.records.checkpoints,[{kind:'restart',progress_id:progress}]);
+  assert.equal(h.records.captures.length,3,'exactly hint, practice and summary capture action bytes');
+  assert(h.records.captures.every(entry=>entry.closed&&entry.disposed&&entry.takes===1),'capture handles close and dispose after one take');
   assert.equal(h.records.clicks.filter(selector=>selector==='[data-alpha-source]').length,4,'source panel opens and closes before and after restart');
   assert.deepEqual(h.records.gets.filter(request=>request.actor===fixtures.a.username).map(request=>request.url),
     [origin+'/api/alpha-account/progress/'+progress+'/source',origin+'/api/alpha-account/progress/'+progress+'/state']);

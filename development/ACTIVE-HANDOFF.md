@@ -136,3 +136,8 @@ One approved push of ce878df3758e9657c0f6d35a5d8afae11f63c66f finished with four
 Both matched the action POST, HTTP 200 and JSON content type. The test failed at the Playwright response body read before size, decoding or content assertions. Neither reached summary. The underlying cause and learner-visible effect remain unknown. Both native gates and scoped database teardown passed. Neither produced a browser success receipt. Subsequent browser suites were skipped. Independent AI review confirmed the common failure boundary. PR77 stays draft. No retry.
 
 Only local records changed after CI. See operation-outcome.json and the decision in evidence/account-source-resume-proof-2026-12-22/README.md.
+
+## 23 December — action response capture
+Founder approved one test-only capture repair, offline review and one diagnostic push. Baseline local 5a0c144 over PR77 ce878df. Root owns library and records, summary_boundary_tests owns library tests only. Threat is a misleading result for synthetic accounts. Budget one reviewed candidate. Next run Node protocol tests.
+
+- 23 December — Action capture candidate over 5a0c144 accepted by independent AI review. Offline 500 alpha and 203 Node tests passed, plus three routed Chrome responses. One approved PR77 push. Next follow both events with `gh pr checks 77`. No retry or merge.

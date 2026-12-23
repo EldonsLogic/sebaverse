@@ -29,6 +29,70 @@ function fixturesValid(value) {
     && value.a.username !== value.b.username;
 }
 
+// Serialized by Playwright. Keep all state inside the handle for one click.
+export function armActionCapture(endpoint) {
+  const original = window.fetch;
+  const expected = window.location.origin + endpoint;
+  let count = 0, taken = false, closed = false, reader, pending, timer;
+  function cancel() {
+    if (reader) void reader.cancel().catch(() => {});
+  }
+  async function boundedCopy(response) {
+    if (closed || count !== 1 || response.url !== expected || response.redirected) return null;
+    reader = response.clone().body.getReader();
+    const bytes = new Uint8Array(16384);
+    let size = 0;
+    try {
+      while (!closed) {
+        const {done, value} = await reader.read();
+        if (done) return Array.from(bytes.subarray(0, size));
+        if (value.byteLength > bytes.length - size) {
+          cancel();
+          return 'oversize';
+        }
+        bytes.set(value, size);
+        size += value.byteLength;
+      }
+      return null;
+    } finally {
+      reader.releaseLock();
+      reader = undefined;
+    }
+  }
+  function observed(input, init) {
+    const request = input instanceof Request;
+    const url = new URL(request ? input.url : input, window.location.origin);
+    const method = init?.method ?? (request ? input.method : 'GET');
+    const result = original.apply(window, arguments);
+    if (!closed && method === 'POST' && url.href === expected && ++count === 1) {
+      // Register the clone before application code can consume the original.
+      pending = result.then(boundedCopy).catch(() => null);
+    }
+    return result;
+  }
+  window.fetch = observed;
+  return {
+    async take() {
+      if (closed || taken || count !== 1) return null;
+      taken = true;
+      try {
+        const bytes = await Promise.race([pending, new Promise(resolve => {
+          timer = setTimeout(() => { cancel(); resolve(null); }, 5000);
+        })]);
+        return !closed && count === 1 ? bytes : null;
+      } finally { clearTimeout(timer); }
+    },
+    close() {
+      closed = true;
+      cancel();
+      pending = undefined;
+      if (window.fetch !== observed) return false;
+      window.fetch = original;
+      return count === 1;
+    },
+  };
+}
+
 export async function runAccountJourney(browser, fixtures, checkpoint, { signal, timeoutMs = 90000 } = {}) {
   const contexts = [];
   const lifetime = new AbortController();
@@ -80,28 +144,60 @@ export async function runAccountJourney(browser, fixtures, checkpoint, { signal,
     const previous = stage;
     stage = operation + '_missing';
     active();
-    // Attach a rejection handler immediately so a failed click cannot leak a later SDK error.
-    const waiting = page.waitForResponse(response => {
-      try { const url = new URL(response.url()); return url.origin === origin && url.pathname === endpoint && !url.search && response.request().method() === method; }
-      catch { return false; }
-    }).then(response => response, () => null);
-    stage = operation + '_click';
-    await step(click);
-    stage = operation + '_missing';
-    const response = await step(() => waiting);
-    require(response);
-    stage = operation + '_status';
-    require(response.status() === 200);
-    const value = await decodeResponse(response, operation);
-    stage = previous;
-    return value;
+    const capture = endpoint.endsWith('/action')
+      ? await page.evaluateHandle(armActionCapture, endpoint) : null;
+    let complete = false;
+    try {
+      const result = await observe();
+      complete = true;
+      return result;
+    } finally {
+      if (capture) {
+        const restored = await capture.evaluate(handle => handle.close()).catch(() => false);
+        const disposed = await capture.dispose().then(() => true, () => false);
+        if (complete) {
+          stage = operation + '_body';
+          require(restored && disposed);
+          stage = previous;
+        }
+      }
+    }
+
+    async function observe() {
+      active();
+      // Attach a rejection handler immediately so a failed click cannot leak a later SDK error.
+      const waiting = page.waitForResponse(response => {
+        try { const url = new URL(response.url()); return url.origin === origin && url.pathname === endpoint && !url.search && response.request().method() === method; }
+        catch { return false; }
+      }).then(response => response, () => null);
+      stage = operation + '_click';
+      await step(click);
+      stage = operation + '_missing';
+      const response = await step(() => waiting);
+      require(response);
+      stage = operation + '_status';
+      require(response.status() === 200);
+      const value = await decodeResponse(response, operation, capture);
+      stage = previous;
+      return value;
+    }
   }
-  async function decodeResponse(response, operation) {
+  async function decodeResponse(response, operation, capture) {
     // Direct denial/state probes retain their own stage.
     if (operation) stage = operation + '_type';
     require(response.headers()['content-type']?.split(';', 1)[0] === 'application/json');
     if (operation) stage = operation + '_body';
-    const bytes = await step(() => response.body());
+    let bytes;
+    if (capture) {
+      const copy = await step(() => capture.evaluate(handle => handle.take()));
+      require(copy !== null);
+      stage = operation + '_size';
+      require(Array.isArray(copy) && copy.length <= 16384
+        && copy.every(byte => Number.isInteger(byte) && byte >= 0 && byte <= 255));
+      bytes = Buffer.from(copy);
+    } else {
+      bytes = await step(() => response.body());
+    }
     if (operation) stage = operation + '_size';
     require(Buffer.isBuffer(bytes) && bytes.length <= 16384);
     if (operation) stage = operation + '_json';
