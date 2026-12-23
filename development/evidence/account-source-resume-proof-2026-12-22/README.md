@@ -33,3 +33,17 @@ Offline observation on the same library using Node 24.22.3 and a temporary copy 
 The founder authorized offline verification and one diagnostic push to PR77. Open, source, hint, practice and summary interactions now distinguish click, missing response, status, content type, body read, byte bound and decoding failures. Hint setup and practice rendering have separate stages. Only exact fixed names reach the parent.
 
 On the candidate over 4916a72, 500 teaching-alpha tests and 196 Node protocol tests passed locally, including 24 injected action failures across hint, practice and summary. A separate AI reviewer accepted the diagnostic changes. The synthetic tests establish error classification. Assertions, deadlines, app behavior and workflows are unchanged. No manual retry.
+
+## 23 December — PR77 operation diagnostics
+
+One approved push of ce878df3758e9657c0f6d35a5d8afae11f63c66f finished with four of six checks green. The [push run](https://github.com/EldonsLogic/sebaverse/actions/runs/51394218276) stopped at `node_journey_hint_body` before restart (two PostgreSQL tests passed, one failed in 46.24s). The [PR run](https://github.com/EldonsLogic/sebaverse/actions/runs/51394229601) stopped at `node_journey_practice_body` after restart (two passed, one failed in 66.53s).
+
+Both matched the action POST, HTTP 200 and JSON content type. The test failed at the Playwright response body read before size, decoding or content assertions. Neither reached summary. The underlying cause and learner-visible effect remain unknown. Both native gates and scoped database teardown passed. Neither produced a browser success receipt. Subsequent browser suites were skipped. Independent AI review confirmed the common failure boundary. PR77 stays draft. No retry.
+
+See operation-outcome.json for receipt hashes and check IDs.
+
+### Recommended next decision
+
+Authorize one test-only repair and one ordinary push after offline tests and independent review. Preserve the original action payload check by capturing a bounded copy of the matching fetch response in the browser before returning the original response to the app. Limit capture to the expected same-origin action POST, reject ambiguous or absent matches, keep the existing byte limit, deadlines, decoding, UI and persistence checks, and discard the copy after use. No duplicate actions or fallback. The risk is that browser instrumentation changes timing. Verify cleanup and failure paths offline first. Stop after that CI result.
+
+A read-only state request instead would cost one additional request per action and prove persisted state, with weaker evidence for the original response. Holding PR77 costs no further CI and leaves the end-to-end proof open.

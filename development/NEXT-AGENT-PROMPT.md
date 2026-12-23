@@ -114,3 +114,5 @@ RemotePR77 source52cfdff is5/6green: successfulpush51319704185(PG3/67.51s) and f
 The approved push of ef81dad was consumed. Both browser jobs failed before summary, 4/6 overall. Read evidence/account-source-resume-proof-2026-12-22/README.md (last section). Next local command: `work/demo-toolchain/24.22.3/node work/account-browser-integration/summary-faults.mjs` if the scratch harness is present. Recommend fixed operation categories with injected failures offline. No retry, correction push or merge. Closing records only on the local diagnostics branch.
 
 - 23 December — Shared diagnostics over 4916a72 independently reviewed and verified offline (500 teaching-alpha, 196 protocol). Founder authorized one push to PR77. Follow both events using `gh pr checks 77`. Preserve the preceding failures. No rerun or merge.
+
+- 23 December — PR77 ce878df held at 4/6. The single approved push is consumed. Both events failed at the browser response body read before decoding (hint, practice). Independent outcome review confirmed this boundary. Next read the last section of evidence/account-source-resume-proof-2026-12-22/README.md. Founder choice before another repair or run.

@@ -424,3 +424,5 @@ RemotePR77 source52cfdff is5/6green: successfulpush51319704185(PG3/67.51s) and f
 - 23 December 2026 — PR77 ef81dad, 4/6. Both events stopped before summary. Independent review confirmed the hold. Offline checks showed multiple errors share each reported label. See account-source-resume-proof-2026-12-22/summary-boundary-outcome.json. Only records changed after CI.
 
 - 23 December — Shared diagnostics over 4916a72 independently reviewed and verified offline (500 teaching-alpha, 196 protocol). Founder authorized one push to PR77. Follow both events using `gh pr checks 77`. Preserve the preceding failures. No rerun or merge.
+
+- 23 December — PR77 ce878df held at 4/6. The single approved push is consumed. Both events failed at the browser response body read before decoding (hint, practice). Independent outcome review confirmed this boundary. Next read the last section of evidence/account-source-resume-proof-2026-12-22/README.md. Founder choice before another repair or run.

@@ -128,3 +128,11 @@ Independent AI outcome review (source_resume_failure_review) confirmed the held 
 Founder authorized improved error reporting, offline verification and one PR77 diagnostic push after review. Starting at local records 4916a72 over remote ef81dad. Root owns library, launcher, wire mapping, launcher tests and records. summary_boundary_tests owns library tests only. Next run the offline Node and teaching-alpha suites. No rerun.
 
 - 23 December — Shared diagnostics over 4916a72 independently reviewed and verified offline (500 teaching-alpha, 196 protocol). Founder authorized one push to PR77. Follow both events using `gh pr checks 77`. Preserve the preceding failures. No rerun or merge.
+
+## 23 December — PR77 operation diagnostics
+
+One approved push of ce878df3758e9657c0f6d35a5d8afae11f63c66f finished with four of six checks green. The [push run](https://github.com/EldonsLogic/sebaverse/actions/runs/51394218276) stopped at `node_journey_hint_body` before restart (two PostgreSQL tests passed, one failed in 46.24s). The [PR run](https://github.com/EldonsLogic/sebaverse/actions/runs/51394229601) stopped at `node_journey_practice_body` after restart (two passed, one failed in 66.53s).
+
+Both matched the action POST, HTTP 200 and JSON content type. The test failed at the Playwright response body read before size, decoding or content assertions. Neither reached summary. The underlying cause and learner-visible effect remain unknown. Both native gates and scoped database teardown passed. Neither produced a browser success receipt. Subsequent browser suites were skipped. Independent AI review confirmed the common failure boundary. PR77 stays draft. No retry.
+
+Only local records changed after CI. See operation-outcome.json and the decision in evidence/account-source-resume-proof-2026-12-22/README.md.

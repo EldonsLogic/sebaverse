@@ -1,0 +1,66 @@
+{
+  "runs": [
+    {
+      "conclusion": "success",
+      "databaseId": 51394229814,
+      "event": "pull_request",
+      "headSha": "ce878df3758e9657c0f6d35a5d8afae11f63c66f",
+      "status": "completed",
+      "workflowName": "Dependency readiness"
+    },
+    {
+      "conclusion": "success",
+      "databaseId": 51394229573,
+      "event": "pull_request",
+      "headSha": "ce878df3758e9657c0f6d35a5d8afae11f63c66f",
+      "status": "completed",
+      "workflowName": "Foundation checks"
+    },
+    {
+      "conclusion": "failure",
+      "databaseId": 51394229601,
+      "event": "pull_request",
+      "headSha": "ce878df3758e9657c0f6d35a5d8afae11f63c66f",
+      "status": "completed",
+      "workflowName": "Local skeleton phase checks",
+      "reason": "live-browser-restart-recovery/browser_journey:node_journey_practice_body",
+      "postgres": "1 failed, 2 passed in 66.53s",
+      "teardown_sha256": "88d494dc4a1d435028f0abf2769a486020cf70b9cc75c4f29056705e8a00f296",
+      "browser_receipt": false
+    },
+    {
+      "conclusion": "success",
+      "databaseId": 51394218243,
+      "event": "push",
+      "headSha": "ce878df3758e9657c0f6d35a5d8afae11f63c66f",
+      "status": "completed",
+      "workflowName": "Foundation checks"
+    },
+    {
+      "conclusion": "success",
+      "databaseId": 51394218248,
+      "event": "push",
+      "headSha": "ce878df3758e9657c0f6d35a5d8afae11f63c66f",
+      "status": "completed",
+      "workflowName": "Dependency readiness"
+    },
+    {
+      "conclusion": "failure",
+      "databaseId": 51394218276,
+      "event": "push",
+      "headSha": "ce878df3758e9657c0f6d35a5d8afae11f63c66f",
+      "status": "completed",
+      "workflowName": "Local skeleton phase checks",
+      "reason": "live-browser-restart-recovery/restart:node_journey_hint_body",
+      "postgres": "1 failed, 2 passed in 46.24s",
+      "teardown_sha256": "88d494dc4a1d435028f0abf2769a486020cf70b9cc75c4f29056705e8a00f296",
+      "browser_receipt": false
+    }
+  ],
+  "accepted": false,
+  "manual_retries": 0,
+  "offline": {
+    "alpha": 500,
+    "protocol": 196
+  }
+}
