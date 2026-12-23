@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { runAccountJourney } from './combined-account-journey.mjs';
 
 export const executablePath='/home/runner/.cache/ms-playwright/chromium_headless_shell-1234/chrome-headless-shell-linux64/chrome-headless-shell';
-export const REASONS=Object.freeze(['input','executable','launch','process_info','ready_ack','checkpoint_ack','result','cleanup','timeout','cancelled','journey_fixture','journey_hint','journey_checkpoint','journey_summary','journey_owner','journey_cleanup','journey_timeout','journey_cancelled','journey_summary_first_answer','journey_summary_practice_open','journey_summary_source_hidden','journey_summary_source_denial','journey_summary_state_unchanged','journey_summary_practice_answer','journey_summary_render','journey_summary_logout','journey_summary_relogin']);
+export const REASONS=Object.freeze(['input','executable','launch','process_info','ready_ack','checkpoint_ack','result','cleanup','timeout','cancelled','journey_fixture','journey_hint','journey_checkpoint','journey_summary','journey_owner','journey_cleanup','journey_timeout','journey_cancelled','journey_summary_first_answer','journey_summary_practice_open','journey_summary_source_hidden','journey_summary_source_denial','journey_summary_state_unchanged','journey_summary_practice_answer','journey_summary_render','journey_summary_logout','journey_summary_relogin','journey_summary_response','journey_summary_payload','journey_summary_dom_wait','journey_summary_support','journey_summary_dom_first','journey_summary_dom_practice','journey_summary_relogin_support','journey_summary_relogin_dom_first','journey_summary_relogin_dom_practice']);
 const executableHash='e11fc9ce65c96313476f7ee9844b6fb6a9220fb048693cfe9eee00acf4170a9f';
 const checks=['hint-before-checkpoint','same-view-after-checkpoint','summary-after-relogin','owner-denial','authorized-source-and-independent-denial'];
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -102,7 +102,7 @@ export async function main({input=process.stdin,output=process.stdout,signals=pr
     result=await Promise.race([work(),stopped]);
   }catch(error){
     failed=true;
-    const matched=error instanceof Error&&typeof error.message==='string'&&/^combined_account_case:(fixture|hint|checkpoint|summary|owner|cleanup|timeout|cancelled|summary_first_answer|summary_practice_open|summary_source_hidden|summary_source_denial|summary_state_unchanged|summary_practice_answer|summary_render|summary_logout|summary_relogin)$/.exec(error.message);
+    const matched=error instanceof Error&&typeof error.message==='string'&&/^combined_account_case:(fixture|hint|checkpoint|summary|owner|cleanup|timeout|cancelled|summary_first_answer|summary_practice_open|summary_source_hidden|summary_source_denial|summary_state_unchanged|summary_practice_answer|summary_render|summary_logout|summary_relogin|summary_response|summary_payload|summary_dom_wait|summary_support|summary_dom_first|summary_dom_practice|summary_relogin_support|summary_relogin_dom_first|summary_relogin_dom_practice)$/.exec(error.message);
     reason=stopReason||(stage==='checkpoint_ack'?stage:matched&&matched[0]===error.message?'journey_'+matched[1]:stage);
   }
   finally{

@@ -1,0 +1,29 @@
+{
+  "source": "52cfdffb1a86d67dfe3cdca3fb56cd790d044036",
+  "overall": "5/6 checks; checkpoint held",
+  "successful_push_run": 51319704185,
+  "successful_postgres": {
+    "passed": 3,
+    "seconds": 67.51
+  },
+  "failed_pr_run": 51319715494,
+  "failed_postgres": {
+    "passed": 2,
+    "failed": 1,
+    "seconds": 43.65
+  },
+  "fixed_failure": "browser_journey:node_journey_summary_render",
+  "receipt_hashes": {
+    "51319704185": {
+      "account-browser-recovery.json": "dd9a922ae4c4187cd866daa3ce1e44f5f3a2c2a9d63d96f325d90fcd24ae170e",
+      "authenticated-resume.json": "639311d5ddb9d428e1f0202d57273b50f1d88b2c804cf22076aa4c8b511a3237",
+      "postgres-teardown.json": "88d494dc4a1d435028f0abf2769a486020cf70b9cc75c4f29056705e8a00f296"
+    },
+    "51319715494": {
+      "postgres-teardown.json": "88d494dc4a1d435028f0abf2769a486020cf70b9cc75c4f29056705e8a00f296"
+    }
+  },
+  "inference_from_code_position": "Failure follows source403/full-state assertions and practice-answer feedback; not a separate pass receipt for the failed run.",
+  "cause": "Unresolved: response, backend summary fields or DOM summary checks are not separated in this source.",
+  "next": "Reviewed offline-only finer summary boundaries; founder choice required before another CI-triggering push."
+}

@@ -31,7 +31,7 @@ function harness(overrides={}) {
     return {url:()=>origin+'/api/alpha-account/'+endpoint,
       status:()=>status,ok:()=>status===200,
       headers:()=>({'content-type':overrides.contentType??'application/json'}),
-      body:async()=>overrides.oversize?Buffer.alloc(16385):Buffer.from(JSON.stringify(body)),
+      body:async()=>overrides.oversize?Buffer.alloc(16385):Buffer.from(overrides.malformedSummaryWire&&body?.stage==='summary'?'{invalid':JSON.stringify(body)),
       json:async()=>body,
       request:()=>({method:()=> method,url:()=>origin+'/api/alpha-account/'+endpoint})};
   }
@@ -55,7 +55,7 @@ function harness(overrides={}) {
     let loggedOut=false;
     let actor=null,sourceOpen=false,sourceOpens=0,lastSource=source;
     function emit(endpoint,body,method='POST'){
-      const result=response(endpoint,body,200,method);
+      const result=response(endpoint,body,overrides.summaryStatus&&body?.stage==='summary'?503:200,method);
       responses.push(result);
       for(const waiter of [...waiters])if(waiter.predicate(result)){waiter.resolve(result);waiters.splice(waiters.indexOf(waiter),1);}
     }
@@ -68,7 +68,7 @@ function harness(overrides={}) {
       locator(selector){return {
         async fill(value){records.fills.push({selector,value});if(selector==='[data-account-username]')actor=value;},
         async check(){records.clicks.push(selector);},
-        async waitFor(){},
+        async waitFor(){if(overrides.summaryWaitError&&selector==='[data-alpha-stage="summary"]'&&action===6)throw new Error('private summary wait detail');},
         async textContent(){
           if(selector==='#alpha-source-panel h2')return overrides.sourceRenderedTitle?'Wrong rendered title':lastSource.title;
           if(selector==='#alpha-source-panel > p:last-child')return overrides.sourceRenderedText?'Wrong rendered explanation':lastSource.text.replace(/\s*([+−=÷×])\s*/g,'$1');
@@ -88,7 +88,7 @@ function harness(overrides={}) {
           if(name==='aria-expanded'&&selector==='[data-alpha-source]')return String(sourceOpen);
           const row=selector==='[data-alpha-first]'?'first':selector==='[data-alpha-practice]'?'practice':null;
           if(!row)return null;
-          if(name==='data-correct')return overrides.wrongDomCorrect?'false':String(views[6].summary[row].correct);
+          if(name==='data-correct')return overrides.wrongDomCorrect||(row==='practice'&&(overrides.wrongPracticeDomCorrect||(overrides.wrongReloginPracticeDomCorrect&&start>=3)))?'false':String(views[6].summary[row].correct);
           if(name==='data-assisted') {
             if(row==='first'&&(overrides.wrongDomAssistance||(overrides.wrongReloginAssistance&&start>=3)))return 'false';
             return String(views[6].summary[row].assisted);
@@ -118,6 +118,7 @@ function harness(overrides={}) {
             const view=structuredClone(views[start===0?0:start===1?2:6]);
             const id=overrides.invalidProgress?'not-canonical':start===1&&overrides.changedProgress?'33333333-3333-4333-8333-333333333333':progress;
             if(start===1&&overrides.changedView)view.revision++;
+            if(start>=2&&overrides.wrongReloginSupport)view.summary.support.first='invalid-support';
             if(start===0&&overrides.wrongLesson)view.lesson.id='melting-mass';
             if(start===0&&overrides.initialSourceUnavailable)view.source_available=false;
             if(start===1&&overrides.resumedSourceUnavailable)view.source_available=false;
@@ -127,6 +128,7 @@ function harness(overrides={}) {
             if(action===4&&overrides.practiceSourceAvailable)view.source_available=true;
             if(action===2&&overrides.badHint)view.question.hint_used=false;
             if(action===6&&overrides.badSummary)view.summary.practice.assisted=true;
+            if(action===6&&overrides.wrongSummarySupport)view.summary.support.first='invalid-support';
             if(action===6&&overrides.firstIncorrect)view.summary.first.correct=false;
             if(action===6&&overrides.practiceIncorrect)view.summary.practice.correct=false;
             emit(`progress/${progress}/action`,view);
@@ -302,10 +304,26 @@ for (const [stage, options] of Object.entries({
   summary_source_hidden: {independentButtonVisible:true},
   summary_source_denial: {independentSourceAllowed:true},
   summary_state_unchanged: {independentStateChanged:true},
-  summary_render: {firstIncorrect:true},
-  summary_relogin: {wrongReloginAssistance:true},
+  summary_response: {summaryStatus:true},
+  summary_payload: {firstIncorrect:true},
+  summary_dom_wait: {summaryWaitError:true},
+  summary_support: {wrongSummarySupport:true},
+  summary_dom_first: {wrongDomAssistance:true},
+  summary_dom_practice: {wrongPracticeDomCorrect:true},
+  summary_relogin: {wrongReloginSupport:true},
+  summary_relogin_dom_first: {wrongReloginAssistance:true},
+  summary_relogin_dom_practice: {wrongReloginPracticeDomCorrect:true},
 })) {
   test(`summary refusal preserves exact fixed substep: ${stage}`, async () => {
+    await assert.rejects(harness(options).run(), {message:'combined_account_case:'+stage});
+  });
+}
+
+for (const [fault, options, stage] of [
+  ['malformed summary wire', {malformedSummaryWire:true}, 'summary_response'],
+  ['invalid summary assistance', {badSummary:true}, 'summary_payload'],
+]) {
+  test(`summary refusal preserves exact boundary for ${fault}`, async () => {
     await assert.rejects(harness(options).run(), {message:'combined_account_case:'+stage});
   });
 }

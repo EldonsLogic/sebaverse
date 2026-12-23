@@ -1,0 +1,33 @@
+{
+  "branch": "codex/summary-boundary-diagnostics-2026-12-23",
+  "published": false,
+  "source_hashes": {
+    "tools/browser/combined-account-journey.mjs": "4dfb504bf7db4f7d76a31e6ba9f883992d170ecaa698934874b70ff749e986df",
+    "tools/browser/combined-account-journey.test.mjs": "0853dd54c960f4c0d67c64442c1d07840fa26e8d541f27d01c93add0b63ae25e",
+    "tools/browser/run-combined-account-journey.mjs": "7199828b75703b6fb37b472e1c86a5b5bef0879ae4ecdabe6fae742b0ff55b4b",
+    "tools/browser/run-combined-account-journey.test.mjs": "62d4eca5661e7d2066bdbe8039907fbe08db2dc10a6e41f5afacdfeef4d4c73a",
+    "backend/tests/teaching_alpha/browser_diagnostics.py": "b00af8f87a0b21ab843aecd7a97d92b3af60d2cb9992d1e757b424255f9c408b"
+  },
+  "teaching_alpha_tests": {
+    "passed": 457,
+    "seconds": 6.11
+  },
+  "hermetic_browser_protocol_passed": 126,
+  "unchanged": {
+    ".github/workflows/skeleton.yml": true,
+    "tools/run_postgres_smoke.py": true,
+    "backend/teaching_alpha/service.py": true,
+    "backend/teaching_alpha/account_views.py": true,
+    "web/src/teaching_alpha/TeachingPresentation.tsx": true,
+    ".node-version": true
+  },
+  "independent_review": {
+    "agent": "source_resume_failure_review",
+    "verdict": "Accepted for local checkpoint after offline checks",
+    "limits": "Founder decision before a third CI candidate; no causal fix or runtime success claimed."
+  },
+  "coverage_note": "Relogin support remains defensive vocabulary mapping; changed relogin payload support fails the earlier exact-view check.",
+  "live_attempts": 0,
+  "provider_calls": 0,
+  "next": "summary-boundary-decision.md"
+}

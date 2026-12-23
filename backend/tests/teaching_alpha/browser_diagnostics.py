@@ -8,7 +8,8 @@ NODE_REASONS = ('input', 'executable', 'launch', 'process_info', 'ready_ack', 'c
                 'result', 'cleanup', 'timeout', 'cancelled', 'journey_fixture', 'journey_hint',
                 'journey_checkpoint', 'journey_summary', 'journey_owner', 'journey_cleanup',
                 'journey_timeout', 'journey_cancelled',
-                'journey_summary_first_answer', 'journey_summary_practice_open', 'journey_summary_source_hidden', 'journey_summary_source_denial', 'journey_summary_state_unchanged', 'journey_summary_practice_answer', 'journey_summary_render', 'journey_summary_logout', 'journey_summary_relogin')
+                'journey_summary_first_answer', 'journey_summary_practice_open', 'journey_summary_source_hidden', 'journey_summary_source_denial', 'journey_summary_state_unchanged', 'journey_summary_practice_answer', 'journey_summary_render', 'journey_summary_logout', 'journey_summary_relogin',
+                'journey_summary_response', 'journey_summary_payload', 'journey_summary_dom_wait', 'journey_summary_support', 'journey_summary_dom_first', 'journey_summary_dom_practice', 'journey_summary_relogin_support', 'journey_summary_relogin_dom_first', 'journey_summary_relogin_dom_practice')
 REASONS = GENERAL_REASONS + tuple('node_' + reason for reason in NODE_REASONS)
 
 

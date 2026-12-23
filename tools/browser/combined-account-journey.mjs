@@ -102,9 +102,11 @@ export async function runAccountJourney(browser, fixtures, checkpoint, { signal,
     await step(() => page.locator(`[data-alpha-stage="${value.view.stage}"]`).waitFor());
     return value;
   }
-  async function summaryVisible(page, summary) {
+  async function summaryVisible(page, summary, prefix = 'summary') {
+    stage = `${prefix}_support`;
     require(object(summary.support) && summary.support.first === 'hint' && typeof summary.support.practice === 'string');
     for (const row of ['first', 'practice']) {
+      stage = `${prefix}_dom_${row}`;
       const node = page.locator(`[data-alpha-${row}]`);
       require(await step(() => node.getAttribute('data-assisted')) === String(summary[row].assisted));
       require(await step(() => node.getAttribute('data-correct')) === String(summary[row].correct));
@@ -175,10 +177,12 @@ export async function runAccountJourney(browser, fixtures, checkpoint, { signal,
     stage = 'summary_practice_answer';
     await step(() => a.page.locator('input[type=radio][value=c]').check());
     await step(() => primary(a.page)); await waitStage(a.page, 'feedback');
-    stage = 'summary_render';
+    stage = 'summary_response';
     const summary = await readResponse(a.page, endpoint, () => primary(a.page));
+    stage = 'summary_payload';
     require(summary.stage === 'summary' && summary.summary?.first?.assisted === true && summary.summary?.practice?.assisted === false
       && summary.summary?.first?.correct === true && summary.summary?.practice?.correct === true);
+    stage = 'summary_dom_wait';
     await waitStage(a.page, 'summary');
     await summaryVisible(a.page, summary.summary);
     stage = 'summary_logout';
@@ -189,7 +193,7 @@ export async function runAccountJourney(browser, fixtures, checkpoint, { signal,
     await login(a.page, fixtures.a, false);
     const returned = await open(a.page);
     require(returned.progress_id === started.progress_id && isDeepStrictEqual(returned.view, summary));
-    await summaryVisible(a.page, summary.summary);
+    await summaryVisible(a.page, summary.summary, 'summary_relogin');
 
     stage = 'owner';
     const b = await makeContext(); await login(b.page, fixtures.b);

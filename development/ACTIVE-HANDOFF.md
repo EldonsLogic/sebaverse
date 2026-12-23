@@ -106,3 +106,11 @@ Draft PR77 on PR76 contains reviewed sourceb5e9f04f125f08b9d4d05919f1037d4816c2f
 
 ## Latest — source proof candidate2 ready
 PR77 firstsourceb5e9f04 is mixed5/6: push51105155131failed at node_journey_summary; PR51105272189passed all five browser checks. No source-policy/race defect established. Diagnostic-only candidate2 labels nine fixed substeps with no assertion/deadline/gate changes;448 alpha and108 protocol tests passed, independent review accepted ordinary CI. Evidence: evidence/account-source-resume-proof-2026-12-22/{first-runtime-outcome.json,substep-diagnostics.json}. Next: publish candidate2 and inspect both exact-source runs; if it fails, stop at the precise substep and present options before a third correction. Preserve .claude/, private reports and all release/phase/merge holds.
+
+
+## 23 December — second source-proof candidate published
+PR77 candidate2 source52cfdffb1a86d67dfe3cdca3fb56cd790d044036 is remote verified. Runs51319704185/51319715494 and four standard checks are underway. Only fixed diagnostic substeps and tests changed; actual fifth-check acceptance remains pending. Existing22December branch/evidence names are historical identifiers. Generated VALIDATION.md now carries actual23December date; it is a local date-only change for closing records. No manual retries or weakened checks.
+
+
+## 23 December — summary failure held at precise boundary
+RemotePR77 source52cfdff is5/6green: successfulpush51319704185(PG3/67.51s) and failedPR51319715494(PG2pass/1fail43.65s), fixedreasonnode_journey_summary_render. Bothsource candidates are exhausted; no morelivepush/retry without founderchoice. Localbranchcodex/summary-boundary-diagnostics-2026-12-23 prepares reviewed response/payload/DOM/support/row boundaries only;457 alpha and126 protocol tests passed, no assertion/timeout/gate changes. Evidence: evidence/account-source-resume-proof-2026-12-22/{second-runtime-outcome.json,summary-boundary-offline.json,summary-boundary-decision.md}. Preserve all earlier outcomes, .claude/ and private finances. PR76 source31cc8b6 remains the6/6accepted bounded baseline. No merge/phase/model admission.
