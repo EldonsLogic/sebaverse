@@ -28,10 +28,16 @@ function harness(overrides={}) {
   let start=0, action=0;
   const responses=[];
   function response(endpoint,body,status=200,method='POST') {
+    const fault=endpoint.endsWith('/action')&&action===overrides.faultAction?overrides.actionFault:null;
     return {url:()=>origin+'/api/alpha-account/'+endpoint,
-      status:()=>status,ok:()=>status===200,
-      headers:()=>({'content-type':overrides.contentType??'application/json'}),
-      body:async()=>overrides.oversize?Buffer.alloc(16385):Buffer.from(overrides.malformedSummaryWire&&body?.stage==='summary'?'{invalid':JSON.stringify(body)),
+      status:()=>fault==='status'?503:status,ok:()=>fault!=='status'&&status===200,
+      headers:()=>({'content-type':fault==='type'?'text/html':overrides.contentType??'application/json'}),
+      body:async()=>{
+        if(fault==='body')throw new Error('private injected body detail');
+        if(fault==='size'||overrides.oversize)return Buffer.alloc(16385);
+        if(fault==='utf8')return Buffer.from([0xff]);
+        return Buffer.from(fault==='json'||overrides.malformedSummaryWire&&body?.stage==='summary'?'{invalid':JSON.stringify(body));
+      },
       json:async()=>body,
       request:()=>({method:()=> method,url:()=>origin+'/api/alpha-account/'+endpoint})};
   }
@@ -64,11 +70,11 @@ function harness(overrides={}) {
       on(name,handler){assert.equal(name,'pageerror');},
       async goto(url){records.gotos.push(url);if(overrides.externalDuringWork)await context.routeHandler({request:()=>({url:()=> 'https://external.invalid/unwanted',method:()=> 'GET'}),async abort(){},async continue(){assert.fail('external continuation');},async fulfill(){assert.fail('response substitution');}});if(overrides.gotoError)throw new Error('private credential-like detail');},
       async reload(){},
-      async waitForResponse(predicate){records.waits.push(predicate);if(overrides.timeout)throw new Error('synthetic timeout');if(overrides.hangWait)return new Promise(()=>{});return new Promise(resolve=>waiters.push({predicate,resolve}));},
+      async waitForResponse(predicate){records.waits.push(predicate);if(overrides.actionFault==='missing'&&action+1===overrides.faultAction)throw new Error('private injected missing response detail');if(overrides.timeout)throw new Error('synthetic timeout');if(overrides.hangWait)return new Promise(()=>{});return new Promise(resolve=>waiters.push({predicate,resolve}));},
       locator(selector){return {
         async fill(value){records.fills.push({selector,value});if(selector==='[data-account-username]')actor=value;},
         async check(){records.clicks.push(selector);},
-        async waitFor(){if(overrides.summaryWaitError&&selector==='[data-alpha-stage="summary"]'&&action===6)throw new Error('private summary wait detail');},
+        async waitFor(){if(overrides.practiceWaitError&&selector==='[data-alpha-stage="question"]'&&action===4)throw new Error('private practice wait detail');if(overrides.summaryWaitError&&selector==='[data-alpha-stage="summary"]'&&action===6)throw new Error('private summary wait detail');},
         async textContent(){
           if(selector==='#alpha-source-panel h2')return overrides.sourceRenderedTitle?'Wrong rendered title':lastSource.title;
           if(selector==='#alpha-source-panel > p:last-child')return overrides.sourceRenderedText?'Wrong rendered explanation':lastSource.text.replace(/\s*([+−=÷×])\s*/g,'$1');
@@ -124,7 +130,7 @@ function harness(overrides={}) {
             if(start===1&&overrides.resumedSourceUnavailable)view.source_available=false;
             emit('start',{progress_id:id,view});start++;
           } else if(selector.includes('data-alpha-primary')||selector.includes('data-alpha-hint')) {
-            action++;const view=structuredClone(views[action]);
+            action++;if(action===overrides.faultAction&&overrides.actionFault==='click')throw new Error('private injected click detail');const view=structuredClone(views[action]);
             if(action===4&&overrides.practiceSourceAvailable)view.source_available=true;
             if(action===2&&overrides.badHint)view.question.hint_used=false;
             if(action===6&&overrides.badSummary)view.summary.practice.assisted=true;
@@ -304,7 +310,7 @@ for (const [stage, options] of Object.entries({
   summary_source_hidden: {independentButtonVisible:true},
   summary_source_denial: {independentSourceAllowed:true},
   summary_state_unchanged: {independentStateChanged:true},
-  summary_response: {summaryStatus:true},
+  summary_status: {summaryStatus:true},
   summary_payload: {firstIncorrect:true},
   summary_dom_wait: {summaryWaitError:true},
   summary_support: {wrongSummarySupport:true},
@@ -320,10 +326,24 @@ for (const [stage, options] of Object.entries({
 }
 
 for (const [fault, options, stage] of [
-  ['malformed summary wire', {malformedSummaryWire:true}, 'summary_response'],
+  ['malformed summary wire', {malformedSummaryWire:true}, 'summary_json'],
   ['invalid summary assistance', {badSummary:true}, 'summary_payload'],
 ]) {
   test(`summary refusal preserves exact boundary for ${fault}`, async () => {
     await assert.rejects(harness(options).run(), {message:'combined_account_case:'+stage});
   });
 }
+
+for (const [prefix, faultAction] of [['hint',2],['practice',4],['summary',6]]) {
+  for (const actionFault of ['click','missing','status','type','body','size','json','utf8']) {
+    test(`action boundary refuses exactly: ${prefix} ${actionFault}`, {timeout:1500}, async () => {
+      await assert.rejects(harness({faultAction,actionFault}).run(),
+        {message:`combined_account_case:${prefix}_${actionFault==='utf8'?'json':actionFault}`});
+    });
+  }
+}
+
+test('practice question wait refuses at its exact boundary', {timeout:1500}, async () => {
+  await assert.rejects(harness({practiceWaitError:true}).run(),
+    {message:'combined_account_case:practice_dom_wait'});
+});

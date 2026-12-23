@@ -123,3 +123,8 @@ Founder authorized one push of reviewed ef81dad to PR77 and ordinary checks. No 
 The authorized push of ef81dad152730de15d0ab05c455f9e70d77fc5a5 completed with four of six checks green. Push 51328954789 stopped at `restart:node_journey_hint` before the browser requested restart. PR 51328967924 stopped at `browser_journey:node_journey_summary_practice_open` after restart while opening practice. Neither reached summary or produced a browser success receipt. Both passed the native gate and scoped database teardown. Each reported 2 PostgreSQL passes and 1 failure. Later browser suites were skipped. No manual rerun.
 
 Independent AI outcome review (source_resume_failure_review) confirmed the held verdict. The two paths share response handling but the cause is unresolved. Next recommended step is offline testing of fixed failure categories across interactions, preserving all assertions, privacy controls and deadlines. Keep further live attempts, merges and phase changes held. Evidence in development/evidence/account-source-resume-proof-2026-12-22/summary-boundary-outcome.json.
+
+## 23 December — shared operation diagnostics
+Founder authorized improved error reporting, offline verification and one PR77 diagnostic push after review. Starting at local records 4916a72 over remote ef81dad. Root owns library, launcher, wire mapping, launcher tests and records. summary_boundary_tests owns library tests only. Next run the offline Node and teaching-alpha suites. No rerun.
+
+- 23 December — Shared diagnostics over 4916a72 independently reviewed and verified offline (500 teaching-alpha, 196 protocol). Founder authorized one push to PR77. Follow both events using `gh pr checks 77`. Preserve the preceding failures. No rerun or merge.

@@ -52,18 +52,22 @@ test('EOF without fixtures refuses before launch and logs no input',async()=>{
 });
 
 
+const details = ['open', 'source', 'hint', 'practice', 'summary'].flatMap(op =>
+  ['click', 'missing', 'status', 'type', 'body', 'size', 'json'].map(kind => op + '_' + kind)).concat(
+  ['hint_login', 'hint_open', 'hint_source', 'hint_continue', 'hint_dom_wait', 'hint_payload', 'hint_dom', 'practice_dom_wait']);
+
 test('public reason vocabulary is exact, frozen and bounded',()=>{
   assert(Object.isFrozen(REASONS));
-  assert.deepEqual(REASONS,['input','executable','launch','process_info','ready_ack','checkpoint_ack','result','cleanup','timeout','cancelled','journey_fixture','journey_hint','journey_checkpoint','journey_summary','journey_owner','journey_cleanup','journey_timeout','journey_cancelled','journey_summary_first_answer','journey_summary_practice_open','journey_summary_source_hidden','journey_summary_source_denial','journey_summary_state_unchanged','journey_summary_practice_answer','journey_summary_render','journey_summary_logout','journey_summary_relogin','journey_summary_response','journey_summary_payload','journey_summary_dom_wait','journey_summary_support','journey_summary_dom_first','journey_summary_dom_practice','journey_summary_relogin_support','journey_summary_relogin_dom_first','journey_summary_relogin_dom_practice']);
+  assert.deepEqual(REASONS,['input','executable','launch','process_info','ready_ack','checkpoint_ack','result','cleanup','timeout','cancelled','journey_fixture','journey_hint','journey_checkpoint','journey_summary','journey_owner','journey_cleanup','journey_timeout','journey_cancelled','journey_summary_first_answer','journey_summary_practice_open','journey_summary_source_hidden','journey_summary_source_denial','journey_summary_state_unchanged','journey_summary_practice_answer','journey_summary_render','journey_summary_logout','journey_summary_relogin','journey_summary_response','journey_summary_payload','journey_summary_dom_wait','journey_summary_support','journey_summary_dom_first','journey_summary_dom_practice','journey_summary_relogin_support','journey_summary_relogin_dom_first','journey_summary_relogin_dom_practice',...details.map(d=>'journey_'+d)]);
 });
-for(const stage of ['fixture','hint','checkpoint','summary','owner','cleanup','timeout','cancelled','summary_first_answer','summary_practice_open','summary_source_hidden','summary_source_denial','summary_state_unchanged','summary_practice_answer','summary_render','summary_logout','summary_relogin','summary_response','summary_payload','summary_dom_wait','summary_support','summary_dom_first','summary_dom_practice','summary_relogin_support','summary_relogin_dom_first','summary_relogin_dom_practice']) {
+for(const stage of ['fixture','hint','checkpoint','summary','owner','cleanup','timeout','cancelled','summary_first_answer','summary_practice_open','summary_source_hidden','summary_source_denial','summary_state_unchanged','summary_practice_answer','summary_render','summary_logout','summary_relogin','summary_response','summary_payload','summary_dom_wait','summary_support','summary_dom_first','summary_dom_practice','summary_relogin_support','summary_relogin_dom_first','summary_relogin_dom_practice',...details]) {
   test(`allowlisted prepared-journey reason maps exactly: ${stage}`,async()=>{
     const h=fake({journeyError:true,journeyMessage:'combined_account_case:'+stage});
     assert.equal(await h.run(),1);
     assert.deepEqual(h.lines.at(-1),{type:'error',reason:'journey_'+stage,cleanup_failed:false});
   });
 }
-for(const message of ['combined_account_case:private-marker','combined_account_case:hint private-marker',
+for(const message of ['combined_account_case:practice_body private-marker','combined_account_case:hint_type\n','combined_account_case:private-marker','combined_account_case:hint private-marker',
   'private-marker combined_account_case:hint','combined_account_case:hint\nprivate-marker','combined_account_case:hint\n']) {
   test('untrusted exception text cannot enter diagnostic reason',async()=>{
     const h=fake({journeyError:true,journeyMessage:message});assert.equal(await h.run(),1);

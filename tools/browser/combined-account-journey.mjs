@@ -76,26 +76,39 @@ export async function runAccountJourney(browser, fixtures, checkpoint, { signal,
     await step(() => page.locator('[data-account-login]').click());
     await step(() => page.locator('[data-account-auth="signed_in"]').waitFor());
   }
-  async function readResponse(page, endpoint, click, method = 'POST') {
+  async function readResponse(operation, page, endpoint, click, method = 'POST') {
+    const previous = stage;
+    stage = operation + '_missing';
     active();
     // Attach a rejection handler immediately so a failed click cannot leak a later SDK error.
     const waiting = page.waitForResponse(response => {
       try { const url = new URL(response.url()); return url.origin === origin && url.pathname === endpoint && !url.search && response.request().method() === method; }
       catch { return false; }
     }).then(response => response, () => null);
+    stage = operation + '_click';
     await step(click);
+    stage = operation + '_missing';
     const response = await step(() => waiting);
-    require(response && response.status() === 200);
-    return decodeResponse(response);
+    require(response);
+    stage = operation + '_status';
+    require(response.status() === 200);
+    const value = await decodeResponse(response, operation);
+    stage = previous;
+    return value;
   }
-  async function decodeResponse(response) {
+  async function decodeResponse(response, operation) {
+    // Direct denial/state probes retain their own stage.
+    if (operation) stage = operation + '_type';
     require(response.headers()['content-type']?.split(';', 1)[0] === 'application/json');
+    if (operation) stage = operation + '_body';
     const bytes = await step(() => response.body());
+    if (operation) stage = operation + '_size';
     require(Buffer.isBuffer(bytes) && bytes.length <= 16384);
+    if (operation) stage = operation + '_json';
     return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
   }
   async function open(page) {
-    const value = await readResponse(page, base + 'start', () => page.locator(`[data-account-open="${fixtures.a.resource_id}"]`).click());
+    const value = await readResponse('open', page, base + 'start', () => page.locator(`[data-account-open="${fixtures.a.resource_id}"]`).click());
     require(object(value) && Object.keys(value).sort().join('|') === 'progress_id|view'
       && typeof value.progress_id === 'string' && uuid.test(value.progress_id)
       && object(value.view) && ['explanation', 'question', 'feedback', 'summary'].includes(value.view.stage));
@@ -115,7 +128,7 @@ export async function runAccountJourney(browser, fixtures, checkpoint, { signal,
   }
   const normalizeText = text => text.replace(/\s*([+−=÷×])\s*/g, '$1').replace(/\s+/g, ' ').trim();
   async function visibleSource(page, progress, expectedText, expectedSource = null) {
-    const value = await readResponse(page, base + `progress/${progress}/source`,
+    const value = await readResponse('source', page, base + `progress/${progress}/source`,
       () => page.locator('[data-alpha-source]').click(), 'GET');
     require(object(value) && Object.keys(value).sort().join('|') === 'provenance|text|title|version'
       && value.version === 1 && value.provenance === 'original-authored'
@@ -137,16 +150,24 @@ export async function runAccountJourney(browser, fixtures, checkpoint, { signal,
   async function work() {
     stage = 'hint';
     const a = await makeContext();
+    stage = 'hint_login';
     await login(a.page, fixtures.a);
+    stage = 'hint_open';
     const started = await open(a.page);
     require(started.view.stage === 'explanation' && started.view.lesson?.id === 'fractions-same-denominator');
     require(started.view.source_available === true && typeof started.view.body === 'string' && started.view.body.length > 0);
+    stage = 'hint_source';
     const originalSource = await visibleSource(a.page, started.progress_id, started.view.body);
-    await step(() => primary(a.page)); await waitStage(a.page, 'question');
+    stage = 'hint_continue';
+    await step(() => primary(a.page));
+    stage = 'hint_dom_wait';
+    await waitStage(a.page, 'question');
     const endpoint = base + `progress/${started.progress_id}/action`;
-    const hinted = await readResponse(a.page, endpoint, () => a.page.locator('[data-alpha-hint]').click());
+    const hinted = await readResponse('hint', a.page, endpoint, () => a.page.locator('[data-alpha-hint]').click());
+    stage = 'hint_payload';
     require(hinted.stage === 'question' && hinted.question?.phase === 'guided' && hinted.question?.hint_used === true
       && Array.isArray(hinted.question.hints) && hinted.question.hints.length === 1 && typeof hinted.question.hints[0] === 'string');
+    stage = 'hint_dom';
     require((await step(() => a.page.locator('#alpha-hint-text p').textContent()))?.trim() === hinted.question.hints[0]);
 
     stage = 'checkpoint';
@@ -163,8 +184,9 @@ export async function runAccountJourney(browser, fixtures, checkpoint, { signal,
     await step(() => a.page.locator('input[type=radio][value=b]').check());
     await step(() => primary(a.page)); await waitStage(a.page, 'feedback');
     stage = 'summary_practice_open';
-    const practice = await readResponse(a.page, endpoint, () => primary(a.page));
+    const practice = await readResponse('practice', a.page, endpoint, () => primary(a.page));
     require(practice.stage === 'question' && practice.source_available === false);
+    stage = 'practice_dom_wait';
     await waitStage(a.page, 'question');
     stage = 'summary_source_hidden';
     require(await step(() => a.page.locator('[data-alpha-source]').count()) === 0);
@@ -178,7 +200,7 @@ export async function runAccountJourney(browser, fixtures, checkpoint, { signal,
     await step(() => a.page.locator('input[type=radio][value=c]').check());
     await step(() => primary(a.page)); await waitStage(a.page, 'feedback');
     stage = 'summary_response';
-    const summary = await readResponse(a.page, endpoint, () => primary(a.page));
+    const summary = await readResponse('summary', a.page, endpoint, () => primary(a.page));
     stage = 'summary_payload';
     require(summary.stage === 'summary' && summary.summary?.first?.assisted === true && summary.summary?.practice?.assisted === false
       && summary.summary?.first?.correct === true && summary.summary?.practice?.correct === true);
