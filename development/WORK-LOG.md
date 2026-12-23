@@ -428,3 +428,5 @@ RemotePR77 source52cfdff is5/6green: successfulpush51319704185(PG3/67.51s) and f
 - 23 December — PR77 ce878df held at 4/6. The single approved push is consumed. Both events failed at the browser response body read before decoding (hint, practice). Independent outcome review confirmed this boundary. Next read the last section of evidence/account-source-resume-proof-2026-12-22/README.md. Founder choice before another repair or run.
 
 - 23 December — Action capture candidate over 5a0c144 accepted by independent AI review. Offline 500 alpha and 203 Node tests passed, plus three routed Chrome responses. One approved PR77 push. Next follow both events with `gh pr checks 77`. No retry or merge.
+
+- 23 December — PR77 4f9ce49 passed 6/6 and independent review of synthetic fractions recovery. Both runs have matching receipts in evidence/account-source-resume-proof-2026-12-22/capture-outcome.json. One push consumed. Only closing records differ locally. Next check `gh pr view 77` and review the stacked branch integration path before any merge. No merge or phase approval.

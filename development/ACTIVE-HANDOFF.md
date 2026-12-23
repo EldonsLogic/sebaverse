@@ -141,3 +141,13 @@ Only local records changed after CI. See operation-outcome.json and the decision
 Founder approved one test-only capture repair, offline review and one diagnostic push. Baseline local 5a0c144 over PR77 ce878df. Root owns library and records, summary_boundary_tests owns library tests only. Threat is a misleading result for synthetic accounts. Budget one reviewed candidate. Next run Node protocol tests.
 
 - 23 December — Action capture candidate over 5a0c144 accepted by independent AI review. Offline 500 alpha and 203 Node tests passed, plus three routed Chrome responses. One approved PR77 push. Next follow both events with `gh pr checks 77`. No retry or merge.
+
+## 23 December — PR77 saved fractions journey verified
+
+Commit `4f9ce499754daf6de75c220a210d4172cd825d48` passed all six checks with one push and no manual retry. The [push](https://github.com/EldonsLogic/sebaverse/actions/runs/51396482126) and [PR](https://github.com/EldonsLogic/sebaverse/actions/runs/51396496092) each passed three PostgreSQL tests (73.50s and 72.45s respectively). Each database-free suite reported 2375 passed, one skipped and three deselected.
+
+The four receipt files match byte for byte between runs. They cover 29 synthetic account cases, including four HTTP checks and five browser checks. The fractions lesson preserved its hint, view and deadline across restart and summary across sign-in. The authorized source matched before and after restart. Independent practice denied access without changing state. The second account was denied access. Scoped teardown passed. No provider calls.
+
+Independent AI outcome review accepted this bounded recovery proof. The underlying cause of prior browser body-read errors remains unknown. The repair changes test observation only. PR77 remains draft with its existing base. All earlier failures and qualification holds remain recorded.
+
+Root owns closing records only, saved locally after the approved push. See development/evidence/account-source-resume-proof-2026-12-22/capture-outcome.json.

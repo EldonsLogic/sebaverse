@@ -53,3 +53,13 @@ A read-only state request instead would cost one additional request per action a
 The founder authorized one repair candidate and one ordinary push. A failed browser body read obstructs synthetic restart verification. For hint, practice and summary, the browser test observes the exact action POST and reads a bounded clone of the original response. The app receives the original promise. Duplicate or missing matches fail. Existing status, type, 16 KiB, decoding, view, source, restart and owner checks remain. The handle is closed and disposed after each action. No POST replay or substitute state read. Fetch instrumentation may affect timing.
 
 Root owned the library and native stream tests. A separate worker adapted journey mocks. Independent AI review accepted the change. Offline on Node 24.22.3, 203 tests passed across action-capture and both combined-account-journey suites. The 500 teaching-alpha tests passed. Local Chrome with all page traffic intercepted verified identical response bytes, one request per action and fetch restoration three times using synthetic fixtures. The scratch check used the existing tools/browser Playwright installation after a repository-root import found none. Actual PostgreSQL verification depends on CI.
+
+## 23 December — PR77 saved fractions journey verified
+
+Commit `4f9ce499754daf6de75c220a210d4172cd825d48` passed all six checks with one push and no manual retry. The [push](https://github.com/EldonsLogic/sebaverse/actions/runs/51396482126) and [PR](https://github.com/EldonsLogic/sebaverse/actions/runs/51396496092) each passed three PostgreSQL tests (73.50s and 72.45s respectively). Each database-free suite reported 2375 passed, one skipped and three deselected.
+
+The four receipt files match byte for byte between runs. They cover 29 synthetic account cases, including four HTTP checks and five browser checks. The fractions lesson preserved its hint, view and deadline across restart and summary across sign-in. The authorized source matched before and after restart. Independent practice denied access without changing state. The second account was denied access. Scoped teardown passed. No provider calls.
+
+Independent AI outcome review accepted this bounded recovery proof. The underlying cause of prior browser body-read errors remains unknown. The repair changes test observation only. PR77 remains draft with its existing base. All earlier failures and qualification holds remain recorded.
+
+See capture-outcome.json for matching receipt hashes and check IDs.
