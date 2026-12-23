@@ -445,7 +445,7 @@ def main():
                 assert proc.returncode == 0, 'browser-helper-failed'
                 BROWSER_RESULT = json.loads(stdout)
                 assert BROWSER_RESULT == {'checks': ['hint-before-checkpoint', 'same-view-after-checkpoint',
-                    'summary-after-relogin', 'owner-denial'], 'provider_calls': 'none',
+                    'summary-after-relogin', 'owner-denial', 'authorized-source-and-independent-denial'], 'provider_calls': 'none',
                     'restart_deadline_preserved': True, 'owned_cleanup': True}
             finally:
                 if proc is not None:

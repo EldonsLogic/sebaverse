@@ -18,7 +18,7 @@ from browser_diagnostics import Diagnostic, NODE_REASONS, line
 NODE = Path('/opt/hostedtoolcache/node/24.22.3/x64/bin/node')
 BROWSER = Path('/home/runner/.cache/ms-playwright/chromium_headless_shell-1234/chrome-headless-shell-linux64/chrome-headless-shell')
 BROWSER_HASH = 'e11fc9ce65c96313476f7ee9844b6fb6a9220fb048693cfe9eee00acf4170a9f'
-CHECKS = ['hint-before-checkpoint', 'same-view-after-checkpoint', 'summary-after-relogin', 'owner-denial']
+CHECKS = ['hint-before-checkpoint', 'same-view-after-checkpoint', 'summary-after-relogin', 'owner-denial', 'authorized-source-and-independent-denial']
 
 
 def client_environment(home):

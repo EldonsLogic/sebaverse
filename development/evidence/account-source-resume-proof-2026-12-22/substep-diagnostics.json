@@ -1,0 +1,30 @@
+{
+  "candidate": 2,
+  "source_hashes": {
+    "tools/browser/combined-account-journey.mjs": "417570b99c8bbd4ba242116618641d1f3bb5967fdfb08ac33d11aaf8a753956a",
+    "tools/browser/combined-account-journey.test.mjs": "827eff4b88c22369d4cb248661437d2aff2ca37e3dbe436771b82617044dee15",
+    "tools/browser/run-combined-account-journey.mjs": "0e033bc6b024934e529dbfbe229ce1ad909cad3909935a90a05424c2935a285a",
+    "tools/browser/run-combined-account-journey.test.mjs": "c4643cea405a0a4db532f44be8637cbebe424b41eee97d10e19c6ae31311835e",
+    "backend/tests/teaching_alpha/browser_diagnostics.py": "6df769abc7ee9b9783cc6c359712b1155872917808ad4caac9d31a09091c7c63"
+  },
+  "teaching_alpha_tests": {
+    "passed": 448,
+    "seconds": 7.2
+  },
+  "hermetic_browser_protocol_passed": 108,
+  "unchanged": {
+    ".github/workflows/skeleton.yml": true,
+    "tools/run_postgres_smoke.py": true,
+    "backend/teaching_alpha/service.py": true,
+    "backend/teaching_alpha/account_views.py": true,
+    "web/src/teaching_alpha/TeachingPresentation.tsx": true,
+    ".node-version": true
+  },
+  "independent_review": {
+    "agent": "source_resume_failure_review",
+    "verdict": "Accepted diagnostic-only candidate2 for ordinary CI after offline checks",
+    "limits": "If candidate2 fails, stop and record its fixed substep/options before another correction."
+  },
+  "provider_calls": 0,
+  "live_result": "pending"
+}

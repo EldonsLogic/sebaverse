@@ -1,0 +1,20 @@
+{
+  "source": "b5e9f04f125f08b9d4d05919f1037d4816c2f455",
+  "overall": "5/6 checks passed; checkpoint not accepted",
+  "failed_run": 51105155131,
+  "failed_postgres": {
+    "passed": 2,
+    "failed": 1,
+    "seconds": 50.94
+  },
+  "failure_code": "live-browser-restart-recovery/browser_journey:node_journey_summary",
+  "successful_parallel_run": 51105272189,
+  "successful_receipt_hashes": {
+    "account-browser-recovery.json": "dd9a922ae4c4187cd866daa3ce1e44f5f3a2c2a9d63d96f325d90fcd24ae170e",
+    "authenticated-resume.json": "639311d5ddb9d428e1f0202d57273b50f1d88b2c804cf22076aa4c8b511a3237",
+    "account-http-recovery.json": "a5a8db1aee78b68db2e8ac74235cb88e3de39ba4ba975716a6a98483a36168f9",
+    "postgres-teardown.json": "88d494dc4a1d435028f0abf2769a486020cf70b9cc75c4f29056705e8a00f296"
+  },
+  "source_policy_defect": "not established",
+  "next": "Diagnostic-only candidate2 separates nine fixed summary substeps; no assertion/deadline/gate changes."
+}

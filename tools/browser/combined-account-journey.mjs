@@ -16,7 +16,7 @@ function allowedRequest(request) {
     || new RegExp('^' + base + 'progress/' + uuid.source.slice(1, -1) + '/(action|ask)$').test(endpoint);
   return false;
 }
-const checks = ['hint-before-checkpoint', 'same-view-after-checkpoint', 'summary-after-relogin', 'owner-denial'];
+const checks = ['hint-before-checkpoint', 'same-view-after-checkpoint', 'summary-after-relogin', 'owner-denial', 'authorized-source-and-independent-denial'];
 const require = value => { if (!value) throw new Error('assertion'); };
 const object = value => value && typeof value === 'object' && !Array.isArray(value);
 function fixturesValid(value) {
@@ -27,6 +27,70 @@ function fixturesValid(value) {
       && typeof actor.password === 'string' && actor.password.length >= 8 && actor.password.length <= 128
       && (key !== 'a' || (typeof actor.resource_id === 'string' && uuid.test(actor.resource_id))))
     && value.a.username !== value.b.username;
+}
+
+// Serialized by Playwright. Keep all state inside the handle for one click.
+export function armActionCapture(endpoint) {
+  const original = window.fetch;
+  const expected = window.location.origin + endpoint;
+  let count = 0, taken = false, closed = false, reader, pending, timer;
+  function cancel() {
+    if (reader) void reader.cancel().catch(() => {});
+  }
+  async function boundedCopy(response) {
+    if (closed || count !== 1 || response.url !== expected || response.redirected) return null;
+    reader = response.clone().body.getReader();
+    const bytes = new Uint8Array(16384);
+    let size = 0;
+    try {
+      while (!closed) {
+        const {done, value} = await reader.read();
+        if (done) return Array.from(bytes.subarray(0, size));
+        if (value.byteLength > bytes.length - size) {
+          cancel();
+          return 'oversize';
+        }
+        bytes.set(value, size);
+        size += value.byteLength;
+      }
+      return null;
+    } finally {
+      reader.releaseLock();
+      reader = undefined;
+    }
+  }
+  function observed(input, init) {
+    const request = input instanceof Request;
+    const url = new URL(request ? input.url : input, window.location.origin);
+    const method = init?.method ?? (request ? input.method : 'GET');
+    const result = original.apply(window, arguments);
+    if (!closed && method === 'POST' && url.href === expected && ++count === 1) {
+      // Register the clone before application code can consume the original.
+      pending = result.then(boundedCopy).catch(() => null);
+    }
+    return result;
+  }
+  window.fetch = observed;
+  return {
+    async take() {
+      if (closed || taken || count !== 1) return null;
+      taken = true;
+      try {
+        const bytes = await Promise.race([pending, new Promise(resolve => {
+          timer = setTimeout(() => { cancel(); resolve(null); }, 5000);
+        })]);
+        return !closed && count === 1 ? bytes : null;
+      } finally { clearTimeout(timer); }
+    },
+    close() {
+      closed = true;
+      cancel();
+      pending = undefined;
+      if (window.fetch !== observed) return false;
+      window.fetch = original;
+      return count === 1;
+    },
+  };
 }
 
 export async function runAccountJourney(browser, fixtures, checkpoint, { signal, timeoutMs = 90000 } = {}) {
@@ -76,54 +140,130 @@ export async function runAccountJourney(browser, fixtures, checkpoint, { signal,
     await step(() => page.locator('[data-account-login]').click());
     await step(() => page.locator('[data-account-auth="signed_in"]').waitFor());
   }
-  async function readResponse(page, endpoint, click) {
+  async function readResponse(operation, page, endpoint, click, method = 'POST') {
+    const previous = stage;
+    stage = operation + '_missing';
     active();
-    // Attach a rejection handler immediately so a failed click cannot leak a later SDK error.
-    const waiting = page.waitForResponse(response => {
-      try { const url = new URL(response.url()); return url.origin === origin && url.pathname === endpoint && !url.search && response.request().method() === 'POST'; }
-      catch { return false; }
-    }).then(response => response, () => null);
-    await step(click);
-    const response = await step(() => waiting);
-    require(response && response.status() === 200);
-    return decodeResponse(response);
+    const capture = endpoint.endsWith('/action')
+      ? await page.evaluateHandle(armActionCapture, endpoint) : null;
+    let complete = false;
+    try {
+      const result = await observe();
+      complete = true;
+      return result;
+    } finally {
+      if (capture) {
+        const restored = await capture.evaluate(handle => handle.close()).catch(() => false);
+        const disposed = await capture.dispose().then(() => true, () => false);
+        if (complete) {
+          stage = operation + '_body';
+          require(restored && disposed);
+          stage = previous;
+        }
+      }
+    }
+
+    async function observe() {
+      active();
+      // Attach a rejection handler immediately so a failed click cannot leak a later SDK error.
+      const waiting = page.waitForResponse(response => {
+        try { const url = new URL(response.url()); return url.origin === origin && url.pathname === endpoint && !url.search && response.request().method() === method; }
+        catch { return false; }
+      }).then(response => response, () => null);
+      stage = operation + '_click';
+      await step(click);
+      stage = operation + '_missing';
+      const response = await step(() => waiting);
+      require(response);
+      stage = operation + '_status';
+      require(response.status() === 200);
+      const value = await decodeResponse(response, operation, capture);
+      stage = previous;
+      return value;
+    }
   }
-  async function decodeResponse(response) {
+  async function decodeResponse(response, operation, capture) {
+    // Direct denial/state probes retain their own stage.
+    if (operation) stage = operation + '_type';
     require(response.headers()['content-type']?.split(';', 1)[0] === 'application/json');
-    const bytes = await step(() => response.body());
+    if (operation) stage = operation + '_body';
+    let bytes;
+    if (capture) {
+      const copy = await step(() => capture.evaluate(handle => handle.take()));
+      require(copy !== null);
+      stage = operation + '_size';
+      require(Array.isArray(copy) && copy.length <= 16384
+        && copy.every(byte => Number.isInteger(byte) && byte >= 0 && byte <= 255));
+      bytes = Buffer.from(copy);
+    } else {
+      bytes = await step(() => response.body());
+    }
+    if (operation) stage = operation + '_size';
     require(Buffer.isBuffer(bytes) && bytes.length <= 16384);
+    if (operation) stage = operation + '_json';
     return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
   }
   async function open(page) {
-    const value = await readResponse(page, base + 'start', () => page.locator(`[data-account-open="${fixtures.a.resource_id}"]`).click());
+    const value = await readResponse('open', page, base + 'start', () => page.locator(`[data-account-open="${fixtures.a.resource_id}"]`).click());
     require(object(value) && Object.keys(value).sort().join('|') === 'progress_id|view'
       && typeof value.progress_id === 'string' && uuid.test(value.progress_id)
       && object(value.view) && ['explanation', 'question', 'feedback', 'summary'].includes(value.view.stage));
     await step(() => page.locator(`[data-alpha-stage="${value.view.stage}"]`).waitFor());
     return value;
   }
-  async function summaryVisible(page, summary) {
+  async function summaryVisible(page, summary, prefix = 'summary') {
+    stage = `${prefix}_support`;
     require(object(summary.support) && summary.support.first === 'hint' && typeof summary.support.practice === 'string');
     for (const row of ['first', 'practice']) {
+      stage = `${prefix}_dom_${row}`;
       const node = page.locator(`[data-alpha-${row}]`);
       require(await step(() => node.getAttribute('data-assisted')) === String(summary[row].assisted));
       require(await step(() => node.getAttribute('data-correct')) === String(summary[row].correct));
       require(await step(() => node.getAttribute('data-support')) === summary.support[row]);
     }
   }
+  const normalizeText = text => text.replace(/\s*([+−=÷×])\s*/g, '$1').replace(/\s+/g, ' ').trim();
+  async function visibleSource(page, progress, expectedText, expectedSource = null) {
+    const value = await readResponse('source', page, base + `progress/${progress}/source`,
+      () => page.locator('[data-alpha-source]').click(), 'GET');
+    require(object(value) && Object.keys(value).sort().join('|') === 'provenance|text|title|version'
+      && value.version === 1 && value.provenance === 'original-authored'
+      && typeof value.title === 'string' && value.title.length > 0 && value.title.length <= 256
+      && typeof value.text === 'string' && value.text === expectedText
+      && (expectedSource === null || isDeepStrictEqual(value, expectedSource)));
+    await step(() => page.locator('[data-alpha-source][aria-expanded="true"]').waitFor());
+    require(await step(() => page.locator('#alpha-source-panel h2').textContent()) === value.title);
+    const visible = await step(() => page.locator('#alpha-source-panel > p:last-child').textContent());
+    require(typeof visible === 'string' && normalizeText(visible) === normalizeText(value.text));
+    require((await step(() => page.locator('#alpha-source-panel .alpha-source__meta bdi').textContent()))?.trim()
+      === new Intl.NumberFormat('ar-EG', { useGrouping: false }).format(value.version));
+    await step(() => page.locator('[data-alpha-source]').click());
+    await step(() => page.locator('[data-alpha-source][aria-expanded="false"]').waitFor());
+    return value;
+  }
   const primary = page => page.locator('[data-alpha-primary]').click();
   const waitStage = (page, value) => step(() => page.locator(`[data-alpha-stage="${value}"]`).waitFor());
   async function work() {
     stage = 'hint';
     const a = await makeContext();
+    stage = 'hint_login';
     await login(a.page, fixtures.a);
+    stage = 'hint_open';
     const started = await open(a.page);
     require(started.view.stage === 'explanation' && started.view.lesson?.id === 'fractions-same-denominator');
-    await step(() => primary(a.page)); await waitStage(a.page, 'question');
+    require(started.view.source_available === true && typeof started.view.body === 'string' && started.view.body.length > 0);
+    stage = 'hint_source';
+    const originalSource = await visibleSource(a.page, started.progress_id, started.view.body);
+    stage = 'hint_continue';
+    await step(() => primary(a.page));
+    stage = 'hint_dom_wait';
+    await waitStage(a.page, 'question');
     const endpoint = base + `progress/${started.progress_id}/action`;
-    const hinted = await readResponse(a.page, endpoint, () => a.page.locator('[data-alpha-hint]').click());
+    const hinted = await readResponse('hint', a.page, endpoint, () => a.page.locator('[data-alpha-hint]').click());
+    stage = 'hint_payload';
     require(hinted.stage === 'question' && hinted.question?.phase === 'guided' && hinted.question?.hint_used === true
       && Array.isArray(hinted.question.hints) && hinted.question.hints.length === 1 && typeof hinted.question.hints[0] === 'string');
+    stage = 'hint_dom';
     require((await step(() => a.page.locator('#alpha-hint-text p').textContent()))?.trim() === hinted.question.hints[0]);
 
     stage = 'checkpoint';
@@ -132,26 +272,46 @@ export async function runAccountJourney(browser, fixtures, checkpoint, { signal,
     await step(() => a.page.reload());
     const resumed = await open(a.page);
     require(resumed.progress_id === started.progress_id && isDeepStrictEqual(resumed.view, hinted));
+    require(resumed.view.source_available === true);
+    await visibleSource(a.page, started.progress_id, started.view.body, originalSource);
     require((await step(() => a.page.locator('#alpha-hint-text p').textContent()))?.trim() === hinted.question.hints[0]);
 
-    stage = 'summary';
+    stage = 'summary_first_answer';
     await step(() => a.page.locator('input[type=radio][value=b]').check());
     await step(() => primary(a.page)); await waitStage(a.page, 'feedback');
-    await step(() => primary(a.page)); await waitStage(a.page, 'question');
+    stage = 'summary_practice_open';
+    const practice = await readResponse('practice', a.page, endpoint, () => primary(a.page));
+    require(practice.stage === 'question' && practice.source_available === false);
+    stage = 'practice_dom_wait';
+    await waitStage(a.page, 'question');
+    stage = 'summary_source_hidden';
+    require(await step(() => a.page.locator('[data-alpha-source]').count()) === 0);
+    stage = 'summary_source_denial';
+    const deniedSource = await step(() => a.context.request.get(origin + base + `progress/${started.progress_id}/source`, { timeout: 5000, maxRedirects: 0 }));
+    require(deniedSource.status() === 403 && isDeepStrictEqual(await decodeResponse(deniedSource), { error: 'source_denied' }));
+    stage = 'summary_state_unchanged';
+    const unchangedState = await step(() => a.context.request.get(origin + base + `progress/${started.progress_id}/state`, { timeout: 5000, maxRedirects: 0 }));
+    require(unchangedState.status() === 200 && isDeepStrictEqual(await decodeResponse(unchangedState), practice));
+    stage = 'summary_practice_answer';
     await step(() => a.page.locator('input[type=radio][value=c]').check());
     await step(() => primary(a.page)); await waitStage(a.page, 'feedback');
-    const summary = await readResponse(a.page, endpoint, () => primary(a.page));
+    stage = 'summary_response';
+    const summary = await readResponse('summary', a.page, endpoint, () => primary(a.page));
+    stage = 'summary_payload';
     require(summary.stage === 'summary' && summary.summary?.first?.assisted === true && summary.summary?.practice?.assisted === false
       && summary.summary?.first?.correct === true && summary.summary?.practice?.correct === true);
+    stage = 'summary_dom_wait';
     await waitStage(a.page, 'summary');
     await summaryVisible(a.page, summary.summary);
+    stage = 'summary_logout';
     await step(() => a.page.locator('[data-account-logout]').click());
     await step(() => a.page.locator('[data-account-login]').waitFor());
     require(await step(() => a.page.locator('[data-alpha-stage]').count()) === 0);
+    stage = 'summary_relogin';
     await login(a.page, fixtures.a, false);
     const returned = await open(a.page);
     require(returned.progress_id === started.progress_id && isDeepStrictEqual(returned.view, summary));
-    await summaryVisible(a.page, summary.summary);
+    await summaryVisible(a.page, summary.summary, 'summary_relogin');
 
     stage = 'owner';
     const b = await makeContext(); await login(b.page, fixtures.b);

@@ -7,7 +7,15 @@ GENERAL_REASONS = ('assertion_or_protocol', 'io_failure', 'internal_failure', 'p
 NODE_REASONS = ('input', 'executable', 'launch', 'process_info', 'ready_ack', 'checkpoint_ack',
                 'result', 'cleanup', 'timeout', 'cancelled', 'journey_fixture', 'journey_hint',
                 'journey_checkpoint', 'journey_summary', 'journey_owner', 'journey_cleanup',
-                'journey_timeout', 'journey_cancelled')
+                'journey_timeout', 'journey_cancelled',
+                'journey_summary_first_answer', 'journey_summary_practice_open', 'journey_summary_source_hidden', 'journey_summary_source_denial', 'journey_summary_state_unchanged', 'journey_summary_practice_answer', 'journey_summary_render', 'journey_summary_logout', 'journey_summary_relogin',
+                'journey_summary_response', 'journey_summary_payload', 'journey_summary_dom_wait', 'journey_summary_support', 'journey_summary_dom_first', 'journey_summary_dom_practice', 'journey_summary_relogin_support', 'journey_summary_relogin_dom_first', 'journey_summary_relogin_dom_practice')
+NODE_REASONS += tuple(
+    f'journey_{operation}_{kind}'
+    for operation in ('open', 'source', 'hint', 'practice', 'summary')
+    for kind in ('click', 'missing', 'status', 'type', 'body', 'size', 'json')
+)
+NODE_REASONS += ('journey_hint_login', 'journey_hint_open', 'journey_hint_source', 'journey_hint_continue', 'journey_hint_dom_wait', 'journey_hint_payload', 'journey_hint_dom', 'journey_practice_dom_wait')
 REASONS = GENERAL_REASONS + tuple('node_' + reason for reason in NODE_REASONS)
 
 

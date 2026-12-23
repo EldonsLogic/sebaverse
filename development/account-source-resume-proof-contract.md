@@ -1,0 +1,9 @@
+# Existing source panel across account resume
+
+Founder-authorized continued recommended MVP verification; scoped DEV-013/DEV-014 requirements R023/R025/R041/R067/R075. Threat: separate endpoint and routed tests could miss an unreadable or incorrectly retained authorized source in the real saved-lesson UI. Budget one bounded verification unit and two correction rounds, with unchanged execution limits. This adds tests of existing functionality rather than a product feature.
+
+Baseline: PR76 source31cc8b6 passed all six checks, both actual browser/HTTP/PostgreSQL journeys and independent bounded outcome review. Closing records99edd4c are local-only. Earlier2bd83d6 mixed failure remains preserved and unexplained. No phase transition follows.
+
+Extend the same real browser journey: A opens the source before the first hint and after server restart; response text matches the original explanation, version1 and original-authored provenance, and visible panel matches the response. Independent practice shows no source control; direct source access returns exact403 source_denied and leaves the full state/revision unchanged. Preserve B’s exact404 state/source denial. Add a required fifth receipt check with synchronized validators. Original four-check evidence remains historical.
+
+Root owns the journey library, receipt validators/coordinator/probe and records. Disjoint worker owns combined-account-journey.test.mjs and run-combined-account-journey.test.mjs. Independent reviewer accepted the plan and will review source/outcome. No copied source text enters evidence. Existing fixtures, lesson/content, UI, backend business policy, workflow, security gates, held runner, pins, deadlines and dependencies stay fixed. No model calls, real accounts, host installation, deployment, merge or phase claim. Actual success requires the final source’s ordinary unchanged CI.
