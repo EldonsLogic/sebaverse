@@ -1,0 +1,63 @@
+{
+  "runs": [
+    {
+      "conclusion": "success",
+      "databaseId": 51328968274,
+      "event": "pull_request",
+      "headSha": "ef81dad152730de15d0ab05c455f9e70d77fc5a5",
+      "status": "completed",
+      "workflowName": "Foundation checks"
+    },
+    {
+      "conclusion": "success",
+      "databaseId": 51328968113,
+      "event": "pull_request",
+      "headSha": "ef81dad152730de15d0ab05c455f9e70d77fc5a5",
+      "status": "completed",
+      "workflowName": "Dependency readiness"
+    },
+    {
+      "conclusion": "failure",
+      "databaseId": 51328967924,
+      "event": "pull_request",
+      "headSha": "ef81dad152730de15d0ab05c455f9e70d77fc5a5",
+      "status": "completed",
+      "workflowName": "Local skeleton phase checks",
+      "reason": "live-browser-restart-recovery/browser_journey:node_journey_summary_practice_open",
+      "postgres": "1 failed, 2 passed in 68.40s",
+      "teardown_sha256": "88d494dc4a1d435028f0abf2769a486020cf70b9cc75c4f29056705e8a00f296",
+      "browser_receipt": false
+    },
+    {
+      "conclusion": "success",
+      "databaseId": 51328954816,
+      "event": "push",
+      "headSha": "ef81dad152730de15d0ab05c455f9e70d77fc5a5",
+      "status": "completed",
+      "workflowName": "Dependency readiness"
+    },
+    {
+      "conclusion": "success",
+      "databaseId": 51328954786,
+      "event": "push",
+      "headSha": "ef81dad152730de15d0ab05c455f9e70d77fc5a5",
+      "status": "completed",
+      "workflowName": "Foundation checks"
+    },
+    {
+      "conclusion": "failure",
+      "databaseId": 51328954789,
+      "event": "push",
+      "headSha": "ef81dad152730de15d0ab05c455f9e70d77fc5a5",
+      "status": "completed",
+      "workflowName": "Local skeleton phase checks",
+      "reason": "live-browser-restart-recovery/restart:node_journey_hint",
+      "postgres": "1 failed, 2 passed in 62.28s",
+      "teardown_sha256": "88d494dc4a1d435028f0abf2769a486020cf70b9cc75c4f29056705e8a00f296",
+      "browser_receipt": false
+    }
+  ],
+  "accepted": false,
+  "summary_reached": false,
+  "manual_retries": 0
+}

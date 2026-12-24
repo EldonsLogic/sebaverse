@@ -129,3 +129,101 @@ Founder authorized (chat, 8 December 2026) implementing the bounded grounded-que
 - `OfflineGroundedResponder` default (`scripted_offline`, **no model ran**); test-only `MockGroundedResponder`; explicit scripted/no-external-AI learner notice.
 - Stage-gated (`explain` and item-0 `guided` only), `MAX_ASKS=6`, live `_checked_scope`, `resolve_citation` re-verification, beyond-keyword-overlap intent checks, and honest `AttemptEvidence` (`tutor_question`, `hint_and_tutor`).
 - Up to 2 engineering days and 2 correction cycles, with independent content and code review. PR into `main` only (do not merge); keep PRs #40/#44 and all F3/F4 qualification holds unchanged.
+
+## 10 December 2026 — offline provider adapters
+Founder said “do the needful” after the explicit request to build Claude/Gemini adapters and tests with simulated responses, no keys, live calls disabled and no spending. Approves pure codecs and simulated accounting only on a feature branch. Live transport, runtime/UI activation, credentials, API evaluation, paid budget, provider content export and phase transitions remain separately gated. No merge authorization.
+
+## 10 December 2026 — simulated HTTP exchange continuation
+Founder said “continue” and “Continued” after the offline implementation report. This bounded continuation implements/tests transport behavior through injected fake connections only. No default network connection, credentials, actual API call, budget, model run, runtime/UI activation, merge or phase transition is authorized. Real HTTP/credential/session integration and live evaluation are not inferred.
+
+## 10 December 2026 — founder API evaluation ceiling
+Founder answered: “you have Gemini free api you can use it upon its spending limit, and there is $100 of claude api you can use up to 30% of them”. This sets Gemini billed-spend ceiling to zero (free-tier quota only, no paid fallback) and Anthropic aggregate evaluation ceiling to USD 30 from the stated USD 100 credit. It is a maximum, not a target or a new allowance each process/session. Actual provider balances/free-tier eligibility are not verified. Credential setup and exact content-export/data terms remain prerequisites; no secret was collected in chat. No actual API call made at this checkpoint.
+
+## 10 December 2026 — token tracking and quality-first optimization
+Founder requested solid token consumption tracking, token optimization and the lowest-capability/cost model that achieves the required highest-quality result. Implement bounded offline token normalization/versioned price arithmetic and prompt budget admission tests now. No benchmark result, real tariff, provider activation or model eligibility is invented. This preserves the earlier Gemini zero-billed and Claude USD 30 aggregate evaluation ceilings, all content/privacy gates and deterministic learning authority.
+
+## 10 December 2026 — durable synthetic usage continuation
+Founder instructed “continue working!” after the token accounting and remaining per-user integration report. Continue bounded durable synthetic usage/accounting on the feature stack, including migration/tests and existing ordinary security-gated PostgreSQL CI verification. No local native runtime or database setup, keys, actual API calls, real-person data, tariff activation, merges or phase transition. This does not authorize setting production plan allowances or new paid spend beyond the earlier explicit evaluation ceiling.
+
+## 11 December 2026 — authenticated transport preparation continuation
+Founder requested “can you continue working”. Continue bounded provider client implementation/tests on the feature stack, with all actual network requests and credential collection disabled. Prepare environment-key/TLS handling with injected fake connections. This is not live API activation or a phase transition; preserve USD 30 aggregate Claude maximum and Gemini zero-billed policy. Existing qualification and merge holds remain.
+
+## 11 December 2026 — bounded operator connection-check preparation
+Continue toward a useful API test under the earlier explicit USD30 Anthropic evaluation maximum. Prepare an operator-only, dry-run-default tool whose explicit --live mode sends one new generic “Reply exactly OK.” prompt (no curriculum/child/private data), max8 output tokens, USD0.01 conservative hold, persistent budget, no retries or provider fallback. Agent execution remains offline/fake-response tests only; no real key collection or API call occurred. Gemini is not activated. This is connectivity/accounting preparation, not tutoring evaluation, product/phase qualification or merge authority.
+
+## 11 December — one final schema verification with private receipt
+Founder explicitly selected “Authorize one final attempt with a private receipt” after the bounded-attempt decision. Same generic prompt/max8tokens, preserve existing holds and reserve anotherUSD0.01 within existingUSD30total. One operator invocation only, no automaticretry. Private boundedreceipt/offline replay; no keyinchat/Git, no newproduction/provider/phase authority. Implementation itself makes no realAPI request.
+
+## 11 December — bounded operator recovery continuation
+Founder explicitly said “feel free to test man we wanna get this working”. Continue diagnostics within the existingUSD30maximum; prepare one additional operator-invoked request with private capture, no automaticretry, reset, newglobalbudget or agentsecretcollection. All existing holds stayreserved. Bound new recovery path to oneUSD0.01 reservation with exactlythree priorunknownUSD0.01holds. This is scoped recovery continuation, not unlimited attempts, productionauthority or a gatepass.
+
+## 11 December — grounded evaluation preparation continuation
+Founder said “proceed” after the source-grounded evaluation next-step report. This bounded continuation authors synthetic development cases and an offline prompt/checker harness, without new API calls, external content grants, learner activation, merge or phase progression. The separate inactive live plan preserves the existing spending ceiling and requires its applicable execution decision.
+
+## 11 December — isolated eight-case live evaluation authorized
+Founder explicitly selected “Authorize the bounded eight-case evaluation” in response to the reviewed plan `evals/providers/grounded_v1/live-evaluation-plan.md`. This authorizes implementing and running only the reviewed original synthetic excerpts outside the normal DEV-017 phase sequence, maximum eight generation calls and USD 0.25 within the existing USD 30 aggregate ceiling. Preserve previous holds, stop on new billing uncertainty, no automatic retries or fallback. No learner UI activation, user-uploaded content, F5 pass, deployment or additional provider is included. Keep source rights unchanged; bind a separate grant to the reviewed snapshot. No count-token API is authorized by this decision.
+
+## 12 December — exact Django patch and scoped binding review continuation
+Founder clarified that the evaluation results remain valid and instructed “just do the needful you have my authorization and keep working” after the exact patch/scoped-binding decision. Adopt the prepared Django 5.2.20 patch only after independent review supports its affected synthetic-runtime bindings; regenerate current dependency/notice/audit evidence and run required checks. Preserve dates, expiries, findings, thresholds, old holds and real-data restrictions. No merge, deployment, new exception or reserved proof activation is included. V2 preparation may continue after required checks; no unbounded API retries are authorized.
+
+## 12 December — bounded v2 repair continuation
+Founder clarified that the original eight-call result was valid, and authorized doing the necessary work after the bounded v2 repair and security-patch questions. Prepare the proposed v2 cohort on the same eight synthetic cases, Haiku4.5 fixed, provider JSON Schema, maximum384 output tokens, eight calls and USD0.25 within existing USD30, preserving every old hold. New isolated scope/grant; no reuse of v1 allowance, automatic retry, learner activation, additional model or phase pass. Operator hidden-key invocation remains separate from implementation/testing. Grant expiry14December00:00UTC is within the reviewed price window; socket operation cap30s remains, with cooperative45s case/360s batch bounds.
+
+## 12 December — bounded content repair authorized
+Founder instructed “do the needful” after the concrete next content-repair question/plan. This selects optionA in development/evidence/grounded-content-next-decision-2026-12-12/README.md: one independently reviewed new original eight-case diagnostic pack and policy, fixed Haiku4.5/tariff, maximum384 output and USD0.25 inside existingUSD30. Preserve all earlier results/holds; no retry, learner activation, model/provider swap, merge or phase pass. Freeze source/case/rubric and a new grant before operator dispatch; semantic blockers are assessed offline after the cohort.
+
+## 15 December — fresh synthetic review and fixed-case candidate authorized
+Founder selected “Authorize the bounded fresh review” for the105-row current-evidence assessment and independently justified dispositions (no automatic date extensions, exceptions or relaxed checks). Founder also selected “Authorize the bounded model comparison”: unchanged frozen v3 cases/policy/rubric, one Haiku5.5 cohort, maximum8calls/USD0.25 inside existingUSD30, old holds/results preserved. Prepare/review explicit native thinking/usage/tariff settings, tests and a separate grant; no live command before all applicable checks pass. Both scopes follow development/evidence/grounded-next-decisions-2026-12-15/README.md. No merge or production authority.
+
+## 16 December — advisor substitution for this checkpoint
+Founder selected “Use the available reviewer this time” after being told Claude CLI was signed out for the newly required Opus checkpoint. This permits the available independent read-only advisor for the current fixed-case comparison, not an API-key collection or additional generation budget. Existing comparison/hold/phase limits remain.
+
+## 16 December — exact maintained Kerberos repair continuation
+After the prepared exact krb5-libs 1.22.4-r0 replacement assessment and checkpoint, founder instructed “continue”. Proceed with the bounded same-parent/same-method replacement and unchanged full checks on the existing feature branch. Preserve the preceding six package pins, all vulnerability thresholds and scoped review conditions. No isolated model-comparison exception, merge, new dependency, different tool route or security waiver is inferred. The original AUTH-033 identifies the base method; this continuation is the authority for the one added repair APK.
+
+## 17 December — unused comparison renewal authorized
+Founder instructed “then proceed with it” after the recommendation to renew the unused comparison until 18 December 00:00 UTC (02:00 Cairo). Same exact eight cases/requests/model/settings, eight calls, USD 0.25 inside existing USD 30, all old holds and no automatic retries. Preserve the expired original grant; activate a new scope identity for this replacement unused window, not an additional cohort. Source: development/evidence/haiku55-unused-grant-renewal-2026-12-17.md. No merge, learner activation or phase pass.
+
+## 17 December — isolated provider comparison authorized
+Founder instructed “can you continue working please” in response to the explicit recommended isolated-comparison choice. Proceed with the existing renewed eight-case Haiku 5.5 comparison despite the unrelated BusyBox download failure. This is an exception only to the former full-CI prerequisite: provider tests/review, frozen grant, eight calls/USD 0.25 within USD 30, 18 December 00:00 UTC expiry and no retry remain. Database CI stays failed; no image repair, merge, learner activation or qualification is authorized. Operator hidden-key entry remains required.
+
+## 17 December — fresh policy diagnostic authorized
+Founder instructed “do the needful” after the concrete fresh eight-call/USD 0.25 within USD 30 recommendation, conditional on current pricing checks and preserving the database hold. New scope only; no reuse of V4, retries, merge or learner activation. Provider-only isolated execution follows development/evidence/policy-diagnostic-activation-2026-12-17/README.md. Grant expires 18 December 00:00 UTC; current tariff cutoff unchanged.
+
+## 17 December — bounded stronger-model comparison selected
+Founder instructed “CONTINUE” after recommendation to compare a stronger model on exact frozen V5 cases/policy instead of another prompt-tuning cycle. Prepare Sonnet5.5 using current vendor-supported settings and retain eight-call/USD0.25 maximum within USD30, no retries; consumed scopes and database/learner/phase holds remain. Necessary model-specific thinking mode and tariff are independently reviewed before hidden-key operator dispatch. Source: development/evidence/sonnet55-comparison-2026-12-17/README.md. No learner activation, merge or image repair authority.
+
+## 17 December — bounded local hint-routing prototype authorized
+Founder replied “Continue” to the concrete request to implement the local synthetic prototype in evidence/tutoring-next-product-step-2026-12-17/README.md. Route active exercise help through existing server-owned hint ladders; keep explanation path separate, existing source/permission checks, hint caps and assistance evidence. This is application-scope exception for local authored fixtures only, not model/phase/learner qualification. No API spending or provider app activation, real learners, accounts, persistence, uploads, deployment or merge. Preserve original authored lesson text; its AI-only review/educator-review limitations remain.
+
+## 17 December — context-aware local prototype continuation
+Founder requested continued tutoring-prototype work toward a functional MVP. Continue bounded local synthetic help flow: server-derived availability/remaining hints, reviewed question suggestions during explanation, clear exhausted states and accessible UI. Contract context-aware-help-contract.md. No spending, provider activation, real learners, persistence, upload, deployment, merge or phase pass. Disjoint agents own service, frontend, tests; root records/review/integration. Next: final service/API/browser checks and independent review before checkpoint.
+
+## 19 December — durable journey preparation and advisor substitution
+Founder selected movement toward the complete sign-in/lesson/return journey. Record a bounded internal checkpoint-codec preparation only; no persistence/account app activation or gate closure. Opus login could not renew; founder explicitly selected available independent reviewer. Read-only plan accepted codec first, with ORM/transactional runtime deferred. Contract: evidence/durable-journey-2026-12-19/README.md. Data-only exact BusyBox r35 group assessment remains a separate proposed choice; no packages fetched or pins changed.
+
+## 19 December — exact BusyBox r35 data assessment authorized
+
+Founder explicitly authorized the exact data-only assessment of busybox, busybox-binsh and ssl_client 1.37.0-r35. Follow evidence/durable-journey-2026-12-19/busybox-assessment-proposal.md: one assessment/one engineering day, existing pinned key and approved verification tools; no replacement candidate or automatic retry. Inspect signatures, metadata, payload and source/notice obligations without executing package content. No pins, builds, CI runs, installs, database execution or runtime clearance are authorized. Stop incomplete if an exact asset/signature/source requirement fails. Continue saved-progress work only within existing preparatory bounds until runtime qualification is separately approved.
+
+## Exact source-evidence recovery authorized
+Founder explicitly authorized one bounded recovery using the cached r35 packages without downloading them again. Retrieve only the exact signed build-commit recipe and referenced source/config/patch/notice materials as data; no package/build/runtime/pin changes. Preserve prior STOP as history; record every recovery outcome. Existing one-day assessment and no-substitution/no-execution limits remain.
+
+## Exact BusyBox repair and standard checks authorized
+Founder explicitly approved replacing only the three assessed BusyBox r32 packages with exact r35 specs, preserving the parent and other four pins, source/license bundle delivery and independently reviewed unchanged standard CI on synthetic data. Standard push/PR/closing records can trigger multiple runs. Stop on a new refusal; no manual retry, alternate candidate, waiver, merge or production use.
+
+## 20 December — exact Kerberos replacement data assessment
+Founder answered Proceed to the recommended data-only assessment of krb5-libs1.22.5-r0. One exact supplier package and its signed-commit recipe/source/notice evidence; verify existing key/signature, signed payload hash, identity, dependencies and contents. No install, build, package execution, pin change, scanner rerun or subsequent repair approval inferred. Budget one bounded assessment; stop on a failed exact input without retry/substitution. The prior BusyBox outcome checkpoint remains local to avoid automatic candidate CI after refusal.
+
+## 20 December — exact single-package repair authorized
+Founder answered Proceed to replacing only krb5-libs with the assessed1.22.5-r0 and running unchanged standard CI, with every other pin fixed and stop on any new refusal/no manual retry. Preserve reviewed notices and source evidence. Normal push/PR checks can create multiple runs; this authorizes no merge, real data, deployment or persistence activation.
+
+## 20 December — saved progress and restart recovery authorized
+Founder explicitly instructed proceeding with saved progress/restart recovery, retaining hints, summaries and replay history. Implement the complete synthetic local alpha snapshot, explicit PostgreSQL store and existing gated CI restart/rollback/concurrency tests per saved-progress-contract.md. No new dependencies, host install, paid calls, real learners, account activation, deployment or phase closure. Existing native/security gates remain unchanged; independent review and actual runtime proof required.
+
+## Continued recommended MVP work — 20 December
+Founder explicitly authorizes continued tasks until ChatGPT usage limits and recommended checkpoint decisions while unavailable. Publish the exact three prepared handovers (done78d2c9c,6/6CIgreen), then implement the independently reviewed synthetic authenticated-resume backend checkpoint in authenticated-resume-contract.md. Pre-provisioned fake learners only; all existing real-data/account activation, paid calls, deployment and per-PR merge restrictions remain. Opus CLI is signed out; the previously permitted available independent reviewer accepted the corrected plan.
+
+
+## 22 December — reviewed browser diagnostics publication authorized
+Founder answered “Proceed hermano” to the concrete recommendation to publish reviewed diagnostic source31cc8b692f04b21ab54c0281cc02fd2b28f7a219 and follow its ordinary push/PR checks. One source push; preserve both prior outcomes, fixed failure reasons, all deadlines/gates/pins and synthetic fixtures. No manual rerun or additional correction push before reviewing the result. No provider call, real account, deployment, merge or phase approval. Decision: evidence/account-browser-integration-2026-12-22/next-decision.md.

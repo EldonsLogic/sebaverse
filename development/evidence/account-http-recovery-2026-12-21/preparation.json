@@ -1,0 +1,27 @@
+{
+  "status": "source accepted; actual HTTP/PostgreSQL runtime pending CI",
+  "base_sha": "91462e42c511d6b5605e7e2dda1d601a13547093",
+  "backend_tests": {
+    "passed": 2204,
+    "skipped": 17
+  },
+  "focused_offline_tests": 6,
+  "parent_policy_runner_changed": false,
+  "source_sha256": {
+    ".github/workflows/skeleton.yml": "b57e9fc6ae9f36da8bf2cd451f318bfe8f0abc5309102599d72a005f7eae6800",
+    "backend/tests/teaching_alpha/http_account_journey.py": "0433f1091050d03c6b01dec729c534b95807ac00ee8712593363bd262c764da7",
+    "backend/tests/teaching_alpha/test_http_account_journey.py": "e6b9d360674af1bde28331bc8cfc27ad5f86f585a7187f3602c7258948a3b291",
+    "backend/tests/teaching_alpha/postgres_account_probe.py": "22d46f431342098ee81b95abedd910b0f8243676a3eae4632b7b41d185699281",
+    "backend/tests/test_postgres_integration.py": "983ff8d8e2a3187a6c2491d388f66a6985e131de7a823cc7392d1a3a5a439418",
+    "tools/run_account_alpha.py": "ef54789508cd9af800a8b368c38d74e4e0c2298c431a3e9582e967c4e6ef636c",
+    "tools/run_postgres_smoke.py": "1c76368f90bd0581de9bb073d260a239f1a1840294ce97272f63b8fa789ef23d"
+  },
+  "prepared_case_count": 28,
+  "http_checks": [
+    "network-cookie-csrf",
+    "restart-hint-deadline",
+    "summary-logout-relogin",
+    "owner-denial-cleanup"
+  ],
+  "tools_tests": 211
+}

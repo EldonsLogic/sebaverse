@@ -65,3 +65,17 @@ alpha-serve:
 
 test-alpha:
 	SEBAVERSE_ENV=local DJANGO_DEBUG=1 backend/.venv/bin/python -m pytest backend/tests/teaching_alpha -q
+
+.PHONY: account-alpha-build account-alpha-serve
+account-alpha-build:
+	cd web && "$(ALPHA_NODE)" node_modules/vite/bin/vite.js build --config vite.account-alpha.config.mjs --mode account-alpha
+
+account-alpha-serve:
+	SEBAVERSE_ENV=local SEBAVERSE_ENABLE_ACCOUNT_ALPHA=1 backend/.venv/bin/python tools/run_account_alpha.py
+
+.PHONY: test-account-alpha-ui
+test-account-alpha-ui: account-alpha-build
+	"$(ALPHA_NODE)" --test tools/browser/runtime-receipt.test.mjs
+	"$(ALPHA_NODE)" --test tools/browser/action-capture.test.mjs tools/browser/combined-account-journey.test.mjs tools/browser/run-combined-account-journey.test.mjs
+	"$(ALPHA_NODE)" tools/browser/account-api-tests.mjs
+	"$(ALPHA_NODE)" tools/browser/account-alpha-smoke.mjs

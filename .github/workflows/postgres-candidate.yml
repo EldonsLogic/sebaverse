@@ -51,6 +51,7 @@ jobs:
           docker info --format '{{json .DriverStatus}}' > work/f2-security/docker-storage.json
       - name: Build OCI artifact without RUN or starting the database
         run: |
+          python3 tools/proofs/busybox_source_bundle.py
           python3 tools/security/build_postgres_candidate.py
           python3 tools/security/inspect_postgres_files.py
       - name: Download checksum-verified scanners
@@ -92,6 +93,8 @@ jobs:
           path: |
             work/f2-security/*.json
             work/f2-security/*.tar
+            work/f2-security/busybox-corresponding-build-inputs.zip
+            development/evidence/krb5-repair-assessment-2026-12-16/notices/
             work/f2-security/postgres-entrypoint-source.txt
             work/f2-security/candidate-archives/*/copyright
             work/f2-security/native-root/

@@ -26,6 +26,7 @@ INSTALLED_APPS = [
     "modules.usage",
     "modules.operations",
     "modules.ingestion",
+    "teaching_alpha",
 ]
 MIDDLEWARE = [
     "modules.core.middleware.RequestPolicyMiddleware",
@@ -79,3 +80,6 @@ LOGGING = {
         for name in ("django.request", "django.server", "django.security")
     },
 }
+
+# Opt-in synthetic demo storage; the normal application does not expose alpha routes.
+ALPHA_PROGRESS_STORE = "memory"

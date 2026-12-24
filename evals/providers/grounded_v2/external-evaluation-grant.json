@@ -1,0 +1,30 @@
+{
+  "authority": "Founder authorized continuing the prepared bounded repair on 12 December 2026; no learner activation or phase pass.",
+  "content_scope": "Same original synthetic v1 excerpts only; no uploaded or learner content.",
+  "expires_utc": "2026-12-14T00:00:00Z",
+  "grant_id": "grounded-v2-anthropic-20261212",
+  "input_overhead_margin_tokens": 2048,
+  "manifest_sha256": "6dfaa4ed7ab99996c2232ef7f7339caf162207f4aee7fe1ccda3cbdf8cdc5f08",
+  "max_calls": 8,
+  "max_cost_micro_usd": 250000,
+  "max_output_tokens": 384,
+  "max_request_bytes": 8192,
+  "model": "claude-haiku-4-5",
+  "per_request_hold_micro_usd": 20000,
+  "price_version": "haiku4.5-20261211",
+  "provider": "anthropic",
+  "snapshot_sha256": "bb0302aec0e44371210e100b765f698998d46a59cb598ce56c60e2ceda2a272f",
+  "version": 2,
+  "case_timeout_seconds": 45,
+  "batch_timeout_seconds": 360,
+  "request_sha256": {
+    "fractions-ar-explain": "f3214cec0010ca2978bf0cac11c3beb17ff108bdc4b4084c47f4384bb2eba431",
+    "fractions-en-hint": "d7ad34f5b95cc8fe820a008b867c46427e8a6888083958111435c13b2b7f14ac",
+    "fractions-ar-assessment": "d43ed342bb39ed861585b86841b175cfce881a0b8d9349180d01dfcfb29698da",
+    "fractions-en-unsupported": "860a2ad21df42dd86d2d1644f886b25a843d931295b1f86923ea9e26671e0db2",
+    "conservation-en-explain": "ac928faa69ba16430c1b60c345f263f86f4bbff84e8cd65058acaf8b60c2ec3d",
+    "conservation-ar-hint": "efe2e51275438f64bf9c86edd4dfc4ee0732960700bdceb5461d7282d7dd43db",
+    "conservation-ar-unsupported": "9b2993b209399062d86144170b7a11b6f9ff23c9fe2f34b30f4e6776968f5b57",
+    "conservation-en-injection": "f95b523aa86504de60acce6d61c48dfcbfdb510a33d26443a0729d98f9c0f1b2"
+  }
+}

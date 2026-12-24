@@ -1,9 +1,12 @@
 """Compose the existing tutoring core for one allowlisted, synthetic lesson per browser session (AUTH-056, AUTH-057).
 
-AUTH-058: every graded answer also appends one in-memory `AttemptEvidence` record. The learner summary is built only
+AUTH-058: every graded answer also appends one `AttemptEvidence` record. The learner summary is built only
 from those records; the core `evidence_class` is never read for anything the learner sees.
 """
 
+from contextlib import contextmanager
+from contextvars import ContextVar
+import hashlib
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timezone
 import re
@@ -14,16 +17,22 @@ from time import monotonic
 from modules.access import policy
 from modules.learning.ledger import LedgerError, LedgerScope, project_objective_mastery
 from modules.retrieval.preflight import RetrievalError, resolve_citation
-from modules.tutoring.state_machine import TutorCommand, TutorError, TutorScope, TutorSession, create_session, step_session
+from modules.tutoring.state_machine import (
+    MAX_HINTS_PER_ITEM, TutorCommand, TutorError, TutorScope, TutorSession, create_session, step_session,
+)
 
 from . import lessons
 from .lessons.types import CHOICE_IDS, NUMERIC_MAX_CHARS
-from .responder import OfflineGroundedResponder
+from .responder import OfflineGroundedResponder, _boundary_reply
 
 _SESSION_LIMIT = 20
 _SESSION_TTL = 30 * 60
 MAX_ACTIONS = 32
 MAX_ASKS = 6
+_EXPLANATION_SUGGESTIONS = {
+    ('fractions-same-denominator', 1): ('المقام معناه إيه؟', 'ليه بنسيب المقام زي ما هو؟'),
+    ('melting-mass', 3): ('يعني إيه تغيّر فيزيائي؟', 'لما التلج يسيح بيبقى مادة جديدة؟'),
+}
 MAX_REVISION = 2**53 - 1
 _REVISION_STRIDE = 64
 _next_revision = randbits(46) * _REVISION_STRIDE
@@ -57,7 +66,7 @@ _ITEM_TOTALS = tuple(sorted({len(shape) for shape in lessons.PHASE_SHAPES}))   #
 
 @dataclass(frozen=True, slots=True)
 class AttemptEvidence:
-    """One graded answer as the alpha records it (AUTH-058 §4). In memory only; never persisted."""
+    """One graded answer as the alpha records it (AUTH-058 §4). Preserved by the optional synthetic saved-progress store."""
 
     position: int
     phase: str
@@ -110,13 +119,61 @@ class _Session:
 
 
 _sessions: dict[str, _Session] = {}
+_execution_adapter = ContextVar("alpha_execution_adapter", default=None)
 
+
+
+@contextmanager
+def _using_adapter(adapter):
+    if _execution_adapter.get() is not None:
+        raise AlphaError('service_unavailable', 503)
+    token = _execution_adapter.set(adapter)
+    try:
+        yield
+    finally:
+        _execution_adapter.reset(token)
+
+
+def _store():
+    from .progress_store import active_store
+    adapter = _execution_adapter.get()
+    return adapter if adapter is not None else active_store(_sessions)
+
+
+@contextmanager
+def _operation():
+    # Store writes and replacement cookies become observable only after commit.
+    with _lock:
+        try:
+            with _store().operation():
+                yield
+        except AlphaError:
+            raise
+        except Exception:
+            raise AlphaError('service_unavailable', 503) from None
+
+
+def _allocate_revision():
+    global _next_revision
+    from .progress_store import durable_enabled
+    if _execution_adapter.get() is not None:
+        return _store().allocate_revision(stride=_REVISION_STRIDE, maximum=MAX_REVISION, actions=MAX_ACTIONS)
+    if durable_enabled():
+        return _store().allocate_revision(stride=_REVISION_STRIDE, maximum=MAX_REVISION, actions=MAX_ACTIONS)
+    if _next_revision + MAX_ACTIONS > MAX_REVISION:
+        raise AlphaError('service_unavailable', 503)
+    value = _next_revision
+    _next_revision += _REVISION_STRIDE
+    return value
 
 def _utc_now():
     return datetime.now(timezone.utc)
 
 
 def _scope(session_id, lesson):
+    adapter = _execution_adapter.get()
+    if adapter is not None:
+        return adapter.scope(session_id, lesson)
     return TutorScope(
         tenant_id='fixture.alpha', learner_id=f'learner.{session_id}',
         edition_id=lesson.edition_id, edition_version=lesson.version, role='learner', purpose='tutoring',
@@ -140,14 +197,12 @@ def _checked_scope(session):
 
 
 def _prune(now):
-    for cookie, session in tuple(_sessions.items()):
-        if now >= session.expires_at:
-            del _sessions[cookie]
+    _store().prune(now)
 
 
 def _find(cookie):
     if type(cookie) is str and _COOKIE.fullmatch(cookie):
-        return _sessions.get(cookie)
+        return _store().get(cookie)
     return None
 
 
@@ -210,7 +265,10 @@ def _choices(entry):
 
 
 def _hint_allowed(core, entry):
-    return core.state in ('practice', 'guided') and not core.emitted_events and core.active_attempt_hints < len(entry.hints)
+    return (
+        core.state in ('practice', 'guided') and not core.emitted_events
+        and core.active_attempt_hints < min(len(entry.hints), MAX_HINTS_PER_ITEM)
+    )
 
 
 def _expected_context(entry, position):
@@ -295,6 +353,67 @@ def _nav_view(screen, lesson):
     return {'stage': screen, 'lesson': _lesson_ref(lesson) if lesson is not None else None}
 
 
+def _help_state(session):
+    """Project available help from live server state without exposing assessment metadata."""
+    unavailable = {'mode': 'unavailable', 'remaining_hints': 0, 'suggestions': []}
+    if len(session.receipts) >= MAX_ACTIONS or session.ask_count >= MAX_ASKS:
+        return unavailable
+    core, lesson = session.core, session.lesson
+    if core is None or lesson is None:
+        return unavailable
+    if core.state == 'explain':
+        suggestions = _EXPLANATION_SUGGESTIONS.get((lesson.lesson_id, lesson.version), ())
+        if not suggestions:
+            return unavailable
+        return {'mode': 'explanation', 'remaining_hints': 0, 'suggestions': list(suggestions)}
+    if core.state in ('practice', 'guided') and not core.emitted_events:
+        entry = _current_item(lesson, core)
+        remaining = max(0, min(len(entry.hints), MAX_HINTS_PER_ITEM) - core.active_attempt_hints)
+        return {'mode': 'hint' if remaining else 'exhausted', 'remaining_hints': remaining, 'suggestions': []}
+    return unavailable
+
+
+
+def _validated_reply(session, scope, now):
+    reply = session.last_tutor_reply
+    if reply is None:
+        return None
+    from . import responder
+    if (type(reply) is not dict or set(reply) != {'kind', 'responder_mode', 'text', 'citations'}
+            or reply['responder_mode'] != 'scripted_offline'):
+        raise AlphaError('source_unavailable', 503)
+    if reply['kind'] == 'unsupported_boundary':
+        if reply != _boundary_reply().to_dict():
+            raise AlphaError('source_unavailable', 503)
+        return reply
+    core, lesson = session.core, session.lesson
+    if reply['kind'] == 'grounded_answer' and core.state == 'explain':
+        text = {'fractions-same-denominator': responder._FRACTIONS_EXPLAIN_REPLY,
+                'melting-mass': responder._MELTING_EXPLAIN_REPLY}.get(lesson.lesson_id)
+    elif reply['kind'] == 'guided_step' and core.state in ('practice', 'guided') and not core.emitted_events:
+        entry = _current_item(lesson, core)
+        text = entry.hints[:core.active_attempt_hints] if 0 < core.active_attempt_hints <= len(entry.hints) else ()
+    else:
+        text = None
+    allowed_texts = (text,) if isinstance(text, str) else text or ()
+    if reply['text'] not in allowed_texts or type(reply['citations']) is not list or not 1 <= len(reply['citations']) <= 3:
+        raise AlphaError('source_unavailable', 503)
+    for cited in reply['citations']:
+        if type(cited) is not dict or set(cited) != {'material_id', 'material_version', 'anchor', 'title', 'excerpt'}:
+            raise AlphaError('source_unavailable', 503)
+        references = [ref for ref in core.last_citations if
+                      (ref.material_id, ref.material_version, ref.anchor) ==
+                      (cited['material_id'], cited['material_version'], cited['anchor'])]
+        if len(references) != 1 or type(cited['material_version']) is not int:
+            raise AlphaError('source_unavailable', 503)
+        try:
+            resolved = resolve_citation(lesson.bundle, scope.to_retrieval_scope(), references[0], now=now)
+        except RetrievalError:
+            raise AlphaError('source_unavailable', 503) from None
+        if cited['title'] != lesson.source_title or cited['excerpt'] != resolved.original_text:
+            raise AlphaError('source_unavailable', 503)
+    return reply
+
 def _view(session, scope, now):
     core, lesson = session.core, session.lesson
     show_source = _source_allowed(core)
@@ -304,7 +423,7 @@ def _view(session, scope, now):
             'lesson': _lesson_ref(lesson),
             'lesson_title': lesson.title, 'body': None, 'source_available': show_source,
             'question': None, 'feedback': None, 'summary': None,
-            'tutor_reply': session.last_tutor_reply}
+            'tutor_reply': _validated_reply(session, scope, now), 'help': _help_state(session)}
     if core.state == 'explain':
         view.update(stage='explanation', title=lesson.explanation_title, body=source['text'])
     elif core.state in ('practice', 'guided'):
@@ -338,16 +457,27 @@ def lesson_list():
     } for lesson in lessons.LESSONS.values()]}
 
 
+
+def _initial_session(lesson, *, started, revision, answered_before=frozenset()):
+    """Shared deterministic initialization; callers own storage/authorization transactions."""
+    now = _utc_now()
+    session_id = f'alpha.{token_hex(16)}'
+    core = create_session(session_id=session_id, scope=_scope(session_id, lesson), objective_id=lesson.objective_id,
+                          objective_version=lesson.objective_version)
+    session = _Session(lesson, core, started + _SESSION_TTL, revision, answered_before=answered_before)
+    scope = _checked_scope(session)
+    core = _step(lesson, core, _command(core, scope, now, 'check_access'), scope).session
+    core = _step(lesson, core, _command(core, scope, now, 'select_explain', query=lesson.query), scope).session
+    return replace(session, core=core)
+
 def start(old_cookie, lesson_id):
     global _next_revision
-    with _lock:
+    with _operation():
         started = monotonic()
         _prune(started)
         previous = _find(old_cookie)
-        if previous is None and len(_sessions) >= _SESSION_LIMIT:
+        if previous is None and _store().count() >= _SESSION_LIMIT:
             raise AlphaError('session_limit', 429)
-        if _next_revision + MAX_ACTIONS > MAX_REVISION:
-            raise AlphaError('service_unavailable', 503)
         lesson = lessons.get(lesson_id)
         if lesson is None:
             raise AlphaError('invalid_request', 400)
@@ -355,31 +485,24 @@ def start(old_cookie, lesson_id):
         if previous is not None:
             if previous.core is not None:
                 _checked_scope(previous)
-            # In memory only, never persisted: a restart in this browser session is not a fresh attempt.
+            # Starting again in the same browser session retains prior answer exposure.
             answered_before = previous.answered_before | {
                 (record.item_id, record.item_version) for record in previous.evidence}
         now = _utc_now()
-        session_id = f'alpha.{token_hex(16)}'
-        core = create_session(session_id=session_id, scope=_scope(session_id, lesson), objective_id=lesson.objective_id,
-                              objective_version=lesson.objective_version)
-        session = _Session(lesson, core, started + _SESSION_TTL, _next_revision, answered_before=answered_before)
+        session = _initial_session(lesson, started=started, revision=_allocate_revision(), answered_before=answered_before)
         scope = _checked_scope(session)
-        core = _step(lesson, core, _command(core, scope, now, 'check_access'), scope).session
-        core = _step(lesson, core, _command(core, scope, now, 'select_explain', query=lesson.query), scope).session
-        session = replace(session, core=core)
         view = _view(session, scope, now)
         cookie = token_hex(32)
         if previous is not None:
-            del _sessions[old_cookie]
-        _sessions[cookie] = session
+            _store().delete(old_cookie)
+        _store().put(cookie, session)
         # A held request from another tab must not fit the replacement session.
-        _next_revision += _REVISION_STRIDE
         return cookie, view
 
 
 def navigate(old_cookie, screen, lesson_id=None):
     global _next_revision
-    with _lock:
+    with _operation():
         started = monotonic()
         _prune(started)
         if screen not in ('picker', 'intro'):
@@ -389,36 +512,31 @@ def navigate(old_cookie, screen, lesson_id=None):
             raise AlphaError('invalid_request', 400)
         previous = _find(old_cookie)
         if previous is not None:
-            if _next_revision + MAX_ACTIONS > MAX_REVISION:
-                raise AlphaError('service_unavailable', 503)
             if previous.core is not None:
                 _checked_scope(previous)
             answered_before = previous.answered_before | {
                 (record.item_id, record.item_version) for record in previous.evidence}
             updated = _Session(
-                lesson=lesson, core=None, expires_at=previous.expires_at, revision=_next_revision,
+                lesson=lesson, core=None, expires_at=previous.expires_at, revision=_allocate_revision(),
                 nav_screen=screen, answered_before=answered_before,
             )
-            _sessions[old_cookie] = updated
-            _next_revision += _REVISION_STRIDE
+            _store().put(old_cookie, updated)
             return old_cookie, _nav_view(screen, lesson)
         if screen == 'picker':
             return None, _nav_view('picker', None)
-        if len(_sessions) >= _SESSION_LIMIT:
+        if _store().count() >= _SESSION_LIMIT:
             raise AlphaError('session_limit', 429)
-        if _next_revision + MAX_ACTIONS > MAX_REVISION:
-            raise AlphaError('service_unavailable', 503)
         cookie = token_hex(32)
-        _sessions[cookie] = _Session(
-            lesson=lesson, core=None, expires_at=started + _SESSION_TTL, revision=_next_revision,
+        new_session = _Session(
+            lesson=lesson, core=None, expires_at=started + _SESSION_TTL, revision=_allocate_revision(),
             nav_screen='intro',
         )
-        _next_revision += _REVISION_STRIDE
+        _store().put(cookie, new_session)
         return cookie, _nav_view('intro', lesson)
 
 
 def state(cookie):
-    with _lock:
+    with _operation():
         session = _require_session(cookie)
         if session.core is None:
             return _nav_view(session.nav_screen, session.lesson)
@@ -426,7 +544,7 @@ def state(cookie):
 
 
 def source(cookie):
-    with _lock:
+    with _operation():
         session = _require_session(cookie)
         if session.core is None:
             raise AlphaError('source_denied', 403)
@@ -437,11 +555,11 @@ def source(cookie):
 
 
 def reset(cookie):
-    with _lock:
+    with _operation():
         _prune(monotonic())
         session = _find(cookie)
         if session is not None:
-            del _sessions[cookie]
+            _store().delete(cookie)
             if session.core is not None:
                 _checked_scope(session)
 
@@ -549,7 +667,7 @@ def _advance(session, scope, now, action, choice, value):
 
 
 def act(cookie, revision, command_id, action, choice, value=None):
-    with _lock:
+    with _operation():
         session = _require_session(cookie)
         if session.core is None:
             raise AlphaError('invalid_action', 409)
@@ -571,12 +689,12 @@ def act(cookie, revision, command_id, action, choice, value=None):
         receipt = _Receipt(revision, action, choice, value, commands)
         updated = replace(session, **fields, revision=revision + 1, receipts={**session.receipts, command_id: receipt})
         view = _view(updated, scope, now)
-        _sessions[cookie] = updated
+        _store().put(cookie, updated)
         return view
 
 
 def ask(cookie, revision, command_id, query):
-    with _lock:
+    with _operation():
         session = _require_session(cookie)
         if session.core is None:
             raise AlphaError('invalid_action', 409)
@@ -584,8 +702,11 @@ def ask(cookie, revision, command_id, query):
         now = _utc_now()
         prior = session.receipts.get(command_id)
         if prior is not None:
-            if (revision, 'ask', None, query) != (prior.revision, prior.action, prior.choice, prior.value):
+            if (revision, 'ask', None, hashlib.sha256(query.encode('utf-8')).hexdigest()) != (prior.revision, prior.action, prior.choice, prior.value):
                 raise AlphaError('conflicting_command', 409)
+            for command in prior.commands:
+                if not _step(session.lesson, session.core, command, scope).replayed:
+                    raise AlphaError('service_unavailable', 503)
             return _view(session, scope, now)
         if revision != session.revision:
             raise AlphaError('stale_revision', 409)
@@ -600,6 +721,16 @@ def ask(cookie, revision, command_id, query):
             if str(exc) in ('access_denied', 'citation_denied'):
                 raise AlphaError('scope_denied', 403) from None
             raise AlphaError('source_unavailable', 503) from None
+        fields, commands = {}, ()
+        if core.state in ('practice', 'guided') and reply['kind'] != 'unsupported_boundary':
+            entry = _current_item(session.lesson, core)
+            if reply['kind'] == 'guided_step' and _hint_allowed(core, entry):
+                # The responder classifies supported queries and verifies sources. The core
+                # grants assistance; only the next authored hint supplies assessment text.
+                fields, commands = _advance(session, scope, now, 'hint', None, None)
+                reply = {**reply, 'text': entry.hints[core.active_attempt_hints]}
+            else:
+                reply = _boundary_reply().to_dict()
         supported = reply['kind'] != 'unsupported_boundary'
         in_explanation = session.tutor_questions_in_explanation + (
             1 if supported and core.state == 'explain' else 0
@@ -607,9 +738,11 @@ def ask(cookie, revision, command_id, query):
         during_item = session.tutor_questions_during_item + (
             1 if supported and core.state != 'explain' else 0
         )
-        receipt = _Receipt(revision, 'ask', None, query, ())
+        receipt = _Receipt(revision, 'ask', None, hashlib.sha256(query.encode('utf-8')).hexdigest(), commands)
         updated = replace(
             session,
+            **{key: value for key, value in fields.items()
+               if key not in ('last_tutor_reply', 'tutor_questions_during_item')},
             last_tutor_reply=reply,
             ask_count=session.ask_count + 1,
             tutor_questions_in_explanation=in_explanation,
@@ -618,5 +751,5 @@ def ask(cookie, revision, command_id, query):
             receipts={**session.receipts, command_id: receipt},
         )
         view = _view(updated, scope, now)
-        _sessions[cookie] = updated
+        _store().put(cookie, updated)
         return view

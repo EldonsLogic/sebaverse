@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-21",
+  "method": "Read cached metadata and existing CI log only; no runtime execution, installation or download.",
+  "sdk_observed": {
+    "source": "tools/browser/package-lock.json",
+    "playwright": "1.62.1",
+    "playwright_core": "1.62.1",
+    "registry": "https://registry.npmjs.org/",
+    "integrity": "Both SDK tarballs have sha512 integrity entries in lockfile; these do not bind downloaded browser binaries.",
+    "license_references": [
+      "tools/browser/node_modules/playwright-core/LICENSE: Apache-2.0",
+      "tools/browser/node_modules/playwright-core/NOTICE: Microsoft copyright; Puppeteer-derived code Apache-2.0",
+      "tools/browser/node_modules/playwright-core/ThirdPartyNotices.txt: refers to bundled lib/*.js.LICENSE sidecars"
+    ]
+  },
+  "browser_metadata_observed": {
+    "source": "tools/browser/node_modules/playwright-core/browsers.json",
+    "chromium_and_headless_shell_revision": "1234",
+    "version": "151.0.7922.34",
+    "ffmpeg_revision": "1011"
+  },
+  "linux_log_observed": {
+    "source": "work/account-http-recovery/ci-50856864324.log",
+    "postgres_tests_finished": "17:25:32.935Z; 3 passed in 45.18s (line1633)",
+    "browser_install_started": "17:25:33.213Z; install --with-deps chromium (line1654), after PostgreSQL smoke/teardown step",
+    "download_cache_paths": [
+      "/home/runner/.cache/ms-playwright/chromium-1234 (line1905)",
+      "/home/runner/.cache/ms-playwright/chromium_headless_shell-1234 (line1931)"
+    ],
+    "reported_browser_version": "151.0.7922.34 (line2004); playwright1.62.1 (line2005)",
+    "dependency_changes": "Browser install log reports 13 OS packages upgraded and 9 installed after the PostgreSQL step (line1739)."
+  },
+  "unknown": [
+    "Exact launched Linux executable path and its SHA256 are not recorded in inspected evidence.",
+    "No inspected executable/native dependency inventory binds that browser to the PostgreSQL-qualified runtime.",
+    "Downloaded Chromium/headless-shell/FFmpeg license and transitive notice completeness are not established by SDK Apache-2.0 metadata."
+  ],
+  "conclusion": "Cached evidence identifies SDK and browser revisions, not combined browser/PostgreSQL qualification or legal clearance. Moving this browser installation before or into the database gate changes observed ordering and needs explicit review."
+}

@@ -1,0 +1,68 @@
+{
+  "source_sha": "55f61cecd93638c3bc18362cd806de2e995a21f3",
+  "pr": 70,
+  "status": "bounded actual HTTP/PostgreSQL runtime passed",
+  "ci": "6/6 success",
+  "run_id": 50791001450,
+  "postgres": "3 passed in 48.51s",
+  "db_free": "2219 passed, 3 deselected",
+  "account_cases": {
+    "count": 28,
+    "checks": [
+      "csrf-login",
+      "session-fixation",
+      "owner-isolation",
+      "guessed-id",
+      "payload-copy",
+      "resource-rebind",
+      "resource-discovery-rebind",
+      "tenant-withdrawal",
+      "consent-withdrawal",
+      "entitlement-withdrawal",
+      "inactive-actor",
+      "marker-withdrawal",
+      "version-drift",
+      "resource-withdrawal",
+      "source-withdrawal",
+      "payload-corrupt",
+      "generation-terminal",
+      "expired-terminal",
+      "logout-invalidation",
+      "fresh-process-hint-replay-deadline",
+      "fresh-process-summary",
+      "concurrent-starts",
+      "concurrent-actions",
+      "write-rollback",
+      "commit-rollback",
+      "canonical-withdrawal-race",
+      "persistent-login-rate-window",
+      "live-http-restart-recovery"
+    ],
+    "provider_calls": "none"
+  },
+  "http_checks": {
+    "checks": [
+      "network-cookie-csrf",
+      "restart-hint-deadline",
+      "summary-logout-relogin",
+      "owner-denial-cleanup"
+    ],
+    "provider_calls": "none"
+  },
+  "routed_ui_groups": 16,
+  "artifact_sha256": {
+    "account-http-recovery.json": "a5a8db1aee78b68db2e8ac74235cb88e3de39ba4ba975716a6a98483a36168f9",
+    "authenticated-resume.json": "c4ba9b9b8b12ad3df6e69ba260cbd1b8a0603f5c084b344924b48025f01401e7",
+    "postgres-integration.json": "02b43b31c4404137bc59ae70385d3ca6c5bb207122e9e4ff301b3b0abbb81650",
+    "postgres-teardown.json": "88d494dc4a1d435028f0abf2769a486020cf70b9cc75c4f29056705e8a00f296",
+    "preuse-result.json": "82899b5215b47717ccc45df93a1d35645f84fe2f45fc466e5a1bd0c2c306c14f"
+  },
+  "limits": [
+    "Synthetic fixtures and original 30-minute progress window only",
+    "Real browser and PostgreSQL were tested separately",
+    "Legacy parent auth-session cleanup ordering was classified as non-blocking fixture debt; a capture-before-delete follow-up is prepared and requires its own CI.",
+    "Disposable PostgreSQL teardown passed with no errors",
+    "No real-account, model, upload, deployment or phase qualification"
+  ],
+  "independent_review": "Accepted bounded HTTP/PostgreSQL outcome; five artifact hashes and exact source/log linkage verified."
+}

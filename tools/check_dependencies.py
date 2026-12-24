@@ -1,4 +1,4 @@
-"""Verify the F1 dependency snapshot; no installation or task-command execution."""
+"""Verify the locked dependency snapshot without installing packages."""
 from pathlib import Path
 import argparse
 import hashlib
@@ -10,6 +10,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+LEGACY_BACKEND_AUDIT = 'development/evidence/f1-backend-audit.json'
 
 
 def check_snapshot(root):
@@ -18,6 +19,13 @@ def check_snapshot(root):
         read = lambda p: json.loads((root / p).read_text())
         snapshot='third-party/dependency-snapshot.json' if (root/'third-party/dependency-snapshot.json').is_file() else 'development/evidence/f1-dependency-snapshot.json'
         manifest=read(snapshot)
+        audit_path = manifest.get('backend_audit', LEGACY_BACKEND_AUDIT)
+        if not isinstance(audit_path, str) or audit_path not in manifest['sha256']:
+            return ['Backend audit path is missing from the evidence hashes']
+        relative_audit = Path(audit_path)
+        if (relative_audit.is_absolute() or '..' in relative_audit.parts
+                or not (root / relative_audit).resolve().is_relative_to(root.resolve())):
+            return ['Backend audit path is outside the dependency snapshot']
         for file, expected in manifest['sha256'].items():
             path = root / file
             if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != expected:
@@ -48,7 +56,7 @@ def check_snapshot(root):
                 version = re.search(r'^version = "([^"]+)"', block, re.M)
                 if name and version:
                     locked_python.add((canon(name[1]), version[1]))
-        backend_audit = read('development/evidence/f1-backend-audit.json')
+        backend_audit = read(relative_audit)
         audited_python = {(canon(x['name']), x['version']) for x in backend_audit.get('dependencies', [])}
         if not locked_python or audited_python != locked_python:
             errors.append('Backend audit does not cover the exact locked graph')

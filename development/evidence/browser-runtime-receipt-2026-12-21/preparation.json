@@ -1,0 +1,50 @@
+{
+  "baseline": "94c3f48678cf80a42419fb37e9f9e800b806ced4",
+  "baseline_ci": "6/6 success",
+  "baseline_run_ids": [
+    50864159957,
+    50864159945,
+    50864159729,
+    50864147984,
+    50864148070,
+    50864148054
+  ],
+  "source_sha256": {
+    "tools/browser/runtime-receipt.mjs": "1a4f6b723593de10fc3ee1924b2053681aa2e91eecadcb0a24acdfe13cc34ffd",
+    "tools/browser/runtime-receipt.test.mjs": "bfa11dd29ca4ee2a5910a2a64bcc157b8c6735ba9d091d534925d416407f9756",
+    "tools/browser/account-alpha-smoke.mjs": "87b2b465e54236a502beffc88bdb40096520d6373e13e29fe00b7c65b1640422",
+    "Makefile": "e0d9d3d0ba9a5500d40ea1edf675a87c150f52a4c74c85eddf67a8c7c6c0d963"
+  },
+  "local_checks": {
+    "hermetic_node_tests": 41,
+    "node_runtime": "work/demo-toolchain/24.22.3/node",
+    "routed_browser_groups": 34,
+    "Mac_runtime_receipt": {
+      "status": "not_run",
+      "reason": "environment_not_selected"
+    },
+    "syntax": "pass",
+    "docs_foundation_diff": "pass"
+  },
+  "review": {
+    "agent": "independent available auth_resume_source_review (AI)",
+    "plan": "accepted with constraints applied",
+    "source": "accepted; actual Linux receipt review pending"
+  },
+  "limits": {
+    "max_maps_bytes": 1048576,
+    "max_images": 128,
+    "max_image_bytes": 536870912,
+    "max_total_bytes": 1073741824,
+    "capture_budget_ms": 5000,
+    "detach_grace_ms": 250
+  },
+  "execution_boundary": "existing browser only, after PostgreSQL teardown; no new launch/install/download/workflow ordering or policy change",
+  "not_claimed": [
+    "browser/database overlap authorization",
+    "loaded memory measurement",
+    "renderer/GPU/utility inventory",
+    "complete native closure or license coverage",
+    "phase qualification"
+  ]
+}

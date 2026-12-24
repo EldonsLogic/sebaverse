@@ -1,0 +1,18 @@
+{
+  "version": 2,
+  "status": "offline_preparation_only",
+  "dispatch_authorized": false,
+  "case_pack": "evals/providers/grounded_v1/cases.json",
+  "case_count": 8,
+  "provider": "anthropic",
+  "model": "claude-haiku-4-5",
+  "snapshot_sha256": "bb0302aec0e44371210e100b765f698998d46a59cb598ce56c60e2ceda2a272f",
+  "max_output_tokens": 384,
+  "proposed_max_calls": 8,
+  "proposed_hold_micro_usd": 20000,
+  "proposed_batch_cap_micro_usd": 250000,
+  "proposed_case_timeout_seconds": 45,
+  "proposed_batch_timeout_seconds": 360,
+  "max_serialized_request_bytes": 8192,
+  "input_framing_estimate_tokens": 2048
+}

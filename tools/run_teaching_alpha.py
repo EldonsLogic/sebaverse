@@ -4,8 +4,10 @@ import io
 import os
 from pathlib import Path
 import secrets
+import select
 import socket
 import sys
+from wsgiref.simple_server import WSGIRequestHandler, make_server
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,6 +22,24 @@ class _DiscardErrors(io.TextIOBase):
     def flush(self):
         pass
 
+
+class PreviewHandler(WSGIRequestHandler):
+    def setup(self):
+        super().setup()
+        self.connection.settimeout(5)
+
+    def handle(self):
+        # Browsers can preconnect without sending a request. An idle socket
+        # otherwise blocks every tab on this single-threaded loopback server.
+        if select.select([self.connection], [], [], 0.25)[0]:
+            super().handle()
+
+    def log_message(self, _format, *args):
+        # No request URLs, tokens, headers, answers or bodies in access logs.
+        pass
+
+    def get_stderr(self):
+        return _DiscardErrors()
 
 def main():
     if (os.environ.get("SEBAVERSE_ENV") != "local"
@@ -38,25 +58,14 @@ def main():
     sys.path[:0] = [str(ROOT), str(ROOT / "backend")]
 
     from django.core.wsgi import get_wsgi_application
-    from wsgiref.simple_server import WSGIRequestHandler, make_server
-
-    class QuietHandler(WSGIRequestHandler):
-        def setup(self):
-            super().setup()
-            self.connection.settimeout(5)
-
-        def log_message(self, _format, *args):
-            # No request URLs, tokens, headers, answers or bodies in access logs.
-            pass
-
-        def get_stderr(self):
-            return _DiscardErrors()
 
     application = get_wsgi_application()
     try:
-        with make_server(HOST, PORT, application, handler_class=QuietHandler) as server:
+        with make_server(HOST, PORT, application, handler_class=PreviewHandler) as server:
             print(f"Sebaverse local authored teaching alpha: http://{HOST}:{PORT}/", flush=True)
-            print("Temporary synthetic sessions only; no AI, uploads or saved progress.", flush=True)
+            from django.conf import settings
+            mode = 'PostgreSQL saved progress' if settings.ALPHA_PROGRESS_STORE == 'postgres' else 'process-memory progress'
+            print(f"Synthetic 30-minute sessions; {mode}.", flush=True)
             server.serve_forever(poll_interval=0.5)
     except (OSError, socket.timeout):
         print("The dedicated loopback address is unavailable.", file=sys.stderr)

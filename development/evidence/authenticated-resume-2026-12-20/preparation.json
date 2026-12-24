@@ -1,0 +1,27 @@
+{
+  "status": "source_reviewed_runtime_pending",
+  "source_sha256": {
+    "backend/teaching_alpha/service.py": "269b288378bdaaa4231143c2b2c2348fb9fb0fc343d40a5eafe4d21fae364e0a",
+    "backend/teaching_alpha/models.py": "0e153df18b6496b0941bf5cf38e2946dc5479f9c618f23199df3e2a732fc3a11",
+    "backend/teaching_alpha/owned_progress.py": "e96e1392edfe4ea91d31514620cd27397492fae69045a1c9e5d4475924805d58",
+    "backend/teaching_alpha/account_settings.py": "0cec151393535b883b6328ff52d6ce0a6f2005031d4d3bdb786b40dba379c4ca",
+    "backend/teaching_alpha/account_views.py": "de15909f284051c3b1394ea8ebc7c24e84a8cf6e20ff5cddcb27441cd70ad6b7",
+    "backend/teaching_alpha/account_urls.py": "c3ad2559e8c33f4d959aa9bca8cfdba41fae29c14645354216c6922d14334131",
+    "backend/teaching_alpha/migrations/0002_owned_progress.py": "cc0afbfe696d70b0aa266bdf08cd8c1212e22f5b675df2a2e23c7380f992ea26",
+    "backend/tests/teaching_alpha/postgres_account_probe.py": "5be520a8670fed0053d94572b21ea6b4ec27d3ee6fca04af849ac209fba5aa1b",
+    "backend/tests/teaching_alpha/postgres_progress_probe.py": "a5a3ba5f5a0bd1784f323ec21a37705e6aa28fbdba8bc66d4289a76ac053cf4e",
+    "backend/tests/test_postgres_integration.py": "3b56148ff2f103f601c329355d1e2f61fb838c5f35ee809a5a77820c93abb335",
+    "backend/tests/teaching_alpha/test_account_boundary.py": "28ceeab9bec7bc917019f15cd359fd62e90f81e0966656f96ce7be23646e8242",
+    "backend/tests/teaching_alpha/test_owned_scope.py": "4e84560f83e5d1a74b3c863fd2638dea04eb36b0f76b0d21e3633daf59db0a80"
+  },
+  "local_backend": {
+    "passed": 2195,
+    "skipped": 17
+  },
+  "alpha_passed": 356,
+  "tools_passed": 211,
+  "postgres_cases_prepared": 27,
+  "actual_postgres": "not_run",
+  "review": "available independent AI plan/source/delta review; not Opus or human",
+  "phase_approval": false
+}

@@ -1,0 +1,10 @@
+{
+  "status": "independently accepted source correction; new CI pending",
+  "change": "Copy individual cookie records into a fresh CookieJar, preserving stale client tokens independently of logout changes.",
+  "focused_offline_tests": 7,
+  "application_policy_changed": false,
+  "source_sha256": {
+    "backend/tests/teaching_alpha/http_account_journey.py": "75542c434ea8e3cb231226011893037c1a3b5d7ef5961aa87e2eb29efd03ede8",
+    "backend/tests/teaching_alpha/test_http_account_journey.py": "4ec6a88653dbb207ee1bfa5ff9502062e1e225fb3ffad63cf1b879d5fe299193"
+  }
+}

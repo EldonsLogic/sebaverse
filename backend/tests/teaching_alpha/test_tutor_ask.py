@@ -121,12 +121,11 @@ def test_eval_case_2_fractions_guided_socratic_no_leak():
     assert '٥/٧' not in reply['text'] and '5/7' not in reply['text']
     assert 'خمسة أسباع' not in reply['text']
 
-    # General rule question in guided -> guided_step without leak
+    # The authored fraction hint is exhausted by the first supported ask.
     resp2 = learner.ask('إيه هو المقام؟')
     assert resp2.status_code == 200
     reply2 = resp2.json()['tutor_reply']
-    assert reply2['kind'] == 'guided_step'
-    _assert_verified_citation(reply2, 'material.alpha-fractions', 'fraction-rule')
+    assert reply2['kind'] == 'unsupported_boundary'
     assert '٥/٧' not in reply2['text']
 
 
@@ -320,7 +319,7 @@ def test_honest_assistance_tracking_and_source_isolation():
     assert l2.view['summary']['first'] == {'correct': True, 'assisted': False}
     assert l2.view['summary']['support']['first'] == 'after_explanation'
 
-    # 3. Supported guided question marks item 0 as tutor_question
+    # 3. Supported guided question consumes a hint and records both supports
     l3 = Learner()
     l3.start(FRACTIONS)
     assert l3.act('continue').status_code == 200
@@ -331,20 +330,20 @@ def test_honest_assistance_tracking_and_source_isolation():
     assert l3.act('answer', choice='c').status_code == 200
     assert l3.act('continue').status_code == 200
     assert l3.view['summary']['first'] == {'correct': True, 'assisted': True}
-    assert l3.view['summary']['support']['first'] == 'tutor_question'
+    assert l3.view['summary']['support']['first'] == 'hint_and_tutor'
 
-    # 4. Hint + supported guided question marks item 0 as hint_and_tutor
+    # 4. An exhausted question after a button hint adds no tutor support
     l4 = Learner()
     l4.start(FRACTIONS)
     assert l4.act('continue').status_code == 200
     assert l4.act('hint').status_code == 200
-    assert l4.ask('إيه هو المقام؟').json()['tutor_reply']['kind'] == 'guided_step'
+    assert l4.ask('إيه هو المقام؟').json()['tutor_reply']['kind'] == 'unsupported_boundary'
     assert l4.act('answer', choice='b').status_code == 200
     assert l4.act('continue').status_code == 200
     assert l4.act('answer', choice='c').status_code == 200
     assert l4.act('continue').status_code == 200
     assert l4.view['summary']['first'] == {'correct': True, 'assisted': True}
-    assert l4.view['summary']['support']['first'] == 'hint_and_tutor'
+    assert l4.view['summary']['support']['first'] == 'hint'
 
 
 def test_mock_grounded_responder_receipt_and_zero_network(monkeypatch):

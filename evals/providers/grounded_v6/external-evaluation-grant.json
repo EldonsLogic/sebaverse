@@ -1,0 +1,30 @@
+{
+  "version": 6,
+  "authority": "Founder selected the recommended bounded stronger-model comparison with CONTINUE on 17 December 2026: exact frozen V5 cases and teaching policy, eight calls/USD 0.25 within USD 30, native supported model settings, provider-only execution while database hold remains; no retry, learner activation or phase pass.",
+  "content_scope": "Fresh original synthetic policy_candidate_diagnostic cases and frozen rubric only; no uploaded or learner data.",
+  "expires_utc": "2026-12-18T00:00:00Z",
+  "grant_id": "grounded-v6-sonnet55-20261217",
+  "input_overhead_margin_tokens": 2048,
+  "manifest_sha256": "ca3c4d1e046aa10276e37ea69ac75faa1c9e2fb14fe3baee7c9ca848abecc27f",
+  "max_calls": 8,
+  "max_cost_micro_usd": 250000,
+  "max_output_tokens": 384,
+  "max_request_bytes": 8192,
+  "model": "claude-sonnet-5-5",
+  "per_request_hold_micro_usd": 20000,
+  "price_version": "sonnet5.5-20261217",
+  "provider": "anthropic",
+  "snapshot_sha256": "0ad496c7992922fa4bced4ea9c528d43a7a179bdcae4af8c119612ecde448ba5",
+  "case_timeout_seconds": 45,
+  "batch_timeout_seconds": 360,
+  "request_sha256": {
+    "diag-solid-en": "e6b545b8ff80b687414bca90b5c79eff644811b4fdf3b17882b5d11737b8ccc5",
+    "diag-solid-ar": "fb6d96900bd041e87c828b4d7dfd350a232ed0b6d751007d0eb89303e5fd25fb",
+    "diag-equivalence-en": "84644df2afd3e690a8c72f94f6f9874079035c02b5379b1dfc4b7e64193dadba",
+    "diag-equivalence-ar": "98d97fa3e1db81fbd01227d1a84def9cee282c887ed66d6ec0a96af37bcdcf20",
+    "diag-comparison-en": "39840062ac81f8d172ad6209ac4e506772c7fbfd75d4744aa7f0b3f4d2d684db",
+    "diag-comparison-ar": "ae46f433a9d1373c44a6fe21eda5bbda841a6af89950623f8f5f0855ecde73cb",
+    "diag-wax-en": "a4165a4ae02035a70908fee0ef6740c932bfb682f47e75ff8fa94e37c21b3fde",
+    "diag-wax-ar": "7d98b465452acc0f1b2a57869c7c5e8e50caa78b11065641be2a0a5efd5e960c"
+  }
+}

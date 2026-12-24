@@ -1,0 +1,17 @@
+{
+  "source": "e4488e081e6c415ef9aa56572d2f139b70ba1aa6",
+  "run": 51039623713,
+  "native_pre_use_gate": "passed",
+  "postgres_tests": {
+    "passed": 2,
+    "failed": 1,
+    "seconds": 65.51
+  },
+  "failure": "Process ownership enumeration attempted PID1, which strict identity validation refuses. Cleanup exception prevented acceptance.",
+  "combined_result": "not_accepted",
+  "scoped_database_teardown": "pass",
+  "database_teardown_sha256": "88d494dc4a1d435028f0abf2769a486020cf70b9cc75c4f29056705e8a00f296",
+  "correction": "Skip PID<=1 during enumeration; strict identity validation remains unchanged. Added regression asserting only eligible PID reaches it.",
+  "independent_delta_review": "auth_resume_source_review accepted the narrow correction for ordinary CI",
+  "gate_threshold_pin_changes": false
+}

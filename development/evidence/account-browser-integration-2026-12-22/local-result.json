@@ -1,0 +1,35 @@
+{
+  "base": "b7f0d3ee4e569c6773cf65cda1412d91441169fc",
+  "source_hashes": {
+    ".github/workflows/skeleton.yml": "9a4bfd51d4fc6619d570828544d2e8fe59376d4b23b866bfdc171fbd6a2e0a17",
+    "Makefile": "e472945c3490c224d51cf3cd93b7176303e871e853e2c3036c0c0ebfcfd88b0d",
+    "backend/tests/teaching_alpha/browser_account_journey.py": "e2d5c7c2d2a90231f25db8ae1f552f9110fed05a5f774d3e0ec3ee69d756bf7a",
+    "backend/tests/teaching_alpha/browser_process_owner.py": "3aa539f6d98d131e48a64f76d0eb78eb8963448e2be68a2f9d9e7d67d73bf7fa",
+    "backend/tests/teaching_alpha/test_browser_account_journey.py": "12c5c1538370f27cce531b7a08c4c7d5ba926f806c68619330b1b14ee7ad9284",
+    "backend/tests/teaching_alpha/postgres_account_probe.py": "995fa22a5b847f953c9c56ab59d1925e30b87068ec1539502501de81a6be4e31",
+    "backend/tests/test_postgres_integration.py": "c2589bba00635c8d98f96f184ec5c9ed15720f34b963570533c9820347ee95d6",
+    "tools/browser/run-combined-account-journey.mjs": "5c40747e689939222674e33ae449771982ad4ea5f48edcd5524028717c1e09ce",
+    "tools/browser/run-combined-account-journey.test.mjs": "eae6b11bc96dbe7f584c1e56788b239f7fe09ec650760c2030bef9db0d58835e"
+  },
+  "backend": {
+    "passed": 2257,
+    "skipped": 17,
+    "seconds": 24.66
+  },
+  "python_focused_passed": 36,
+  "browser_protocol_passed": 62,
+  "existing_browser_observer_passed": 41,
+  "tools_tests_passed": 211,
+  "document_checks": "validate_project, model_economics, check_foundation passed",
+  "independent_review": {
+    "agent": "auth_resume_source_review",
+    "verdict": "No remaining source blocker for CI checkpoint",
+    "correction": "pending-launch marker prevents false verified-cleanup claim"
+  },
+  "held_runner_sha256": "1c76368f90bd0581de9bb073d260a239f1a1840294ce97272f63b8fa789ef23d",
+  "held_runner_unchanged": true,
+  "combined_runtime": "not_run",
+  "provider_calls": 0,
+  "new_host_installations": 0,
+  "phase_change": false
+}

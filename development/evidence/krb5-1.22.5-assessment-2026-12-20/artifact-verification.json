@@ -1,0 +1,22 @@
+{
+  "NOTICE": {
+    "path": "development/evidence/krb5-repair-assessment-2026-12-16/notices/NOTICE",
+    "sha256": "a11085f3471c71bead67a61038d45cb60b306434ccaaaeef2f59ffb4b474077e",
+    "size": 65139
+  },
+  "GSSAPI-LICENSE": {
+    "path": "development/evidence/krb5-repair-assessment-2026-12-16/notices/GSSAPI-LICENSE",
+    "sha256": "c4ab82b506f53b97e7bf7ee2b71152da792e0d5578da4089ed17b4dd8798aedf",
+    "size": 3403
+  },
+  "busybox-corresponding-build-inputs.zip": {
+    "path": "work/f2-security/busybox-corresponding-build-inputs.zip",
+    "sha256": "462fb469d2b4098137761a8905c60a50c4ce654145156aa0df30ac10780fd2ab",
+    "size": 2661266
+  },
+  "postgres-derived.oci.tar": {
+    "path": "work/f2-security/postgres-derived.oci.tar",
+    "sha256": "cb86d9cb74561bc386f4ff7bb257b170cf974047a4ddf5c52892d4d7b915b2e4",
+    "size": 121743360
+  }
+}

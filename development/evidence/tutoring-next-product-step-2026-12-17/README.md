@@ -1,0 +1,11 @@
+# Recommended next product step
+
+The completed model/configuration comparison remains private and frozen. Two blinded AI reviews found teaching defects, so no candidate is admitted. Further prompt or model escalation is not recommended for the current diagnostic.
+
+Reuse existing owned controls: backend/modules/tutoring/state_machine.py request_hint enforces state, hint limits and assisted evidence; backend/teaching_alpha/lessons/types.py stores authored hint ladders; backend/teaching_alpha/service.py reveals only the currently permitted hints. The alpha responder is currently scripted. These are observed source facts, not proof of deployed or learner-ready AI.
+
+Proposed next bounded product slice: route active-assessment help to the server's existing reviewed hint ladder; keep generated explanations a distinct, source-grounded interaction with explicit assistance labelling. Do not ask a model to compose or select arbitrary hints while an assessment is open. Missing/stale permissions or no eligible hint returns a supported boundary response. Never let model output change grading, evidence categories or authorization. Start with local synthetic founder preview; no accounts, saved child data, uploads, deployment or automatic paid calls.
+
+Acceptance for a future explicitly authorized slice: current item and live permission determine hint eligibility; no answer/unrevealed-hint leakage; hints obey existing limit and assisted labels; model failure cannot unlock an assessment answer; explanation source/version checks remain; original lessons and all existing phase/security gates stay unchanged. Tests must exercise actual service transitions, not merely prompt strings. This is a proposed adaptation of current controls, not a claim the additional routing is implemented.
+
+Founder decision is required before application integration because the current allowances cover isolated evaluation, not learner-app activation or a new phase exception. Keep API spending disabled for the product slice until separately scoped. Recommended choice: authorize a bounded local synthetic routing prototype and independently review it, rather than run another provider cohort. Alternative: retain the current scripted alpha and pause this route. No implementation or new evaluation is authorized by this document.

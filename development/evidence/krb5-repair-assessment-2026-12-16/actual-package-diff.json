@@ -1,0 +1,17 @@
+{
+  "old_sbom_sha256": "0e9bc8db61e9d0629f22901568cf0ba96aa0b895ffa254a50c86373e449fe58a",
+  "new_sbom_sha256": "ab465b28b7c6fb71978bbe431ba46ba12d773d868fa0b7400f367bcb42c2333f",
+  "apk_package_count_before": 45,
+  "apk_package_count_after": 45,
+  "added": [],
+  "removed": [],
+  "changed": [
+    {
+      "name": "krb5-libs",
+      "before": "1.22.3-r0",
+      "after": "1.22.4-r0"
+    }
+  ],
+  "run": 49833945737,
+  "source_commit": "b613a5c6956810a3f2fb0ea6ab39509a5d5c1544"
+}

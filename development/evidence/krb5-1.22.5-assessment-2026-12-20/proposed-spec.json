@@ -1,0 +1,24 @@
+{
+  "status": "proposal_only_not_adopted",
+  "package": {
+    "name": "krb5-libs",
+    "version": "1.22.5-r0",
+    "architecture": "x86_64",
+    "license": "MIT",
+    "size": 767566,
+    "sha256": "3a900c49c9e56dd4350f53cc8bf906b7d92aaa95b7f7467d677329bce8dd01c5",
+    "allowed_depends": [
+      "krb5-conf",
+      "so:libc.musl-x86_64.so.1",
+      "so:libcom_err.so.2",
+      "so:libcrypto.so.3",
+      "so:libkeyutils.so.1",
+      "so:libssl.so.3",
+      "so:libverto.so.1"
+    ],
+    "allowed_control_scripts": [],
+    "expected_data_entries": 32,
+    "filename": "krb5-libs-1.22.5-r0.apk",
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/krb5-libs-1.22.5-r0.apk"
+  }
+}

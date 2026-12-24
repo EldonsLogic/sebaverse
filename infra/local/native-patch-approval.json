@@ -2,48 +2,48 @@
   "schema_version": 1,
   "status": "approved_ci_only",
   "scope": "ubuntu24.04-amd64-glibc-six-package-patch",
-  "review_date": "2026-12-09",
-  "reviewer": "root dependency review; not founder phase approval",
-  "authorization": "DEV-006 / U16 / AUTH-003 bounded synthetic CI dependency remediation (2.39-0ubuntu8.13 USN-9730-1)",
-  "source_run": 48307493409,
+  "review_date": "2026-12-24",
+  "reviewer": "Root package review and independent AI integration review, limited to CI upgrade",
+  "authorization": "DEV-006 / U16 / AUTH-003 ordinary six-package upgrade only on disposable synthetic CI. No same-version reinstall.",
+  "source_run": 51633141997,
   "copyright_evidence": "development/evidence/f2-hardened-run-43596679254/native-root/usr/share/doc/libc6/copyright",
   "rights_review": "Exact archive-extracted copyright bytes match retained upstream notice. Composite LGPL/GPL and other notices retained; upgrade existing distro packages only on disposable CI, no app redistribution, commercial clearance or phase approval. Notice historical version text is not binary version evidence.",
-  "source_review": "Exact artifacts bound to signed Ubuntu Noble updates/security metadata (Packages.xz verified 2026-12-09 and CI run 48307493409), SHA256 and full six-package dry-run; no new packages, removals or unreviewed companions.",
+  "source_review": "Ubuntu noble-updates signed InRelease and Packages.xz checked 2026-12-24 against download receipts from 51633141997 and 51633158058. See development/evidence/integrated-tutoring-2026-12-24/ci-outcome.json. Fresh archive and notice checks required before installation.",
   "packages": [
     {
       "name": "libc-bin",
-      "version": "2.39-0ubuntu8.13",
-      "archive_sha256": "12b06e00f91375635149b5f6a20da4bb85da6f916a57128dbb429653764fb18b",
+      "version": "2.39-0ubuntu8.14",
+      "archive_sha256": "0e0338d2f768c6956f36de80d2687a78f383039aed87858460480026529e712b",
       "copyright_sha256": "d3c95b56fa33e28b57860580f0baf4e4f4de2a268a2b80f1d031a5191bade265"
     },
     {
       "name": "libc-dev-bin",
-      "version": "2.39-0ubuntu8.13",
-      "archive_sha256": "f7b3bfd606da7458d889cb98b87741bf24e436b379c666c221ea01ddb7abdc76",
+      "version": "2.39-0ubuntu8.14",
+      "archive_sha256": "432948a6c0af8e7fb8b08a6b1452fd6a26cfbcd95efdadd9a960e566bddbb749",
       "copyright_sha256": "d3c95b56fa33e28b57860580f0baf4e4f4de2a268a2b80f1d031a5191bade265"
     },
     {
       "name": "libc6",
-      "version": "2.39-0ubuntu8.13",
-      "archive_sha256": "e6fe66bfd5bbb40043020611458689937464965f928832128bb952deb6c4e37f",
+      "version": "2.39-0ubuntu8.14",
+      "archive_sha256": "d8a19cfaa7f524f8027ba84763c984c2ca1667cc73f22c8bf9b9f8160e1019b6",
       "copyright_sha256": "d3c95b56fa33e28b57860580f0baf4e4f4de2a268a2b80f1d031a5191bade265"
     },
     {
       "name": "libc6-dev",
-      "version": "2.39-0ubuntu8.13",
-      "archive_sha256": "130349d4f3ac508d349fcd822aa7b27516c27d21996e6fd1c448bc36741c2a49",
+      "version": "2.39-0ubuntu8.14",
+      "archive_sha256": "1ee6a7cef6d2ee9afb84dad70f68723ec749110503d0ea70485beec2d1487d54",
       "copyright_sha256": "d3c95b56fa33e28b57860580f0baf4e4f4de2a268a2b80f1d031a5191bade265"
     },
     {
       "name": "libc6-i386",
-      "version": "2.39-0ubuntu8.13",
-      "archive_sha256": "088c6709bdec800c5c3254619cab7ea02f09ba5f6960c314fc3ac03581927711",
+      "version": "2.39-0ubuntu8.14",
+      "archive_sha256": "a8c97719d9bfeb468d1595027860b9eb238d1600bd5f3f70e12f6ca2d0614972",
       "copyright_sha256": "d3c95b56fa33e28b57860580f0baf4e4f4de2a268a2b80f1d031a5191bade265"
     },
     {
       "name": "locales",
-      "version": "2.39-0ubuntu8.13",
-      "archive_sha256": "235236bc5c63de7e79a1ae940a808b3e3418ea631fb9ecbe8dab7358965e64aa",
+      "version": "2.39-0ubuntu8.14",
+      "archive_sha256": "1afb4a9ad1686b93c757f3bb93377cb0b8269afdd2b66eb7bb6f1b7b11b805ed",
       "copyright_sha256": "d3c95b56fa33e28b57860580f0baf4e4f4de2a268a2b80f1d031a5191bade265"
     }
   ],
@@ -53,7 +53,5 @@
     "Actual post-install version, native-chain inventory, notices and fresh scanner reports required",
     "No native/database use or F2 gate approved by this record"
   ],
-  "allow_same_version_reinstall": true,
-  "same_version_reinstall_authority": "AUTH-012",
-  "same_version_reinstall_scope": "Only the existing six approved archives at 2.39-0ubuntu8.13, on disposable Ubuntu 24.04 amd64 GitHub CI when every installed version already equals that exact version; preserve all existing archive/notice, fresh simulation, post-install and native advisory gates."
+  "allow_same_version_reinstall": false
 }

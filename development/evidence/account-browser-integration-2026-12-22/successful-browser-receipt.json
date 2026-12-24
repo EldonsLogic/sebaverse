@@ -1,0 +1,11 @@
+{
+  "checks": [
+    "hint-before-checkpoint",
+    "same-view-after-checkpoint",
+    "summary-after-relogin",
+    "owner-denial"
+  ],
+  "provider_calls": "none",
+  "restart_deadline_preserved": true,
+  "owned_cleanup": true
+}

@@ -1,0 +1,5 @@
+{
+  "url": "https://raw.githubusercontent.com/alpinelinux/aports/6886ccb041fe43c9cf0f1a76ad3d9a1f2a24785c/main/busybox/APKBUILD",
+  "error": "<urlopen error [Errno 8] nodename nor servname provided, or not known>",
+  "status": "incomplete; stop exact source requirement"
+}

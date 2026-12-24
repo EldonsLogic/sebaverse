@@ -61,7 +61,7 @@ def settings_override():
 # --- mirror of web/src/teaching_alpha/api.ts validators (feedback adds answer_kind and has_next) ---
 
 VIEW_KEYS = {'stage', 'revision', 'lesson', 'lesson_title', 'title', 'body', 'source_available', 'question',
-             'feedback', 'summary', 'tutor_reply'}
+             'feedback', 'summary', 'tutor_reply', 'help'}
 QUESTION_KEYS = {'phase', 'prompt', 'answer_kind', 'choices', 'input', 'hint_allowed', 'hint_limit', 'hints',
                  'hint_used'}
 FEEDBACK_KEYS = {'correct', 'text', 'chosen_label', 'answer_kind', 'has_next'}
@@ -82,6 +82,22 @@ def check_view(view):
     assert type(view['source_available']) is bool
     assert view['tutor_reply'] is None or set(view['tutor_reply']) == {'kind', 'responder_mode', 'text', 'citations'}
     stage, question, feedback, summary = view['stage'], view['question'], view['feedback'], view['summary']
+    help_state = view['help']
+    assert set(help_state) == {'mode', 'remaining_hints', 'suggestions'}
+    assert type(help_state['remaining_hints']) is int and 0 <= help_state['remaining_hints'] <= 3
+    assert type(help_state['suggestions']) is list
+    assert all(_text(question_text, 300) for question_text in help_state['suggestions'])
+    assert len(set(help_state['suggestions'])) == len(help_state['suggestions'])
+    if help_state['mode'] == 'unavailable':
+        assert help_state['remaining_hints'] == 0 and help_state['suggestions'] == []
+    elif stage == 'explanation':
+        assert help_state['mode'] == 'explanation' and help_state['remaining_hints'] == 0
+        assert len(help_state['suggestions']) == 2
+    else:
+        assert stage == 'question' and question['phase'] == 'guided'
+        remaining = question['hint_limit'] - len(question['hints'])
+        assert help_state['remaining_hints'] == remaining and help_state['suggestions'] == []
+        assert help_state['mode'] == ('hint' if remaining else 'exhausted')
     if stage == 'explanation':
         assert question is None and feedback is None and summary is None
     elif stage == 'question':

@@ -1,0 +1,9 @@
+# Saved-progress settings source binding
+
+Source1dcfa48 CI50625765534 stopped before PostgreSQL on exactly one invalid-evidence error: backend/config/settings.py changed since the six scoped reviews. Image CVE report had zero matches; current native/core reports were captured but not cleared because binding failed. This failure is preserved rather than labelled a pass.
+
+The settings delta from tested baselinee5d73b7 only registers teaching_alpha and adds the memory-store default. Existing connection loader, driver/locks, native pins, runner, non-TLS/non-GSS SCRAM and loopback configuration are unchanged. New independently reviewed models/migration/store/probe use fixed ORM or parameterized SQL and bounded transactions; they add no LDAP/certificate/plugin/initdb inputs. This supports the same six restricted synthetic dispositions under their existing conditions, not an extension to real users or deployment.
+
+Available independent source reviewer separately examined all six existing rationales and the application delta, and accepted this narrowly scoped binding update. Root verified every row changes only the settings hash plus this evidence locator. Old settingsSHA256835438c8b24982a2ea288c4670874abfae81c091c2bab0dbd6d75fcfc5e7d6a6 → new0e451e09ccdd9864fa9d0f37a543d30352dc0101aa6da2a1b36eee5d559bb432. Every reviewed_at/expires_at, disposition, condition, package/version and other scope-input hash remains identical. No vulnerability reassessment, new exception, date extension or relaxed threshold is introduced.
+
+Current artifact/connection pre-use and actual19case PostgreSQL saved-progress proof remain required on the corrected source. Raw failure: ignored work/saved-progress-ci-failure.log and CI50625765534 f2-evidence. This is source-change assessment within the founder-approved implementation, not phase or native-use clearance.

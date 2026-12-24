@@ -12,7 +12,7 @@ SPEC.loader.exec_module(m)
 
 class TransactionTests(unittest.TestCase):
     def setUp(self):
-        self.line = 'Inst libc6 [2.39-0ubuntu8.12] (2.39-0ubuntu8.13 Ubuntu:24.04/noble-updates [amd64])'
+        self.line = 'Inst libc6 [2.39-0ubuntu8.12] (2.39-0ubuntu8.14 Ubuntu:24.04/noble-updates [amd64])'
         self.row = m.parse_transaction(self.line)[0]
         self.metadata = {'installed': '2.39-0ubuntu8.12', 'candidate': m.MINIMUM, 'architecture': 'amd64',
                          'sha256': 'a' * 64, 'filename': 'pool/main/g/glibc/libc6.deb',
@@ -61,6 +61,13 @@ class TransactionTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'trusted'):
             m.validate_metadata(self.row, self.metadata, lambda a, b: True)
 
+    def test_current_approval_only_allows_reviewed_upgrade(self):
+        approval = json.loads((Path(__file__).parents[2] / 'infra/local/native-patch-approval.json').read_text())
+        self.assertIs(approval['allow_same_version_reinstall'], False)
+        self.assertEqual(len(approval['packages']), 6)
+        self.assertEqual({row['name'] for row in approval['packages']}, m.REVIEWED_PACKAGES)
+        self.assertEqual({row['version'] for row in approval['packages']}, {'2.39-0ubuntu8.14'})
+
     def test_observed_already_fixed_runner_gets_exact_reinstall_simulation(self):
         receipt = json.loads((Path(__file__).with_name('fixtures') / 'native-already-fixed-44510517163.json').read_text())
         approval = json.loads((Path(__file__).parents[2] / 'infra/local/native-patch-approval.json').read_text())
@@ -84,11 +91,11 @@ class TransactionTests(unittest.TestCase):
         m.validate_reinstall_rows(rows)
         for invalid in [rows[:-1], rows + [rows[0]], rows + [dict(rows[0], name='libc-devtools')],
                         [*rows[:-1], dict(rows[-1], installed='2.39-0ubuntu8.12')],
-                        [*rows[:-1], dict(rows[-1], candidate='2.39-0ubuntu8.14')]]:
+                        [*rows[:-1], dict(rows[-1], candidate='2.39-0ubuntu8.15')]]:
             with self.subTest(invalid=invalid), self.assertRaises(RuntimeError):
                 m.validate_reinstall_rows(invalid)
         with self.assertRaisesRegex(RuntimeError, 'reviewed'):
-            m.simulation_command({'installed': '2.39-0ubuntu8.14', 'candidate': '2.39-0ubuntu8.14'})
+            m.simulation_command({'installed': '2.39-0ubuntu8.15', 'candidate': '2.39-0ubuntu8.15'})
 
 
 if __name__ == '__main__':

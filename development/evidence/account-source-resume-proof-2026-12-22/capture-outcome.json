@@ -1,0 +1,68 @@
+{
+  "runs": [
+    {
+      "conclusion": "success",
+      "databaseId": 51396495967,
+      "event": "pull_request",
+      "headSha": "4f9ce499754daf6de75c220a210d4172cd825d48",
+      "status": "completed",
+      "workflowName": "Foundation checks"
+    },
+    {
+      "conclusion": "success",
+      "databaseId": 51396496036,
+      "event": "pull_request",
+      "headSha": "4f9ce499754daf6de75c220a210d4172cd825d48",
+      "status": "completed",
+      "workflowName": "Dependency readiness"
+    },
+    {
+      "conclusion": "success",
+      "databaseId": 51396496092,
+      "event": "pull_request",
+      "headSha": "4f9ce499754daf6de75c220a210d4172cd825d48",
+      "status": "completed",
+      "workflowName": "Local skeleton phase checks",
+      "postgres": "3 passed in 72.45s",
+      "db_free": "2375 passed, 1 skipped, 3 deselected in 38.08s"
+    },
+    {
+      "conclusion": "success",
+      "databaseId": 51396482126,
+      "event": "push",
+      "headSha": "4f9ce499754daf6de75c220a210d4172cd825d48",
+      "status": "completed",
+      "workflowName": "Local skeleton phase checks",
+      "postgres": "3 passed in 73.50s",
+      "db_free": "2375 passed, 1 skipped, 3 deselected in 39.67s"
+    },
+    {
+      "conclusion": "success",
+      "databaseId": 51396482066,
+      "event": "push",
+      "headSha": "4f9ce499754daf6de75c220a210d4172cd825d48",
+      "status": "completed",
+      "workflowName": "Dependency readiness"
+    },
+    {
+      "conclusion": "success",
+      "databaseId": 51396482136,
+      "event": "push",
+      "headSha": "4f9ce499754daf6de75c220a210d4172cd825d48",
+      "status": "completed",
+      "workflowName": "Foundation checks"
+    }
+  ],
+  "matching_receipt_sha256": {
+    "account-browser-recovery": "dd9a922ae4c4187cd866daa3ce1e44f5f3a2c2a9d63d96f325d90fcd24ae170e",
+    "account-http-recovery": "a5a8db1aee78b68db2e8ac74235cb88e3de39ba4ba975716a6a98483a36168f9",
+    "authenticated-resume": "639311d5ddb9d428e1f0202d57273b50f1d88b2c804cf22076aa4c8b511a3237",
+    "postgres-teardown": "88d494dc4a1d435028f0abf2769a486020cf70b9cc75c4f29056705e8a00f296"
+  },
+  "manual_retries": 0,
+  "offline": {
+    "alpha": 500,
+    "protocol": 203,
+    "routed_chrome_actions": 3
+  }
+}

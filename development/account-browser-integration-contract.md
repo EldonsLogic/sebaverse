@@ -1,0 +1,17 @@
+# Combined account browser and backend integration
+
+Founder-authorized continuous synthetic MVP work; scoped DEV-013/DEV-014, R023/R025/R067/R075. Threat: separate UI and HTTP tests can miss actual saved-progress mismatches. Budget one engineering day and two correction rounds; stop on a concrete native-gate refusal without changing thresholds or suppliers. No phase transition or new model evaluation.
+
+The available independent reviewer corrected an earlier extra approval requirement: the adopted browser is a CI test client. Move its existing installation before final native patch/inventory/pre-use; keep tools/run_postgres_smoke.py, security gates, thresholds and pins unchanged. The final host checks still govern the ordinary synthetic run.
+
+Root owns a new Python coordinator, probe/pytest integration, workflow ordering, contract and records. Disjoint worker owns tools/browser/run-combined-account-journey.mjs and its hermetic tests. Independent reviewer owns read-only plan/source/outcome assessment. Preserve .claude/ and local memory preview.
+
+Acceptance: two newly marked fake learners; unchanged fractions lesson version1. Real browser signs in, reveals one hint, resumes exactly the same progress/view after the owned HTTP server restarts, completes and restores its assisted summary after logout/relogin, and another learner receives actual404 denials for state/source. The coordinator checks fixed expiry across restart and verifies changed server PID. Real requests continue to the exact loopback origin; no mocked API replies. Existing HTTP and routed browser proofs stay separate.
+
+Credentials enter private pipes only. Browser client gets no database credentials, Django secret or provider keys. Own server and browser lifetimes with bounded private IPC and hard parent cleanup. Capture browser process identity/start time before work; only kill verified owned groups. Every exit stops/reaps owned processes and checks port cleanup. Synthetic sessions are deleted by captured owner IDs using the same helper secret. Public receipts contain fixed check names only; no credentials, cookies, IDs, screenshots or private process registry. Unit tests cover malformed IPC, timeouts, environment filtering and wrong ownership. Actual Linux integration requires all existing gates and independent outcome review.
+
+Browser package adoption and earlier observed executable hash are regression evidence, not complete native or security qualification. The tests establish synthetic functionality, not retained learning, OS isolation, production accounts or release readiness. No local PostgreSQL/model install, new download type, API call, deployment, merge or main push.
+
+
+## Offline diagnostic follow-up after mixed runtime outcome
+The initial source failed on PID1 enumeration; its narrow correction produced one complete pass and one parallel PR-event failure. Independent review did not accept the checkpoint. Under QUALITY-BAR section2, live attempts stop after these two source attempts. Prepare only fixed-code diagnostics and offline tests on codex/account-browser-diagnostics-2026-12-22; no further push may silently trigger another live attempt. Root owns Python diagnostic vocabulary/propagation/tests and records; the disjoint worker owns the Node launcher reasons/tests. No timeout, pin, threshold, retry or product behavior change. The options after review are one explicitly chosen bounded diagnostic push, or keeping PR75 held.

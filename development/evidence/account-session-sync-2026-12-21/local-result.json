@@ -1,0 +1,40 @@
+{
+  "baseline": "2a88cf31fd01a43cfaa487573eab0e3fdfbc06e3",
+  "scope": "synthetic account client display; routed browser APIs",
+  "source_sha256": {
+    "web/src/account_alpha/AccountAlpha.tsx": "bba504affaf392801d1d9b088a893a316dc9a8867b219153c659e4441b4cc968",
+    "web/src/account_alpha/messages.ts": "d4dca6353a6eba875627d7972240b4bf7918de1ab2cbff4b86ddba97a44ed12c",
+    "tools/browser/account-alpha-smoke.mjs": "4acf7a5e3d42a153ade0f6a9a61ca54078595ef8b0650d6021e996f9b7a26f23"
+  },
+  "local": {
+    "account_browser_groups": 34,
+    "AX_states": 27,
+    "contrast_minimum_ratio": 6.058775729908016,
+    "alpha_tests": "367 passed in 5.69s",
+    "typecheck": "pass",
+    "account_build": "pass; JS80.68KB gzip, CSS3.01KB gzip, logo2.68KB",
+    "docs": "validate_project, model_economics, check_foundation, diff check pass"
+  },
+  "browser_results_sha256": "47a0563755e6f51ce71da1949d295f82591abf71d441519e50c3ebcbbe726e36",
+  "review": {
+    "agent": "independent available auth_resume_source_review (AI)",
+    "verdict": "ACCEPT bounded client checkpoint",
+    "corrections": [
+      "strict string enum peer validation",
+      "pending operations restore target only; submitted inputs cleared",
+      "failed channel detached and closed"
+    ],
+    "corrections_rechecked": true
+  },
+  "not_run": [
+    "actual BFCache restoration",
+    "manual screen reader/full WCAG audit",
+    "combined browser plus real PostgreSQL journey",
+    "new native/backend runtime on this source (CI pending)"
+  ],
+  "limits": [
+    "concurrent login Set-Cookie ordering not serialized",
+    "mobile lifecycle delivery not guaranteed",
+    "synthetic pre-provisioned accounts only; real-account and phase holds unchanged"
+  ]
+}

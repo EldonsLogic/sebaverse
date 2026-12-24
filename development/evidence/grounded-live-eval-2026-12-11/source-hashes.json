@@ -1,0 +1,9 @@
+{
+  "backend/modules/providers/operator_budget.py": "4d90363034c6ddeae10b025b208b5cba8e0f15f582ea7cf7df60b905d40f23c3",
+  "backend/modules/providers/grounded_live.py": "c9cb15197887a692531db9b6f548067a43f6601be636ebe3892e818b8cf702e0",
+  "backend/tests/resilience/test_operator_budget.py": "1c5334f7caf53781b873d91ea1e7629fdb27797367c9638878d5ca1fd6ca06b7",
+  "backend/tests/resilience/test_grounded_live.py": "f0b13a5d7a65820d68de560f152ad2fbe92ea82068e651f669f423a976f7a591",
+  "backend/tests/resilience/test_grounded_live_cli.py": "fd7c4dce329e686109962370df7699e2d68867cd045b3a8eae1f2c4c221a7f93",
+  "tools/eval_grounded_tutor_live.py": "8c2e5f09273101304a6c2a551142922ec6f29cabfdcd70d3c7177423a87467a8",
+  "evals/providers/grounded_v1/external-evaluation-grant.json": "e0fc574351dca0b87230200795770ca15e1dcc5e7cef2aa65bffb20bf108ec5a"
+}

@@ -40,6 +40,7 @@ jobs:
         run: |
           npm --prefix web run typecheck
           npm --prefix web run build
+          make account-alpha-build ALPHA_NODE="$(command -v node)"
           SEBAVERSE_ENV=local DJANGO_DEBUG=1 backend/.venv/bin/python -m pytest backend/tests -q -k 'not postgres_integration'
           SEBAVERSE_ENV=local DJANGO_DEBUG=1 backend/.venv/bin/python tools/export_curriculum_schema.py --check
       - name: Download exact checksum-verified static scanners
@@ -60,8 +61,11 @@ jobs:
           sudo systemctl restart docker
       - name: Build and inspect Option C derived OCI without executing PostgreSQL
         run: |
+          python3 tools/proofs/busybox_source_bundle.py
           python3 tools/security/build_postgres_candidate.py
           python3 tools/security/inspect_postgres_files.py
+      - name: Browser runtime for authored local UI checks
+        run: node tools/browser/node_modules/playwright/cli.js install --with-deps chromium
       - name: Apply exact reviewed Ubuntu CI native patch
         run: |
           sudo apt-get update --error-on=any
@@ -91,8 +95,8 @@ jobs:
         run: python3 tools/security/check_reports.py --scope synthetic-ci
       - name: Real PostgreSQL migration, readiness and teardown smoke
         run: env -u LD_LIBRARY_PATH -u LD_PRELOAD -u LD_AUDIT SEBAVERSE_SECURITY_SCOPE=synthetic-ci python3 tools/run_postgres_smoke.py
-      - name: Browser runtime for authored local UI checks
-        run: node tools/browser/node_modules/playwright/cli.js install --with-deps chromium
+      - name: Synthetic account screens and session lifecycle (routed API fixtures)
+        run: make test-account-alpha-ui ALPHA_NODE="$(command -v node)"
       - name: Loopback server, desktop/mobile browser and teardown
         run: python3 tools/smoke_local.py
       - name: Foundation, dependency and phase regressions
@@ -104,6 +108,7 @@ jobs:
           name: f2-evidence
           path: |
             work/f2-security/*.json
+            work/f2-security/busybox-corresponding-build-inputs.zip
             work/f2-security/grype-empty.yaml
             work/f2-security/postgres-entrypoint-source.txt
             work/f2-security/candidate-archives/*/copyright
@@ -114,6 +119,8 @@ jobs:
             work/f2-security/ubuntu-patch-*.txt
             outputs/f2-local-skeleton/*.png
             outputs/f2-local-skeleton/browser-report.json
+            work/account-alpha-browser/results.json
+            work/account-alpha-browser/*.png
           include-hidden-files: true
           retention-days: 7
           if-no-files-found: warn

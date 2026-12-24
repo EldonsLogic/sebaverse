@@ -1,0 +1,22 @@
+{
+  "run": 49835153042,
+  "head": "d54d4b768a3b776bba4543231522a7f0c0068392",
+  "artifact_id": 17018830508,
+  "artifact_zip_sha256": "8062c14bc460d58b44237b74aa0a0d7666dbe7dc14dd5a5c6bf80c3d22a17c57",
+  "notice_files": [
+    {
+      "path": "development/evidence/krb5-repair-assessment-2026-12-16/notices/NOTICE",
+      "sha256": "a11085f3471c71bead67a61038d45cb60b306434ccaaaeef2f59ffb4b474077e",
+      "exact_committed_bytes": true
+    },
+    {
+      "path": "development/evidence/krb5-repair-assessment-2026-12-16/notices/GSSAPI-LICENSE",
+      "sha256": "c4ab82b506f53b97e7bf7ee2b71152da792e0d5578da4089ed17b4dd8798aedf",
+      "exact_committed_bytes": true
+    }
+  ],
+  "oci_archives": [
+    "work/f2-security/postgres-derived.oci.tar"
+  ],
+  "status": "verified_same_artifact"
+}

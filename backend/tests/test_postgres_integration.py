@@ -77,6 +77,26 @@ print(json.dumps({"migrations": "applied", "postgres_family": 17, "psycopg_impl"
     resilience_result = json.loads(resilience.stdout)
     assert resilience_result['count'] == 14 and resilience_result['provider_calls'] == 'mock-only'
     assert resilience_result['transactions_over_dispatch'] is False
+    cost_cases = {
+        'migration-empty-roundtrip', 'authorization-scope', 'reserve-replay-conflict',
+        'dispatch-once', 'unknown-process-restart', 'settlement-replay',
+        'withdrawal-late-settlement', 'expiration-late-settlement', 'overage-block',
+        'reserve-contention', 'settlement-contention', 'release-before-dispatch',
+        'scoped-summary', 'database-constraints', 'migration-populated-refused',
+    }
+    cost_probe = subprocess.run(
+        [sys.executable, 'backend/tests/usage/cost_postgres_probe.py'], cwd=root, env=env,
+        capture_output=True, text=True, timeout=90,
+    )
+    if cost_probe.returncode:
+        stages = [line.removeprefix('cost_probe_case:') for line in cost_probe.stderr.splitlines()
+                  if line.startswith('cost_probe_case:')
+                  and line.removeprefix('cost_probe_case:') in cost_cases]
+        stage = stages[-1] if stages else 'unknown'
+        pytest.fail(f'Synthetic PostgreSQL cost ledger probe failed; stage {stage}; connection details withheld.')
+    cost_result = json.loads(cost_probe.stdout)
+    assert cost_result['count'] == 15 and set(cost_result['checks']) == cost_cases
+    assert cost_result['provider_calls'] == 'none'
     ingestion = subprocess.run(
         [sys.executable, "backend/tests/ingestion/postgres_probe.py"], cwd=root, env=env,
         capture_output=True, text=True, timeout=60,
@@ -130,3 +150,118 @@ print(json.dumps({"migrations": "applied", "postgres_family": 17, "psycopg_impl"
     assert ingestion_result['actual_parser_scanner_or_sandbox'] is False
     result = json.loads(verified.stdout)
     assert result == {"migrations": "applied", "postgres_family": 17, "psycopg_impl": "python", "session_round_trip": "pass", "readiness": "ready"}
+
+
+def test_postgres_saved_alpha_progress(postgres_integration_environment):
+    """Real independent interpreters, within the existing synthetic DB gate."""
+    root = Path(__file__).resolve().parents[2]
+    migrated = subprocess.run(
+        [sys.executable, 'backend/manage.py', 'migrate', '--noinput'],
+        cwd=root, env=postgres_integration_environment, capture_output=True, text=True, timeout=60,
+    )
+    if migrated.returncode:
+        pytest.fail('Synthetic PostgreSQL alpha migration failed; details withheld.')
+    probe = subprocess.run(
+        [sys.executable, 'backend/tests/teaching_alpha/postgres_progress_probe.py'],
+        cwd=root, env=postgres_integration_environment, capture_output=True,
+        text=True, timeout=90,
+    )
+    if probe.returncode:
+        allowed = {'create', 'recover', 'complete', 'state', 'isolated', 'duplicate',
+                   'write-failure', 'commit-failure', 'reset-rollback', 'navigation-rollback',
+                   'replacement-rollback', 'scope-withdrawn', 'version-drift', 'source-withdrawn',
+                   'payload-swap', 'direct-hint', 'conflicting-command', 'capacity', 'start-only',
+                   'corrupt', 'expired', 'cleanup', 'empty-migration-roundtrip'}
+        stages = [line.removeprefix('progress_probe_case:') for line in probe.stderr.splitlines()
+                  if line.startswith('progress_probe_case:')
+                  and line.removeprefix('progress_probe_case:') in allowed]
+        stage = stages[-1] if stages else 'unknown'
+        pytest.fail(f'Synthetic PostgreSQL alpha progress probe failed; stage {stage}; details withheld.')
+    result = json.loads(probe.stdout)
+    assert result['count'] == len(result['checks']) == 19
+    assert result['provider_calls'] == 'none'
+    assert 'restart-hinted-guided-replay' in result['checks']
+    assert 'concurrent-duplicate' in result['checks']
+
+
+def _stop_account_probe_group(process, grace=3):
+    """The outer test owns the probe and every descendant in its new session."""
+    import os
+    import signal
+    import time
+    def group_exists():
+        try:
+            os.killpg(process.pid, 0)
+            return True
+        except ProcessLookupError:
+            return False
+    try:
+        os.killpg(process.pid, signal.SIGTERM)
+    except ProcessLookupError:
+        pass
+    deadline = time.monotonic() + grace
+    while group_exists() and time.monotonic() < deadline:
+        process.poll()  # Reap the direct child; group checks still cover descendants.
+        time.sleep(0.05)
+    if group_exists():
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    process.wait(timeout=5)
+
+
+def test_postgres_authenticated_account_resume(postgres_integration_environment):
+    """Account HTTP/session proof runs only inside the existing native CI gate."""
+    root = Path(__file__).resolve().parents[2]
+    import tempfile
+    import os
+    registry = tempfile.TemporaryDirectory(prefix='sebaverse-browser-owner-')
+    os.chmod(registry.name, 0o700)
+    env = dict(postgres_integration_environment, SEBAVERSE_BROWSER_PROCESS_REGISTRY=registry.name)
+    migrated = subprocess.run(
+        [sys.executable, 'backend/manage.py', 'migrate', '--noinput'],
+        cwd=root, env=env, capture_output=True, text=True, timeout=60,
+    )
+    if migrated.returncode:
+        pytest.fail('Synthetic account migration failed; details withheld.')
+    (root / 'work/f2-security/authenticated-resume.json').unlink(missing_ok=True)
+    (root / 'work/f2-security/account-http-recovery.json').unlink(missing_ok=True)
+    (root / 'work/f2-security/account-browser-recovery.json').unlink(missing_ok=True)
+    command = [sys.executable, 'backend/tests/teaching_alpha/postgres_account_probe.py']
+    process = subprocess.Popen(command, cwd=root, env=env, stdin=subprocess.DEVNULL,
+                               stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                               text=True, start_new_session=True)
+    try:
+        stdout, stderr = process.communicate(timeout=240)
+        probe = subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
+    except subprocess.TimeoutExpired:
+        pytest.fail('Synthetic account probe timed out; details withheld.')
+    finally:
+        try:
+            _stop_account_probe_group(process)
+        finally:
+            import runpy
+            owner = runpy.run_path(str(root / 'backend/tests/teaching_alpha/browser_process_owner.py'))
+            try:
+                owner['cleanup_registry'](registry.name)
+            finally:
+                registry.cleanup()
+
+    import runpy
+    CASES = runpy.run_path(str(root / 'backend/tests/teaching_alpha/postgres_account_probe.py'))['CASES']
+    if probe.returncode:
+        stages = [line.removeprefix('account_probe_case:') for line in probe.stderr.splitlines()
+                  if line.startswith('account_probe_case:')
+                  and line.removeprefix('account_probe_case:') in CASES]
+        stage = stages[-1] if stages else 'unknown'
+        details = [line.removeprefix('http_account_case:') for line in probe.stderr.splitlines()
+                   if line.startswith('http_account_case:')
+                   and line.removeprefix('http_account_case:') in
+                   ('network-cookie-csrf', 'restart-hint-deadline', 'summary-logout-relogin', 'owner-denial-cleanup')]
+        detail = '/' + details[-1] if details else ''
+        diagnostic = runpy.run_path(str(root / 'backend/tests/teaching_alpha/browser_diagnostics.py'))
+        detail += diagnostic['failure_details'](probe.stderr)
+        pytest.fail(f'Synthetic account probe failed; stage {stage}{detail}; details withheld.')
+    result = json.loads(probe.stdout)
+    assert result == {'count': len(CASES), 'checks': list(CASES), 'provider_calls': 'none'}

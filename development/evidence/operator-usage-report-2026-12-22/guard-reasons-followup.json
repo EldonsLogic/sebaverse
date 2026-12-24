@@ -1,0 +1,26 @@
+{
+  "scope": "fixed labels explaining existing default budget guard; no enforcement changes",
+  "source_sha256": {
+    "backend/modules/providers/operator_budget.py": "5a993dc1f38190ace81b3b90aaeafdc1fd6403d6c98710c0c0d14906934dabed",
+    "tools/provider_usage_report.py": "31be90670e263f051133aec9abb91fc7160a32cbdc8c0017672b348c11ff7c5c",
+    "backend/tests/resilience/test_operator_usage_report.py": "95650e607ee856108cbb056fc3223dc716aaab1e80ec5552943fce902330790b"
+  },
+  "original_ledger_functions_unchanged": true,
+  "tests": {
+    "report": 23,
+    "focused_including_old_budget": 122,
+    "resilience": "673 passed in 6.73s"
+  },
+  "review": {
+    "agent": "independent available auth_resume_source_review (AI)",
+    "verdict": "ACCEPT; reasons exactly mirror existing snapshot conditions"
+  },
+  "actual_private_recheck": {
+    "ledger_bytes_unchanged": true,
+    "budget_state_unchanged": true,
+    "labels_match_existing_blocked_flag": true,
+    "owner_only_outputs": true,
+    "provider_calls": 0,
+    "financial_values_in_public_records": false
+  }
+}

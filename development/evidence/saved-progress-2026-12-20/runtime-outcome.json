@@ -1,0 +1,53 @@
+{
+  "tested_source": "93f8547be8a97133b84c362a5f540dcd2cf6c114",
+  "implementation_source": "1dcfa48b3f5dac142fdfb8057b3363c941669029",
+  "run_ids": {
+    "foundation_push": 50626379803,
+    "dependencies_push": 50626379815,
+    "skeleton_push": 50626379862,
+    "foundation_pr": 50626384430,
+    "dependencies_pr": 50626384436,
+    "skeleton_pr": 50626384427
+  },
+  "all_six_conclusions": "success",
+  "actual_pg_pytest": "2 passed in 30.37s",
+  "probe_count_asserted_by_test": 19,
+  "cases_from_tested_probe_source": [
+    "empty-migration-roundtrip",
+    "restart-hinted-guided-replay",
+    "ask-direct-hint-restart",
+    "learner-isolation-revision-uniqueness",
+    "write-failure",
+    "commit-failure",
+    "reset-rollback",
+    "navigation-rollback",
+    "replacement-rollback",
+    "scope-withdrawn",
+    "version-drift",
+    "source-withdrawn",
+    "payload-swap",
+    "conflicting-command",
+    "capacity",
+    "concurrent-duplicate",
+    "restart-summary-assistance",
+    "corrupt-denied",
+    "expired-denied"
+  ],
+  "per_case_external_receipt": "not_saved; pytest captures successful stdout",
+  "preuse": "pass",
+  "runtime_teardown": "pass",
+  "ci_db_free_backend": "2189 passed, 2 deselected",
+  "local_backend": "2175 passed, 16 skipped",
+  "alpha_tests": 336,
+  "tool_tests": 211,
+  "browser_checks": 184,
+  "input_hashes": {
+    "preuse-result.json": "5746d4412c19b7097beff608e187f567c89247b1f759faca11a2a009909dbdb5",
+    "postgres-derived-build.json": "66a60907a05381087f16af14c7b5b6178e10bcd76e59b7e3ffb150b351d5397c",
+    "image-cves.json": "9d971fd81625e1501bedd58c508d361829ac502e851b1e63f779917c8ef40b2e"
+  },
+  "probe_sha256": "f8c755114ae98350f1932b32c49abf3a69ed67dc6e26a53d357afdd5a41bb063",
+  "hook_sha256": "c56fdb3d9b07e2e0b2a5098b4a3357cdeca8cf332499e3ef2ae7e8eb7e376bde",
+  "account_or_cross_device_recovery": "not_implemented",
+  "phase_approval": false
+}

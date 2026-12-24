@@ -1,5 +1,5 @@
 {
-  "status": "recipe_option_c_integrated_under_auth_033",
+  "status": "exact_krb5_1_22_5_repair_prepared_pending_actual_ci",
   "authority": "AUTH-033",
   "founder_source": "U49",
   "task": "DEV-006",
@@ -13,16 +13,17 @@
   ],
   "parent_platform_manifest": "sha256:e80acae3f1109e8e4533618b594918936f2858c63afc7204c4773148a673add8",
   "platform": "linux/amd64",
-  "recipe_sha256": "2f08d587dae43a12d9fb6060bf2d473e69756a89007ce97b4fc69736230aee13",
-  "manifest_sha256": "9a5182224dd66f1b74c6d1579b92b91410713ff7ab3a44cc6aab46caa5c78b75",
+  "recipe_sha256": "536a837b83729825a247f4aa22c610c734e5769c35bd61be7ff0c8b863055cec",
+  "manifest_sha256": "3a1e30d8285cecb200a33b5741730f05937e16142bad2d5e608e9c6dacd5d208",
   "alpine_signing_key_sha256": "207e4696d3c05f7cb05966aee557307151f1f00217af4143c1bcaf33b8df733f",
   "authored_replacement_sha256": "3db9af363830ea981c2d589316ed85e9fb796ba401edb183c8ecf20e4e0af47a",
-  "build_or_execution_receipt": "development/evidence/postgres-option-c-run-47133102989.md",
-  "derived_manifest_digest": "sha256:afd405642a3b9178deae47054b32379b4ea0dfb3dc5a080d0df9d53a5bdb1e14",
   "gate": "No use until independently reviewed actual derived-image/source/digest scan and remaining native/core closure pass",
   "limitations": [
     "Effective filesystem replacement leaves lower-layer bytes",
     "Test-only nonroot startup; no release/rights/production clearance",
     "Observed output digests differ across builds; each actual artifact must be bound independently. No reproducible-release build claim."
-  ]
+  ],
+  "historical_build_or_execution_receipt": "development/evidence/postgres-option-c-run-47133102989.md",
+  "historical_derived_manifest_digest": "sha256:afd405642a3b9178deae47054b32379b4ea0dfb3dc5a080d0df9d53a5bdb1e14",
+  "repair_assessment": "development/evidence/krb5-1.22.5-assessment-2026-12-20/README.md"
 }

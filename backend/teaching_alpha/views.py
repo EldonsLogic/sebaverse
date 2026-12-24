@@ -217,10 +217,10 @@ def _ask_body(request):
     return revision, command_id, query
 
 
-def _asset_bytes(name, *, in_assets=False):
+def _asset_bytes(name, *, in_assets=False, build_dir=None):
     flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
     with ExitStack() as stack:
-        directory = os.open(ALPHA_BUILD_DIR, flags)
+        directory = os.open(ALPHA_BUILD_DIR if build_dir is None else build_dir, flags)
         stack.callback(os.close, directory)
         if in_assets:
             directory = os.open('assets', flags, dir_fd=directory)

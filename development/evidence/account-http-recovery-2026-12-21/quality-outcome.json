@@ -1,0 +1,29 @@
+{
+  "source_sha": "2a88cf31fd01a43cfaa487573eab0e3fdfbc06e3",
+  "ci": "6/6 success",
+  "run_id": 50856864324,
+  "postgres": "3 passed in 45.18s",
+  "db_free": "2220 passed, 3 deselected",
+  "top_level_account_cases": 28,
+  "nested_http_checks": 4,
+  "live_assertions": [
+    "same original hint command replayed after server restart returns identical response/state/revision/hints",
+    "original deadline unchanged",
+    "fixture actor IDs captured before deletion; owner-filtered session absence asserted"
+  ],
+  "browser_groups": 16,
+  "accessibility_states": 17,
+  "artifact_sha256": {
+    "authenticated-resume.json": "c4ba9b9b8b12ad3df6e69ba260cbd1b8a0603f5c084b344924b48025f01401e7",
+    "account-http-recovery.json": "a5a8db1aee78b68db2e8ac74235cb88e3de39ba4ba975716a6a98483a36168f9",
+    "postgres-integration.json": "9beb98b11645cab8fdd1be8507774cf4d89d7ae01b701669b4fb45481a7f84f5",
+    "postgres-teardown.json": "88d494dc4a1d435028f0abf2769a486020cf70b9cc75c4f29056705e8a00f296"
+  },
+  "browser_artifact_sha256": "41a546b855a21f59990cc0bd2a0489719b9af3a33488cce9647e18eafa65f322",
+  "limits": [
+    "browser UI and PostgreSQL tested separately",
+    "synthetic fixtures and fixed30-minute attempts",
+    "bounded Chromium accessibility checks; manual screen reader not run",
+    "no real account, model app, upload, deployment or phase qualification"
+  ]
+}

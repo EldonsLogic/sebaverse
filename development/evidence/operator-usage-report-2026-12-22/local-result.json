@@ -1,0 +1,40 @@
+{
+  "baseline_sha": "fb9f641132d5c3e5e456a010574f07edf180f52c",
+  "scope": "offline private operator aggregates only",
+  "source_sha256": {
+    "backend/modules/providers/operator_budget.py": "5614222ffc2709cd9c9b26cac47a52efc9f6a4e68a0cc1ba364ce03647e427d7",
+    "tools/provider_usage_report.py": "47558c9d9c7376f41967c8169a5f90f999d4829766403764c69835ce1fdafd4e",
+    "backend/tests/resilience/test_operator_usage_report.py": "f1486b4d3d40e46c02d866d749100600dc1b9d5f0b7ddb41e1c3cbbcbfffb8e6"
+  },
+  "existing_ledger_functions_unchanged": true,
+  "existing_function_count_verified": 33,
+  "local_checks": {
+    "new_report_tests": 19,
+    "focused_with_existing_budget_tests": 118,
+    "resilience_tests": "669 passed in 6.45s",
+    "docs_foundation_diff": "pass"
+  },
+  "independent_review": {
+    "agent": "independent available auth_resume_source_review (AI)",
+    "verdict": "ACCEPT read-only source before private verification"
+  },
+  "actual_private_verification": {
+    "report_formats": [
+      "json",
+      "markdown"
+    ],
+    "ledger_bytes_unchanged": true,
+    "budget_state_unchanged": true,
+    "directory_mode": "0700",
+    "files_mode": "0600",
+    "provider_calls": 0,
+    "actual_values_in_public_evidence": false
+  },
+  "limits": [
+    "single OS account/host evaluation allowance only",
+    "canonical learner budgets and provider statements separate",
+    "optional cache measurements may be missing",
+    "provider identity absent from historical ledger",
+    "report does not authorize dispatch, select models or change a gate"
+  ]
+}

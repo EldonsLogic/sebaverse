@@ -1,0 +1,379 @@
+{
+  "run": 49582553138,
+  "head": "49aeb5892f11b80631fcded253d24d5760d75e96",
+  "findings": [
+    {
+      "report": "image-cves.json",
+      "id": "CVE-2025-60876",
+      "package": "busybox",
+      "version": "1.37.0-r32",
+      "severity": "Medium",
+      "fix": {
+        "versions": [],
+        "state": ""
+      },
+      "related_ids": []
+    },
+    {
+      "report": "image-cves.json",
+      "id": "CVE-2025-60876",
+      "package": "busybox-binsh",
+      "version": "1.37.0-r32",
+      "severity": "Medium",
+      "fix": {
+        "versions": [],
+        "state": ""
+      },
+      "related_ids": []
+    },
+    {
+      "report": "image-cves.json",
+      "id": "CVE-2025-60876",
+      "package": "ssl_client",
+      "version": "1.37.0-r32",
+      "severity": "Medium",
+      "fix": {
+        "versions": [],
+        "state": ""
+      },
+      "related_ids": []
+    },
+    {
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-121481",
+      "package": "libssl3t64",
+      "version": "3.0.13-0ubuntu3.16",
+      "severity": "Medium",
+      "fix": {
+        "versions": [],
+        "state": "not-fixed"
+      },
+      "related_ids": [
+        "CVE-2026-121481"
+      ]
+    },
+    {
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-127040",
+      "package": "libgnutls30t64",
+      "version": "3.8.3-1.1ubuntu3.6",
+      "severity": "Medium",
+      "fix": {
+        "versions": [],
+        "state": "not-fixed"
+      },
+      "related_ids": [
+        "CVE-2026-127040"
+      ]
+    },
+    {
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-107496",
+      "package": "libssl3t64",
+      "version": "3.0.13-0ubuntu3.16",
+      "severity": "Medium",
+      "fix": {
+        "versions": [
+          "3.0.13-0ubuntu3.18"
+        ],
+        "state": "fixed",
+        "available": [
+          {
+            "version": "3.0.13-0ubuntu3.18",
+            "date": "2026-12-03",
+            "kind": "advisory"
+          }
+        ]
+      },
+      "related_ids": [
+        "CVE-2026-107496"
+      ]
+    },
+    {
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-120666",
+      "package": "libssl3t64",
+      "version": "3.0.13-0ubuntu3.16",
+      "severity": "Medium",
+      "fix": {
+        "versions": [],
+        "state": "not-fixed"
+      },
+      "related_ids": [
+        "CVE-2026-120666"
+      ]
+    },
+    {
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-127039",
+      "package": "libgnutls30t64",
+      "version": "3.8.3-1.1ubuntu3.6",
+      "severity": "Medium",
+      "fix": {
+        "versions": [],
+        "state": "not-fixed"
+      },
+      "related_ids": [
+        "CVE-2026-127039"
+      ]
+    },
+    {
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-121757",
+      "package": "libc6",
+      "version": "2.39-0ubuntu8.13",
+      "severity": "Medium",
+      "fix": {
+        "versions": [],
+        "state": "not-fixed"
+      },
+      "related_ids": [
+        "CVE-2026-121757"
+      ]
+    },
+    {
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-145112",
+      "package": "libc6",
+      "version": "2.39-0ubuntu8.13",
+      "severity": "Medium",
+      "fix": {
+        "versions": [],
+        "state": "not-fixed"
+      },
+      "related_ids": [
+        "CVE-2026-145112"
+      ]
+    },
+    {
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-107161",
+      "package": "libsasl2-2",
+      "version": "2.1.28+dfsg1-5ubuntu3.1",
+      "severity": "Medium",
+      "fix": {
+        "versions": [
+          "2.1.28+dfsg1-5ubuntu3.2"
+        ],
+        "state": "fixed",
+        "available": [
+          {
+            "version": "2.1.28+dfsg1-5ubuntu3.2",
+            "date": "2026-12-01",
+            "kind": "advisory"
+          }
+        ]
+      },
+      "related_ids": [
+        "CVE-2026-107161"
+      ]
+    },
+    {
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-146837",
+      "package": "libc6",
+      "version": "2.39-0ubuntu8.13",
+      "severity": "Medium",
+      "fix": {
+        "versions": [],
+        "state": "not-fixed"
+      },
+      "related_ids": [
+        "CVE-2026-146837"
+      ]
+    },
+    {
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-121482",
+      "package": "libssl3t64",
+      "version": "3.0.13-0ubuntu3.16",
+      "severity": "Medium",
+      "fix": {
+        "versions": [
+          "3.0.13-0ubuntu3.18"
+        ],
+        "state": "fixed",
+        "available": [
+          {
+            "version": "3.0.13-0ubuntu3.18",
+            "date": "2026-12-03",
+            "kind": "advisory"
+          }
+        ]
+      },
+      "related_ids": [
+        "CVE-2026-121482"
+      ]
+    },
+    {
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-84786",
+      "package": "libssl3t64",
+      "version": "3.0.13-0ubuntu3.16",
+      "severity": "Medium",
+      "fix": {
+        "versions": [
+          "3.0.13-0ubuntu3.18"
+        ],
+        "state": "fixed",
+        "available": [
+          {
+            "version": "3.0.13-0ubuntu3.18",
+            "date": "2026-12-03",
+            "kind": "advisory"
+          }
+        ]
+      },
+      "related_ids": [
+        "CVE-2026-84786"
+      ]
+    },
+    {
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-95184",
+      "package": "libgnutls30t64",
+      "version": "3.8.3-1.1ubuntu3.6",
+      "severity": "Medium",
+      "fix": {
+        "versions": [],
+        "state": "not-fixed"
+      },
+      "related_ids": [
+        "CVE-2026-95184"
+      ]
+    },
+    {
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-95690",
+      "package": "libssl3t64",
+      "version": "3.0.13-0ubuntu3.16",
+      "severity": "Medium",
+      "fix": {
+        "versions": [],
+        "state": "not-fixed"
+      },
+      "related_ids": [
+        "CVE-2026-95690"
+      ]
+    },
+    {
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-88647",
+      "package": "libgnutls30t64",
+      "version": "3.8.3-1.1ubuntu3.6",
+      "severity": "Medium",
+      "fix": {
+        "versions": [],
+        "state": "not-fixed"
+      },
+      "related_ids": [
+        "CVE-2026-88647"
+      ]
+    },
+    {
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-88648",
+      "package": "libgnutls30t64",
+      "version": "3.8.3-1.1ubuntu3.6",
+      "severity": "Medium",
+      "fix": {
+        "versions": [],
+        "state": "not-fixed"
+      },
+      "related_ids": [
+        "CVE-2026-88648"
+      ]
+    },
+    {
+      "report": "system-native-cves.json",
+      "id": "CVE-2016-20013",
+      "package": "libc6",
+      "version": "2.39-0ubuntu8.13",
+      "severity": "Negligible",
+      "fix": {
+        "versions": [],
+        "state": "wont-fix"
+      },
+      "related_ids": [
+        "CVE-2016-20013"
+      ]
+    },
+    {
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-95210",
+      "package": "libgnutls30t64",
+      "version": "3.8.3-1.1ubuntu3.6",
+      "severity": "Medium",
+      "fix": {
+        "versions": [],
+        "state": "not-fixed"
+      },
+      "related_ids": [
+        "CVE-2026-95210"
+      ]
+    },
+    {
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-146838",
+      "package": "libc6",
+      "version": "2.39-0ubuntu8.13",
+      "severity": "Medium",
+      "fix": {
+        "versions": [],
+        "state": "not-fixed"
+      },
+      "related_ids": [
+        "CVE-2026-146838"
+      ]
+    },
+    {
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-67693",
+      "package": "libgnutls30t64",
+      "version": "3.8.3-1.1ubuntu3.6",
+      "severity": "Medium",
+      "fix": {
+        "versions": [],
+        "state": "not-fixed"
+      },
+      "related_ids": [
+        "CVE-2026-67693"
+      ]
+    },
+    {
+      "report": "system-native-cves.json",
+      "id": "CVE-2026-107493",
+      "package": "libssl3t64",
+      "version": "3.0.13-0ubuntu3.16",
+      "severity": "Medium",
+      "fix": {
+        "versions": [
+          "3.0.13-0ubuntu3.18"
+        ],
+        "state": "fixed",
+        "available": [
+          {
+            "version": "3.0.13-0ubuntu3.18",
+            "date": "2026-12-03",
+            "kind": "advisory"
+          }
+        ]
+      },
+      "related_ids": [
+        "CVE-2026-107493"
+      ]
+    },
+    {
+      "report": "postgres-core-cves.json",
+      "id": "CVE-2017-8806",
+      "package": "postgresql",
+      "version": "17.12",
+      "severity": "Medium",
+      "fix": {
+        "versions": [],
+        "state": ""
+      },
+      "related_ids": []
+    }
+  ]
+}

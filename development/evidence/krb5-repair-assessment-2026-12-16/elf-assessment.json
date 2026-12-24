@@ -1,0 +1,678 @@
+{
+  "candidate_elf": {
+    "/usr/lib/krb5/plugins/kdb/db2.so": {
+      "has_symtab": false,
+      "interp": null,
+      "needed": [
+        "libgssrpc.so.4",
+        "libkrb5.so.3",
+        "libkadm5srv_mit.so.12",
+        "libkdb5.so.10",
+        "libkrb5support.so.0",
+        "libc.musl-x86_64.so.1"
+      ],
+      "rpath": [],
+      "runpath": [],
+      "soname": "db2.so.0"
+    },
+    "/usr/lib/krb5/plugins/preauth/otp.so": {
+      "has_symtab": false,
+      "interp": null,
+      "needed": [
+        "libkrad.so.0",
+        "libkrb5.so.3",
+        "libk5crypto.so.3",
+        "libcom_err.so.2",
+        "libkrb5support.so.0",
+        "libc.musl-x86_64.so.1"
+      ],
+      "rpath": [],
+      "runpath": [],
+      "soname": "otp.so.0"
+    },
+    "/usr/lib/krb5/plugins/preauth/spake.so": {
+      "has_symtab": false,
+      "interp": null,
+      "needed": [
+        "libkrb5.so.3",
+        "libk5crypto.so.3",
+        "libkrb5support.so.0",
+        "libcrypto.so.3",
+        "libc.musl-x86_64.so.1"
+      ],
+      "rpath": [],
+      "runpath": [],
+      "soname": "spake.so.0"
+    },
+    "/usr/lib/krb5/plugins/preauth/test.so": {
+      "has_symtab": false,
+      "interp": null,
+      "needed": [
+        "libkrb5.so.3",
+        "libk5crypto.so.3",
+        "libc.musl-x86_64.so.1"
+      ],
+      "rpath": [],
+      "runpath": [],
+      "soname": "test.so.0"
+    },
+    "/usr/lib/krb5/plugins/tls/k5tls.so": {
+      "has_symtab": false,
+      "interp": null,
+      "needed": [
+        "libkrb5.so.3",
+        "libkrb5support.so.0",
+        "libssl.so.3",
+        "libcrypto.so.3",
+        "libc.musl-x86_64.so.1"
+      ],
+      "rpath": [],
+      "runpath": [],
+      "soname": "k5tls.so.0"
+    },
+    "/usr/lib/libgssapi_krb5.so.2.2": {
+      "has_symtab": false,
+      "interp": null,
+      "needed": [
+        "libkrb5.so.3",
+        "libk5crypto.so.3",
+        "libcom_err.so.2",
+        "libkrb5support.so.0",
+        "libc.musl-x86_64.so.1"
+      ],
+      "rpath": [],
+      "runpath": [],
+      "soname": "libgssapi_krb5.so.2"
+    },
+    "/usr/lib/libgssrpc.so.4.2": {
+      "has_symtab": false,
+      "interp": null,
+      "needed": [
+        "libgssapi_krb5.so.2",
+        "libc.musl-x86_64.so.1"
+      ],
+      "rpath": [],
+      "runpath": [],
+      "soname": "libgssrpc.so.4"
+    },
+    "/usr/lib/libk5crypto.so.3.1": {
+      "has_symtab": false,
+      "interp": null,
+      "needed": [
+        "libkrb5support.so.0",
+        "libc.musl-x86_64.so.1"
+      ],
+      "rpath": [],
+      "runpath": [],
+      "soname": "libk5crypto.so.3"
+    },
+    "/usr/lib/libkadm5clnt_mit.so.12.0": {
+      "has_symtab": false,
+      "interp": null,
+      "needed": [
+        "libgssrpc.so.4",
+        "libgssapi_krb5.so.2",
+        "libkrb5.so.3",
+        "libk5crypto.so.3",
+        "libkrb5support.so.0",
+        "libcom_err.so.2",
+        "libc.musl-x86_64.so.1"
+      ],
+      "rpath": [],
+      "runpath": [],
+      "soname": "libkadm5clnt_mit.so.12"
+    },
+    "/usr/lib/libkadm5srv_mit.so.12.0": {
+      "has_symtab": false,
+      "interp": null,
+      "needed": [
+        "libgssrpc.so.4",
+        "libgssapi_krb5.so.2",
+        "libkdb5.so.10",
+        "libkrb5.so.3",
+        "libk5crypto.so.3",
+        "libkrb5support.so.0",
+        "libcom_err.so.2",
+        "libc.musl-x86_64.so.1"
+      ],
+      "rpath": [],
+      "runpath": [],
+      "soname": "libkadm5srv_mit.so.12"
+    },
+    "/usr/lib/libkdb5.so.10.0": {
+      "has_symtab": false,
+      "interp": null,
+      "needed": [
+        "libgssrpc.so.4",
+        "libkrb5.so.3",
+        "libk5crypto.so.3",
+        "libcom_err.so.2",
+        "libkrb5support.so.0",
+        "libc.musl-x86_64.so.1"
+      ],
+      "rpath": [],
+      "runpath": [],
+      "soname": "libkdb5.so.10"
+    },
+    "/usr/lib/libkrad.so.0.0": {
+      "has_symtab": false,
+      "interp": null,
+      "needed": [
+        "libkrb5.so.3",
+        "libk5crypto.so.3",
+        "libkrb5support.so.0",
+        "libverto.so.1",
+        "libc.musl-x86_64.so.1"
+      ],
+      "rpath": [],
+      "runpath": [],
+      "soname": "libkrad.so.0"
+    },
+    "/usr/lib/libkrb5.so.3.3": {
+      "has_symtab": false,
+      "interp": null,
+      "needed": [
+        "libk5crypto.so.3",
+        "libcom_err.so.2",
+        "libkrb5support.so.0",
+        "libkeyutils.so.1",
+        "libc.musl-x86_64.so.1"
+      ],
+      "rpath": [],
+      "runpath": [],
+      "soname": "libkrb5.so.3"
+    },
+    "/usr/lib/libkrb5support.so.0.1": {
+      "has_symtab": false,
+      "interp": null,
+      "needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "rpath": [],
+      "runpath": [],
+      "soname": "libkrb5support.so.0"
+    }
+  },
+  "candidate_links": {
+    "/usr/lib/libgssapi_krb5.so.2": "/usr/lib/libgssapi_krb5.so.2.2",
+    "/usr/lib/libgssrpc.so.4": "/usr/lib/libgssrpc.so.4.2",
+    "/usr/lib/libk5crypto.so.3": "/usr/lib/libk5crypto.so.3.1",
+    "/usr/lib/libkadm5clnt_mit.so.12": "/usr/lib/libkadm5clnt_mit.so.12.0",
+    "/usr/lib/libkadm5srv_mit.so.12": "/usr/lib/libkadm5srv_mit.so.12.0",
+    "/usr/lib/libkdb5.so.10": "/usr/lib/libkdb5.so.10.0",
+    "/usr/lib/libkrad.so.0": "/usr/lib/libkrad.so.0.0",
+    "/usr/lib/libkrb5.so.3": "/usr/lib/libkrb5.so.3.3",
+    "/usr/lib/libkrb5support.so.0": "/usr/lib/libkrb5support.so.0.1"
+  },
+  "candidate_sha256": "c5a1ead1ac402f4afe3974f4d10c2de3d29bd48c04bfb62501202c88dccc1b37",
+  "exact_image_elf_bytes_recovered": 103,
+  "exact_recovered_consumer_parse_errors": {},
+  "exact_recovered_reverse_consumers": {},
+  "export_comparison": {
+    "/usr/lib/krb5/plugins/kdb/db2.so": {
+      "added_exports": [],
+      "dynamic_fields_equal": true,
+      "metadata_changes": [],
+      "new_export_count": 3,
+      "new_sha256": "57835ac023d3db37c5f44ecec022f8fb7b7f67e5dafa0add857616728e89f5b7",
+      "old_byte_source": "work/ci-43690950105/postgres-derived.oci.tar",
+      "old_export_count": 3,
+      "old_layer": "sha256:80a6d6821c69b03ddb7d562b65cc77f340611fb64866d428665ed9aa8bc953d2",
+      "old_needed": [
+        "libgssrpc.so.4",
+        "libkrb5.so.3",
+        "libkadm5srv_mit.so.12",
+        "libkdb5.so.10",
+        "libkrb5support.so.0",
+        "libc.musl-x86_64.so.1"
+      ],
+      "old_sha256": "f97df80e48a6218c583216521b030a79c5858e341938c960245c4b25e4fc30f0",
+      "old_soname": "db2.so.0",
+      "removed_exports": []
+    },
+    "/usr/lib/krb5/plugins/preauth/otp.so": {
+      "added_exports": [],
+      "dynamic_fields_equal": true,
+      "metadata_changes": [],
+      "new_export_count": 3,
+      "new_sha256": "7c9180f8eb60bfcfb5b1e8afc3daf84cbe74bb2812f1b38199d2168edfcb558f",
+      "old_byte_source": "work/ci-43690950105/postgres-derived.oci.tar",
+      "old_export_count": 3,
+      "old_layer": "sha256:80a6d6821c69b03ddb7d562b65cc77f340611fb64866d428665ed9aa8bc953d2",
+      "old_needed": [
+        "libkrad.so.0",
+        "libkrb5.so.3",
+        "libk5crypto.so.3",
+        "libcom_err.so.2",
+        "libkrb5support.so.0",
+        "libc.musl-x86_64.so.1"
+      ],
+      "old_sha256": "acec347df6e776164bf5df71e6f74919688e333712b7192106e4458e85de2803",
+      "old_soname": "otp.so.0",
+      "removed_exports": []
+    },
+    "/usr/lib/krb5/plugins/preauth/spake.so": {
+      "added_exports": [],
+      "dynamic_fields_equal": true,
+      "metadata_changes": [],
+      "new_export_count": 4,
+      "new_sha256": "4d3a8a424075e7d5be8034c3ca28d69a85ad80a6e47318c78ec87e7600c4a648",
+      "old_byte_source": "work/ci-43690950105/postgres-derived.oci.tar",
+      "old_export_count": 4,
+      "old_layer": "sha256:80a6d6821c69b03ddb7d562b65cc77f340611fb64866d428665ed9aa8bc953d2",
+      "old_needed": [
+        "libkrb5.so.3",
+        "libk5crypto.so.3",
+        "libkrb5support.so.0",
+        "libcrypto.so.3",
+        "libc.musl-x86_64.so.1"
+      ],
+      "old_sha256": "4d3a8a424075e7d5be8034c3ca28d69a85ad80a6e47318c78ec87e7600c4a648",
+      "old_soname": "spake.so.0",
+      "removed_exports": []
+    },
+    "/usr/lib/krb5/plugins/preauth/test.so": {
+      "added_exports": [],
+      "dynamic_fields_equal": true,
+      "metadata_changes": [],
+      "new_export_count": 4,
+      "new_sha256": "5266caf93af5f0cd554df39b25e74dc7c9b88cb54fa8587d95e8f0c16cb1c983",
+      "old_byte_source": "work/ci-43690950105/postgres-derived.oci.tar",
+      "old_export_count": 4,
+      "old_layer": "sha256:80a6d6821c69b03ddb7d562b65cc77f340611fb64866d428665ed9aa8bc953d2",
+      "old_needed": [
+        "libkrb5.so.3",
+        "libk5crypto.so.3",
+        "libc.musl-x86_64.so.1"
+      ],
+      "old_sha256": "5266caf93af5f0cd554df39b25e74dc7c9b88cb54fa8587d95e8f0c16cb1c983",
+      "old_soname": "test.so.0",
+      "removed_exports": []
+    },
+    "/usr/lib/krb5/plugins/tls/k5tls.so": {
+      "added_exports": [],
+      "dynamic_fields_equal": true,
+      "metadata_changes": [],
+      "new_export_count": 3,
+      "new_sha256": "6305d41b6851bb6af20fb5597e81093e844d24d7d040b8427be831ef1f8559a3",
+      "old_byte_source": "work/ci-43690950105/postgres-derived.oci.tar",
+      "old_export_count": 3,
+      "old_layer": "sha256:80a6d6821c69b03ddb7d562b65cc77f340611fb64866d428665ed9aa8bc953d2",
+      "old_needed": [
+        "libkrb5.so.3",
+        "libkrb5support.so.0",
+        "libssl.so.3",
+        "libcrypto.so.3",
+        "libc.musl-x86_64.so.1"
+      ],
+      "old_sha256": "6305d41b6851bb6af20fb5597e81093e844d24d7d040b8427be831ef1f8559a3",
+      "old_soname": "k5tls.so.0",
+      "removed_exports": []
+    },
+    "/usr/lib/libgssapi_krb5.so.2.2": {
+      "added_exports": [],
+      "dynamic_fields_equal": true,
+      "metadata_changes": [],
+      "new_export_count": 170,
+      "new_sha256": "9cab69335954dc22fd2c6b01f93555e01c6199d707510e7f83032cf992ccee51",
+      "old_byte_source": "work/ci-43690950105/postgres-derived.oci.tar",
+      "old_export_count": 170,
+      "old_layer": "sha256:80a6d6821c69b03ddb7d562b65cc77f340611fb64866d428665ed9aa8bc953d2",
+      "old_needed": [
+        "libkrb5.so.3",
+        "libk5crypto.so.3",
+        "libcom_err.so.2",
+        "libkrb5support.so.0",
+        "libc.musl-x86_64.so.1"
+      ],
+      "old_sha256": "8da82a69a1292a147fef2e971d5c1320df2b7f26c13d1dd2d9a621babf10bf68",
+      "old_soname": "libgssapi_krb5.so.2",
+      "removed_exports": []
+    },
+    "/usr/lib/libgssrpc.so.4.2": {
+      "added_exports": [],
+      "dynamic_fields_equal": true,
+      "metadata_changes": [],
+      "new_export_count": 146,
+      "new_sha256": "7959e0f90114da873538fa32716abefbdfc3b2f568ec48f31feae87285e6d1a1",
+      "old_byte_source": "work/ci-43690950105/postgres-derived.oci.tar",
+      "old_export_count": 146,
+      "old_layer": "sha256:80a6d6821c69b03ddb7d562b65cc77f340611fb64866d428665ed9aa8bc953d2",
+      "old_needed": [
+        "libgssapi_krb5.so.2",
+        "libc.musl-x86_64.so.1"
+      ],
+      "old_sha256": "690207188e9e8910f54ad53fd6c0a133775141336f1e47a94a5bf27bd6b64418",
+      "old_soname": "libgssrpc.so.4",
+      "removed_exports": []
+    },
+    "/usr/lib/libk5crypto.so.3.1": {
+      "added_exports": [],
+      "dynamic_fields_equal": true,
+      "metadata_changes": [],
+      "new_export_count": 108,
+      "new_sha256": "6b184c829aed8b828dff6b54fea34b2fb71954596426fa2846f32d778a23ed65",
+      "old_byte_source": "work/ci-43690950105/postgres-derived.oci.tar",
+      "old_export_count": 108,
+      "old_layer": "sha256:80a6d6821c69b03ddb7d562b65cc77f340611fb64866d428665ed9aa8bc953d2",
+      "old_needed": [
+        "libkrb5support.so.0",
+        "libc.musl-x86_64.so.1"
+      ],
+      "old_sha256": "6b184c829aed8b828dff6b54fea34b2fb71954596426fa2846f32d778a23ed65",
+      "old_soname": "libk5crypto.so.3",
+      "removed_exports": []
+    },
+    "/usr/lib/libkadm5clnt_mit.so.12.0": {
+      "added_exports": [],
+      "dynamic_fields_equal": true,
+      "metadata_changes": [],
+      "new_export_count": 119,
+      "new_sha256": "2a6bec2dadcbf0e7c639ab3e16b226dd9edbe165c1de6a0d778bed68e723afd5",
+      "old_byte_source": "work/ci-43690950105/postgres-derived.oci.tar",
+      "old_export_count": 119,
+      "old_layer": "sha256:80a6d6821c69b03ddb7d562b65cc77f340611fb64866d428665ed9aa8bc953d2",
+      "old_needed": [
+        "libgssrpc.so.4",
+        "libgssapi_krb5.so.2",
+        "libkrb5.so.3",
+        "libk5crypto.so.3",
+        "libkrb5support.so.0",
+        "libcom_err.so.2",
+        "libc.musl-x86_64.so.1"
+      ],
+      "old_sha256": "b5a1f0eddff1e989552ad2252e04a2ab8c4622a648ec2e95c06bf8bcd6ec55bf",
+      "old_soname": "libkadm5clnt_mit.so.12",
+      "removed_exports": []
+    },
+    "/usr/lib/libkadm5srv_mit.so.12.0": {
+      "added_exports": [],
+      "dynamic_fields_equal": true,
+      "metadata_changes": [],
+      "new_export_count": 138,
+      "new_sha256": "53bc9117e84c2462b75c9d89d48195fce112788c3f53a19b9e3090933e6acbf7",
+      "old_byte_source": "work/ci-43690950105/postgres-derived.oci.tar",
+      "old_export_count": 138,
+      "old_layer": "sha256:80a6d6821c69b03ddb7d562b65cc77f340611fb64866d428665ed9aa8bc953d2",
+      "old_needed": [
+        "libgssrpc.so.4",
+        "libgssapi_krb5.so.2",
+        "libkdb5.so.10",
+        "libkrb5.so.3",
+        "libk5crypto.so.3",
+        "libkrb5support.so.0",
+        "libcom_err.so.2",
+        "libc.musl-x86_64.so.1"
+      ],
+      "old_sha256": "4d7e066c226df6fdb640d27d891f075702e1eaf05bbdad4deeee19c3da76d7c0",
+      "old_soname": "libkadm5srv_mit.so.12",
+      "removed_exports": []
+    },
+    "/usr/lib/libkdb5.so.10.0": {
+      "added_exports": [],
+      "dynamic_fields_equal": true,
+      "metadata_changes": [],
+      "new_export_count": 113,
+      "new_sha256": "c3f2e623f9b9befe1c6e96f3bec1709ff18d4bc7c8194eb53da87ac7b790a9ea",
+      "old_byte_source": "work/ci-43690950105/postgres-derived.oci.tar",
+      "old_export_count": 113,
+      "old_layer": "sha256:80a6d6821c69b03ddb7d562b65cc77f340611fb64866d428665ed9aa8bc953d2",
+      "old_needed": [
+        "libgssrpc.so.4",
+        "libkrb5.so.3",
+        "libk5crypto.so.3",
+        "libcom_err.so.2",
+        "libkrb5support.so.0",
+        "libc.musl-x86_64.so.1"
+      ],
+      "old_sha256": "1b18118cb51f61b11e1dcd645c4ce0d2c62947eac0f652e1f6e3512a9a1d2102",
+      "old_soname": "libkdb5.so.10",
+      "removed_exports": []
+    },
+    "/usr/lib/libkrad.so.0.0": {
+      "added_exports": [],
+      "dynamic_fields_equal": true,
+      "metadata_changes": [],
+      "new_export_count": 25,
+      "new_sha256": "f5f7a8b1bc02bf72fa669490643e84b6c3bb597a611c87c88c5e0be9a4c9150e",
+      "old_byte_source": "work/ci-43690950105/postgres-derived.oci.tar",
+      "old_export_count": 25,
+      "old_layer": "sha256:80a6d6821c69b03ddb7d562b65cc77f340611fb64866d428665ed9aa8bc953d2",
+      "old_needed": [
+        "libkrb5.so.3",
+        "libk5crypto.so.3",
+        "libkrb5support.so.0",
+        "libverto.so.1",
+        "libc.musl-x86_64.so.1"
+      ],
+      "old_sha256": "e02182d8589402a9c77180d323087564f5aecc2621d477b7eb4f84aea5dcbaff",
+      "old_soname": "libkrad.so.0",
+      "removed_exports": []
+    },
+    "/usr/lib/libkrb5.so.3.3": {
+      "added_exports": [],
+      "dynamic_fields_equal": true,
+      "metadata_changes": [],
+      "new_export_count": 663,
+      "new_sha256": "92a291ad6f775e4418e2b06c9c61e04be37289757e2aa46b1906c97cc8e8f485",
+      "old_byte_source": "work/ci-43690950105/postgres-derived.oci.tar",
+      "old_export_count": 663,
+      "old_layer": "sha256:80a6d6821c69b03ddb7d562b65cc77f340611fb64866d428665ed9aa8bc953d2",
+      "old_needed": [
+        "libk5crypto.so.3",
+        "libcom_err.so.2",
+        "libkrb5support.so.0",
+        "libkeyutils.so.1",
+        "libc.musl-x86_64.so.1"
+      ],
+      "old_sha256": "2f2abdc1defc63485889165a0d0798553e5a2e0f63835056f52e81cb914c2c73",
+      "old_soname": "libkrb5.so.3",
+      "removed_exports": []
+    },
+    "/usr/lib/libkrb5support.so.0.1": {
+      "added_exports": [],
+      "dynamic_fields_equal": true,
+      "metadata_changes": [],
+      "new_export_count": 101,
+      "new_sha256": "9c8873b88b60d5cc9d23cad04c49b6d6baf1b1f96bab3d469e6230ed5be5f18a",
+      "old_byte_source": "work/ci-43690950105/postgres-derived.oci.tar",
+      "old_export_count": 101,
+      "old_layer": "sha256:80a6d6821c69b03ddb7d562b65cc77f340611fb64866d428665ed9aa8bc953d2",
+      "old_needed": [
+        "libc.musl-x86_64.so.1"
+      ],
+      "old_sha256": "9c8873b88b60d5cc9d23cad04c49b6d6baf1b1f96bab3d469e6230ed5be5f18a",
+      "old_soname": "libkrb5support.so.0",
+      "removed_exports": []
+    }
+  },
+  "external_providers": {
+    "krb5-conf": {
+      "files": {
+        "/etc/krb5.conf": {
+          "in_parent_layer": true,
+          "sha256": "909b5a8c069ee651e6d169be812d9ea4376ef583304891b88e53919bd6affdf3"
+        }
+      },
+      "package": "krb5-conf",
+      "version": "1.0-r2"
+    },
+    "libc.musl-x86_64.so.1": {
+      "files": {
+        "/lib/ld-musl-x86_64.so.1": {
+          "in_parent_layer": true,
+          "sha256": "095b047c631447e4fa50401fa7ffce01f678587040d65ba18c574981dc630de5"
+        },
+        "/lib/libc.musl-x86_64.so.1": {
+          "in_parent_layer": null,
+          "sha256": null
+        }
+      },
+      "package": "musl",
+      "version": "1.2.6-r3"
+    },
+    "libcom_err.so.2": {
+      "files": {
+        "/usr/lib/libcom_err.so.2": {
+          "in_parent_layer": null,
+          "sha256": null
+        },
+        "/usr/lib/libcom_err.so.2.1": {
+          "in_parent_layer": true,
+          "sha256": "d424b938a88d14c5626a7f153aeb8f5941d95358f9355b23e3ace5f52ce0a109"
+        }
+      },
+      "package": "libcom_err",
+      "version": "1.47.4-r0"
+    },
+    "libcrypto.so.3": {
+      "files": {
+        "/usr/lib/libcrypto.so.3": {
+          "in_parent_layer": false,
+          "sha256": "aafc347fdec4462d6162b962b30d82f07f84ecd1e771bac783be8d89a940b11d"
+        }
+      },
+      "package": "libcrypto3",
+      "version": "3.5.10-r0"
+    },
+    "libkeyutils.so.1": {
+      "files": {
+        "/usr/lib/libkeyutils.so.1": {
+          "in_parent_layer": null,
+          "sha256": null
+        },
+        "/usr/lib/libkeyutils.so.1.10": {
+          "in_parent_layer": true,
+          "sha256": "3bf4dbce722052c967ea148ece373beba2ca478cb09ba2c95e2f4af8074b157c"
+        }
+      },
+      "package": "keyutils-libs",
+      "version": "1.6.3-r4"
+    },
+    "libssl.so.3": {
+      "files": {
+        "/usr/lib/libssl.so.3": {
+          "in_parent_layer": false,
+          "sha256": "8209a47c8a56c45ff5499e34b4e4a583520eb920ed3da76650bd3185ffe1b31c"
+        }
+      },
+      "package": "libssl3",
+      "version": "3.5.10-r0"
+    },
+    "libverto.so.1": {
+      "files": {
+        "/usr/lib/libverto.so.1": {
+          "in_parent_layer": null,
+          "sha256": null
+        },
+        "/usr/lib/libverto.so.1.0.0": {
+          "in_parent_layer": true,
+          "sha256": "c7aa4b6c956b22af1f573b9b1ab23f47c8f77254e034eeff2db6233fe656b46b"
+        }
+      },
+      "package": "libverto",
+      "version": "0.3.2-r2"
+    }
+  },
+  "image_platform_manifest": "sha256:9c53c7b288dcd84fcda5bf234fae6796cc06451fcb5a34fca74dc085b4cd18e9",
+  "limits": [
+    "APK and older OCI archives were read as data. Exact-current files recovered by path and SHA-256 from the retained Syft inventory; current full image archive unavailable.",
+    "External provider mappings are package/file inventory. Parent inheritance is recorded only where the scanned provider file belongs to a parent layer.",
+    "Symbol comparison tests dynamic names, versions, binding, visibility, kind and data-symbol size. It does not test function signatures, semantics, relocation execution or plugin loader behavior.",
+    "Versioned imports are matched only where provider bytes were recovered. Consumer comparison covers recovered exact-image ELF files and strong imports, not arbitrary unscanned, dynamically loaded or changed image files."
+  ],
+  "package_declared_dependencies_equal": true,
+  "package_external_needed_matches_metadata": true,
+  "parent_platform_manifest": "sha256:e80acae3f1109e8e4533618b594918936f2858c63afc7204c4773148a673add8",
+  "prior_elf_paths_without_exact_bytes": [],
+  "prior_package_version": "1.22.3-r0",
+  "prior_sonames": [
+    "libgssapi_krb5.so.2",
+    "libgssrpc.so.4",
+    "libk5crypto.so.3",
+    "libkadm5clnt_mit.so.12",
+    "libkadm5srv_mit.so.12",
+    "libkdb5.so.10",
+    "libkrad.so.0",
+    "libkrb5.so.3",
+    "libkrb5support.so.0"
+  ],
+  "required_version_names": [
+    [
+      "libcrypto.so.3",
+      "OPENSSL_3.0.0"
+    ],
+    [
+      "libgssapi_krb5.so.2",
+      "gssapi_krb5_2_MIT"
+    ],
+    [
+      "libgssrpc.so.4",
+      "gssrpc_4_MIT"
+    ],
+    [
+      "libk5crypto.so.3",
+      "k5crypto_3_MIT"
+    ],
+    [
+      "libkadm5srv_mit.so.12",
+      "kadm5srv_mit_12_MIT"
+    ],
+    [
+      "libkdb5.so.10",
+      "kdb5_10_MIT"
+    ],
+    [
+      "libkeyutils.so.1",
+      "KEYUTILS_0.3"
+    ],
+    [
+      "libkeyutils.so.1",
+      "KEYUTILS_1.0"
+    ],
+    [
+      "libkeyutils.so.1",
+      "KEYUTILS_1.5"
+    ],
+    [
+      "libkrad.so.0",
+      "krad_0_MIT"
+    ],
+    [
+      "libkrb5.so.3",
+      "krb5_3_MIT"
+    ],
+    [
+      "libkrb5support.so.0",
+      "krb5support_0_MIT"
+    ],
+    [
+      "libssl.so.3",
+      "OPENSSL_3.0.0"
+    ]
+  ],
+  "sbom": "work/haiku55-ci-failure-49803339409/work/f2-security/image-sbom.json",
+  "sbom_sha256": "0e9bc8db61e9d0629f22901568cf0ba96aa0b895ffa254a50c86373e449fe58a",
+  "sha256_matched_provider_paths": {
+    "krb5-conf": [],
+    "libc.musl-x86_64.so.1": [
+      "/lib/ld-musl-x86_64.so.1"
+    ],
+    "libcom_err.so.2": [
+      "/usr/lib/libcom_err.so.2.1"
+    ],
+    "libcrypto.so.3": [
+      "/usr/lib/libcrypto.so.3"
+    ],
+    "libkeyutils.so.1": [
+      "/usr/lib/libkeyutils.so.1.10"
+    ],
+    "libssl.so.3": [
+      "/usr/lib/libssl.so.3"
+    ],
+    "libverto.so.1": [
+      "/usr/lib/libverto.so.1.0.0"
+    ]
+  },
+  "unverified_or_unmatched_versioned_imports": []
+}
