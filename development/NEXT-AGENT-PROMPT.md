@@ -120,3 +120,5 @@ The approved push of ef81dad was consumed. Both browser jobs failed before summa
 - 23 December — Action capture candidate over 5a0c144 accepted by independent AI review. Offline 500 alpha and 203 Node tests passed, plus three routed Chrome responses. One approved PR77 push. Next follow both events with `gh pr checks 77`. No retry or merge.
 
 - 23 December — PR77 4f9ce49 passed 6/6 and independent review of synthetic fractions recovery. Both runs have matching receipts in evidence/account-source-resume-proof-2026-12-22/capture-outcome.json. One push consumed. Only closing records differ locally. Next check `gh pr view 77` and review the stacked branch integration path before any merge. No merge or phase approval.
+
+- 24 December — Verified ancestry of all exact heads PR53–77 on 0bb85ff against main 84d25df. Integration adds the action capture tests to the standard account target. Check evidence/integrated-tutoring-2026-12-24/README.md. Root owns integration, independent AI reviewer accepted the plan. Follow both draft events, verify receipts and preserve earlier failures. No merge.

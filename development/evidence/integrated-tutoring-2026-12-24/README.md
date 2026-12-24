@@ -1,0 +1,45 @@
+# Integrated tutoring checkpoint · 24 December 2026
+
+DEV-013 and DEV-014 synthetic verification, R023/R025/R041/R067/R075. A fragmented review could miss lost hints, duplicate submissions or a summary visible to another account. Budget one integration candidate and its ordinary checks. Scope stays within the existing account and source-recovery contracts.
+
+## What to try
+
+Use the project’s existing Python 3.12 environment and reviewed Node toolchain. Run `make alpha-build` then `make alpha-serve` and open http://127.0.0.1:5175/ on the same computer. Use invented questions only.
+
+1. Choose fractions, request a hint or ask «ليه المقام ما بيتجمعش؟», then complete the guided question.
+2. Try the follow-up exercise. Compare the assistance labels on the two summary rows.
+3. Return to the lesson list and try melting. Compare the new situation with the guided prediction and reason.
+
+The default preview uses scripted lesson sources and 30-minute process memory. Restarting the preview clears progress. Authenticated saved progress is exercised separately with synthetic accounts in the disposable PostgreSQL CI environment. Do not use real learner information.
+
+## Review map
+
+The main baseline is `84d25dfd5e52d8c24f7c68df26e27e7c94ec60c9`. At preflight, every head in [draft-heads.json](draft-heads.json) was an ancestor of local `0bb85ff2986dcc8e79b84bf41897fe16cabf6303`. Each draft targets the preceding branch, starting with PR53 against main. The history contains 95 commits above main before this checkpoint. The six files after PR77 are closing records only.
+
+| Drafts | What to review |
+| --- | --- |
+| 53–64 | Provider adapters, budgets and isolated synthetic evaluations |
+| 65–66 | CI evidence, model comparison and database build repairs |
+| 67–71 | Saved progress, account isolation, Arabic screens, restart and cross-tab behavior |
+| 72–74 | Browser environment evidence, browser test library and private operator reporting |
+| 75–77 | Combined browser and database journey, diagnostic history and source permissions |
+
+The new Makefile entry includes the seven action-capture cases in the standard account suite. Existing tests and limits remain in force. Review the aggregate change before any merge, including workflow and infrastructure differences against main. Merging this tip would include the underlying branches. No separate merge is implied. Historical failures remain in [the source proof](../account-source-resume-proof-2026-12-22/README.md).
+
+## Acceptance
+
+Require both ordinary CI events on the same candidate, matching account, HTTP, browser and teardown receipts, and independent outcome review. Verify hint, deadline, full view, source restrictions, relogin summary, replay and owner isolation. A successful rehearsal covers the authored synthetic flows only. Provider admission, uploads, deployment and phase decisions remain separate.
+
+## Local verification
+
+Both builds, TypeScript and Django checks passed. The backend suite passed 2,362 tests, skipped 14 and deselected three database integration tests. The account target passed 41 runtime tests, 203 browser protocol tests, the API contract, 34 routed interface scenarios and 27 accessibility checks. The Arabic 360 px hint screen was inspected. Routed fixtures simulate account responses. Local PostgreSQL was left untouched.
+
+Review note: the aggregate diff against main has six whitespace warnings inherited from earlier commits (two test files, a historical patch and a license notice). The integration delta passes its own whitespace check. Historical evidence and notices were preserved.
+
+## Local preview correction
+
+The first full lesson walkthrough reached 117 checks, then timed out after seven seconds opening a second tab during lesson switching. One idle connection on the single-threaded anonymous preview delayed a separate GET by 5.21 seconds. This reproduced a source of delay, without establishing the exact cause of that browser timeout.
+
+The preview now gives a connection 250 ms to begin sending bytes before releasing it. The existing five-second active socket timeout stays in place. A local repeat of the idle-connection check returned HTTP 200 in 0.178 seconds. A request sending its first byte immediately and the rest 600 ms later also returned 200. Two socket tests cover idle release and preservation of the first byte and active timeout. Several idle sockets can still add delay. The separate account launcher is unchanged.
+
+Final local walkthrough passed all 184 checks at the existing deadlines. The 213 foundation tests passed. Independent AI review found no blockers in the integration delta or first-byte guard. The full draft history has not received a new line-by-line audit.

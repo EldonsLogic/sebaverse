@@ -151,3 +151,12 @@ The four receipt files match byte for byte between runs. They cover 29 synthetic
 Independent AI outcome review accepted this bounded recovery proof. The underlying cause of prior browser body-read errors remains unknown. The repair changes test observation only. PR77 remains draft with its existing base. All earlier failures and qualification holds remain recorded.
 
 Root owns closing records only, saved locally after the approved push. See development/evidence/account-source-resume-proof-2026-12-22/capture-outcome.json.
+
+## 24 December — integrated tutoring checkpoint
+Root owns integration branch from local 0bb85ff, with independent review. Scope DEV-013/014, R023/R025/R041/R067/R075, one draft review against main, no merge. Verify all draft heads and both synthetic account CI events. Next run make backend-check.
+
+- 24 December — Verified ancestry of all exact heads PR53–77 on 0bb85ff against main 84d25df. Integration adds the action capture tests to the standard account target. Check evidence/integrated-tutoring-2026-12-24/README.md. Root owns integration, independent AI reviewer accepted the plan. Follow both draft events, verify receipts and preserve earlier failures. No merge.
+
+- Integration follow-up: anonymous walkthrough first timed out on the second tab at 117 checks. One idle socket delayed GET by 5.21 seconds. Preview-only first-byte guard and two tests added. GET now 0.178 seconds in the same check. Existing browser deadlines retained. Full retest running.
+
+- Final anonymous walkthrough passed 184 checks. Foundation 213 passed. Independent AI review found no blocker in the integration delta. Next verify the combined branch checks.
