@@ -432,3 +432,5 @@ RemotePR77 source52cfdff is5/6green: successfulpush51319704185(PG3/67.51s) and f
 - 23 December — PR77 4f9ce49 passed 6/6 and independent review of synthetic fractions recovery. Both runs have matching receipts in evidence/account-source-resume-proof-2026-12-22/capture-outcome.json. One push consumed. Only closing records differ locally. Next check `gh pr view 77` and review the stacked branch integration path before any merge. No merge or phase approval.
 
 - 24 December — Verified ancestry of all exact heads PR53–77 on 0bb85ff against main 84d25df. Integration adds the action capture tests to the standard account target. Check evidence/integrated-tutoring-2026-12-24/README.md. Root owns integration, independent AI reviewer accepted the plan. Follow both draft events, verify receipts and preserve earlier failures. No merge.
+
+- PR78 source 1550791 held at 4/6 before installation. Both CI download receipts match signed Ubuntu metadata for the same six packages. One AUTH-003 upgrade-only candidate, reinstall disabled. See evidence/integrated-tutoring-2026-12-24/ci-outcome.json. Check the new head with gh pr checks 78. No retry, exception rebind or merge.

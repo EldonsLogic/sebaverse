@@ -1,0 +1,106 @@
+{
+  "index_sha256": "028e9dc0e044c4b889132558392179b30333aed1013077fb51e10034b4b2d263",
+  "signed_inrelease_sha256": "94e614dbf7974b1e9826957011eddf84570f4dad681b1182dbaa4c3b31345d1f",
+  "runs": {
+    "51633141997": {
+      "candidate_sha256": "c2a234926053a6c446c92caf965d2fc4c470b39f245af3a016e036cb41f7d35a",
+      "downloads_sha256": "18b7f22aa4bf8c1843f9b93a8498b878ca399043ac52d9960b20123e69b14206"
+    },
+    "51633158058": {
+      "candidate_sha256": "8eec3aba8cd17e75b7f4a4ad9452e8d3250968d6385daf4cb1fba33db508ba7e",
+      "downloads_sha256": "2be9f741047a637d0a8121e935824d465f33f3dd4f2e53c28b8373aae2c1123a"
+    }
+  },
+  "packages": [
+    {
+      "name": "libc-bin",
+      "version": "2.39-0ubuntu8.14",
+      "archive_sha256": "0e0338d2f768c6956f36de80d2687a78f383039aed87858460480026529e712b",
+      "copyright_sha256": "d3c95b56fa33e28b57860580f0baf4e4f4de2a268a2b80f1d031a5191bade265"
+    },
+    {
+      "name": "libc-dev-bin",
+      "version": "2.39-0ubuntu8.14",
+      "archive_sha256": "432948a6c0af8e7fb8b08a6b1452fd6a26cfbcd95efdadd9a960e566bddbb749",
+      "copyright_sha256": "d3c95b56fa33e28b57860580f0baf4e4f4de2a268a2b80f1d031a5191bade265"
+    },
+    {
+      "name": "libc6",
+      "version": "2.39-0ubuntu8.14",
+      "archive_sha256": "d8a19cfaa7f524f8027ba84763c984c2ca1667cc73f22c8bf9b9f8160e1019b6",
+      "copyright_sha256": "d3c95b56fa33e28b57860580f0baf4e4f4de2a268a2b80f1d031a5191bade265"
+    },
+    {
+      "name": "libc6-dev",
+      "version": "2.39-0ubuntu8.14",
+      "archive_sha256": "1ee6a7cef6d2ee9afb84dad70f68723ec749110503d0ea70485beec2d1487d54",
+      "copyright_sha256": "d3c95b56fa33e28b57860580f0baf4e4f4de2a268a2b80f1d031a5191bade265"
+    },
+    {
+      "name": "libc6-i386",
+      "version": "2.39-0ubuntu8.14",
+      "archive_sha256": "a8c97719d9bfeb468d1595027860b9eb238d1600bd5f3f70e12f6ca2d0614972",
+      "copyright_sha256": "d3c95b56fa33e28b57860580f0baf4e4f4de2a268a2b80f1d031a5191bade265"
+    },
+    {
+      "name": "locales",
+      "version": "2.39-0ubuntu8.14",
+      "archive_sha256": "1afb4a9ad1686b93c757f3bb93377cb0b8269afdd2b66eb7bb6f1b7b11b805ed",
+      "copyright_sha256": "d3c95b56fa33e28b57860580f0baf4e4f4de2a268a2b80f1d031a5191bade265"
+    }
+  ],
+  "checks": [
+    {
+      "conclusion": "success",
+      "databaseId": 51633157851,
+      "event": "pull_request",
+      "headSha": "15507915fbbe3e5e6607d265e7ce73eb071c23dc",
+      "status": "completed",
+      "workflowName": "Foundation checks"
+    },
+    {
+      "conclusion": "success",
+      "databaseId": 51633157891,
+      "event": "pull_request",
+      "headSha": "15507915fbbe3e5e6607d265e7ce73eb071c23dc",
+      "status": "completed",
+      "workflowName": "Dependency readiness"
+    },
+    {
+      "conclusion": "failure",
+      "databaseId": 51633158058,
+      "event": "pull_request",
+      "headSha": "15507915fbbe3e5e6607d265e7ce73eb071c23dc",
+      "status": "completed",
+      "workflowName": "Local skeleton phase checks"
+    },
+    {
+      "conclusion": "success",
+      "databaseId": 51633141958,
+      "event": "push",
+      "headSha": "15507915fbbe3e5e6607d265e7ce73eb071c23dc",
+      "status": "completed",
+      "workflowName": "Foundation checks"
+    },
+    {
+      "conclusion": "success",
+      "databaseId": 51633141959,
+      "event": "push",
+      "headSha": "15507915fbbe3e5e6607d265e7ce73eb071c23dc",
+      "status": "completed",
+      "workflowName": "Dependency readiness"
+    },
+    {
+      "conclusion": "failure",
+      "databaseId": 51633141997,
+      "event": "push",
+      "headSha": "15507915fbbe3e5e6607d265e7ce73eb071c23dc",
+      "status": "completed",
+      "workflowName": "Local skeleton phase checks"
+    }
+  ],
+  "status": "proposal_only",
+  "signer": "F6ECB3762474EDA9D21B7022871920D1991BC93C",
+  "index_url": "https://archive.ubuntu.com/ubuntu/dists/noble-updates/main/binary-amd64/by-hash/SHA256/028e9dc0e044c4b889132558392179b30333aed1013077fb51e10034b4b2d263",
+  "archives": "CI download receipts only. Local verification used signed index and retained copyright copies."
+}

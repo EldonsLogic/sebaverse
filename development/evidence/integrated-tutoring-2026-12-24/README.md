@@ -43,3 +43,13 @@ The first full lesson walkthrough reached 117 checks, then timed out after seven
 The preview now gives a connection 250 ms to begin sending bytes before releasing it. The existing five-second active socket timeout stays in place. A local repeat of the idle-connection check returned HTTP 200 in 0.178 seconds. A request sending its first byte immediately and the rest 600 ms later also returned 200. Two socket tests cover idle release and preservation of the first byte and active timeout. Several idle sockets can still add delay. The separate account launcher is unchanged.
 
 Final local walkthrough passed all 184 checks at the existing deadlines. The 213 foundation tests passed. Independent AI review found no blockers in the integration delta or first-byte guard. The full draft history has not received a new line-by-line audit.
+
+## First integrated CI result and exact upgrade
+
+Draft PR78 source 15507915fbbe3e5e6607d265e7ce73eb071c23dc passed four of six checks. Both [push](https://github.com/EldonsLogic/sebaverse/actions/runs/51633141997) and [PR](https://github.com/EldonsLogic/sebaverse/actions/runs/51633158058) passed 2,375 database-free tests with one skip and three deselections. Both correctly stopped before installation at the exact Ubuntu version check. No new restart result was produced.
+
+DEV-006 / AUTH-003 covers ordinary synthetic CI upgrades. To keep database tests on reviewed packages, budget one six-package upgrade candidate. Both simulations proposed the same installed 2.39-0ubuntu8.12 to 2.39-0ubuntu8.14 upgrade. The previous approval specified 2.39-0ubuntu8.13. The six names and copyright hashes are unchanged. Same-version reinstall is disabled because AUTH-012 is version-specific. No new exceptions, source rebindings, threshold changes or changes to the installer.
+
+Verified Ubuntu's [Noble updates InRelease](https://archive.ubuntu.com/ubuntu/dists/noble-updates/InRelease) dated 24 December using the existing Ubuntu archive key. The signed main/binary-amd64/Packages.xz hash matched the index retrieved by hash. Both candidate/download receipt pairs were hash-linked. All six glibc records matched the signed package names, versions, paths, architectures and SHA-256 values. Both sets of retained notice bytes matched the existing copyright file. Raw packages were absent from the retained artifacts. The installer must independently rehash fresh package and notice bytes before use. [Exact comparison and run identifiers](ci-outcome.json).
+
+The isolated proposal passed 18 synthetic tests. The actual repository passed 25 focused native tests including the upgrade-only regression. A new candidate must pass all existing checks before acceptance. Stop on any new refusal.

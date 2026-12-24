@@ -160,3 +160,5 @@ Root owns integration branch from local 0bb85ff, with independent review. Scope 
 - Integration follow-up: anonymous walkthrough first timed out on the second tab at 117 checks. One idle socket delayed GET by 5.21 seconds. Preview-only first-byte guard and two tests added. GET now 0.178 seconds in the same check. Existing browser deadlines retained. Full retest running.
 
 - Final anonymous walkthrough passed 184 checks. Foundation 213 passed. Independent AI review found no blocker in the integration delta. Next verify the combined branch checks.
+
+- PR78 source 1550791 held at 4/6 before installation. Both CI download receipts match signed Ubuntu metadata for the same six packages. One AUTH-003 upgrade-only candidate, reinstall disabled. See evidence/integrated-tutoring-2026-12-24/ci-outcome.json. Check the new head with gh pr checks 78. No retry, exception rebind or merge.
