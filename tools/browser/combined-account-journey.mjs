@@ -30,7 +30,13 @@ function fixturesValid(value) {
 }
 
 // Serialized by Playwright. Keep all state inside the handle for one click.
-export function armActionCapture(endpoint) {
+export function armLessonCapture({endpoint, method: expectedMethod}) {
+  const progress = /^\/api\/alpha-account\/progress\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/(action|source)$/.exec(endpoint);
+  const requiredMethod = endpoint === '/api/alpha-account/start' || progress?.[1] === 'action'
+    ? 'POST' : progress?.[1] === 'source' ? 'GET' : null;
+  if (window.location.origin !== 'http://127.0.0.1:5175' || typeof endpoint !== 'string' || !requiredMethod || requiredMethod !== expectedMethod) {
+    throw new Error('invalid capture target');
+  }
   const original = window.fetch;
   const expected = window.location.origin + endpoint;
   let count = 0, taken = false, closed = false, reader, pending, timer;
@@ -64,7 +70,7 @@ export function armActionCapture(endpoint) {
     const url = new URL(request ? input.url : input, window.location.origin);
     const method = init?.method ?? (request ? input.method : 'GET');
     const result = original.apply(window, arguments);
-    if (!closed && method === 'POST' && url.href === expected && ++count === 1) {
+    if (!closed && method === expectedMethod && url.href === expected && ++count === 1) {
       // Register the clone before application code can consume the original.
       pending = result.then(boundedCopy).catch(() => null);
     }
@@ -101,17 +107,18 @@ export async function runAccountJourney(browser, fixtures, checkpoint, { signal,
   let stopped = '';
   let timer;
   let onAbort;
+  let releaseCapture;
   let failure;
   let result;
   let networkFailed = false;
   let pageFailed = false;
   const active = () => { require(!ended && !signal?.aborted); };
   const step = async operation => { active(); const value = await operation(); active(); return value; };
-  async function close(context) {
+  async function boundedClose(operation) {
     let deadline;
     try {
       return await Promise.race([
-        Promise.resolve().then(() => context.close()).then(() => true, () => false),
+        Promise.resolve().then(operation).then(() => true, () => false),
         new Promise(resolve => { deadline = setTimeout(() => resolve(false), 3000); }),
       ]);
     } finally { clearTimeout(deadline); }
@@ -120,7 +127,7 @@ export async function runAccountJourney(browser, fixtures, checkpoint, { signal,
     active();
     const context = await browser.newContext({ viewport: { width: 390, height: 1000 }, serviceWorkers: 'block' });
     contexts.push(context);
-    if (ended || signal?.aborted) { await close(context); active(); }
+    if (ended || signal?.aborted) { await boundedClose(() => context.close()); active(); }
     await step(() => context.route('**/*', async route => {
       let allowed = false;
       try { allowed = allowedRequest(route.request()); }
@@ -144,22 +151,27 @@ export async function runAccountJourney(browser, fixtures, checkpoint, { signal,
     const previous = stage;
     stage = operation + '_missing';
     active();
-    const capture = endpoint.endsWith('/action')
-      ? await page.evaluateHandle(armActionCapture, endpoint) : null;
+    const capture = await page.evaluateHandle(armLessonCapture, {endpoint, method});
+    // A response waiter can outlive the journey. Share cleanup with the timeout path.
+    let closing;
+    const release = () => closing ??= (async () => {
+      const restored = await capture.evaluate(handle => handle.close()).catch(() => false);
+      const disposed = await capture.dispose().then(() => true, () => false);
+      return restored && disposed;
+    })();
+    releaseCapture = release;
     let complete = false;
     try {
       const result = await observe();
       complete = true;
       return result;
     } finally {
-      if (capture) {
-        const restored = await capture.evaluate(handle => handle.close()).catch(() => false);
-        const disposed = await capture.dispose().then(() => true, () => false);
-        if (complete) {
-          stage = operation + '_body';
-          require(restored && disposed);
-          stage = previous;
-        }
+      const released = await release();
+      if (releaseCapture === release) releaseCapture = undefined;
+      if (complete) {
+        stage = operation + '_body';
+        require(released);
+        stage = previous;
       }
     }
 
@@ -167,7 +179,7 @@ export async function runAccountJourney(browser, fixtures, checkpoint, { signal,
       active();
       // Attach a rejection handler immediately so a failed click cannot leak a later SDK error.
       const waiting = page.waitForResponse(response => {
-        try { const url = new URL(response.url()); return url.origin === origin && url.pathname === endpoint && !url.search && response.request().method() === method; }
+        try { return response.url() === origin + endpoint && response.request().method() === method; }
         catch { return false; }
       }).then(response => response, () => null);
       stage = operation + '_click';
@@ -188,7 +200,8 @@ export async function runAccountJourney(browser, fixtures, checkpoint, { signal,
     require(response.headers()['content-type']?.split(';', 1)[0] === 'application/json');
     if (operation) stage = operation + '_body';
     let bytes;
-    if (capture) {
+    if (operation) {
+      require(capture);
       const copy = await step(() => capture.evaluate(handle => handle.take()));
       require(copy !== null);
       stage = operation + '_size';
@@ -341,7 +354,9 @@ export async function runAccountJourney(browser, fixtures, checkpoint, { signal,
   finally {
     ended = true; lifetime.abort(); clearTimeout(timer);
     if (onAbort) signal?.removeEventListener('abort', onAbort);
-    const closed = await Promise.all(contexts.map(context => close(context)));
+    const cleanup = contexts.map(context => () => context.close());
+    if (releaseCapture) cleanup.unshift(releaseCapture);
+    const closed = await Promise.all(cleanup.map(boundedClose));
     if (closed.some(value => !value)) failure = new Error('combined_account_case:cleanup');
   }
   if (failure) throw failure;

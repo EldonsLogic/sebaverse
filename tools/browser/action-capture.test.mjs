@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runInNewContext } from 'node:vm';
-import { armActionCapture } from './combined-account-journey.mjs';
+import { armLessonCapture } from './combined-account-journey.mjs';
 
 const origin = 'http://127.0.0.1:5175';
 const path = '/api/alpha-account/progress/22222222-2222-4222-8222-222222222222/action';
 const post = {method: 'POST'};
 
-function setup(make = () => new Response('{"ok":true}')) {
+function setup(make = () => new Response('{"ok":true}'), target = {endpoint:path, method:'POST'}) {
   const responses = [];
   const original = async (input, init) => {
     const response = make();
@@ -17,9 +17,9 @@ function setup(make = () => new Response('{"ok":true}')) {
   };
   const window = {fetch: original, location: {origin}};
   // Serialize exactly the function, without access to Node module closures.
-  const install = runInNewContext('(' + armActionCapture.toString() + ')',
+  const install = runInNewContext('(' + armLessonCapture.toString() + ')',
     {window, URL, Request, setTimeout, clearTimeout, Uint8Array});
-  const capture = install(path);
+  const capture = install(target);
   return {window, capture, responses, original};
 }
 
@@ -93,4 +93,46 @@ test('closing cancels capture and restores fetch without consuming the app strea
   stream.close();
   assert.equal(await pending, null);
   assert.deepEqual([...new Uint8Array(await response.arrayBuffer())], [42]);
+});
+
+const start = {endpoint: '/api/alpha-account/start', method: 'POST'};
+const source = {endpoint: path.replace('/action', '/source'), method: 'GET'};
+for (const target of [start, source]) {
+  test(target.method + ' captures only the intended lesson response', async () => {
+    const {window, capture, original, responses} = setup(undefined, target);
+    const {endpoint, method} = target;
+    await window.fetch(endpoint, {method: method === 'GET' ? 'POST' : 'GET'});
+    await window.fetch(endpoint + '?other=1', {method});
+    await window.fetch(endpoint.replace('22222222', '33333333') + (target === start ? '/other' : ''), {method});
+    const response = await window.fetch(new Request(origin + endpoint, {method}));
+    assert.equal(response, responses[3]);
+    assert.equal(responses.length, 4);
+    assert.equal(Buffer.from(await capture.take()).toString(), await response.text());
+    assert.equal(capture.close(), true);
+    assert.equal(window.fetch, original);
+  });
+
+  test(target.method + ' rejects duplicates and restores the page', async () => {
+    const {window, capture, original} = setup(undefined, target);
+    await window.fetch(target.endpoint, target);
+    await window.fetch(target.endpoint, target);
+    assert.equal(await capture.take(), null);
+    assert.equal(capture.close(), false);
+    assert.equal(window.fetch, original);
+  });
+
+  test(target.method + ' rejects a redirected response', async () => {
+    const {window, capture} = setup(() => Object.defineProperty(new Response('unexpected'), 'redirected', {value:true}), target);
+    await window.fetch(target.endpoint, target);
+    assert.equal(await capture.take(), null);
+    capture.close();
+  });
+}
+
+test('capture cannot arm on credentials, unrelated routes or wrong methods', () => {
+  for (const target of [
+    {endpoint:'/api/alpha-account/login',method:'POST'},
+    {endpoint:path.replace('/action','/state'),method:'GET'},
+    {...source,method:'POST'}, {...start,method:'GET'}, {...start,endpoint:start.endpoint+'?x'},
+  ]) assert.throws(() => setup(undefined, target), /capture target/);
 });

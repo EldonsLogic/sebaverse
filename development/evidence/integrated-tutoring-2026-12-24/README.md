@@ -66,3 +66,9 @@ Both responses passed status 200 and JSON content-type checks before the test at
 **Recommended decision** — Authorize one independently reviewed test-only extension of bounded browser capture to the exact lesson start POST and progress-specific source GET, with offline tests and one ordinary push to PR78. Preserve original request identity, 16 KiB limit, timeouts, duplicate rejection, cleanup, and direct access-denial checks. Instrumentation may affect timing. Alternatively keep the draft held at no further CI cost.
 
 Detailed run IDs and hashes in [upgrade-outcome.json](upgrade-outcome.json). Independent AI review supports the hold and proposed scope.
+
+### Lesson response verification, 24 December
+
+DEV-013/014. Founder approved the test repair and one fresh CI round. Starting at 21e7bdf, the browser harness captures the exact start POST and progress-specific source GET using the same bounded clone as action POST. The app receives its original response. The direct owner and denial checks still use their own HTTP responses. The product, fixture, workflow, deadlines and 16 KiB bound are unchanged.
+
+Root owned the harness and stream tests. A separate worker updated the journey mocks. A stalled start exposed a missing release on interruption. The timeout path now shares idempotent cleanup with normal completion. All 215 protocol tests passed, including the existing real timeout regression. An independent AI reviewer repeated the 215 checks and approved one push. In intercepted Chrome, eight requests produced eight exact byte matches and restored fetch. The alpha suite passed 500 tests. Live restart and database verification require the fresh CI receipts.

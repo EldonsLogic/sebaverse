@@ -164,3 +164,8 @@ Root owns integration branch from local 0bb85ff, with independent review. Scope 
 - PR78 source 1550791 held at 4/6 before installation. Both CI download receipts match signed Ubuntu metadata for the same six packages. One AUTH-003 upgrade-only candidate, reinstall disabled. See evidence/integrated-tutoring-2026-12-24/ci-outcome.json. Check the new head with gh pr checks 78. No retry, exception rebind or merge.
 
 - 24 December — Draft PR78 c0f97d3 held 5/7. Both exact upgrades and cleanup passed. Push failed post-restart source body, PR failed initial start body. Independent review supports one test-only capture extension after founder choice. See evidence/integrated-tutoring-2026-12-24/README.md. Closing records local only. Next check gh pr view 78. No reruns or merges.
+
+## 24 December — lesson response capture
+Founder authorized one reviewed test-only extension from 21e7bdf over PR78 c0f97d3 and one fresh CI round. Risk is a false restart failure or an incorrect response match for synthetic accounts. Root owns capture and stream tests, worker owns journey mocks. Next run the offline browser suites.
+
+- 24 December — PR78 lesson capture repair over 21e7bdf independently approved. Offline 215 protocol checks, eight original Chrome responses and 500 alpha tests passed. One fresh push authorized. Next check gh pr checks 78 and compare both restart receipts. Keep draft unmerged.
