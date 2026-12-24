@@ -53,3 +53,16 @@ DEV-006 / AUTH-003 covers ordinary synthetic CI upgrades. To keep database tests
 Verified Ubuntu's [Noble updates InRelease](https://archive.ubuntu.com/ubuntu/dists/noble-updates/InRelease) dated 24 December using the existing Ubuntu archive key. The signed main/binary-amd64/Packages.xz hash matched the index retrieved by hash. Both candidate/download receipt pairs were hash-linked. All six glibc records matched the signed package names, versions, paths, architectures and SHA-256 values. Both sets of retained notice bytes matched the existing copyright file. Raw packages were absent from the retained artifacts. The installer must independently rehash fresh package and notice bytes before use. [Exact comparison and run identifiers](ci-outcome.json).
 
 The isolated proposal passed 18 synthetic tests. The actual repository passed 25 focused native tests including the upgrade-only regression. A new candidate must pass all existing checks before acceptance. Stop on any new refusal.
+
+## Integrated result on 24 December
+
+Draft PR78 at `c0f97d3c619e05b25497cf065f8221a81a3d1a91` is held at five of seven checks. Both jobs verified the exact six Ubuntu upgrades, passed the pre-use security gate and completed scoped teardown. Each passed 2,375 database-free tests with one skip and three deselections. Neither produced a successful browser recovery receipt.
+
+- [Push 51634360213](https://github.com/EldonsLogic/sebaverse/actions/runs/51634360213) stopped reading the source GET body after restart. PostgreSQL suite 2 passed and 1 failed in 42.23 seconds.
+- [PR 51634370855](https://github.com/EldonsLogic/sebaverse/actions/runs/51634370855) stopped reading the first lesson start POST body before the restart request. PostgreSQL suite 2 passed and 1 failed in 50.62 seconds.
+
+Both responses passed status 200 and JSON content-type checks before the test attempted to read the body. The coordinator sets the restart label before waiting for the request and the browser_journey label after acknowledging restart. The root cause and learner impact are unknown. Later CI browser suites were skipped. The local 184-check preview uses memory. PR77's prior green synthetic result remains separate.
+
+**Recommended decision** — Authorize one independently reviewed test-only extension of bounded browser capture to the exact lesson start POST and progress-specific source GET, with offline tests and one ordinary push to PR78. Preserve original request identity, 16 KiB limit, timeouts, duplicate rejection, cleanup, and direct access-denial checks. Instrumentation may affect timing. Alternatively keep the draft held at no further CI cost.
+
+Detailed run IDs and hashes in [upgrade-outcome.json](upgrade-outcome.json). Independent AI review supports the hold and proposed scope.

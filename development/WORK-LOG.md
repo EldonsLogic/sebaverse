@@ -434,3 +434,5 @@ RemotePR77 source52cfdff is5/6green: successfulpush51319704185(PG3/67.51s) and f
 - 24 December — Verified ancestry of all exact heads PR53–77 on 0bb85ff against main 84d25df. Integration adds the action capture tests to the standard account target. Check evidence/integrated-tutoring-2026-12-24/README.md. Root owns integration, independent AI reviewer accepted the plan. Follow both draft events, verify receipts and preserve earlier failures. No merge.
 
 - PR78 source 1550791 held at 4/6 before installation. Both CI download receipts match signed Ubuntu metadata for the same six packages. One AUTH-003 upgrade-only candidate, reinstall disabled. See evidence/integrated-tutoring-2026-12-24/ci-outcome.json. Check the new head with gh pr checks 78. No retry, exception rebind or merge.
+
+- 24 December — Draft PR78 c0f97d3 held 5/7. Both exact upgrades and cleanup passed. Push failed post-restart source body, PR failed initial start body. Independent review supports one test-only capture extension after founder choice. See evidence/integrated-tutoring-2026-12-24/README.md. Closing records local only. Next check gh pr view 78. No reruns or merges.

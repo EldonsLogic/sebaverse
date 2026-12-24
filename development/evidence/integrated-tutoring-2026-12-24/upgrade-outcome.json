@@ -1,0 +1,72 @@
+{
+  "runs": [
+    {
+      "conclusion": "success",
+      "databaseId": 51634370727,
+      "event": "pull_request",
+      "headSha": "c0f97d3c619e05b25497cf065f8221a81a3d1a91",
+      "status": "completed",
+      "workflowName": "Dependency readiness"
+    },
+    {
+      "conclusion": "success",
+      "databaseId": 51634370695,
+      "event": "pull_request",
+      "headSha": "c0f97d3c619e05b25497cf065f8221a81a3d1a91",
+      "status": "completed",
+      "workflowName": "Foundation checks"
+    },
+    {
+      "conclusion": "failure",
+      "databaseId": 51634370855,
+      "event": "pull_request",
+      "headSha": "c0f97d3c619e05b25497cf065f8221a81a3d1a91",
+      "status": "completed",
+      "workflowName": "Local skeleton phase checks",
+      "postgres": "1 failed, 2 passed in 50.62s",
+      "stage": "live-browser-restart-recovery/restart:node_journey_open_body",
+      "patch_sha256": "7c1648289ff88c82b062124ddf5589c2d9fe172e6ac9201023acbaf8897c89eb",
+      "teardown_sha256": "88d494dc4a1d435028f0abf2769a486020cf70b9cc75c4f29056705e8a00f296",
+      "browser_success_receipt": false
+    },
+    {
+      "conclusion": "success",
+      "databaseId": 51634360240,
+      "event": "push",
+      "headSha": "c0f97d3c619e05b25497cf065f8221a81a3d1a91",
+      "status": "completed",
+      "workflowName": "Foundation checks"
+    },
+    {
+      "conclusion": "success",
+      "databaseId": 51634360387,
+      "event": "push",
+      "headSha": "c0f97d3c619e05b25497cf065f8221a81a3d1a91",
+      "status": "completed",
+      "workflowName": "Dependency readiness"
+    },
+    {
+      "conclusion": "success",
+      "databaseId": 51634360263,
+      "event": "push",
+      "headSha": "c0f97d3c619e05b25497cf065f8221a81a3d1a91",
+      "status": "completed",
+      "workflowName": "Static PostgreSQL remediation experiment"
+    },
+    {
+      "conclusion": "failure",
+      "databaseId": 51634360213,
+      "event": "push",
+      "headSha": "c0f97d3c619e05b25497cf065f8221a81a3d1a91",
+      "status": "completed",
+      "workflowName": "Local skeleton phase checks",
+      "postgres": "1 failed, 2 passed in 42.23s",
+      "stage": "live-browser-restart-recovery/browser_journey:node_journey_source_body",
+      "patch_sha256": "065760ce6312f0e8730134340070811b7e096c035aeb77a490ac17a056e9f6ef",
+      "teardown_sha256": "88d494dc4a1d435028f0abf2769a486020cf70b9cc75c4f29056705e8a00f296",
+      "browser_success_receipt": false
+    }
+  ],
+  "accepted": false,
+  "approval_sha256": "15e06f071e6d5dfc1e2e8cbfbcea252b2e58d7fba1facfca329b58acbb216394"
+}

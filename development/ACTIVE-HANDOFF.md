@@ -162,3 +162,5 @@ Root owns integration branch from local 0bb85ff, with independent review. Scope 
 - Final anonymous walkthrough passed 184 checks. Foundation 213 passed. Independent AI review found no blocker in the integration delta. Next verify the combined branch checks.
 
 - PR78 source 1550791 held at 4/6 before installation. Both CI download receipts match signed Ubuntu metadata for the same six packages. One AUTH-003 upgrade-only candidate, reinstall disabled. See evidence/integrated-tutoring-2026-12-24/ci-outcome.json. Check the new head with gh pr checks 78. No retry, exception rebind or merge.
+
+- 24 December — Draft PR78 c0f97d3 held 5/7. Both exact upgrades and cleanup passed. Push failed post-restart source body, PR failed initial start body. Independent review supports one test-only capture extension after founder choice. See evidence/integrated-tutoring-2026-12-24/README.md. Closing records local only. Next check gh pr view 78. No reruns or merges.
