@@ -169,3 +169,5 @@ Root owns integration branch from local 0bb85ff, with independent review. Scope 
 Founder authorized one reviewed test-only extension from 21e7bdf over PR78 c0f97d3 and one fresh CI round. Risk is a false restart failure or an incorrect response match for synthetic accounts. Root owns capture and stream tests, worker owns journey mocks. Next run the offline browser suites.
 
 - 24 December — PR78 lesson capture repair over 21e7bdf independently approved. Offline 215 protocol checks, eight original Chrome responses and 500 alpha tests passed. One fresh push authorized. Next check gh pr checks 78 and compare both restart receipts. Keep draft unmerged.
+
+- 24 December — Draft PR78 070c67d passed 6/6. Both CI events verified the same 29 synthetic account checks with clean teardown. Prior failure cause unknown. Closing evidence only, kept local after the single push. Next run gh pr view 78 and review the integrated diff against main. No merge or phase advance.

@@ -1,0 +1,66 @@
+{
+  "runs": [
+    {
+      "conclusion": "success",
+      "databaseId": 51636961786,
+      "event": "pull_request",
+      "headSha": "070c67dba136066b61c0ee0c81d6d8b8e83ae2f7",
+      "status": "completed",
+      "workflowName": "Foundation checks"
+    },
+    {
+      "conclusion": "success",
+      "databaseId": 51636961702,
+      "event": "pull_request",
+      "headSha": "070c67dba136066b61c0ee0c81d6d8b8e83ae2f7",
+      "status": "completed",
+      "workflowName": "Dependency readiness"
+    },
+    {
+      "conclusion": "success",
+      "databaseId": 51636961809,
+      "event": "pull_request",
+      "headSha": "070c67dba136066b61c0ee0c81d6d8b8e83ae2f7",
+      "status": "completed",
+      "workflowName": "Local skeleton phase checks",
+      "receipt_sha256": {
+        "account-browser-recovery": "dd9a922ae4c4187cd866daa3ce1e44f5f3a2c2a9d63d96f325d90fcd24ae170e",
+        "account-http-recovery": "a5a8db1aee78b68db2e8ac74235cb88e3de39ba4ba975716a6a98483a36168f9",
+        "authenticated-resume": "639311d5ddb9d428e1f0202d57273b50f1d88b2c804cf22076aa4c8b511a3237",
+        "postgres-teardown": "88d494dc4a1d435028f0abf2769a486020cf70b9cc75c4f29056705e8a00f296",
+        "ubuntu-native-patch": "69ac71d867b3b00c0837459ddb075f6162a76aeea0949ddf63e14e912dfbd00a"
+      }
+    },
+    {
+      "conclusion": "success",
+      "databaseId": 51636952264,
+      "event": "push",
+      "headSha": "070c67dba136066b61c0ee0c81d6d8b8e83ae2f7",
+      "status": "completed",
+      "workflowName": "Foundation checks"
+    },
+    {
+      "conclusion": "success",
+      "databaseId": 51636952319,
+      "event": "push",
+      "headSha": "070c67dba136066b61c0ee0c81d6d8b8e83ae2f7",
+      "status": "completed",
+      "workflowName": "Dependency readiness"
+    },
+    {
+      "conclusion": "success",
+      "databaseId": 51636952125,
+      "event": "push",
+      "headSha": "070c67dba136066b61c0ee0c81d6d8b8e83ae2f7",
+      "status": "completed",
+      "workflowName": "Local skeleton phase checks",
+      "receipt_sha256": {
+        "account-browser-recovery": "dd9a922ae4c4187cd866daa3ce1e44f5f3a2c2a9d63d96f325d90fcd24ae170e",
+        "account-http-recovery": "a5a8db1aee78b68db2e8ac74235cb88e3de39ba4ba975716a6a98483a36168f9",
+        "authenticated-resume": "639311d5ddb9d428e1f0202d57273b50f1d88b2c804cf22076aa4c8b511a3237",
+        "postgres-teardown": "88d494dc4a1d435028f0abf2769a486020cf70b9cc75c4f29056705e8a00f296",
+        "ubuntu-native-patch": "63b5ac2ef72d8e85199c87df21d19fbd432e266ead6014cb14bb0481161d668b"
+      }
+    }
+  ]
+}

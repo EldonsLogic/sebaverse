@@ -72,3 +72,13 @@ Detailed run IDs and hashes in [upgrade-outcome.json](upgrade-outcome.json). Ind
 DEV-013/014. Founder approved the test repair and one fresh CI round. Starting at 21e7bdf, the browser harness captures the exact start POST and progress-specific source GET using the same bounded clone as action POST. The app receives its original response. The direct owner and denial checks still use their own HTTP responses. The product, fixture, workflow, deadlines and 16 KiB bound are unchanged.
 
 Root owned the harness and stream tests. A separate worker updated the journey mocks. A stalled start exposed a missing release on interruption. The timeout path now shares idempotent cleanup with normal completion. All 215 protocol tests passed, including the existing real timeout regression. An independent AI reviewer repeated the 215 checks and approved one push. In intercepted Chrome, eight requests produced eight exact byte matches and restored fetch. The alpha suite passed 500 tests. Live restart and database verification require the fresh CI receipts.
+
+## Integrated result on 24 December
+
+All six checks passed on `070c67dba136066b61c0ee0c81d6d8b8e83ae2f7` following one push. [Push 51636952125](https://github.com/EldonsLogic/sebaverse/actions/runs/51636952125) and [PR 51636961809](https://github.com/EldonsLogic/sebaverse/actions/runs/51636961809) passed all three PostgreSQL tests in 64.39 and 53.44 seconds respectively. Each also passed 2,375 database-free tests with one skipped and three deselected, and 34 routed browser groups.
+
+The 29 synthetic account checks include four HTTP and five browser checks. Both events produced identical account, HTTP, browser and teardown receipts. The browser verified the hint before restart, the same view after restart, the summary after signing back in, second-account denial and source restrictions during independent practice. The original deadline held, provider calls were zero and teardown reported zero errors.
+
+The earlier failures on c0f97d3 remain unexplained. The harness now reads the original start and source responses using the same bounded clone as lesson actions. Instrumentation can affect timing. The local preview still uses memory. Recommend an integration review before any merge.
+
+[Run IDs and receipt hashes](lesson-outcome.json). The older four-check reference predates the source restriction. The fifth check matches the current postgres_account_probe.py contract. Both native patch receipts matched the previous signed approval and six installed versions. Offline account UI also passed 41 runtime tests, the API contract and 34 routed groups. Foundation passed 214 tests.
