@@ -22,7 +22,7 @@ def receipt(index, *, model='fixture-model', price='fixture-price', cache_read=N
 
 def settled(ledger, index, cost, **kwargs):
     key = ledger.reserve(10_000)
-    ledger.settle(key, cost, receipt(index, **kwargs))
+    ledger.settle(key, cost, receipt(index, **kwargs), cache_presence_preserved=True)
     return key
 
 
@@ -68,14 +68,14 @@ def test_actual_recorded_grouping_preserves_tariffs_and_optional_cache_coverage(
     totals = report['recorded_usage']['totals']
     assert totals == {'settled_requests': 4, 'cost_micro_usd': 1000, 'input_tokens': 100,
         'output_tokens': 10,
-        'cache_read_tokens': {'tokens': 7, 'receipts_recorded': 2, 'receipts_missing': 2},
-        'cache_write_tokens': {'tokens': 4, 'receipts_recorded': 2, 'receipts_missing': 2}}
+        'cache_read_tokens': {'tokens': 7, 'receipts_recorded': 2, 'receipts_missing': 2, 'receipts_unverified': 0},
+        'cache_write_tokens': {'tokens': 4, 'receipts_recorded': 2, 'receipts_missing': 2, 'receipts_unverified': 0}}
     groups = report['recorded_usage']['by_model_price_version']
     assert len(groups) == 3
     first = next(row for row in groups if (row['model'], row['price_version']) == ('fixture-model', 'fixture-price'))
     assert first['settled_requests'] == 2 and first['cost_micro_usd'] == 300
     assert first['input_tokens'] == 30 and first['output_tokens'] == 3
-    assert first['cache_write_tokens'] == {'tokens': 4, 'receipts_recorded': 1, 'receipts_missing': 1}
+    assert first['cache_write_tokens'] == {'tokens': 4, 'receipts_recorded': 1, 'receipts_missing': 1, 'receipts_unverified': 0}
     assert report['remaining_request_slots'] == 56
     assert report['states']['settled'] == {'requests': 4, 'cost_micro_usd': 1000}
     assert report['unmeasured_usage_entries'] == 0
@@ -225,7 +225,7 @@ def test_initialized_zero_entry_report_differs_from_cold_storage(tmp_path, monke
     assert report['budget']['requests'] == 0
     assert report['scope_counts'] == {'scoped': 0, 'unscoped': 0}
     assert report['recorded_usage']['totals']['cache_read_tokens'] == {
-        'tokens': 0, 'receipts_recorded': 0, 'receipts_missing': 0}
+        'tokens': 0, 'receipts_recorded': 0, 'receipts_missing': 0, 'receipts_unverified': 0}
 
 
 def test_request_slots_zero_preserves_existing_blocked_cap(tmp_path, monkeypatch):
@@ -338,3 +338,52 @@ def test_cli_json_and_markdown_explain_guard_without_exposing_reservation(comman
     markdown_wire = capsys.readouterr().out
     assert 'outstanding reservations' in markdown_wire.lower()
     assert key not in markdown_wire
+
+
+def test_native_receipts_preserve_absent_partial_and_explicit_zero_counts(tmp_path):
+    from modules.providers.api_smoke import MODEL
+    from modules.providers.grounded_live import _native_receipt
+    ledger = EvaluationLedger(tmp_path / 'private')
+    for index, extra in enumerate(({}, {'cache_read_input_tokens': 0},
+                                   {'cache_read_input_tokens': 10, 'cache_creation_input_tokens': 0})):
+        usage, cost = _native_receipt({
+            'type': 'message', 'role': 'assistant', 'id': f'msg_native_{index}', 'model': MODEL,
+            'usage': {'input_tokens': 10, 'output_tokens': 1, **extra},
+        }, None, {"model": MODEL})
+        assert cost == (15, 15, 16)[index]
+        ledger.settle(ledger.reserve(100), cost, usage, cache_presence_preserved=True)
+    report = ledger.usage_report()['recorded_usage']
+    for row in (report['totals'], report['by_model_price_version'][0]):
+        assert row['cost_micro_usd'] == 46
+        assert row['cache_read_tokens'] == {'tokens': 10, 'receipts_recorded': 2, 'receipts_missing': 1, 'receipts_unverified': 0}
+        assert row['cache_write_tokens'] == {'tokens': 0, 'receipts_recorded': 1, 'receipts_missing': 2, 'receipts_unverified': 0}
+
+
+def test_frozen_smoke_zeros_remain_unverified_in_json_and_markdown(command, tmp_path, capsys):
+    from modules.providers.api_smoke import MODEL, _usage
+    ledger = EvaluationLedger(tmp_path / 'private')
+    usage, cost = _usage({
+        'type': 'message', 'role': 'assistant', 'id': 'msg_smoke', 'model': MODEL,
+        'usage': {'input_tokens': 10, 'output_tokens': 1},
+    })
+    ledger.settle(ledger.reserve(100), cost, usage)
+    row = ledger.usage_report()['recorded_usage']['totals']
+    assert row['cost_micro_usd'] == 15
+    for key in ('cache_read_tokens', 'cache_write_tokens'):
+        assert row[key]['receipts_recorded'] == 0
+        assert row[key]['receipts_unverified'] == 1
+    assert command.main(['--format', 'markdown'], ledger=ledger) == 0
+    assert capsys.readouterr().out.count('unrecorded (1 unverified)') == 2
+
+
+@pytest.mark.parametrize('preserved', [True, False])
+def test_settlement_retry_requires_identical_cache_provenance(tmp_path, preserved):
+    ledger = EvaluationLedger(tmp_path / 'private')
+    key = ledger.reserve(10_000)
+    usage = receipt(1, cache_read=0)
+    ledger.settle(key, 100, usage, cache_presence_preserved=preserved)
+    original = ledger.usage_report()
+    ledger.settle(key, 100, usage, cache_presence_preserved=preserved)
+    with pytest.raises(EvaluationLedgerError, match='Conflicting evaluation settlement'):
+        ledger.settle(key, 100, usage, cache_presence_preserved=not preserved)
+    assert ledger.usage_report() == original

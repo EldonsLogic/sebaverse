@@ -61,6 +61,13 @@ async function environment(width=390, authenticated=false, holdBootstrap=false, 
       if (endpoint==='start') { if(state.holdStart) await new Promise(resolve=>state.releaseStart=resolve);assert([resource,duplicate].includes(body.resource_id));state.saved=true;return reply({progress_id:progress,view:fixture.views[state.index]}); }
       if (endpoint.endsWith('/source')) { if(state.holdSource)await new Promise(resolve=>state.releaseSource=resolve);if(state.sourceFailure) return reply({error:state.sourceFailure},state.sourceFailure==='authentication_required'?401:state.sourceFailure==='progress_not_found'?404:410);return reply(fixture.source); }
       if (endpoint.endsWith('/state')) return state.actor === 'synthetic-b' ? reply({error:'progress_not_found'},404) : state.stateFailure ? reply({error:'service_unavailable'},503) : reply(fixture.views[state.index]);
+      if (endpoint.endsWith('/ask')) {
+        assert.equal(state.index, 1);
+        if (body.query.includes('\t')) return reply({error:'invalid_request'}, 400);
+        // Reuse the fixture's guided hint as the post-help question.
+        state.index = 2;
+        return reply(fixture.views[state.index]);
+      }
       if (endpoint.endsWith('/action')) {
         if(state.holdAction) await new Promise(resolve=>state.release=resolve);
         if(state.actionFailure){const error=state.actionFailure;state.actionFailure=null;return reply({error},error==='csrf_denied'?403:['stale_revision','conflicting_command'].includes(error)?409:503);}
@@ -196,13 +203,17 @@ try {
     assert(await e.page.evaluate(()=>localStorage.length===0 && sessionStorage.length===0),'no browser persistence');
     assert(await e.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'RTL layout overflows');
     await e.page.locator('[data-alpha-primary]').click();await stage(e,'question');
+    const draftChoice = e.page.locator('input[type=radio][value=b]');
+    await draftChoice.check();
     await e.page.locator('[data-alpha-hint]').click();await e.page.locator('#alpha-hint-text p').waitFor();
+    assert(await draftChoice.isChecked(), 'hint preserves the unsent choice');
     await e.page.screenshot({path:path.join(output,`hint-${width}.png`),fullPage:true});
     const dimensions=await e.page.locator('button:visible').evaluateAll(nodes=>nodes.map(n=>({text:n.textContent,rect:n.getBoundingClientRect().toJSON()})));
     assert(dimensions.every(n=>n.rect.height>=44 && n.rect.width>=44),'button touch targets >=44px');
     await e.page.keyboard.press('Tab');
     assert(await e.page.evaluate(()=>document.activeElement!==document.body),'keyboard focus reaches controls');
     await e.page.reload();await open(e);await e.page.locator('#alpha-hint-text p').waitFor();
+    assert.equal(await draftChoice.isChecked(), false, 'reload restores only saved progress');
     await e.page.locator('[data-account-logout]').click();await e.page.locator('[data-account-login]').waitFor();
     assert.equal(await e.page.locator('[data-alpha-stage]').count(),0);
     await accessibleState(e, 'logout');
@@ -318,6 +329,28 @@ try {
     assert.equal(await e.page.locator('[data-alpha-stage]').count(),0);
     assert.equal(await e.page.locator('[data-alpha-source-panel]').count(),0);
     await done(e,`${code} during source retires displayed learner content`);
+  }
+  {
+    const e = await environment(360, true);
+    await open(e);
+    await e.page.locator('[data-alpha-primary]').click(); await stage(e, 'question');
+    const choice = e.page.locator('input[type=radio][value=a]');
+    const ask = e.page.locator('[data-alpha-ask-input]');
+    await choice.check();
+    await ask.fill('ممكن\tتلميح؟'); await ask.press('Enter');
+    await e.page.locator('[data-alpha-error]').waitFor();
+    assert.equal(await e.page.locator('[data-alpha-retry]').count(), 0);
+    assert(await ask.isEditable());
+    assert.equal(await ask.inputValue(), 'ممكن\tتلميح؟');
+    await ask.fill('ممكن تلميح؟'); await ask.press('Enter');
+    await e.page.locator('#alpha-hint-text p').waitFor();
+    assert(await choice.isChecked());
+    assert.equal(await ask.inputValue(), '');
+    assert.equal(await e.page.locator('[data-alpha-error]').count(), 0);
+    const questions = e.state.requests.filter(r => r.endpoint.endsWith('/ask'));
+    assert.equal(questions.length, 2);
+    assert.notEqual(questions[0].body.command_id, questions[1].body.command_id);
+    await done(e, 'rejected question stays editable and corrected help preserves the draft answer');
   }
   for(const code of ['stale_revision','service_unavailable']) {
     const e=await environment(390,true);await open(e);e.state.actionFailure=code;

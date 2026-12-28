@@ -442,3 +442,5 @@ RemotePR77 source52cfdff is5/6green: successfulpush51319704185(PG3/67.51s) and f
 - 24 December — Draft PR78 070c67d passed 6/6. Both CI events verified the same 29 synthetic account checks with clean teardown. Prior failure cause unknown. Closing evidence only, kept local after the single push. Next run gh pr view 78 and review the integrated diff against main. No merge or phase advance.
 
 - 28 December — PR78 070c67d remains draft, 6/6 on the old source. Local restore correction on codex/restore-answer-consistency-2026-12-28 passed 509 alpha and 2,371 backend tests. Next test lesson listing on 401 and 503. See evidence/integrated-tutoring-2026-12-24/review-2026-12-28.md.
+
+- 28 December — Account, usage and migration follow-up on e124700. Offline backend 2,385 passed and 35 routed browser groups passed. Check fresh feature branch CI for all four PostgreSQL tests. See evidence/integrated-tutoring-2026-12-24/followup-2026-12-28.md. PR78 stays draft.

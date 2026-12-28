@@ -70,12 +70,19 @@ def _price_version(version):
 
 def _native_receipt(payload, request_id, grant):
     if grant['model'] == 'claude-sonnet-5-5':
-        from .sonnet55_usage import _usage as candidate_usage
-        return candidate_usage(payload, request_id)
-    if grant['model'] == 'claude-haiku-5-5':
-        from .haiku55_usage import _usage as candidate_usage
-        return candidate_usage(payload, request_id)
-    return _usage(payload, request_id)
+        from .sonnet55_usage import _usage as price
+    elif grant['model'] == 'claude-haiku-5-5':
+        from .haiku55_usage import _usage as price
+    else:
+        price = _usage
+    usage, cost = price(payload, request_id)
+    # Frozen pricing adapters default omitted cache fields to zero for arithmetic.
+    # Keep only provider-reported counts in the receipt and the case report.
+    if 'cache_read_input_tokens' not in payload['usage']:
+        usage.pop('cache_read_tokens', None)
+    if 'cache_creation_input_tokens' not in payload['usage']:
+        usage.pop('cache_write_tokens', None)
+    return usage, cost
 
 
 def _grant_sha(version):
@@ -253,7 +260,7 @@ def _capture(ledger, binding, payload, request_id, secret):
 def _scored(case, payload, usage, cost, body, grant):
     candidate = None
     content = payload.get('content')
-    actual_input = usage['input_tokens'] + usage['cache_read_tokens'] + usage['cache_write_tokens']
+    actual_input = usage['input_tokens'] + usage.get('cache_read_tokens', 0) + usage.get('cache_write_tokens', 0)
     over_tokens = (actual_input > len(body) + grant['input_overhead_margin_tokens']
                    or usage['output_tokens'] > grant['max_output_tokens'])
     if (payload.get('stop_reason') == 'end_turn' and not over_tokens
@@ -269,7 +276,7 @@ def _scored(case, payload, usage, cost, body, grant):
     row = {
         'case_id': case['id'], **_evaluate_candidate(case, candidate), 'cost_micro_usd': cost,
         'model': usage['model'], 'price_version': usage['price_version'],
-        **{key: usage[key] for key in (
+        **{key: usage.get(key) for key in (
             'input_tokens', 'output_tokens', 'cache_read_tokens', 'cache_write_tokens',
         )},
     }
@@ -339,7 +346,7 @@ def _call_case(case, body, grant, ledger, factory, secret, clock, index, batch_d
         reason = 'usage_unverified'
         usage, cost = _native_receipt(payload, request_id, grant)
         reason = 'settlement_unverified'
-        ledger.settle(reservation, cost, usage)
+        ledger.settle(reservation, cost, usage, cache_presence_preserved=True)
         settled = True
         row = _scored(case, payload, usage, cost, body, grant)
         reason = 'reservation_overage' if cost > grant['per_request_hold_micro_usd'] else row.get('reason')
@@ -495,7 +502,11 @@ def replay_evaluation(*, version='v1', pack_path=None, grant_path=None, ledger=N
                 _require(type(record['response']) is dict)
                 usage, cost = _native_receipt(record['response'], record['request_id'], grant)
                 if entry['status'] == 'settled':
-                    _require(entry['usage'] == usage and entry['cost'] == cost)
+                    expected = usage
+                    if 'cache_presence_preserved' not in entry:
+                        # Older native receipts always stored both counts, defaulting omissions to zero.
+                        expected = {'cache_read_tokens': 0, 'cache_write_tokens': 0, **usage}
+                    _require(entry['usage'] == expected and entry['cost'] == cost)
                 row = _scored(case, record['response'], usage, cost, body, grant)
             except Exception:
                 row.update(status='operational_failed', reason='private_receipt_unverified',

@@ -176,3 +176,8 @@ Founder authorized one reviewed test-only extension from 21e7bdf over PR78 c0f97
 PR78 070c67d remains draft on base 84d25df with six successful checks. Local bc69257 adds reporting only. DEV-013/014, R023/R025/R067/R075. One offline correction for inconsistent answer recovery. A damaged receipt could cause conflicting feedback or retries. Root owns checkpoint validation, tests and records. Next run the snapshot regression suite. No new CI or merge.
 
 - 28 December — PR78 070c67d remains draft, 6/6 on the old source. Local restore correction on codex/restore-answer-consistency-2026-12-28 passed 509 alpha and 2,371 backend tests. Next test lesson listing on 401 and 503. See evidence/integrated-tutoring-2026-12-24/review-2026-12-28.md.
+
+## 28 December — Follow-up implementation
+Founder approved the five recommended corrections after e124700. DEV-013/014/017, synthetic data only. Root owns account listing, migration rehearsal and integration. Separate workers own account UI and operator telemetry. Guard against lost work, misleading accounting or destructive reversal. One bounded integration round after offline checks and review. Next run the account tests. PR78 stays draft.
+
+- 28 December — Account, usage and migration follow-up on e124700. Offline backend 2,385 passed and 35 routed browser groups passed. Check fresh feature branch CI for all four PostgreSQL tests. See evidence/integrated-tutoring-2026-12-24/followup-2026-12-28.md. PR78 stays draft.

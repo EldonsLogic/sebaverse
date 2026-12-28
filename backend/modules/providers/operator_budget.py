@@ -100,7 +100,11 @@ def _validate(state):
     ids = set()
     receipts = set()
     for entry in entries:
-        _require(type(entry) is dict and _ENTRY_KEYS <= entry.keys() <= _ENTRY_KEYS | {"scope"})
+        _require(type(entry) is dict and _ENTRY_KEYS <= entry.keys() <= _ENTRY_KEYS | {
+            "scope", "cache_presence_preserved",
+        })
+        if "cache_presence_preserved" in entry:
+            _require(entry["cache_presence_preserved"] is True and entry["status"] == "settled")
         if "scope" in entry:
             _require(_matches(entry["scope"], _SCOPE_ID))
         entry_id, reserved, status, cost, usage = (entry[key] for key in (
@@ -477,7 +481,9 @@ class EvaluationLedger:
                 entry["status"] = "unknown"
                 self._write(directory_fd, lock_fd, marker, entries)
 
-    def settle(self, reservation_id, cost_micro_usd, usage):
+    def settle(self, reservation_id, cost_micro_usd, usage, *, cache_presence_preserved=False):
+        # Older entries and the frozen smoke adapter may represent missing counts as zeros.
+        _require(type(cache_presence_preserved) is bool, "Invalid cache provenance")
         _require(_integer(cost_micro_usd, 0), "Invalid evaluation settlement cost")
         _require(type(usage) is dict, "Invalid evaluation usage receipt")
         usage = usage.copy()
@@ -486,7 +492,8 @@ class EvaluationLedger:
             entry = self._entry(entries, reservation_id)
             if entry["status"] == "settled":
                 _require(
-                    (entry["cost"], entry["usage"]) == (cost_micro_usd, usage),
+                    (entry["cost"], entry["usage"], entry.get("cache_presence_preserved", False))
+                    == (cost_micro_usd, usage, cache_presence_preserved),
                     "Conflicting evaluation settlement",
                 )
                 return
@@ -496,6 +503,8 @@ class EvaluationLedger:
                 "Duplicate evaluation receipt",
             )
             entry.update(status="settled", cost=cost_micro_usd, usage=usage)
+            if cache_presence_preserved:
+                entry["cache_presence_preserved"] = True
             self._write(directory_fd, lock_fd, marker, entries)
 
     def snapshot(self):
@@ -508,7 +517,7 @@ class EvaluationLedger:
             return {
                 "settled_requests": 0, "cost_micro_usd": 0,
                 "input_tokens": 0, "output_tokens": 0,
-                **{key: {"tokens": 0, "receipts_recorded": 0, "receipts_missing": 0}
+                **{key: {"tokens": 0, "receipts_recorded": 0, "receipts_missing": 0, "receipts_unverified": 0}
                    for key in ("cache_read_tokens", "cache_write_tokens")},
             }
 
@@ -519,7 +528,9 @@ class EvaluationLedger:
             for key in ("input_tokens", "output_tokens"):
                 target[key] += usage[key]
             for key in ("cache_read_tokens", "cache_write_tokens"):
-                if key in usage:
+                if usage.get(key) == 0 and "cache_presence_preserved" not in entry:
+                    target[key]["receipts_unverified"] += 1
+                elif key in usage:
                     target[key]["tokens"] += usage[key]
                     target[key]["receipts_recorded"] += 1
                 else:

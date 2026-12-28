@@ -1,7 +1,5 @@
 # Current checkpoint — 28 December 2026
 
-- 28 December — PR78 070c67d remains draft, 6/6 on the old source. Local restore correction on codex/restore-answer-consistency-2026-12-28 passed 509 alpha and 2,371 backend tests. Next test lesson listing on 401 and 503. See evidence/integrated-tutoring-2026-12-24/review-2026-12-28.md.
-- Local branch starts at bc69257, the documentation-only closeout of 070c67d. The new answer-recovery changes have offline coverage only. No fresh CI, database run or merge.
-- PR78 verified synthetic fractions recovery in two PostgreSQL browser runs. The local preview uses 30-minute memory sessions. Earlier body-read failures remain unexplained.
-- Review account listing, draft preservation, editable validation, cache telemetry and populated migration reversal before merge. Keep provider activation, real learners, uploads, deployment and phase approvals held.
-- Earlier checkpoints and evidence remain in WORK-LOG.md and evidence/integrated-tutoring-2026-12-24/.
+- 28 December — Account, usage and migration follow-up on e124700. Offline backend 2,385 passed and 35 routed browser groups passed. Check fresh feature branch CI for all four PostgreSQL tests. See evidence/integrated-tutoring-2026-12-24/followup-2026-12-28.md. PR78 stays draft.
+- Branch codex/restore-answer-consistency-2026-12-28 includes local closing records bc69257 and the saved-answer consistency fix e124700. PR78 at 070c67d passed six checks on the prior source.
+- Local preview uses 30-minute memory sessions. Synthetic accounts use the disposable CI database. Earlier browser failures remain unexplained. Keep provider activation, real learners, uploads, deployment, merge and phase approvals held.
