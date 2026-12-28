@@ -1,0 +1,116 @@
+{
+  "runs": [
+    {
+      "conclusion": "success",
+      "databaseId": 52368797151,
+      "event": "pull_request",
+      "headSha": "ef0ff09eb120d11974f062e82617fb25ff6e2d9f",
+      "status": "completed",
+      "workflowName": "Foundation checks"
+    },
+    {
+      "conclusion": "success",
+      "databaseId": 52368796831,
+      "event": "pull_request",
+      "headSha": "ef0ff09eb120d11974f062e82617fb25ff6e2d9f",
+      "status": "completed",
+      "workflowName": "Dependency readiness"
+    },
+    {
+      "conclusion": "failure",
+      "databaseId": 52368797002,
+      "event": "pull_request",
+      "headSha": "ef0ff09eb120d11974f062e82617fb25ff6e2d9f",
+      "status": "completed",
+      "workflowName": "Local skeleton phase checks"
+    },
+    {
+      "conclusion": "success",
+      "databaseId": 52368783139,
+      "event": "push",
+      "headSha": "ef0ff09eb120d11974f062e82617fb25ff6e2d9f",
+      "status": "completed",
+      "workflowName": "Foundation checks"
+    },
+    {
+      "conclusion": "success",
+      "databaseId": 52368783318,
+      "event": "push",
+      "headSha": "ef0ff09eb120d11974f062e82617fb25ff6e2d9f",
+      "status": "completed",
+      "workflowName": "Dependency readiness"
+    },
+    {
+      "conclusion": "failure",
+      "databaseId": 52368783520,
+      "event": "push",
+      "headSha": "ef0ff09eb120d11974f062e82617fb25ff6e2d9f",
+      "status": "completed",
+      "workflowName": "Local skeleton phase checks"
+    }
+  ],
+  "preuse": [
+    {
+      "run": 52368783520,
+      "checked_at": "2026-12-28T19:34:19.743366+00:00",
+      "preuse_sha256": "33db4753e5ee2374a536a568ca621f29251c69c511f6420a34cf366fbfac9441",
+      "reports": {
+        "image-cves.json": {
+          "sha256": "067290117c0dcda924f9a17ba325e30b9b82da790992f9406cccd718b3d45b5a",
+          "built": "2026-12-28T06:27:11Z",
+          "providers": 28,
+          "outside_window": {
+            "photon": "2026-12-23T00:18:54Z"
+          }
+        },
+        "system-native-cves.json": {
+          "sha256": "cd55e7901997b38d4e7b82ec3917772fb0026ced76368dd8d279b6f2b82a70f0",
+          "built": "2026-12-28T06:27:11Z",
+          "providers": 28,
+          "outside_window": {
+            "photon": "2026-12-23T00:18:54Z"
+          }
+        },
+        "postgres-core-cves.json": {
+          "sha256": "785db0c6f8f29e238a5b50f7875c55bb76b4c1ada6437e343d0b8c39b623362e",
+          "built": "2026-12-28T06:27:11Z",
+          "providers": 28,
+          "outside_window": {
+            "photon": "2026-12-23T00:18:54Z"
+          }
+        }
+      }
+    },
+    {
+      "run": 52368797002,
+      "checked_at": "2026-12-28T19:49:00.571782+00:00",
+      "preuse_sha256": "728bb8138eeda3e32846aaea540957f068c9fb08e239d9543cfb09fbd4fbb4d7",
+      "reports": {
+        "image-cves.json": {
+          "sha256": "10ab6d75e44f8753cf4982ce1a76e54c9afe4c4254f3d7f9424b1a2483044eb5",
+          "built": "2026-12-28T06:27:11Z",
+          "providers": 28,
+          "outside_window": {
+            "photon": "2026-12-23T00:18:54Z"
+          }
+        },
+        "system-native-cves.json": {
+          "sha256": "bab8cafe5438e0bb75f92683770f16fb71fda9a3ce809313e660ddf16999d6ae",
+          "built": "2026-12-28T06:27:11Z",
+          "providers": 28,
+          "outside_window": {
+            "photon": "2026-12-23T00:18:54Z"
+          }
+        },
+        "postgres-core-cves.json": {
+          "sha256": "ed0616a2033b8d72aeaec4d4c52c2edc03d1b959edfc869a81f5273825983fb0",
+          "built": "2026-12-28T06:27:11Z",
+          "providers": 28,
+          "outside_window": {
+            "photon": "2026-12-23T00:18:54Z"
+          }
+        }
+      }
+    }
+  ]
+}

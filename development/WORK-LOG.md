@@ -444,3 +444,5 @@ RemotePR77 source52cfdff is5/6green: successfulpush51319704185(PG3/67.51s) and f
 - 28 December — PR78 070c67d remains draft, 6/6 on the old source. Local restore correction on codex/restore-answer-consistency-2026-12-28 passed 509 alpha and 2,371 backend tests. Next test lesson listing on 401 and 503. See evidence/integrated-tutoring-2026-12-24/review-2026-12-28.md.
 
 - 28 December — Account, usage and migration follow-up on e124700. Offline backend 2,385 passed and 35 routed browser groups passed. Check fresh feature branch CI for all four PostgreSQL tests. See evidence/integrated-tutoring-2026-12-24/followup-2026-12-28.md. PR78 stays draft.
+
+- 28 December — Draft PR79 ef0ff09 held 4/6 on Photon freshness before database startup. Both CI jobs passed 2,398 database-free tests. Local 35 routed groups passed. See evidence/integrated-tutoring-2026-12-24/followup-2026-12-28.md. Historical restart instructions remain in Git at ef0ff09.
