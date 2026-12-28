@@ -5,6 +5,7 @@ import json
 import math
 import re
 
+from modules.assessment.grader import grade_submission
 from modules.tutoring import checkpoint as core_codec
 from modules.tutoring.state_machine import MAX_HINTS_PER_ITEM, TutorCommand
 
@@ -173,15 +174,28 @@ def _restore(data, cookie_hash, now, monotonic_now):
     _require({r.revision for r in receipts.values()} == set(range(alpha['revision'] - len(receipts), alpha['revision'])))
     _require(sum(r.action == 'ask' for r in receipts.values()) == alpha['ask_count'])
     alpha['receipts'] = receipts
-    last = alpha['last_answer']
-    if last is not None:
-        _require(core is not None and core.state == 'reflect' and records and type(last) is list and len(last) == 2)
-        entry = lesson.items[len(records) - 1]
-        _require(type(last[0]) is str and last[0] in entry.feedback)
-        _text(last[1], 256)
-        if entry.answer_kind == 'choice':
-            _require(any(last == [option['id'].removeprefix('choice.'), option['text']] for option in entry.item['options']))
-        alpha['last_answer'] = tuple(last)
+    # JSON keys are sorted by command ID. Revisions must follow the replayed
+    # turns after the two setup commands. Some tutor questions consume no turn.
+    ordered = sorted(receipts.values(), key=lambda r: r.revision)
+    if core is not None:
+        turns = [cmd.expected_turn_seq for receipt in ordered for cmd in receipt.commands]
+        _require(turns == list(range(2, core.turn_seq)))
+    answers = [r for r in ordered if r.action == 'answer']
+    _require(len(answers) == len(records))
+    expected_label = None
+    for index, receipt in enumerate(answers):
+        entry = lesson.items[index]
+        cmd = receipt.commands[0]
+        _require(cmd.item == entry.item and cmd.rubric == entry.rubric)
+        _require(service._graded_submission(entry, receipt.choice, receipt.value) == cmd.submission)
+        decision = grade_submission(entry.item, entry.rubric, cmd.submission)
+        _require(not decision.needs_human_review and decision.outcome == core.emitted_events[index].outcome)
+        if core.state == 'reflect' and index == len(answers) - 1:
+            expected_label = service._answer_label(entry, receipt.choice, receipt.value, decision)
+    if core is not None and core.state == 'reflect':
+        _require(expected_label is not None)
+    _require(alpha['last_answer'] == (list(expected_label) if expected_label else None))
+    alpha['last_answer'] = expected_label
     reply = alpha['last_tutor_reply']
     if reply is not None:
         _fields(reply, ('kind', 'responder_mode', 'text', 'citations'))
@@ -195,7 +209,7 @@ def _restore(data, cookie_hash, now, monotonic_now):
                 _text(citation[name])
             _integer(citation['material_version'], 2**31, 1)
     if core is None:
-        _require(not receipts and not records and last is None and reply is None and alpha['pending_hints'] == alpha['ask_count'] == 0)
+        _require(not receipts and not records and reply is None and alpha['pending_hints'] == alpha['ask_count'] == 0)
     else:
         _require(alpha['pending_hints'] == (core.active_attempt_hints if core.state in ('practice', 'guided') else 0))
         _require(set(dict(core.command_digests)) == command_keys | {f'cmd.{core.session_id}.1', f'cmd.{core.session_id}.2'})

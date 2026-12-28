@@ -1,24 +1,7 @@
-# Current checkpoint — 24 December 2026
+# Current checkpoint — 28 December 2026
 
-- Active: integrated draft PR78 070c67d passed 6/6. Synthetic restart verified twice. Review before merge. See evidence/integrated-tutoring-2026-12-24/README.md. Earlier entries are historical.
-- Current task: real loopback HTTP account settings/cookies and server-restart recovery, using two fresh marked fake learners inside the existing native-gated disposable PostgreSQL test. First source b2fc8bd failed at summary/logout; its preserved harness correction passed fresh CI. Actual source55f61ce: 28 account cases including four real HTTP/restart checks, three PostgreSQL tests in48.51seconds, and sixteen separate routed UI groups. Task-owned teardown passed. Independent closing review accepted the bounded HTTP proof. Inherited parent session-cleanup debt was non-blocking; a narrow fix and keyboard/accessibility test follow-up are prepared, with actual follow-up CI pending. No new component, policy, supplier or held-runner change.
-- Root local: corrected full backend 2,205 passed/17 skipped; seven offline execution/cleanup tests; tools 211; syntax/docs/foundation checks pass. Root owns integration/probe/tests/workflow/records; disjoint worker authored helper; available independent AI review accepted source and cleanup fixes.
-- Completed baseline: saved progress, authenticated backend27 cases and Arabic account screens. PR69 source `91462e4` passed all six checks, including16 routed UI groups and three actual PostgreSQL tests in45.13seconds. UI browser mocks remain separate from actual backend proof.
-- Mac preview is memory-only on loopback5175; no host database/model installation or API call. Attempts remain temporary (30 minutes). Real-account, provider-app, upload/scanner/parser, deployment, merge and phase holds remain.
-- Next: publish the reviewed narrow cleanup/accessibility follow-up and closing records, then inspect that source’s exact CI. Preserve b2fc8bd failed runs. Do not claim runtime success before evidence. Contract: account-http-recovery-contract.md; source hashes: evidence/account-http-recovery-2026-12-21/preparation.json.
-
-## Authenticated backend baseline
-Source `a30caa44` and closing `35ed1a6` are pushed in draft PR68, each with six green checks. All 27 real PostgreSQL account/session/recovery/race cases passed. Root owned API/settings/service; disjoint workers owned storage and runtime tests; available independent AI review accepted the source and outcome. Evidence: `evidence/authenticated-resume-2026-12-20/`.
-
-## Latest checkpoint — Arabic account UI
-Active branch: `codex/synthetic-account-ui-2026-12-20`; draft PR69 on PR68. Published source `842bede31afeecb54134a0be3df38c456172b47a` is remote verified and all six CI checks passed. Actual Linux PostgreSQL: three tests passed in 39.27 seconds, including 27 account cases; routed browser: 15 groups. Successful teardown. Independent closing review accepted these bounded claims.
-
-A reviewed loading-state refinement is ready: visible status and busy list, duplicate selection blocked, logout available; local routed suite now 16 groups. Prior root checks remain: backend 2,198 passed/17 skipped, alpha 359, tools 211, anonymous browser 184, builds/typecheck/docs pass. Evidence: `evidence/account-alpha-ui-2026-12-21/`. Refinement91462e4 is remote verified and all six checks passed; Linux run50784708155 reports 16 routed UI groups and three PostgreSQL passes in45.13seconds. Browser mocks and actual backend PostgreSQL remain separate proofs; a combined browser/PG journey has not run. Real-account, provider, deployment, merge and phase holds remain. Mac preview is memory mode on 5175.
-
-## Current quality follow-up
-Source55f61ce is accepted for actual HTTP/PG recovery, with six green checks,28 account cases/four HTTP checks and16 separate routed UI groups. A source-reviewed test-only follow-up captures actor IDs before deletion and asserts owned auth sessions are gone; adds exact hint-command replay after server restart; and checks17 accessibility states/keyboard actions within the16 browser groups. Root full backend2,206 passed/17 skipped; focused8; browser16 pass. Live follow-up replay/purge assertions await their own CI. Evidence: evidence/account-http-recovery-2026-12-21/quality-followup.json. Next: commit/push the reviewed follow-up on PR70, verify remote SHA and all six checks. No product, dependency, native policy, held runner, threshold, grant or phase change.
-
-## Latest — session display plan
-Use `codex/account-session-sync-2026-12-21` from green2a88cf3. Read account-session-sync-contract.md. A two-tab stale display was observed; backend ownership holds. Plan accepted; implementation pending. Previous pending runtime statuses are superseded by quality-outcome.json.
-
-Latest implementation, results and next action: `evidence/account-session-sync-2026-12-21/README.md` supersedes plan-only status above.
+- 28 December — PR78 070c67d remains draft, 6/6 on the old source. Local restore correction on codex/restore-answer-consistency-2026-12-28 passed 509 alpha and 2,371 backend tests. Next test lesson listing on 401 and 503. See evidence/integrated-tutoring-2026-12-24/review-2026-12-28.md.
+- Local branch starts at bc69257, the documentation-only closeout of 070c67d. The new answer-recovery changes have offline coverage only. No fresh CI, database run or merge.
+- PR78 verified synthetic fractions recovery in two PostgreSQL browser runs. The local preview uses 30-minute memory sessions. Earlier body-read failures remain unexplained.
+- Review account listing, draft preservation, editable validation, cache telemetry and populated migration reversal before merge. Keep provider activation, real learners, uploads, deployment and phase approvals held.
+- Earlier checkpoints and evidence remain in WORK-LOG.md and evidence/integrated-tutoring-2026-12-24/.

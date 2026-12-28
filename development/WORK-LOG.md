@@ -440,3 +440,5 @@ RemotePR77 source52cfdff is5/6green: successfulpush51319704185(PG3/67.51s) and f
 - 24 December — PR78 lesson capture repair over 21e7bdf independently approved. Offline 215 protocol checks, eight original Chrome responses and 500 alpha tests passed. One fresh push authorized. Next check gh pr checks 78 and compare both restart receipts. Keep draft unmerged.
 
 - 24 December — Draft PR78 070c67d passed 6/6. Both CI events verified the same 29 synthetic account checks with clean teardown. Prior failure cause unknown. Closing evidence only, kept local after the single push. Next run gh pr view 78 and review the integrated diff against main. No merge or phase advance.
+
+- 28 December — PR78 070c67d remains draft, 6/6 on the old source. Local restore correction on codex/restore-answer-consistency-2026-12-28 passed 509 alpha and 2,371 backend tests. Next test lesson listing on 401 and 503. See evidence/integrated-tutoring-2026-12-24/review-2026-12-28.md.
