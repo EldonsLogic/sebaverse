@@ -17,3 +17,10 @@ Grype's database was built on 28 December. The Photon capture was from 23 Decemb
 Keep this draft held. Verify fresh upstream provider timestamps before another authorized CI round. Preserve the existing freshness rule and require all four integration tests and both sets of recovery receipts before considering either draft for merge.
 
 Only the closing handover and evidence changed locally after the tested commit. No second push.
+
+## 29 December — Preflight
+Draft heads remain PR79 ef0ff09 over PR78 070c67d. Local d266b18 adds records only. Root owns the data-only feed check and offline migration plan replay. One preflight to avoid wasting a run on stale upstream data or an unexpected reversal. No change to CI policy. Next inspect provider timestamps and replay Django's planner against the verified main graph.
+
+The [verified metadata](evidence/integrated-tutoring-2026-12-24/preflight-2026-12-29.json) records 27 of 28 feeds within the five-day limit at 19:47 UTC. Photon still dates to 23 December. The 29 December build date alone is insufficient. Two temporary files were removed. Next compare the checksum in https://grype.anchore.io/databases/v6/latest.json with the recorded checksum. An unchanged digest means the same stale capture. If changed, verify the actual provider dates before CI. Keep the gate intact.
+
+The test in backend/tests/teaching_alpha/test_migration_plan.py now exercises Django's planner with a disconnected executor. The graph moved from 33 to 36 nodes, back to 33 and forward again. An independent reviewer recommended the added wrong-node refusal. Root ran 517 alpha tests and 2,385 backend tests successfully. Four PostgreSQL tests were deselected, 14 tests skipped. No DDL, populated rollback or new CI result. PR79 remains on ef0ff09. Only records changed after local tests.

@@ -446,3 +446,5 @@ RemotePR77 source52cfdff is5/6green: successfulpush51319704185(PG3/67.51s) and f
 - 28 December — Account, usage and migration follow-up on e124700. Offline backend 2,385 passed and 35 routed browser groups passed. Check fresh feature branch CI for all four PostgreSQL tests. See evidence/integrated-tutoring-2026-12-24/followup-2026-12-28.md. PR78 stays draft.
 
 - 28 December — Draft PR79 ef0ff09 held 4/6 on Photon freshness before database startup. Both CI jobs passed 2,398 database-free tests. Local 35 routed groups passed. See evidence/integrated-tutoring-2026-12-24/followup-2026-12-28.md. Historical restart instructions remain in Git at ef0ff09.
+
+- 29 December — Grype preflight held PR79 for stale Photon data. The disconnected Django forward/reverse/reapply plan passed, including rejection of a substituted migration. No push. See ACTIVE-HANDOFF.md.
