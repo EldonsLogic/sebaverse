@@ -265,3 +265,13 @@ def test_postgres_authenticated_account_resume(postgres_integration_environment)
         pytest.fail(f'Synthetic account probe failed; stage {stage}{detail}; details withheld.')
     result = json.loads(probe.stdout)
     assert result == {'count': len(CASES), 'checks': list(CASES), 'provider_calls': 'none'}
+
+
+def test_postgres_populated_baseline_roundtrip(postgres_integration_environment):
+    root = Path(__file__).resolve().parents[2]
+    result = subprocess.run(
+        [sys.executable, 'backend/tests/teaching_alpha/migration_probe.py'],
+        cwd=root, env=postgres_integration_environment, capture_output=True, text=True, timeout=20,
+    )
+    if result.returncode or result.stdout.strip() != 'populated-baseline-roundtrip-ok':
+        pytest.fail('Populated synthetic upgrade/reversal failed; details withheld.')

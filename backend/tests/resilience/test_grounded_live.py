@@ -252,3 +252,33 @@ def test_reservation_wait_cannot_send_after_grant_expiry(rig, monkeypatch):
     report = run(now=datetime(2026, 12, 12, 23, 59, 59, tzinfo=timezone.utc), clock=lambda: timer['now'])
     assert report['status'] == 'stopped' and not connections
     assert report['billing_unknown'] == 1 and report['not_run'] == 7
+
+
+def test_legacy_zero_defaults_replay_without_claiming_cache_measurements(rig):
+    ledger, _, _, run = rig
+    run()
+    path = ledger._directory / 'ledger.json'
+    state = json.loads(path.read_bytes())
+    for entry in state['entries']:
+        if entry.get('scope') == SCOPE:
+            entry.pop('cache_presence_preserved', None)
+            entry['usage'].update(cache_read_tokens=0, cache_write_tokens=0)
+    path.write_text(json.dumps(state))
+    before = path.read_bytes()
+    assert live.replay_evaluation(ledger=ledger)['mechanical_passed'] == 8
+    totals = ledger.usage_report()['recorded_usage']['totals']
+    for key in ('cache_read_tokens', 'cache_write_tokens'):
+        assert totals[key]['receipts_recorded'] == 0
+        assert totals[key]['receipts_unverified'] == 8
+    assert path.read_bytes() == before
+
+
+def test_case_and_ledger_preserve_explicit_zero_across_replay(rig):
+    ledger, _, override, run = rig
+    override[0] = lambda payload: payload['usage'].update(cache_read_input_tokens=0)
+    for report in (run(), live.replay_evaluation(ledger=ledger)):
+        first = report['cases'][0]
+        assert first['cache_read_tokens'] == 0 and first['cache_write_tokens'] is None
+    totals = ledger.usage_report()['recorded_usage']['totals']
+    assert totals['cache_read_tokens']['receipts_recorded'] == 1
+    assert totals['cache_write_tokens']['receipts_recorded'] == 0

@@ -24,9 +24,13 @@ def _label(value):
 
 
 def _cache(value):
-    if value['receipts_recorded'] == 0:
-        return 'unrecorded' + (f" ({value['receipts_missing']} missing)" if value['receipts_missing'] else '')
-    return str(value['tokens']) + (f" ({value['receipts_missing']} missing)" if value['receipts_missing'] else '')
+    count = str(value['tokens']) if value['receipts_recorded'] else 'unrecorded'
+    details = []
+    if value['receipts_missing']:
+        details.append(f"{value['receipts_missing']} missing")
+    if value['receipts_unverified']:
+        details.append(f"{value['receipts_unverified']} unverified")
+    return count + (' (' + ', '.join(details) + ')' if details else '')
 
 
 def _markdown(report):
@@ -59,7 +63,7 @@ def _markdown(report):
         '', f"Usage remains unmeasured for {report['unmeasured_usage_entries']} unsettled reservations.", '',
         'Coverage: records from this evaluator only. Held state alone does not establish dispatch or billing. '
         'Provider identity is not stored. Learner budgets, provider balances and invoices have separate records. '
-        'Historical settled costs retain their recorded price versions. Cache fields stay separate; missing receipts '
+        'Historical costs retain their recorded price versions. Zeros from legacy and smoke receipts are unverified. Missing counts '
         'are unrecorded rather than measured zero. Request counts describe operations, not learning outcomes. '
         'Grant eligibility and current pricing are checked by the existing dispatch path.', '',
     ])

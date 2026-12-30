@@ -135,9 +135,11 @@ def lesson_list(request):
                                    'status': 'complete' if session and session.core.state == 'done' else
                                              'saved' if session else 'not_started'}
             result.append(item)
-        except service.AlphaError:
-            # Current authority is required even for these bounded public metadata links.
-            continue
+        except service.AlphaError as exc:
+            # Only this resource disappeared or lost authorization. A failed
+            # session or store invalidates the entire list, including earlier rows.
+            if exc.status not in (403, 404, 410):
+                raise
     return JsonResponse({'authenticated': True, 'lessons': result})
 
 

@@ -71,11 +71,18 @@ export function AccountAlpha() {
     return { ...stamp, valid: () => stamp.epoch === epoch.current && stamp.sequence === sequence.current && !stamp.signal.aborted };
   }
   function expired() { invalidate(); setAuth('signed_out'); setNotice(copy.expiredLogin); }
-  function commit(next: View, lesson: AccountLesson) {
+  function commit(next: View, lesson: AccountLesson, write?: Write) {
     if (next.lesson.id !== lesson.id) throw new AlphaError('transport_failed');
+    // A replay may return a later view. Only the immediate help step keeps an unsent answer.
+    const sameQuestion = (write?.kind === 'ask' || write?.command.action === 'hint')
+      && lesson.progress_id === chosen?.progress_id
+      && view?.stage === 'question' && next.stage === 'question' && next.revision === view.revision + 1
+      && view.question.phase === 'guided' && next.question.phase === 'guided'
+      && next.question.prompt === view.question.prompt && next.question.answer_kind === view.question.answer_kind;
     setView(next); setChosen(lesson);
     setPhase(next.stage === 'question' ? next.question.phase : next.stage === 'feedback' ? phase ?? 'guided' : null);
-    setSelected(''); setTyped(''); setQuery(''); setSourceOpen(false); setSource(null); setSourceFailed(false);
+    if (!sameQuestion) { setSelected(''); setTyped(''); }
+    setQuery(''); setSourceOpen(false); setSource(null); setSourceFailed(false);
   }
 
   function unsupported() {
@@ -169,6 +176,9 @@ export function AccountAlpha() {
   }, []);
 
   useEffect(() => { heading.current?.focus(); }, [auth, chosen?.resource_id, view?.stage]);
+  useEffect(() => {
+    if (failure?.message === copy.invalidQuestion && !pending) askInput.current?.focus();
+  }, [failure, pending]);
 
   async function login(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (busy.current || auth !== 'signed_out') return;
@@ -248,7 +258,7 @@ export function AccountAlpha() {
           const revision = operation.write.kind === 'action' ? operation.write.command.revision : operation.write.revision;
           if (result.revision <= revision) throw new AlphaError('transport_failed');
         }
-        commit(result, operation.lesson);
+        commit(result, operation.lesson, operation.kind === 'write' ? operation.write : undefined);
       }
     } catch (error) {
       if (!op.valid()) return;
@@ -262,6 +272,8 @@ export function AccountAlpha() {
           if (refreshError instanceof AlphaError && ['unauthenticated', 'authentication_required'].includes(refreshError.code)) expired();
           else setFailure({ message: copy.offline, retry: { kind: 'list' } });
         }
+      } else if (code === 'invalid_request' && operation.kind === 'write' && operation.write.kind === 'ask') {
+        setFailure({ message: copy.invalidQuestion });
       } else if (['stale_revision', 'conflicting_command', 'invalid_action'].includes(code) && 'progress' in operation) {
         setFailure({ message: copy.conflict, retry: { kind: 'sync', lesson: operation.lesson, progress: operation.progress } });
       } else {

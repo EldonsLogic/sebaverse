@@ -78,3 +78,49 @@ def test_explicit_account_settings_keep_database_sessions_and_exact_cookie_scope
     assert result['SESSION_COOKIE_SAMESITE'] == result['CSRF_COOKIE_SAMESITE'] == 'Strict'
     assert result['SESSION_COOKIE_PATH'] == result['CSRF_COOKIE_PATH'] == '/api/alpha-account'
     assert result['ACCOUNT_ALPHA_ENABLED'] is True
+
+
+@pytest.mark.parametrize(('code', 'status', 'omit_resource'), [
+    ('scope_denied', 403, True),
+    ('progress_not_found', 404, True),
+    ('expired_session', 410, True),
+    ('authentication_required', 401, False),
+    ('service_unavailable', 503, False),
+    ('invalid_action', 409, False),
+])
+def test_lesson_list_refuses_partial_results_on_global_failure(code, status, omit_resource):
+    import json
+    from types import SimpleNamespace
+    from django.test import RequestFactory
+    from modules.access.models import ScopedResource
+    from teaching_alpha import account_views
+
+    class Store:
+        lesson = lessons.LESSONS['fractions-same-denominator']
+
+        def current(self):
+            return None
+
+        @contextmanager
+        def operation(self):
+            yield
+            # A final authority check can fail after the list item was assembled.
+            if self is second:
+                raise service.AlphaError(code, status)
+
+    second = Store()
+    request = RequestFactory().get('/api/alpha-account/lessons')
+    with override_settings(ACCOUNT_ALPHA_ENABLED=True, ALPHA_PROGRESS_STORE='postgres'), \
+         patch('django.db.connection.vendor', 'postgresql'), \
+         patch.object(account_views, '_actor', return_value=SimpleNamespace(pk=1)), \
+         patch.object(ScopedResource.objects, 'filter') as resources, \
+         patch.object(account_views, '_owned_store', side_effect=[Store(), second, Store()]):
+        resources.return_value.order_by.return_value.values_list.return_value = [1, 2, 3]
+        reply = account_views.lesson_list(request)
+    body = json.loads(reply.content)
+    if omit_resource:
+        assert reply.status_code == 200
+        assert [item['resource_id'] for item in body['lessons']] == ['1', '3']
+    else:
+        assert reply.status_code == status
+        assert body == {'error': code}

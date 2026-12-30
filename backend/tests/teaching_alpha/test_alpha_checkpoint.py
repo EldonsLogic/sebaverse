@@ -97,3 +97,52 @@ def test_expiry_bounds(delta):
     data['deadline'] = (NOW + timedelta(seconds=delta)).isoformat()
     with pytest.raises(SnapshotError):
         decode_snapshot(json.dumps(data).encode(), cookie_hash=BINDING, now=NOW, monotonic_now=10.)
+
+
+@pytest.mark.parametrize('mutation', [
+    'choice', 'extra_value', 'different_option', 'missing_feedback', 'old_choice',
+    'numeric_value', 'numeric_label', 'numeric_key', 'swapped_revisions',
+])
+def test_answer_receipts_and_feedback_must_match_replayed_commands(mutation, monkeypatch):
+    monkeypatch.setattr(service, '_sessions', {})
+    numeric = mutation.startswith('numeric')
+    cookie, view = service.start(None, 'melting-mass' if numeric else 'fractions-same-denominator')
+
+    def act(key, action, choice=None, value=None):
+        nonlocal view
+        view = service.act(cookie, view['revision'], key, action, choice, value)
+
+    act('start', 'continue')
+    act('z.first', 'answer', 'a')
+    if numeric:
+        act('next', 'continue')
+        act('middle', 'answer', 'b')
+        act('again', 'continue')
+        act('a.numeric', 'answer', value=' ٥٠ ')
+    elif mutation == 'old_choice':
+        act('next', 'continue')
+    session = service._sessions[cookie]
+    raw = encode_snapshot(session, cookie_hash=BINDING, deadline=NOW + timedelta(minutes=20))
+    assert decode_snapshot(raw, cookie_hash=BINDING, now=NOW, monotonic_now=10.).last_answer == session.last_answer
+    data = json.loads(raw)
+    alpha = data['alpha']
+    if mutation == 'swapped_revisions':
+        start, answer = alpha['receipts']['start'], alpha['receipts']['z.first']
+        start['revision'], answer['revision'] = answer['revision'], start['revision']
+    elif mutation in ('choice', 'old_choice'):
+        alpha['receipts']['z.first']['choice'] = 'b'
+    elif mutation == 'extra_value':
+        alpha['receipts']['z.first']['value'] = '50'
+    elif mutation == 'different_option':
+        option = next(o for o in session.lesson.items[0].item['options'] if o['id'] == 'choice.b')
+        alpha['last_answer'] = ['b', option['text']]
+    elif mutation == 'missing_feedback':
+        alpha['last_answer'] = None
+    elif mutation == 'numeric_value':
+        alpha['receipts']['a.numeric']['value'] = '50'
+    elif mutation == 'numeric_label':
+        alpha['last_answer'][1] = '٦٠'
+    elif mutation == 'numeric_key':
+        alpha['last_answer'][0] = 'incorrect'
+    with pytest.raises(SnapshotError, match='^invalid_snapshot$'):
+        decode_snapshot(json.dumps(data).encode(), cookie_hash=BINDING, now=NOW, monotonic_now=10.)

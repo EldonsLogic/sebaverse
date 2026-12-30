@@ -438,3 +438,13 @@ RemotePR77 source52cfdff is5/6green: successfulpush51319704185(PG3/67.51s) and f
 - 24 December — Draft PR78 c0f97d3 held 5/7. Both exact upgrades and cleanup passed. Push failed post-restart source body, PR failed initial start body. Independent review supports one test-only capture extension after founder choice. See evidence/integrated-tutoring-2026-12-24/README.md. Closing records local only. Next check gh pr view 78. No reruns or merges.
 
 - 24 December — PR78 lesson capture repair over 21e7bdf independently approved. Offline 215 protocol checks, eight original Chrome responses and 500 alpha tests passed. One fresh push authorized. Next check gh pr checks 78 and compare both restart receipts. Keep draft unmerged.
+
+- 24 December — Draft PR78 070c67d passed 6/6. Both CI events verified the same 29 synthetic account checks with clean teardown. Prior failure cause unknown. Closing evidence only, kept local after the single push. Next run gh pr view 78 and review the integrated diff against main. No merge or phase advance.
+
+- 28 December — PR78 070c67d remains draft, 6/6 on the old source. Local restore correction on codex/restore-answer-consistency-2026-12-28 passed 509 alpha and 2,371 backend tests. Next test lesson listing on 401 and 503. See evidence/integrated-tutoring-2026-12-24/review-2026-12-28.md.
+
+- 28 December — Account, usage and migration follow-up on e124700. Offline backend 2,385 passed and 35 routed browser groups passed. Check fresh feature branch CI for all four PostgreSQL tests. See evidence/integrated-tutoring-2026-12-24/followup-2026-12-28.md. PR78 stays draft.
+
+- 28 December — Draft PR79 ef0ff09 held 4/6 on Photon freshness before database startup. Both CI jobs passed 2,398 database-free tests. Local 35 routed groups passed. See evidence/integrated-tutoring-2026-12-24/followup-2026-12-28.md. Historical restart instructions remain in Git at ef0ff09.
+
+- 29 December — Grype preflight held PR79 for stale Photon data. The disconnected Django forward/reverse/reapply plan passed, including rejection of a substituted migration. No push. See ACTIVE-HANDOFF.md.
